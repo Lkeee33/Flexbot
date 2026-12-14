@@ -1,0 +1,28 @@
+name: grep2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  grep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd re/jadx/sources
+          : > ../../code_hits2.txt
+          echo "=== assoc ===" >> ../../code_hits2.txt
+          grep -rn -A3 -B3 'ASSOC_HANDLE_MAP' ./com/amazon/identity/auth/device/env/ >> ../../code_hits2.txt || true
+          echo "=== env consts ===" >> ../../code_hits2.txt
+          grep -rn -E 'amzn_device|amzn_flex|device_na|maplanding|A3NWHXTQ4EBCZS|A1MPSLFC7L5AFK' ./com/amazon/identity/ | head -60 >> ../../code_hits2.txt || true
+          echo "=== calls ===" >> ../../code_hits2.txt
+          ls -1 ./a/ | grep -i -E 'ServiceCall|Offer' | head -80 >> ../../code_hits2.txt || true
+          echo "=== operationName ===" >> ../../code_hits2.txt
+          grep -rn 'operationName' ./a/ ./com/amazon/flex/ ./com/amazon/apollo/ | head -40 >> ../../code_hits2.txt || true
+      - run: |
+          git config user.name gh-actions
+          git config user.email actions@github.com
+          git add re/code_hits2.txt && git commit -m "re: grep2" || true
+          git pull --rebase --autostash || true
+          git push || true
