@@ -1,0 +1,11 @@
+re/jadx/sources/com/amazon/identity/auth/device/utils/AccountConstants.java
+re/jadx/sources/com/amazon/identity/auth/device/api/TokenKeys.java
+re/jadx/sources/com/amazon/identity/auth/device/endpoint/OpenIdRequest.java
+re/jadx/sources/com/amazon/lastmile/mobile/security/KeyManagerAndroidKt.java
+re/jadx/sources/com/amazon/rabbit/platform/attestation/HttpURLConnectionRequest.java
+re/jadx/sources/com/amazon/mobile/attestation/AttestationServiceException.java
+re/jadx/sources/com/amazon/mobile/attestation/AttestationService.java
+re/jadx/sources/com/amazon/flex/scheduling/network/service/headers/UuidNamespace.java
+re/jadx/sources/com/amazon/flex/scheduling/network/service/headers/BuseyRequestHeaderProvider.java
+re/jadx/sources/com/amazon/flex/scheduling/network/service/headers/BuseyRequestHeaderProviderImpl.java
+re/jadx/sources/com/amazon/flex/scheduling/network/service/headers/BuseyRequestHeaderProviderImpl$$InjectAdapter.java
