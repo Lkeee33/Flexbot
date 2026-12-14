@@ -1,0 +1,84 @@
+name: extract
+on:
+  workflow_dispatch:
+    inputs:
+      extra:
+        description: 'Дополнительный regex (необязательно)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: ensure rg
+        run: command -v rg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep)
+
+      - name: scan
+        env:
+          EXTRA: ${{ github.event.inputs.extra }}
+        run: |
+          set -u
+          OUT=re/extract
+          SRC=re/jadx/sources
+          mkdir -p "$OUT/full"
+          rm -rf "$OUT"/*
+
+          find "$SRC" -type f \( \
+            -name 'GetOffersForProviderServiceCall*' \
+            -o -name 'KeyManagerAndroidKt*' \
+            -o -name 'HttpURLConnectionRequest*' \
+            -o -name 'AttestationService*' \
+            -o -name 'NamespacedUuidGenerator*' \
+            -o -name 'UuidNamespace*' \
+            -o -name 'BuseyRequestHeaderProvider*' \
+            -o -name 'TokenKeys*' \
+            -o -name 'AccountConstants*' \
+            -o -name 'OpenIdRequest*' \
+            \) > "$OUT/00_paths.txt" 2>/dev/null || true
+
+          rg -n --no-heading -S 'GetOffersForProviderServiceCall|GetOffersForProviderPost|AcceptOffer' "$SRC" > "$OUT/01_offers.txt" 2>/dev/null || true
+          rg -n --no-heading -S 'amzn1\.application|application-oa2-client|device:.*client_id' "$SRC" > "$OUT/02_clientid.txt" 2>/dev/null || true
+          rg -n --no-heading -S 'Signature-Input-V2|Signature-V2|x-amzn-attest-content-digest|getChallengeV2|registerV2|keyAttestation' "$SRC" > "$OUT/03_attest.txt" 2>/dev/null || true
+          rg -n --no-heading -S 'x-flex-instance-id|X-Flex-Client-Time|X-Amzn-RequestId|authorization' "$SRC" > "$OUT/04_headers.txt" 2>/dev/null || true
+          if [ -n "${EXTRA:-}" ]; then
+            rg -n --no-heading -S "$EXTRA" "$SRC" > "$OUT/05_extra.txt" 2>/dev/null || true
+          fi
+
+          i=0
+          while IFS= read -r f; do
+            i=$((i+1))
+            cp "$f" "$OUT/full/$(printf '%03d' $i)__$(basename "$f")" 2>/dev/null || true
+          done < "$OUT/00_paths.txt"
+
+          {
+            for g in "$OUT"/0*.txt; do
+              [ -f "$g" ] || continue
+              echo; echo "################ $(basename "$g") ################"
+              head -c 400000 "$g"
+            done
+            for f in "$OUT"/full/*; do
+              [ -f "$f" ] || continue
+              echo; echo "================ FILE: $f ================"
+              cat "$f"
+            done
+          } > "$OUT/BUNDLE.md"
+
+          wc -c "$OUT/BUNDLE.md" > "$OUT/_size.txt"
+          cat "$OUT/_size.txt"
+
+      - name: commit
+        run: |
+          git config user.name  'extract-bot'
+          git config user.email 'extract-bot@users.noreply.github.com'
+          git add re/extract
+          git commit -m 're: extract bundle' || echo 'nothing to commit'
+          git push
