@@ -3,9 +3,15 @@ on:
   workflow_dispatch:
     inputs:
       tag:
+        description: Release tag
+        required: true
         default: apk-5
+        type: string
       zip_name:
+        description: Zip asset name
+        required: true
         default: base.apk.zip
+        type: string
 permissions:
   contents: write
 jobs:
