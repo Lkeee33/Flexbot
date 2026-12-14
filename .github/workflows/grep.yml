@@ -1,0 +1,26 @@
+name: grep
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  grep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd re/jadx/sources
+          : > ../../code_hits.txt
+          for p in 'NamespacedUuidGenerator' 'CLIENT_ID' 'ASSOC_HANDLE' 'Signature-Input' 'KeyAttestation' 'register-attestation' 'GetOffersForProvider' 'flex-capacity' 'x-flex-instance-id' 'X-Flex-Client-Time' 'app-attestation'; do
+            echo "=== $p ===" >> ../../code_hits.txt
+            grep -rn --include=*.java -F "$p" . | head -40 >> ../../code_hits.txt || true
+          done
+          echo "=== files ===" >> ../../code_hits.txt
+          find . \( -iname '*attestation*' -o -iname '*signature*' -o -iname '*graphql*' -o -iname '*namespaceduuid*' \) | head -200 >> ../../code_hits.txt
+      - run: |
+          git config user.name gh-actions
+          git config user.email actions@github.com
+          git add re/code_hits.txt && git commit -m "re: grep" || true
+          git pull --rebase --autostash || true
+          git push || true
