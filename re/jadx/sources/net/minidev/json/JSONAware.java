@@ -1,0 +1,6 @@
+package net.minidev.json;
+
+/* JADX INFO: loaded from: classes20.dex */
+public interface JSONAware {
+    String toJSONString();
+}

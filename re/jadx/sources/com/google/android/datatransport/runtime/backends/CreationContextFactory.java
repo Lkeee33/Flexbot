@@ -1,0 +1,19 @@
+package com.google.android.datatransport.runtime.backends;
+
+import android.content.Context;
+import com.google.android.datatransport.runtime.time.Clock;
+import javax.inject.Inject;
+
+/* JADX INFO: loaded from: classes5.dex */
+class CreationContextFactory {
+    public final Context applicationContext;
+    public final Clock monotonicClock;
+    public final Clock wallClock;
+
+    @Inject
+    public CreationContextFactory(Context context, Clock clock, Clock clock2) {
+        this.applicationContext = context;
+        this.wallClock = clock;
+        this.monotonicClock = clock2;
+    }
+}

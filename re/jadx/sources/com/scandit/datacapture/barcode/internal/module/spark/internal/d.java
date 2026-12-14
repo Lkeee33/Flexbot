@@ -1,0 +1,6 @@
+package com.scandit.datacapture.barcode.internal.module.spark.internal;
+
+/* JADX INFO: loaded from: classes19.dex */
+public interface d {
+    void a();
+}

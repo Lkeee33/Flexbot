@@ -1,0 +1,186 @@
+package com.horcrux.svg;
+
+import android.annotation.SuppressLint;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.view.View;
+import android.view.ViewParent;
+import com.facebook.react.bridge.ReactContext;
+import com.facebook.react.bridge.ReadableMap;
+import java.util.ArrayList;
+
+/* JADX INFO: loaded from: classes15.dex */
+@SuppressLint({"ViewConstructor"})
+public class TextView extends GroupView {
+    public double cachedAdvance;
+    public TextProperties$AlignmentBaseline mAlignmentBaseline;
+    public String mBaselineShift;
+    public ArrayList<SVGLength> mDeltaX;
+    public ArrayList<SVGLength> mDeltaY;
+    public SVGLength mInlineSize;
+    public TextProperties$TextLengthAdjust mLengthAdjust;
+    public ArrayList<SVGLength> mPositionX;
+    public ArrayList<SVGLength> mPositionY;
+    public ArrayList<SVGLength> mRotate;
+    public SVGLength mTextLength;
+
+    public TextView(ReactContext reactContext) {
+        super(reactContext);
+        this.mInlineSize = null;
+        this.mTextLength = null;
+        this.mBaselineShift = null;
+        this.mLengthAdjust = TextProperties$TextLengthAdjust.spacing;
+        this.cachedAdvance = Double.NaN;
+    }
+
+    @Override // com.horcrux.svg.VirtualView
+    public void clearCache() {
+        this.cachedAdvance = Double.NaN;
+        super.clearCache();
+    }
+
+    @Override // com.horcrux.svg.GroupView, com.horcrux.svg.RenderableView, com.horcrux.svg.VirtualView
+    public void draw(Canvas canvas, Paint paint, float f2) {
+        setupGlyphContext(canvas);
+        clip(canvas, paint);
+        getGroupPath(canvas, paint);
+        pushGlyphContext();
+        drawGroup(canvas, paint, f2);
+        popGlyphContext();
+    }
+
+    public final Path getGroupPath(Canvas canvas, Paint paint) {
+        Path path = this.mPath;
+        if (path != null) {
+            return path;
+        }
+        pushGlyphContext();
+        this.mPath = super.getPath(canvas, paint);
+        popGlyphContext();
+        return this.mPath;
+    }
+
+    @Override // com.horcrux.svg.GroupView, com.horcrux.svg.RenderableView, com.horcrux.svg.VirtualView
+    public Path getPath(Canvas canvas, Paint paint) {
+        Path path = this.mPath;
+        if (path != null) {
+            return path;
+        }
+        setupGlyphContext(canvas);
+        return getGroupPath(canvas, paint);
+    }
+
+    @Override // com.horcrux.svg.GroupView
+    public final Path getPath$1(Canvas canvas, Paint paint) {
+        return getPath(canvas, paint);
+    }
+
+    public double getSubtreeTextChunksTotalAdvance(Paint paint) {
+        if (!Double.isNaN(this.cachedAdvance)) {
+            return this.cachedAdvance;
+        }
+        double subtreeTextChunksTotalAdvance = 0.0d;
+        for (int i2 = 0; i2 < getChildCount(); i2++) {
+            View childAt = getChildAt(i2);
+            if (childAt instanceof TextView) {
+                subtreeTextChunksTotalAdvance = ((TextView) childAt).getSubtreeTextChunksTotalAdvance(paint) + subtreeTextChunksTotalAdvance;
+            }
+        }
+        this.cachedAdvance = subtreeTextChunksTotalAdvance;
+        return subtreeTextChunksTotalAdvance;
+    }
+
+    @Override // com.horcrux.svg.VirtualView, android.view.View
+    public void invalidate() {
+        if (this.mPath == null) {
+            return;
+        }
+        super.invalidate();
+        ViewParent parent = getParent();
+        while (parent instanceof TextView) {
+            this = (TextView) parent;
+            parent = this.getParent();
+        }
+        this.clearChildCache();
+    }
+
+    @Override // com.horcrux.svg.GroupView
+    public void pushGlyphContext() {
+        boolean z2 = ((this instanceof TextPathView) || (this instanceof TSpanView)) ? false : true;
+        GlyphContext textRootGlyphContext = getTextRootGlyphContext();
+        ReadableMap readableMap = this.mFont;
+        ArrayList<SVGLength> arrayList = this.mPositionX;
+        ArrayList<SVGLength> arrayList2 = this.mPositionY;
+        ArrayList<SVGLength> arrayList3 = this.mDeltaX;
+        ArrayList<SVGLength> arrayList4 = this.mDeltaY;
+        ArrayList<SVGLength> arrayList5 = this.mRotate;
+        if (z2) {
+            textRootGlyphContext.mRsIndex = 0;
+            textRootGlyphContext.mDYsIndex = 0;
+            textRootGlyphContext.mDXsIndex = 0;
+            textRootGlyphContext.mYsIndex = 0;
+            textRootGlyphContext.mXsIndex = 0;
+            textRootGlyphContext.mRIndex = -1;
+            textRootGlyphContext.mDYIndex = -1;
+            textRootGlyphContext.mDXIndex = -1;
+            textRootGlyphContext.mYIndex = -1;
+            textRootGlyphContext.mXIndex = -1;
+            textRootGlyphContext.mDY = 0.0d;
+            textRootGlyphContext.mDX = 0.0d;
+            textRootGlyphContext.mY = 0.0d;
+            textRootGlyphContext.mX = 0.0d;
+        }
+        textRootGlyphContext.pushNodeAndFont(this, readableMap);
+        if (arrayList != null && arrayList.size() != 0) {
+            textRootGlyphContext.mXsIndex++;
+            textRootGlyphContext.mXIndex = -1;
+            textRootGlyphContext.mXIndices.add(-1);
+            SVGLength[] stringArrayFromReadableArray = GlyphContext.getStringArrayFromReadableArray(arrayList);
+            textRootGlyphContext.mXs = stringArrayFromReadableArray;
+            textRootGlyphContext.mXsContext.add(stringArrayFromReadableArray);
+        }
+        if (arrayList2 != null && arrayList2.size() != 0) {
+            textRootGlyphContext.mYsIndex++;
+            textRootGlyphContext.mYIndex = -1;
+            textRootGlyphContext.mYIndices.add(-1);
+            SVGLength[] stringArrayFromReadableArray2 = GlyphContext.getStringArrayFromReadableArray(arrayList2);
+            textRootGlyphContext.mYs = stringArrayFromReadableArray2;
+            textRootGlyphContext.mYsContext.add(stringArrayFromReadableArray2);
+        }
+        if (arrayList3 != null && arrayList3.size() != 0) {
+            textRootGlyphContext.mDXsIndex++;
+            textRootGlyphContext.mDXIndex = -1;
+            textRootGlyphContext.mDXIndices.add(-1);
+            SVGLength[] stringArrayFromReadableArray3 = GlyphContext.getStringArrayFromReadableArray(arrayList3);
+            textRootGlyphContext.mDXs = stringArrayFromReadableArray3;
+            textRootGlyphContext.mDXsContext.add(stringArrayFromReadableArray3);
+        }
+        if (arrayList4 != null && arrayList4.size() != 0) {
+            textRootGlyphContext.mDYsIndex++;
+            textRootGlyphContext.mDYIndex = -1;
+            textRootGlyphContext.mDYIndices.add(-1);
+            SVGLength[] stringArrayFromReadableArray4 = GlyphContext.getStringArrayFromReadableArray(arrayList4);
+            textRootGlyphContext.mDYs = stringArrayFromReadableArray4;
+            textRootGlyphContext.mDYsContext.add(stringArrayFromReadableArray4);
+        }
+        if (arrayList5 != null && arrayList5.size() != 0) {
+            textRootGlyphContext.mRsIndex++;
+            textRootGlyphContext.mRIndex = -1;
+            textRootGlyphContext.mRIndices.add(-1);
+            int size = arrayList5.size();
+            double[] dArr = new double[size];
+            for (int i2 = 0; i2 < size; i2++) {
+                dArr[i2] = arrayList5.get(i2).value;
+            }
+            textRootGlyphContext.mRs = dArr;
+            textRootGlyphContext.mRsContext.add(dArr);
+        }
+        textRootGlyphContext.pushIndices();
+    }
+
+    public void setMethod(String str) {
+        this.mAlignmentBaseline = TextProperties$AlignmentBaseline.getEnum(str);
+        invalidate();
+    }
+}

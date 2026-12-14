@@ -1,0 +1,12 @@
+package androidx.arch.core.executor;
+
+import java.util.concurrent.Executor;
+
+/* JADX INFO: compiled from: R8$$SyntheticClass */
+/* JADX INFO: loaded from: classes.dex */
+public final /* synthetic */ class ArchTaskExecutor$$ExternalSyntheticLambda0 implements Executor {
+    @Override // java.util.concurrent.Executor
+    public final void execute(Runnable runnable) {
+        ArchTaskExecutor.lambda$static$0(runnable);
+    }
+}

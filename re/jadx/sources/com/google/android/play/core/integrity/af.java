@@ -1,0 +1,25 @@
+package com.google.android.play.core.integrity;
+
+import android.content.Context;
+import com.google.android.play.integrity.internal.ai;
+
+/* JADX INFO: compiled from: com.google.android.play:integrity@@1.2.0 */
+/* JADX INFO: loaded from: classes12.dex */
+public final class af implements ai {
+
+    /* JADX INFO: renamed from: a, reason: collision with root package name */
+    public final com.google.android.play.integrity.internal.al f3225a;
+
+    /* JADX INFO: renamed from: b, reason: collision with root package name */
+    public final com.google.android.play.integrity.internal.al f3226b;
+
+    public af(ai aiVar, com.google.android.play.integrity.internal.al alVar) {
+        this.f3225a = aiVar;
+        this.f3226b = alVar;
+    }
+
+    @Override // com.google.android.play.integrity.internal.al
+    public final /* bridge */ /* synthetic */ Object a() {
+        return new ad((Context) this.f3225a.a(), (com.google.android.play.integrity.internal.q) this.f3226b.a());
+    }
+}

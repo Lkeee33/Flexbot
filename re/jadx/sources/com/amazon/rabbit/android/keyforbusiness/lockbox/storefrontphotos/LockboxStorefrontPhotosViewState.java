@@ -1,0 +1,76 @@
+package com.amazon.rabbit.android.keyforbusiness.lockbox.storefrontphotos;
+
+import a.Q$$ExternalSyntheticOutline0;
+import androidx.compose.runtime.internal.StabilityInferred;
+import com.amazon.rabbit.android.log.crash.CrashDetailKeys;
+import kotlin.Metadata;
+import kotlin.jvm.internal.Intrinsics;
+
+/* JADX INFO: compiled from: LockboxStorefrontPhotosContract.kt */
+/* JADX INFO: loaded from: classes7.dex */
+@StabilityInferred(parameters = 1)
+@Metadata(d1 = {"\u0000\"\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0000\n\u0002\u0010\u000e\n\u0002\b\n\n\u0002\u0010\u000b\n\u0002\b\u0002\n\u0002\u0010\b\n\u0002\b\u0002\b\u0081\b\u0018\u00002\u00020\u0001B\u001b\u0012\b\u0010\u0002\u001a\u0004\u0018\u00010\u0003\u0012\b\u0010\u0004\u001a\u0004\u0018\u00010\u0003¢\u0006\u0004\b\u0005\u0010\u0006J\u000b\u0010\n\u001a\u0004\u0018\u00010\u0003HÆ\u0003J\u000b\u0010\u000b\u001a\u0004\u0018\u00010\u0003HÆ\u0003J!\u0010\f\u001a\u00020\u00002\n\b\u0002\u0010\u0002\u001a\u0004\u0018\u00010\u00032\n\b\u0002\u0010\u0004\u001a\u0004\u0018\u00010\u0003HÆ\u0001J\u0014\u0010\r\u001a\u00020\u000e2\b\u0010\u000f\u001a\u0004\u0018\u00010\u0001HÖ\u0083\u0004J\n\u0010\u0010\u001a\u00020\u0011HÖ\u0081\u0004J\n\u0010\u0012\u001a\u00020\u0003HÖ\u0081\u0004R\u0013\u0010\u0002\u001a\u0004\u0018\u00010\u0003¢\u0006\b\n\u0000\u001a\u0004\b\u0007\u0010\bR\u0013\u0010\u0004\u001a\u0004\u0018\u00010\u0003¢\u0006\b\n\u0000\u001a\u0004\b\t\u0010\b¨\u0006\u0013"}, d2 = {"Lcom/amazon/rabbit/android/keyforbusiness/lockbox/storefrontphotos/LockboxStorefrontPhotosViewState;", "", "smallImageBase64Data", "", "deviceInstallLocationImageBase64Data", "<init>", "(Ljava/lang/String;Ljava/lang/String;)V", "getSmallImageBase64Data", "()Ljava/lang/String;", "getDeviceInstallLocationImageBase64Data", "component1", "component2", "copy", "equals", "", "other", "hashCode", "", "toString", "RabbitSecureAccessLockbox-Android_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+public final /* data */ class LockboxStorefrontPhotosViewState {
+    public static final int $stable = 0;
+    private final String deviceInstallLocationImageBase64Data;
+    private final String smallImageBase64Data;
+
+    public LockboxStorefrontPhotosViewState(String str, String str2) {
+        this.smallImageBase64Data = str;
+        this.deviceInstallLocationImageBase64Data = str2;
+    }
+
+    public static /* synthetic */ LockboxStorefrontPhotosViewState copy$default(LockboxStorefrontPhotosViewState lockboxStorefrontPhotosViewState, String str, String str2, int i2, Object obj) {
+        if ((i2 & 1) != 0) {
+            str = lockboxStorefrontPhotosViewState.smallImageBase64Data;
+        }
+        if ((i2 & 2) != 0) {
+            str2 = lockboxStorefrontPhotosViewState.deviceInstallLocationImageBase64Data;
+        }
+        return lockboxStorefrontPhotosViewState.copy(str, str2);
+    }
+
+    /* JADX INFO: renamed from: component1, reason: from getter */
+    public final String getSmallImageBase64Data() {
+        return this.smallImageBase64Data;
+    }
+
+    /* JADX INFO: renamed from: component2, reason: from getter */
+    public final String getDeviceInstallLocationImageBase64Data() {
+        return this.deviceInstallLocationImageBase64Data;
+    }
+
+    public final LockboxStorefrontPhotosViewState copy(String smallImageBase64Data, String deviceInstallLocationImageBase64Data) {
+        return new LockboxStorefrontPhotosViewState(smallImageBase64Data, deviceInstallLocationImageBase64Data);
+    }
+
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof LockboxStorefrontPhotosViewState)) {
+            return false;
+        }
+        LockboxStorefrontPhotosViewState lockboxStorefrontPhotosViewState = (LockboxStorefrontPhotosViewState) other;
+        return Intrinsics.areEqual(this.smallImageBase64Data, lockboxStorefrontPhotosViewState.smallImageBase64Data) && Intrinsics.areEqual(this.deviceInstallLocationImageBase64Data, lockboxStorefrontPhotosViewState.deviceInstallLocationImageBase64Data);
+    }
+
+    public final String getDeviceInstallLocationImageBase64Data() {
+        return this.deviceInstallLocationImageBase64Data;
+    }
+
+    public final String getSmallImageBase64Data() {
+        return this.smallImageBase64Data;
+    }
+
+    public int hashCode() {
+        String str = this.smallImageBase64Data;
+        int iHashCode = (str == null ? 0 : str.hashCode()) * 31;
+        String str2 = this.deviceInstallLocationImageBase64Data;
+        return iHashCode + (str2 != null ? str2.hashCode() : 0);
+    }
+
+    public String toString() {
+        return Q$$ExternalSyntheticOutline0.m("LockboxStorefrontPhotosViewState(smallImageBase64Data=", this.smallImageBase64Data, ", deviceInstallLocationImageBase64Data=", this.deviceInstallLocationImageBase64Data, CrashDetailKeys.CLOSED_PARENTHESIS);
+    }
+}

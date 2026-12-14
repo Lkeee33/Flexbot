@@ -1,0 +1,70 @@
+package com.withpersona.sdk2.inquiry.network.dto.ui.styling;
+
+import android.os.Parcel;
+import android.os.Parcelable;
+import com.squareup.moshi.JsonClass;
+import kotlin.Metadata;
+import kotlin.jvm.internal.Intrinsics;
+
+/* JADX INFO: compiled from: AttributeStyles.kt */
+/* JADX INFO: loaded from: classes19.dex */
+@JsonClass(generateAdapter = true)
+@Metadata(d1 = {"\u0000\b\n\u0000\n\u0002\u0018\u0002\n\u0000\b\u0007\u0018\u00002\u00020\u0001¨\u0006\u0002"}, d2 = {"com/withpersona/sdk2/inquiry/network/dto/ui/styling/AttributeStyles$GovernmentIdNfcScanFillColorStyle", "Landroid/os/Parcelable;", "network-inquiry_release"}, k = 1, mv = {2, 2, 0}, xi = 48)
+public final class AttributeStyles$GovernmentIdNfcScanFillColorStyle implements Parcelable {
+    public static final Parcelable.Creator<AttributeStyles$GovernmentIdNfcScanFillColorStyle> CREATOR = new Creator();
+    public final StyleElements.ComplexElementColor background;
+    public final StyleElements.ComplexElementColor base;
+    public final StyleElements.ComplexElementColor highlight;
+
+    /* JADX INFO: compiled from: AttributeStyles.kt */
+    @Metadata(k = 3, mv = {2, 2, 0}, xi = 48)
+    public static final class Creator implements Parcelable.Creator<AttributeStyles$GovernmentIdNfcScanFillColorStyle> {
+        @Override // android.os.Parcelable.Creator
+        public final AttributeStyles$GovernmentIdNfcScanFillColorStyle createFromParcel(Parcel parcel) {
+            Intrinsics.checkNotNullParameter(parcel, "parcel");
+            return new AttributeStyles$GovernmentIdNfcScanFillColorStyle(parcel.readInt() == 0 ? null : StyleElements.ComplexElementColor.CREATOR.createFromParcel(parcel), parcel.readInt() == 0 ? null : StyleElements.ComplexElementColor.CREATOR.createFromParcel(parcel), parcel.readInt() != 0 ? StyleElements.ComplexElementColor.CREATOR.createFromParcel(parcel) : null);
+        }
+
+        @Override // android.os.Parcelable.Creator
+        public final AttributeStyles$GovernmentIdNfcScanFillColorStyle[] newArray(int i2) {
+            return new AttributeStyles$GovernmentIdNfcScanFillColorStyle[i2];
+        }
+    }
+
+    public AttributeStyles$GovernmentIdNfcScanFillColorStyle(StyleElements.ComplexElementColor complexElementColor, StyleElements.ComplexElementColor complexElementColor2, StyleElements.ComplexElementColor complexElementColor3) {
+        this.base = complexElementColor;
+        this.background = complexElementColor2;
+        this.highlight = complexElementColor3;
+    }
+
+    @Override // android.os.Parcelable
+    public final int describeContents() {
+        return 0;
+    }
+
+    @Override // android.os.Parcelable
+    public final void writeToParcel(Parcel dest, int i2) {
+        Intrinsics.checkNotNullParameter(dest, "dest");
+        StyleElements.ComplexElementColor complexElementColor = this.base;
+        if (complexElementColor == null) {
+            dest.writeInt(0);
+        } else {
+            dest.writeInt(1);
+            complexElementColor.writeToParcel(dest, i2);
+        }
+        StyleElements.ComplexElementColor complexElementColor2 = this.background;
+        if (complexElementColor2 == null) {
+            dest.writeInt(0);
+        } else {
+            dest.writeInt(1);
+            complexElementColor2.writeToParcel(dest, i2);
+        }
+        StyleElements.ComplexElementColor complexElementColor3 = this.highlight;
+        if (complexElementColor3 == null) {
+            dest.writeInt(0);
+        } else {
+            dest.writeInt(1);
+            complexElementColor3.writeToParcel(dest, i2);
+        }
+    }
+}

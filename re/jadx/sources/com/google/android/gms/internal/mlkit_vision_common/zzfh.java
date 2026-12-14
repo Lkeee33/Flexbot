@@ -1,0 +1,44 @@
+package com.google.android.gms.internal.mlkit_vision_common;
+
+import androidx.camera.core.impl.utils.Exif$$ExternalSyntheticOutline0;
+import com.google.firebase.encoders.FieldDescriptor;
+import com.google.firebase.encoders.ObjectEncoder;
+import com.google.firebase.encoders.ObjectEncoderContext;
+import java.io.IOException;
+
+/* JADX INFO: compiled from: com.google.mlkit:vision-common@@17.3.0 */
+/* JADX INFO: loaded from: classes8.dex */
+public final class zzfh implements ObjectEncoder {
+    static final zzfh zza = new zzfh();
+    private static final FieldDescriptor zzb;
+    private static final FieldDescriptor zzc;
+    private static final FieldDescriptor zzd;
+    private static final FieldDescriptor zze;
+
+    static {
+        FieldDescriptor.Builder builder = FieldDescriptor.builder("inferenceCommonLogEvent");
+        zzae zzaeVar = new zzae();
+        zzaeVar.zza = 1;
+        zzb = Exif$$ExternalSyntheticOutline0.m(zzaeVar, builder);
+        FieldDescriptor.Builder builder2 = FieldDescriptor.builder("detectorOptions");
+        zzae zzaeVar2 = new zzae();
+        zzaeVar2.zza = 2;
+        zzc = Exif$$ExternalSyntheticOutline0.m(zzaeVar2, builder2);
+        FieldDescriptor.Builder builder3 = FieldDescriptor.builder("imageInfo");
+        zzae zzaeVar3 = new zzae();
+        zzaeVar3.zza = 3;
+        zzd = Exif$$ExternalSyntheticOutline0.m(zzaeVar3, builder3);
+        FieldDescriptor.Builder builder4 = FieldDescriptor.builder("detectedFaces");
+        zzae zzaeVar4 = new zzae();
+        zzaeVar4.zza = 4;
+        zze = Exif$$ExternalSyntheticOutline0.m(zzaeVar4, builder4);
+    }
+
+    private zzfh() {
+    }
+
+    @Override // com.google.firebase.encoders.Encoder
+    public final /* bridge */ /* synthetic */ void encode(Object obj, ObjectEncoderContext objectEncoderContext) throws IOException {
+        throw null;
+    }
+}

@@ -1,0 +1,14 @@
+package com.amazon.meridian.compose.modal;
+
+import kotlin.Unit;
+import kotlin.jvm.functions.Function0;
+
+/* JADX INFO: renamed from: com.amazon.meridian.compose.modal.ComposableSingletons$PreviewsKt$lambda-2$1$$ExternalSyntheticLambda1, reason: invalid class name */
+/* JADX INFO: compiled from: R8$$SyntheticClass */
+/* JADX INFO: loaded from: classes26.dex */
+public final /* synthetic */ class ComposableSingletons$PreviewsKt$lambda2$1$$ExternalSyntheticLambda1 implements Function0 {
+    @Override // kotlin.jvm.functions.Function0
+    public final Object invoke() {
+        return Unit.INSTANCE;
+    }
+}

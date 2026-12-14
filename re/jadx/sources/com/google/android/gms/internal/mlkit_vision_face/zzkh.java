@@ -1,0 +1,31 @@
+package com.google.android.gms.internal.mlkit_vision_face;
+
+import androidx.annotation.Nullable;
+import com.google.android.gms.common.internal.Objects;
+
+/* JADX INFO: compiled from: com.google.android.gms:play-services-mlkit-face-detection@@17.1.0 */
+/* JADX INFO: loaded from: classes10.dex */
+public final class zzkh {
+    public final zzkf zza;
+    public final Integer zzb;
+
+    public /* synthetic */ zzkh(zzke zzkeVar) {
+        this.zza = zzkeVar.zza;
+        this.zzb = zzkeVar.zzb;
+    }
+
+    public final boolean equals(@Nullable Object obj) {
+        if (obj == this) {
+            return true;
+        }
+        if (!(obj instanceof zzkh)) {
+            return false;
+        }
+        zzkh zzkhVar = (zzkh) obj;
+        return Objects.equal(this.zza, zzkhVar.zza) && Objects.equal(this.zzb, zzkhVar.zzb) && Objects.equal(null, null) && Objects.equal(null, null);
+    }
+
+    public final int hashCode() {
+        return Objects.hashCode(this.zza, this.zzb, null, null);
+    }
+}

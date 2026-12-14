@@ -1,0 +1,22 @@
+package com.amazon.rabbit.pickup.routecodescanner.business;
+
+import javax.inject.Inject;
+import kotlin.Metadata;
+import kotlin.jvm.internal.Intrinsics;
+
+/* JADX INFO: compiled from: RouteAssigningManagerImpl.kt */
+/* JADX INFO: loaded from: classes16.dex */
+@Metadata(d1 = {"\u0000 \n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0003\n\u0002\u0010\u0002\n\u0000\n\u0002\u0010\u000e\n\u0002\b\u0003\n\u0002\u0018\u0002\n\u0000\b\u0016\u0018\u00002\u00020\u0001B\t\b\u0007¢\u0006\u0004\b\u0002\u0010\u0003J(\u0010\u0004\u001a\u00020\u00052\u0006\u0010\u0006\u001a\u00020\u00072\u0006\u0010\b\u001a\u00020\u00072\u0006\u0010\t\u001a\u00020\u00072\u0006\u0010\n\u001a\u00020\u000bH\u0016¨\u0006\f"}, d2 = {"Lcom/amazon/rabbit/pickup/routecodescanner/business/RouteAssigningManagerImpl;", "Lcom/amazon/rabbit/pickup/routecodescanner/business/RouteAssigningManager;", "<init>", "()V", "assignRoute", "", "routeCode", "", "taskID", "taskVersion", "routeValidationResults", "Lcom/amazon/rabbit/pickup/routecodescanner/business/RouteValidationResult;", "RabbitPickup-Kotlin_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+public class RouteAssigningManagerImpl implements RouteAssigningManager {
+    @Inject
+    public RouteAssigningManagerImpl() {
+    }
+
+    @Override // com.amazon.rabbit.pickup.routecodescanner.business.RouteAssigningManager
+    public void assignRoute(String routeCode, String taskID, String taskVersion, RouteValidationResult routeValidationResults) {
+        Intrinsics.checkNotNullParameter(routeCode, "routeCode");
+        Intrinsics.checkNotNullParameter(taskID, "taskID");
+        Intrinsics.checkNotNullParameter(taskVersion, "taskVersion");
+        Intrinsics.checkNotNullParameter(routeValidationResults, "routeValidationResults");
+    }
+}

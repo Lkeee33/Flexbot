@@ -1,0 +1,50 @@
+package com.amazonaws.services.iot.model;
+
+import com.amazonaws.AmazonWebServiceRequest;
+import java.io.Serializable;
+import org.apache.commons.math3.geometry.VectorFormat;
+
+/* JADX INFO: loaded from: classes18.dex */
+public class CreateTopicRuleDestinationRequest extends AmazonWebServiceRequest implements Serializable {
+    private TopicRuleDestinationConfiguration destinationConfiguration;
+
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || !(obj instanceof CreateTopicRuleDestinationRequest)) {
+            return false;
+        }
+        CreateTopicRuleDestinationRequest createTopicRuleDestinationRequest = (CreateTopicRuleDestinationRequest) obj;
+        if ((createTopicRuleDestinationRequest.getDestinationConfiguration() == null) ^ (getDestinationConfiguration() == null)) {
+            return false;
+        }
+        return createTopicRuleDestinationRequest.getDestinationConfiguration() == null || createTopicRuleDestinationRequest.getDestinationConfiguration().equals(getDestinationConfiguration());
+    }
+
+    public TopicRuleDestinationConfiguration getDestinationConfiguration() {
+        return this.destinationConfiguration;
+    }
+
+    public int hashCode() {
+        return 31 + (getDestinationConfiguration() == null ? 0 : getDestinationConfiguration().hashCode());
+    }
+
+    public void setDestinationConfiguration(TopicRuleDestinationConfiguration topicRuleDestinationConfiguration) {
+        this.destinationConfiguration = topicRuleDestinationConfiguration;
+    }
+
+    public String toString() {
+        StringBuilder sb = new StringBuilder(VectorFormat.DEFAULT_PREFIX);
+        if (getDestinationConfiguration() != null) {
+            sb.append("destinationConfiguration: " + getDestinationConfiguration());
+        }
+        sb.append(VectorFormat.DEFAULT_SUFFIX);
+        return sb.toString();
+    }
+
+    public CreateTopicRuleDestinationRequest withDestinationConfiguration(TopicRuleDestinationConfiguration topicRuleDestinationConfiguration) {
+        this.destinationConfiguration = topicRuleDestinationConfiguration;
+        return this;
+    }
+}

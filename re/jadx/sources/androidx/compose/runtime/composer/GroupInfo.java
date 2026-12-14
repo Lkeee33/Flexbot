@@ -1,0 +1,45 @@
+package androidx.compose.runtime.composer;
+
+import androidx.compose.runtime.internal.StabilityInferred;
+import kotlin.Metadata;
+
+/* JADX INFO: compiled from: GroupInfo.kt */
+/* JADX INFO: loaded from: classes13.dex */
+@StabilityInferred(parameters = 0)
+@Metadata(d1 = {"\u0000\u0012\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0000\n\u0002\u0010\b\n\u0002\b\r\b\u0001\u0018\u00002\u00020\u0001B\u001f\u0012\u0006\u0010\u0002\u001a\u00020\u0003\u0012\u0006\u0010\u0004\u001a\u00020\u0003\u0012\u0006\u0010\u0005\u001a\u00020\u0003¢\u0006\u0004\b\u0006\u0010\u0007R\u001a\u0010\u0002\u001a\u00020\u0003X\u0086\u000e¢\u0006\u000e\n\u0000\u001a\u0004\b\b\u0010\t\"\u0004\b\n\u0010\u000bR\u001a\u0010\u0004\u001a\u00020\u0003X\u0086\u000e¢\u0006\u000e\n\u0000\u001a\u0004\b\f\u0010\t\"\u0004\b\r\u0010\u000bR\u001a\u0010\u0005\u001a\u00020\u0003X\u0086\u000e¢\u0006\u000e\n\u0000\u001a\u0004\b\u000e\u0010\t\"\u0004\b\u000f\u0010\u000b¨\u0006\u0010"}, d2 = {"Landroidx/compose/runtime/composer/GroupInfo;", "", "slotIndex", "", "nodeIndex", "nodeCount", "<init>", "(III)V", "getSlotIndex", "()I", "setSlotIndex", "(I)V", "getNodeIndex", "setNodeIndex", "getNodeCount", "setNodeCount", "runtime"}, k = 1, mv = {2, 1, 0}, xi = 48)
+public final class GroupInfo {
+    public static final int $stable = 8;
+    private int nodeCount;
+    private int nodeIndex;
+    private int slotIndex;
+
+    public GroupInfo(int i2, int i3, int i4) {
+        this.slotIndex = i2;
+        this.nodeIndex = i3;
+        this.nodeCount = i4;
+    }
+
+    public final int getNodeCount() {
+        return this.nodeCount;
+    }
+
+    public final int getNodeIndex() {
+        return this.nodeIndex;
+    }
+
+    public final int getSlotIndex() {
+        return this.slotIndex;
+    }
+
+    public final void setNodeCount(int i2) {
+        this.nodeCount = i2;
+    }
+
+    public final void setNodeIndex(int i2) {
+        this.nodeIndex = i2;
+    }
+
+    public final void setSlotIndex(int i2) {
+        this.slotIndex = i2;
+    }
+}

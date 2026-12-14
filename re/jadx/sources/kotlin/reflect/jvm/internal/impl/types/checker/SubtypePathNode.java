@@ -1,0 +1,17 @@
+package kotlin.reflect.jvm.internal.impl.types.checker;
+
+import kotlin.jvm.internal.Intrinsics;
+import kotlin.reflect.jvm.internal.impl.types.KotlinType;
+
+/* JADX INFO: compiled from: utils.kt */
+/* JADX INFO: loaded from: classes20.dex */
+public final class SubtypePathNode {
+    public final SubtypePathNode previous;
+    public final KotlinType type;
+
+    public SubtypePathNode(KotlinType type, SubtypePathNode subtypePathNode) {
+        Intrinsics.checkNotNullParameter(type, "type");
+        this.type = type;
+        this.previous = subtypePathNode;
+    }
+}

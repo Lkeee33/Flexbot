@@ -1,0 +1,89 @@
+package com.google.zxing.oned.rss;
+
+import com.google.zxing.NotFoundException;
+import com.google.zxing.oned.OneDReader;
+
+/* JADX INFO: loaded from: classes15.dex */
+public abstract class AbstractRSSReader extends OneDReader {
+    private static final float MAX_AVG_VARIANCE = 0.2f;
+    private static final float MAX_FINDER_PATTERN_RATIO = 0.89285713f;
+    private static final float MAX_INDIVIDUAL_VARIANCE = 0.45f;
+    private static final float MIN_FINDER_PATTERN_RATIO = 0.7916667f;
+    public final int[] dataCharacterCounters;
+    public final int[] evenCounts;
+    public final int[] oddCounts;
+    public final int[] decodeFinderCounters = new int[4];
+    public final float[] oddRoundingErrors = new float[4];
+    public final float[] evenRoundingErrors = new float[4];
+
+    public AbstractRSSReader() {
+        int[] iArr = new int[8];
+        this.dataCharacterCounters = iArr;
+        this.oddCounts = new int[iArr.length / 2];
+        this.evenCounts = new int[iArr.length / 2];
+    }
+
+    public static int count(int[] iArr) {
+        int i2 = 0;
+        for (int i3 : iArr) {
+            i2 += i3;
+        }
+        return i2;
+    }
+
+    public static void decrement(int[] iArr, float[] fArr) {
+        int i2 = 0;
+        float f2 = fArr[0];
+        for (int i3 = 1; i3 < iArr.length; i3++) {
+            float f3 = fArr[i3];
+            if (f3 < f2) {
+                i2 = i3;
+                f2 = f3;
+            }
+        }
+        iArr[i2] = iArr[i2] - 1;
+    }
+
+    public static void increment(int[] iArr, float[] fArr) {
+        int i2 = 0;
+        float f2 = fArr[0];
+        for (int i3 = 1; i3 < iArr.length; i3++) {
+            float f3 = fArr[i3];
+            if (f3 > f2) {
+                i2 = i3;
+                f2 = f3;
+            }
+        }
+        iArr[i2] = iArr[i2] + 1;
+    }
+
+    public static boolean isFinderPattern(int[] iArr) {
+        int i2 = iArr[0] + iArr[1];
+        float f2 = i2 / ((iArr[2] + i2) + iArr[3]);
+        if (f2 >= MIN_FINDER_PATTERN_RATIO && f2 <= MAX_FINDER_PATTERN_RATIO) {
+            int i3 = Integer.MAX_VALUE;
+            int i4 = Integer.MIN_VALUE;
+            for (int i5 : iArr) {
+                if (i5 > i4) {
+                    i4 = i5;
+                }
+                if (i5 < i3) {
+                    i3 = i5;
+                }
+            }
+            if (i4 < i3 * 10) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static int parseFinderValue(int[] iArr, int[][] iArr2) throws NotFoundException {
+        for (int i2 = 0; i2 < iArr2.length; i2++) {
+            if (OneDReader.patternMatchVariance(iArr, iArr2[i2], 0.45f) < 0.2f) {
+                return i2;
+            }
+        }
+        throw NotFoundException.getNotFoundInstance();
+    }
+}

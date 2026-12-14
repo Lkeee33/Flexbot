@@ -1,0 +1,43 @@
+package com.amazonaws.services.cognitoidentityprovider.model;
+
+import defpackage.GalleryPresenter$Event$PhotoSelected$$ExternalSyntheticOutline0;
+import java.util.HashMap;
+import java.util.Map;
+
+/* JADX INFO: loaded from: classes18.dex */
+public enum DefaultEmailOptionType {
+    CONFIRM_WITH_LINK("CONFIRM_WITH_LINK"),
+    CONFIRM_WITH_CODE("CONFIRM_WITH_CODE");
+
+    private static final Map<String, DefaultEmailOptionType> enumMap;
+    private String value;
+
+    static {
+        DefaultEmailOptionType defaultEmailOptionType = CONFIRM_WITH_LINK;
+        DefaultEmailOptionType defaultEmailOptionType2 = CONFIRM_WITH_CODE;
+        HashMap map = new HashMap();
+        enumMap = map;
+        map.put("CONFIRM_WITH_LINK", defaultEmailOptionType);
+        map.put("CONFIRM_WITH_CODE", defaultEmailOptionType2);
+    }
+
+    DefaultEmailOptionType(String str) {
+        this.value = str;
+    }
+
+    public static DefaultEmailOptionType fromValue(String str) {
+        if (str == null || str.isEmpty()) {
+            throw new IllegalArgumentException("Value cannot be null or empty!");
+        }
+        Map<String, DefaultEmailOptionType> map = enumMap;
+        if (map.containsKey(str)) {
+            return map.get(str);
+        }
+        throw new IllegalArgumentException(GalleryPresenter$Event$PhotoSelected$$ExternalSyntheticOutline0.m("Cannot create enum from ", str, " value!"));
+    }
+
+    @Override // java.lang.Enum
+    public String toString() {
+        return this.value;
+    }
+}

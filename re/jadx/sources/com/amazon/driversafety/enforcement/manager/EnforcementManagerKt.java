@@ -1,0 +1,9 @@
+package com.amazon.driversafety.enforcement.manager;
+
+import kotlin.Metadata;
+
+/* JADX INFO: compiled from: EnforcementManager.kt */
+/* JADX INFO: loaded from: classes23.dex */
+@Metadata(d1 = {"\u0000.\n\u0000\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0010\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0010\u000b\n\u0000*\"\u0010\u0000\"\u000e\u0012\u0004\u0012\u00020\u0002\u0012\u0004\u0012\u00020\u00030\u00012\u000e\u0012\u0004\u0012\u00020\u0002\u0012\u0004\u0012\u00020\u00030\u0001*\"\u0010\u0004\"\u000e\u0012\u0004\u0012\u00020\u0005\u0012\u0004\u0012\u00020\u00030\u00012\u000e\u0012\u0004\u0012\u00020\u0005\u0012\u0004\u0012\u00020\u00030\u0001*\"\u0010\u0006\"\u000e\u0012\u0004\u0012\u00020\u0007\u0012\u0004\u0012\u00020\u00030\u00012\u000e\u0012\u0004\u0012\u00020\u0007\u0012\u0004\u0012\u00020\u00030\u0001*@\b\u0000\u0010\b\"\u001c\u0012\u0004\u0012\u00020\n\u0012\u0006\u0012\u0004\u0018\u00010\u000b\u0012\u0004\u0012\u00020\f\u0012\u0004\u0012\u00020\u00030\t2\u001c\u0012\u0004\u0012\u00020\n\u0012\u0006\u0012\u0004\u0018\u00010\u000b\u0012\u0004\u0012\u00020\f\u0012\u0004\u0012\u00020\u00030\t¨\u0006\r"}, d2 = {"EnforcementLifecycleObserver", "Lkotlin/Function1;", "Lcom/amazon/driversafety/enforcement/manager/EnforcementLifecycleState;", "", "PPSAlertLifeCycleObserver", "Lcom/amazon/driversafety/enforcement/manager/ParkingAlertLifeCycleState;", "ReportParkingBrakeLifeCycleObserver", "Lcom/amazon/driversafety/enforcement/manager/DVICStateMachineResultState;", "EventObserver", "Lkotlin/Function3;", "Lcom/amazon/driversafety/telematics/event/EventContext;", "Lcom/amazon/driversafety/enforcement/models/EnforcementSeverity;", "", "RabbitEnforcementAndroid_release"}, k = 2, mv = {2, 3, 0}, xi = 48)
+public final class EnforcementManagerKt {
+}

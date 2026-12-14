@@ -1,0 +1,18 @@
+package com.google.android.gms.internal.mlkit_vision_barcode;
+
+/* JADX INFO: compiled from: com.google.android.gms:play-services-mlkit-barcode-scanning@@18.3.1 */
+/* JADX INFO: loaded from: classes8.dex */
+public final class zzcb extends com.google.android.gms.internal.mlkit_vision_face.zzaz {
+    public final /* synthetic */ zzci zza;
+
+    /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+    public zzcb(zzci zzciVar) {
+        super(zzciVar);
+        this.zza = zzciVar;
+    }
+
+    @Override // com.google.android.gms.internal.mlkit_vision_face.zzaz
+    public final Object zza(int i2) {
+        return zzci.zzj(this.zza, i2);
+    }
+}

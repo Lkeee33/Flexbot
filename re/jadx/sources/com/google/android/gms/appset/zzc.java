@@ -1,0 +1,27 @@
+package com.google.android.gms.appset;
+
+import android.os.Parcel;
+import android.os.Parcelable;
+import com.google.android.gms.common.internal.safeparcel.AbstractSafeParcelable;
+import com.google.android.gms.common.internal.safeparcel.SafeParcelWriter;
+
+/* JADX INFO: compiled from: com.google.android.gms:play-services-appset@@16.0.0 */
+/* JADX INFO: loaded from: classes6.dex */
+public final class zzc extends AbstractSafeParcelable {
+    public static final Parcelable.Creator<zzc> CREATOR = new zzd();
+    public final String zza;
+    public final int zzb;
+
+    public zzc(String str, int i2) {
+        this.zza = str;
+        this.zzb = i2;
+    }
+
+    @Override // android.os.Parcelable
+    public final void writeToParcel(Parcel parcel, int i2) {
+        int iBeginObjectHeader = SafeParcelWriter.beginObjectHeader(parcel);
+        SafeParcelWriter.writeString(parcel, 1, this.zza, false);
+        SafeParcelWriter.writeInt(parcel, 2, this.zzb);
+        SafeParcelWriter.finishObjectHeader(parcel, iBeginObjectHeader);
+    }
+}

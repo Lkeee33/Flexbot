@@ -1,0 +1,9 @@
+package com.google.android.gms.internal.clearcut;
+
+/* JADX INFO: loaded from: classes8.dex */
+public final class zzdx implements zzdw {
+    @Override // com.google.android.gms.internal.clearcut.zzdw
+    public final Object newInstance(Object obj) {
+        return ((zzcg) obj).zza(zzcg.zzg.zzkg);
+    }
+}

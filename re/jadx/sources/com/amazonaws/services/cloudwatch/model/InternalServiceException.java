@@ -1,0 +1,12 @@
+package com.amazonaws.services.cloudwatch.model;
+
+import com.amazonaws.AmazonServiceException;
+
+/* JADX INFO: loaded from: classes18.dex */
+public class InternalServiceException extends AmazonServiceException {
+    private static final long serialVersionUID = 1;
+
+    public InternalServiceException(String str) {
+        super(str);
+    }
+}

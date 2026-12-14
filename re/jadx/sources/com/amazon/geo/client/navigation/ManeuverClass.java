@@ -1,0 +1,25 @@
+package com.amazon.geo.client.navigation;
+
+/* JADX INFO: loaded from: classes24.dex */
+public enum ManeuverClass {
+    NONE,
+    DESTINATION,
+    BASIC,
+    UTURN,
+    ENTER_HIGHWAY,
+    EXIT_HIGHWAY,
+    ENTER_TUNNEL,
+    ENTER_ROUNDABOUT,
+    EXIT_ROUNDABOUT,
+    THROUGH_ROUNDABOUT,
+    SIMPLE_ROUNDABOUT,
+    RAMP_TO_ROAD,
+    ENTER_PRIVATE,
+    MERGE_RIGHT,
+    MERGE_LEFT,
+    CONTINUE_ON,
+    AMBIGUOUS_DESTINATION,
+    DESTINATION_WITH_PLANNED_PARKING,
+    PROCEED_TO_PATH,
+    EC_NOT_FOUND
+}

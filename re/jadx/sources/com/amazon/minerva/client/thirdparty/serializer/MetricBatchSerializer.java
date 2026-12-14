@@ -1,0 +1,13 @@
+package com.amazon.minerva.client.thirdparty.serializer;
+
+import com.amazon.ion.IonException;
+import com.amazon.minerva.client.thirdparty.metric.IonMetricEvent;
+import java.io.IOException;
+import java.util.List;
+
+/* JADX INFO: loaded from: classes26.dex */
+public interface MetricBatchSerializer {
+    List<IonMetricEvent> deserialize(byte[] bArr) throws IOException, IonException;
+
+    byte[] serialize(List<IonMetricEvent> list) throws IOException, IonException;
+}

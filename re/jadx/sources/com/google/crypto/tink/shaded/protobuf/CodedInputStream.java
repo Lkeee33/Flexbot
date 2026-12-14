@@ -1,0 +1,2536 @@
+package com.google.crypto.tink.shaded.protobuf;
+
+import androidx.constraintlayout.core.state.Transition$$ExternalSyntheticLambda2;
+import androidx.work.WorkInfo;
+import com.amazon.rabbit.platform.tasks.HistoryManagerImpl;
+import com.google.common.base.Ascii;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Iterator;
+
+/* JADX INFO: loaded from: classes12.dex */
+public abstract class CodedInputStream {
+    private static final int DEFAULT_BUFFER_SIZE = 4096;
+    private static final int DEFAULT_SIZE_LIMIT = Integer.MAX_VALUE;
+    private static volatile int defaultRecursionLimit = 100;
+    public int recursionDepth;
+    public final int recursionLimit;
+    public final int sizeLimit;
+    public CodedInputStreamReader wrapper;
+
+    public static final class ArrayDecoder extends CodedInputStream {
+        public final byte[] buffer;
+        public int bufferSizeAfterLimit;
+        public int currentLimit;
+        public int lastTag;
+        public int limit;
+        public int pos;
+        public final int startPos;
+
+        public ArrayDecoder(byte[] bArr, int i2, int i3, boolean z2) {
+            super(0);
+            this.currentLimit = Integer.MAX_VALUE;
+            this.buffer = bArr;
+            this.limit = i3 + i2;
+            this.pos = i2;
+            this.startPos = i2;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void checkLastTagWas(int i2) throws InvalidProtocolBufferException {
+            if (this.lastTag != i2) {
+                throw InvalidProtocolBufferException.invalidEndTag();
+            }
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int getTotalBytesRead() {
+            return this.pos - this.startPos;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean isAtEnd() throws IOException {
+            return this.pos == this.limit;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void popLimit(int i2) {
+            this.currentLimit = i2;
+            recomputeBufferSizeAfterLimit();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int pushLimit(int i2) throws InvalidProtocolBufferException {
+            if (i2 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            int totalBytesRead = getTotalBytesRead() + i2;
+            if (totalBytesRead < 0) {
+                throw InvalidProtocolBufferException.parseFailure();
+            }
+            int i3 = this.currentLimit;
+            if (totalBytesRead > i3) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            this.currentLimit = totalBytesRead;
+            recomputeBufferSizeAfterLimit();
+            return i3;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean readBool() throws IOException {
+            return readRawVarint64() != 0;
+        }
+
+        /* JADX WARN: Code duplicated, block: B:15:0x002f A[DONT_INVERT] */
+        /* JADX WARN: Code duplicated, block: B:16:0x0031 A[DONT_INVERT] */
+        /* JADX WARN: Code duplicated, block: B:17:0x0033  */
+        /* JADX WARN: Code duplicated, block: B:20:0x003a  */
+        /* JADX WARN: Code duplicated, block: B:22:0x003f  */
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final ByteString readBytes() throws IOException {
+            byte[] bArrCopyOfRange;
+            int rawVarint32 = readRawVarint32();
+            byte[] bArr = this.buffer;
+            if (rawVarint32 > 0) {
+                int i2 = this.limit;
+                int i3 = this.pos;
+                if (rawVarint32 <= i2 - i3) {
+                    ByteString byteStringCopyFrom = ByteString.copyFrom(bArr, i3, rawVarint32);
+                    this.pos += rawVarint32;
+                    return byteStringCopyFrom;
+                }
+            }
+            if (rawVarint32 == 0) {
+                return ByteString.EMPTY;
+            }
+            if (rawVarint32 > 0) {
+                int i4 = this.limit;
+                int i5 = this.pos;
+                if (rawVarint32 <= i4 - i5) {
+                    int i6 = rawVarint32 + i5;
+                    this.pos = i6;
+                    bArrCopyOfRange = Arrays.copyOfRange(bArr, i5, i6);
+                } else {
+                    if (rawVarint32 <= 0) {
+                        throw InvalidProtocolBufferException.truncatedMessage();
+                    }
+                    if (rawVarint32 == 0) {
+                        throw InvalidProtocolBufferException.negativeSize();
+                    }
+                    bArrCopyOfRange = Internal.EMPTY_BYTE_ARRAY;
+                }
+            } else {
+                if (rawVarint32 <= 0) {
+                    throw InvalidProtocolBufferException.truncatedMessage();
+                }
+                if (rawVarint32 == 0) {
+                    throw InvalidProtocolBufferException.negativeSize();
+                }
+                bArrCopyOfRange = Internal.EMPTY_BYTE_ARRAY;
+            }
+            return ByteString.wrap(bArrCopyOfRange);
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final double readDouble() throws IOException {
+            return Double.longBitsToDouble(readRawLittleEndian64());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readEnum() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readFixed32() throws IOException {
+            return readRawLittleEndian32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readFixed64() throws IOException {
+            return readRawLittleEndian64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final float readFloat() throws IOException {
+            return Float.intBitsToFloat(readRawLittleEndian32());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readInt32() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readInt64() throws IOException {
+            return readRawVarint64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void readMessage(MessageLite.Builder builder, ExtensionRegistryLite extensionRegistryLite) throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (this.recursionDepth >= this.recursionLimit) {
+                throw InvalidProtocolBufferException.recursionLimitExceeded();
+            }
+            int iPushLimit = pushLimit(rawVarint32);
+            this.recursionDepth++;
+            builder.mergeFrom(this, extensionRegistryLite);
+            checkLastTagWas(0);
+            this.recursionDepth--;
+            int i2 = this.currentLimit;
+            if ((i2 == Integer.MAX_VALUE ? -1 : i2 - getTotalBytesRead()) != 0) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            popLimit(iPushLimit);
+        }
+
+        public final int readRawLittleEndian32() throws IOException {
+            int i2 = this.pos;
+            if (this.limit - i2 < 4) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            this.pos = i2 + 4;
+            byte[] bArr = this.buffer;
+            return ((bArr[i2 + 3] & 255) << 24) | (bArr[i2] & 255) | ((bArr[i2 + 1] & 255) << 8) | ((bArr[i2 + 2] & 255) << 16);
+        }
+
+        public final long readRawLittleEndian64() throws IOException {
+            int i2 = this.pos;
+            if (this.limit - i2 < 8) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            this.pos = i2 + 8;
+            byte[] bArr = this.buffer;
+            return ((((long) bArr[i2 + 1]) & 255) << 8) | (((long) bArr[i2]) & 255) | ((((long) bArr[i2 + 2]) & 255) << 16) | ((((long) bArr[i2 + 3]) & 255) << 24) | ((((long) bArr[i2 + 4]) & 255) << 32) | ((((long) bArr[i2 + 5]) & 255) << 40) | ((((long) bArr[i2 + 6]) & 255) << 48) | ((((long) bArr[i2 + 7]) & 255) << 56);
+        }
+
+        public final int readRawVarint32() throws IOException {
+            int i2;
+            int i3 = this.pos;
+            int i4 = this.limit;
+            if (i4 != i3) {
+                int i5 = i3 + 1;
+                byte[] bArr = this.buffer;
+                byte b2 = bArr[i3];
+                if (b2 >= 0) {
+                    this.pos = i5;
+                    return b2;
+                }
+                if (i4 - i5 >= 9) {
+                    int i6 = i3 + 2;
+                    int i7 = (bArr[i5] << 7) ^ b2;
+                    if (i7 < 0) {
+                        i2 = i7 ^ WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT;
+                    } else {
+                        int i8 = i3 + 3;
+                        int i9 = (bArr[i6] << 14) ^ i7;
+                        if (i9 >= 0) {
+                            i2 = i9 ^ 16256;
+                        } else {
+                            int i10 = i3 + 4;
+                            int i11 = i9 ^ (bArr[i8] << Ascii.NAK);
+                            if (i11 < 0) {
+                                i2 = (-2080896) ^ i11;
+                            } else {
+                                i8 = i3 + 5;
+                                byte b3 = bArr[i10];
+                                int i12 = (i11 ^ (b3 << 28)) ^ 266354560;
+                                if (b3 < 0) {
+                                    i10 = i3 + 6;
+                                    if (bArr[i8] < 0) {
+                                        i8 = i3 + 7;
+                                        if (bArr[i10] < 0) {
+                                            i10 = i3 + 8;
+                                            if (bArr[i8] < 0) {
+                                                i8 = i3 + 9;
+                                                if (bArr[i10] < 0) {
+                                                    int i13 = i3 + 10;
+                                                    if (bArr[i8] >= 0) {
+                                                        i6 = i13;
+                                                        i2 = i12;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    i2 = i12;
+                                }
+                                i2 = i12;
+                            }
+                            i6 = i10;
+                        }
+                        i6 = i8;
+                    }
+                    this.pos = i6;
+                    return i2;
+                }
+            }
+            return (int) readRawVarint64SlowPath();
+        }
+
+        public final long readRawVarint64() throws IOException {
+            long j2;
+            long j3;
+            long j4;
+            long j5;
+            int i2 = this.pos;
+            int i3 = this.limit;
+            if (i3 != i2) {
+                int i4 = i2 + 1;
+                byte[] bArr = this.buffer;
+                byte b2 = bArr[i2];
+                if (b2 >= 0) {
+                    this.pos = i4;
+                    return b2;
+                }
+                if (i3 - i4 >= 9) {
+                    int i5 = i2 + 2;
+                    int i6 = (bArr[i4] << 7) ^ b2;
+                    if (i6 < 0) {
+                        j2 = i6 ^ WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT;
+                    } else {
+                        int i7 = i2 + 3;
+                        int i8 = (bArr[i5] << 14) ^ i6;
+                        if (i8 >= 0) {
+                            j2 = i8 ^ 16256;
+                            i5 = i7;
+                        } else {
+                            int i9 = i2 + 4;
+                            int i10 = i8 ^ (bArr[i7] << Ascii.NAK);
+                            if (i10 < 0) {
+                                j5 = (-2080896) ^ i10;
+                            } else {
+                                long j6 = i10;
+                                i5 = i2 + 5;
+                                long j7 = j6 ^ (((long) bArr[i9]) << 28);
+                                if (j7 >= 0) {
+                                    j4 = 266354560;
+                                } else {
+                                    i9 = i2 + 6;
+                                    long j8 = j7 ^ (((long) bArr[i5]) << 35);
+                                    if (j8 < 0) {
+                                        j3 = -34093383808L;
+                                    } else {
+                                        i5 = i2 + 7;
+                                        j7 = j8 ^ (((long) bArr[i9]) << 42);
+                                        if (j7 >= 0) {
+                                            j4 = 4363953127296L;
+                                        } else {
+                                            i9 = i2 + 8;
+                                            j8 = j7 ^ (((long) bArr[i5]) << 49);
+                                            if (j8 < 0) {
+                                                j3 = -558586000294016L;
+                                            } else {
+                                                i5 = i2 + 9;
+                                                long j9 = (j8 ^ (((long) bArr[i9]) << 56)) ^ 71499008037633920L;
+                                                if (j9 < 0) {
+                                                    int i11 = i2 + 10;
+                                                    if (bArr[i5] >= 0) {
+                                                        i5 = i11;
+                                                    }
+                                                }
+                                                j2 = j9;
+                                            }
+                                        }
+                                    }
+                                    j5 = j3 ^ j8;
+                                }
+                                j2 = j4 ^ j7;
+                            }
+                            i5 = i9;
+                            j2 = j5;
+                        }
+                    }
+                    this.pos = i5;
+                    return j2;
+                }
+            }
+            return readRawVarint64SlowPath();
+        }
+
+        public final long readRawVarint64SlowPath() throws IOException {
+            long j2 = 0;
+            for (int i2 = 0; i2 < 64; i2 += 7) {
+                int i3 = this.pos;
+                if (i3 == this.limit) {
+                    throw InvalidProtocolBufferException.truncatedMessage();
+                }
+                this.pos = i3 + 1;
+                byte b2 = this.buffer[i3];
+                j2 |= ((long) (b2 & 127)) << i2;
+                if ((b2 & 128) == 0) {
+                    return j2;
+                }
+            }
+            throw InvalidProtocolBufferException.malformedVarint();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readSFixed32() throws IOException {
+            return readRawLittleEndian32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readSFixed64() throws IOException {
+            return readRawLittleEndian64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readSInt32() throws IOException {
+            return CodedInputStream.decodeZigZag32(readRawVarint32());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readSInt64() throws IOException {
+            return CodedInputStream.decodeZigZag64(readRawVarint64());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final String readString() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (rawVarint32 > 0) {
+                int i2 = this.limit;
+                int i3 = this.pos;
+                if (rawVarint32 <= i2 - i3) {
+                    String str = new String(this.buffer, i3, rawVarint32, Internal.UTF_8);
+                    this.pos += rawVarint32;
+                    return str;
+                }
+            }
+            if (rawVarint32 == 0) {
+                return "";
+            }
+            if (rawVarint32 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            throw InvalidProtocolBufferException.truncatedMessage();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final String readStringRequireUtf8() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (rawVarint32 > 0) {
+                int i2 = this.limit;
+                int i3 = this.pos;
+                if (rawVarint32 <= i2 - i3) {
+                    String strDecodeUtf8 = Utf8.decodeUtf8(this.buffer, i3, rawVarint32);
+                    this.pos += rawVarint32;
+                    return strDecodeUtf8;
+                }
+            }
+            if (rawVarint32 == 0) {
+                return "";
+            }
+            if (rawVarint32 <= 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            throw InvalidProtocolBufferException.truncatedMessage();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readTag() throws IOException {
+            if (isAtEnd()) {
+                this.lastTag = 0;
+                return 0;
+            }
+            int rawVarint32 = readRawVarint32();
+            this.lastTag = rawVarint32;
+            if (WireFormat.getTagFieldNumber(rawVarint32) != 0) {
+                return this.lastTag;
+            }
+            throw InvalidProtocolBufferException.invalidTag();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readUInt32() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readUInt64() throws IOException {
+            return readRawVarint64();
+        }
+
+        public final void recomputeBufferSizeAfterLimit() {
+            int i2 = this.limit + this.bufferSizeAfterLimit;
+            this.limit = i2;
+            int i3 = i2 - this.startPos;
+            int i4 = this.currentLimit;
+            if (i3 <= i4) {
+                this.bufferSizeAfterLimit = 0;
+                return;
+            }
+            int i5 = i3 - i4;
+            this.bufferSizeAfterLimit = i5;
+            this.limit = i2 - i5;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean skipField(int i2) throws IOException {
+            int tag;
+            int tagWireType = WireFormat.getTagWireType(i2);
+            int i3 = 0;
+            if (tagWireType == 0) {
+                int i4 = this.limit - this.pos;
+                byte[] bArr = this.buffer;
+                if (i4 >= 10) {
+                    while (i3 < 10) {
+                        int i5 = this.pos;
+                        this.pos = i5 + 1;
+                        if (bArr[i5] < 0) {
+                            i3++;
+                        }
+                    }
+                    throw InvalidProtocolBufferException.malformedVarint();
+                }
+                while (i3 < 10) {
+                    int i6 = this.pos;
+                    if (i6 == this.limit) {
+                        throw InvalidProtocolBufferException.truncatedMessage();
+                    }
+                    this.pos = i6 + 1;
+                    if (bArr[i6] < 0) {
+                        i3++;
+                    }
+                }
+                throw InvalidProtocolBufferException.malformedVarint();
+                return true;
+            }
+            if (tagWireType == 1) {
+                skipRawBytes(8);
+                return true;
+            }
+            if (tagWireType == 2) {
+                skipRawBytes(readRawVarint32());
+                return true;
+            }
+            if (tagWireType != 3) {
+                if (tagWireType == 4) {
+                    return false;
+                }
+                if (tagWireType != 5) {
+                    throw InvalidProtocolBufferException.invalidWireType();
+                }
+                skipRawBytes(4);
+                return true;
+            }
+            do {
+                tag = readTag();
+                if (tag == 0) {
+                    break;
+                }
+            } while (skipField(tag));
+            checkLastTagWas(WireFormat.makeTag(WireFormat.getTagFieldNumber(i2), 4));
+            return true;
+        }
+
+        public final void skipRawBytes(int i2) throws IOException {
+            if (i2 >= 0) {
+                int i3 = this.limit;
+                int i4 = this.pos;
+                if (i2 <= i3 - i4) {
+                    this.pos = i4 + i2;
+                    return;
+                }
+            }
+            if (i2 >= 0) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            throw InvalidProtocolBufferException.negativeSize();
+        }
+    }
+
+    public static final class IterableDirectByteBufferDecoder extends CodedInputStream {
+        public int bufferSizeAfterCurrentLimit;
+        public ByteBuffer currentByteBuffer;
+        public long currentByteBufferLimit;
+        public long currentByteBufferPos;
+        public long currentByteBufferStartPos;
+        public int currentLimit;
+        public final Iterable<ByteBuffer> input;
+        public final Iterator<ByteBuffer> iterator;
+        public int lastTag;
+        public int totalBufferSize;
+        public int totalBytesRead;
+
+        public IterableDirectByteBufferDecoder(Iterable iterable, int i2, boolean z2) {
+            super(0);
+            this.currentLimit = Integer.MAX_VALUE;
+            this.totalBufferSize = i2;
+            this.input = iterable;
+            this.iterator = iterable.iterator();
+            this.totalBytesRead = 0;
+            if (i2 != 0) {
+                tryGetNextByteBuffer();
+                return;
+            }
+            this.currentByteBuffer = Internal.EMPTY_BYTE_BUFFER;
+            this.currentByteBufferPos = 0L;
+            this.currentByteBufferStartPos = 0L;
+            this.currentByteBufferLimit = 0L;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void checkLastTagWas(int i2) throws InvalidProtocolBufferException {
+            if (this.lastTag != i2) {
+                throw InvalidProtocolBufferException.invalidEndTag();
+            }
+        }
+
+        public final long currentRemaining() {
+            return this.currentByteBufferLimit - this.currentByteBufferPos;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int getTotalBytesRead() {
+            return (int) ((((long) this.totalBytesRead) + this.currentByteBufferPos) - this.currentByteBufferStartPos);
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean isAtEnd() throws IOException {
+            return (((long) this.totalBytesRead) + this.currentByteBufferPos) - this.currentByteBufferStartPos == ((long) this.totalBufferSize);
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void popLimit(int i2) {
+            this.currentLimit = i2;
+            int i3 = this.totalBufferSize + this.bufferSizeAfterCurrentLimit;
+            this.totalBufferSize = i3;
+            if (i3 <= i2) {
+                this.bufferSizeAfterCurrentLimit = 0;
+                return;
+            }
+            int i4 = i3 - i2;
+            this.bufferSizeAfterCurrentLimit = i4;
+            this.totalBufferSize = i3 - i4;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int pushLimit(int i2) throws InvalidProtocolBufferException {
+            if (i2 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            int totalBytesRead = getTotalBytesRead() + i2;
+            int i3 = this.currentLimit;
+            if (totalBytesRead > i3) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            this.currentLimit = totalBytesRead;
+            int i4 = this.totalBufferSize + this.bufferSizeAfterCurrentLimit;
+            this.totalBufferSize = i4;
+            if (i4 <= totalBytesRead) {
+                this.bufferSizeAfterCurrentLimit = 0;
+                return i3;
+            }
+            int i5 = i4 - totalBytesRead;
+            this.bufferSizeAfterCurrentLimit = i5;
+            this.totalBufferSize = i4 - i5;
+            return i3;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean readBool() throws IOException {
+            return readRawVarint64() != 0;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final ByteString readBytes() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (rawVarint32 > 0) {
+                long j2 = rawVarint32;
+                long j3 = this.currentByteBufferLimit;
+                long j4 = this.currentByteBufferPos;
+                if (j2 <= j3 - j4) {
+                    byte[] bArr = new byte[rawVarint32];
+                    UnsafeUtil.copyMemory(j4, bArr, 0L, j2);
+                    this.currentByteBufferPos += j2;
+                    return ByteString.wrap(bArr);
+                }
+            }
+            if (rawVarint32 > 0 && rawVarint32 <= remaining()) {
+                byte[] bArr2 = new byte[rawVarint32];
+                readRawBytesTo(rawVarint32, bArr2);
+                return ByteString.wrap(bArr2);
+            }
+            if (rawVarint32 == 0) {
+                return ByteString.EMPTY;
+            }
+            if (rawVarint32 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            throw InvalidProtocolBufferException.truncatedMessage();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final double readDouble() throws IOException {
+            return Double.longBitsToDouble(readRawLittleEndian64());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readEnum() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readFixed32() throws IOException {
+            return readRawLittleEndian32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readFixed64() throws IOException {
+            return readRawLittleEndian64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final float readFloat() throws IOException {
+            return Float.intBitsToFloat(readRawLittleEndian32());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readInt32() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readInt64() throws IOException {
+            return readRawVarint64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void readMessage(MessageLite.Builder builder, ExtensionRegistryLite extensionRegistryLite) throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (this.recursionDepth >= this.recursionLimit) {
+                throw InvalidProtocolBufferException.recursionLimitExceeded();
+            }
+            int iPushLimit = pushLimit(rawVarint32);
+            this.recursionDepth++;
+            builder.mergeFrom(this, extensionRegistryLite);
+            checkLastTagWas(0);
+            this.recursionDepth--;
+            int i2 = this.currentLimit;
+            if ((i2 == Integer.MAX_VALUE ? -1 : i2 - getTotalBytesRead()) != 0) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            popLimit(iPushLimit);
+        }
+
+        public final byte readRawByte() throws IOException {
+            if (currentRemaining() == 0) {
+                if (!this.iterator.hasNext()) {
+                    throw InvalidProtocolBufferException.truncatedMessage();
+                }
+                tryGetNextByteBuffer();
+            }
+            long j2 = this.currentByteBufferPos;
+            this.currentByteBufferPos = 1 + j2;
+            return UnsafeUtil.getByte(j2);
+        }
+
+        public final void readRawBytesTo(int i2, byte[] bArr) throws IOException {
+            if (i2 < 0 || i2 > remaining()) {
+                if (i2 > 0) {
+                    throw InvalidProtocolBufferException.truncatedMessage();
+                }
+                if (i2 != 0) {
+                    throw InvalidProtocolBufferException.negativeSize();
+                }
+                return;
+            }
+            int i3 = i2;
+            while (i3 > 0) {
+                if (currentRemaining() == 0) {
+                    if (!this.iterator.hasNext()) {
+                        throw InvalidProtocolBufferException.truncatedMessage();
+                    }
+                    tryGetNextByteBuffer();
+                }
+                int iMin = Math.min(i3, (int) currentRemaining());
+                long j2 = iMin;
+                UnsafeUtil.copyMemory(this.currentByteBufferPos, bArr, i2 - i3, j2);
+                i3 -= iMin;
+                this.currentByteBufferPos += j2;
+            }
+        }
+
+        public final int readRawLittleEndian32() throws IOException {
+            if (currentRemaining() < 4) {
+                return ((readRawByte() & 255) << 24) | (readRawByte() & 255) | ((readRawByte() & 255) << 8) | ((readRawByte() & 255) << 16);
+            }
+            long j2 = this.currentByteBufferPos;
+            this.currentByteBufferPos = 4 + j2;
+            return (UnsafeUtil.getByte(j2) & 255) | ((UnsafeUtil.getByte(1 + j2) & 255) << 8) | ((UnsafeUtil.getByte(2 + j2) & 255) << 16) | ((UnsafeUtil.getByte(j2 + 3) & 255) << 24);
+        }
+
+        public final long readRawLittleEndian64() throws IOException {
+            if (currentRemaining() < 8) {
+                return ((((long) readRawByte()) & 255) << 56) | (((long) readRawByte()) & 255) | ((((long) readRawByte()) & 255) << 8) | ((((long) readRawByte()) & 255) << 16) | ((((long) readRawByte()) & 255) << 24) | ((((long) readRawByte()) & 255) << 32) | ((((long) readRawByte()) & 255) << 40) | ((((long) readRawByte()) & 255) << 48);
+            }
+            long j2 = this.currentByteBufferPos;
+            this.currentByteBufferPos = 8 + j2;
+            return (((long) UnsafeUtil.getByte(j2)) & 255) | ((((long) UnsafeUtil.getByte(1 + j2)) & 255) << 8) | ((((long) UnsafeUtil.getByte(2 + j2)) & 255) << 16) | ((((long) UnsafeUtil.getByte(3 + j2)) & 255) << 24) | ((((long) UnsafeUtil.getByte(4 + j2)) & 255) << 32) | ((((long) UnsafeUtil.getByte(5 + j2)) & 255) << 40) | ((((long) UnsafeUtil.getByte(6 + j2)) & 255) << 48) | ((((long) UnsafeUtil.getByte(j2 + 7)) & 255) << 56);
+        }
+
+        public final int readRawVarint32() throws IOException {
+            int i2;
+            long j2 = this.currentByteBufferPos;
+            if (this.currentByteBufferLimit != j2) {
+                long j3 = j2 + 1;
+                byte b2 = UnsafeUtil.getByte(j2);
+                if (b2 >= 0) {
+                    this.currentByteBufferPos++;
+                    return b2;
+                }
+                if (this.currentByteBufferLimit - this.currentByteBufferPos >= 10) {
+                    long j4 = 2 + j2;
+                    int i3 = (UnsafeUtil.getByte(j3) << 7) ^ b2;
+                    if (i3 < 0) {
+                        i2 = i3 ^ WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT;
+                    } else {
+                        long j5 = 3 + j2;
+                        int i4 = (UnsafeUtil.getByte(j4) << 14) ^ i3;
+                        if (i4 >= 0) {
+                            i2 = i4 ^ 16256;
+                        } else {
+                            long j6 = 4 + j2;
+                            int i5 = i4 ^ (UnsafeUtil.getByte(j5) << Ascii.NAK);
+                            if (i5 < 0) {
+                                i2 = (-2080896) ^ i5;
+                            } else {
+                                j5 = 5 + j2;
+                                byte b3 = UnsafeUtil.getByte(j6);
+                                int i6 = (i5 ^ (b3 << 28)) ^ 266354560;
+                                if (b3 < 0) {
+                                    j6 = 6 + j2;
+                                    if (UnsafeUtil.getByte(j5) < 0) {
+                                        j5 = 7 + j2;
+                                        if (UnsafeUtil.getByte(j6) < 0) {
+                                            j6 = 8 + j2;
+                                            if (UnsafeUtil.getByte(j5) < 0) {
+                                                j5 = 9 + j2;
+                                                if (UnsafeUtil.getByte(j6) < 0) {
+                                                    long j7 = j2 + 10;
+                                                    if (UnsafeUtil.getByte(j5) >= 0) {
+                                                        i2 = i6;
+                                                        j4 = j7;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    i2 = i6;
+                                }
+                                i2 = i6;
+                            }
+                            j4 = j6;
+                        }
+                        j4 = j5;
+                    }
+                    this.currentByteBufferPos = j4;
+                    return i2;
+                }
+            }
+            return (int) readRawVarint64SlowPath();
+        }
+
+        public final long readRawVarint64() throws IOException {
+            long j2;
+            long j3;
+            long j4;
+            long j5 = this.currentByteBufferPos;
+            if (this.currentByteBufferLimit != j5) {
+                long j6 = j5 + 1;
+                byte b2 = UnsafeUtil.getByte(j5);
+                if (b2 >= 0) {
+                    this.currentByteBufferPos++;
+                    return b2;
+                }
+                if (this.currentByteBufferLimit - this.currentByteBufferPos >= 10) {
+                    long j7 = 2 + j5;
+                    int i2 = (UnsafeUtil.getByte(j6) << 7) ^ b2;
+                    if (i2 < 0) {
+                        j2 = i2 ^ WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT;
+                    } else {
+                        long j8 = 3 + j5;
+                        int i3 = (UnsafeUtil.getByte(j7) << 14) ^ i2;
+                        if (i3 >= 0) {
+                            j2 = i3 ^ 16256;
+                            j7 = j8;
+                        } else {
+                            long j9 = 4 + j5;
+                            int i4 = i3 ^ (UnsafeUtil.getByte(j8) << Ascii.NAK);
+                            if (i4 < 0) {
+                                j2 = (-2080896) ^ i4;
+                                j7 = j9;
+                            } else {
+                                long j10 = 5 + j5;
+                                long j11 = (((long) UnsafeUtil.getByte(j9)) << 28) ^ ((long) i4);
+                                if (j11 >= 0) {
+                                    j4 = 266354560;
+                                } else {
+                                    long j12 = 6 + j5;
+                                    long j13 = j11 ^ (((long) UnsafeUtil.getByte(j10)) << 35);
+                                    if (j13 < 0) {
+                                        j3 = -34093383808L;
+                                    } else {
+                                        j10 = 7 + j5;
+                                        j11 = j13 ^ (((long) UnsafeUtil.getByte(j12)) << 42);
+                                        if (j11 >= 0) {
+                                            j4 = 4363953127296L;
+                                        } else {
+                                            j12 = 8 + j5;
+                                            j13 = j11 ^ (((long) UnsafeUtil.getByte(j10)) << 49);
+                                            if (j13 < 0) {
+                                                j3 = -558586000294016L;
+                                            } else {
+                                                j10 = 9 + j5;
+                                                long j14 = (j13 ^ (((long) UnsafeUtil.getByte(j12)) << 56)) ^ 71499008037633920L;
+                                                if (j14 < 0) {
+                                                    long j15 = j5 + 10;
+                                                    if (UnsafeUtil.getByte(j10) >= 0) {
+                                                        j7 = j15;
+                                                        j2 = j14;
+                                                    }
+                                                } else {
+                                                    j2 = j14;
+                                                    j7 = j10;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    j2 = j3 ^ j13;
+                                    j7 = j12;
+                                }
+                                j2 = j4 ^ j11;
+                                j7 = j10;
+                            }
+                        }
+                    }
+                    this.currentByteBufferPos = j7;
+                    return j2;
+                }
+            }
+            return readRawVarint64SlowPath();
+        }
+
+        public final long readRawVarint64SlowPath() throws IOException {
+            long j2 = 0;
+            for (int i2 = 0; i2 < 64; i2 += 7) {
+                byte rawByte = readRawByte();
+                j2 |= ((long) (rawByte & 127)) << i2;
+                if ((rawByte & 128) == 0) {
+                    return j2;
+                }
+            }
+            throw InvalidProtocolBufferException.malformedVarint();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readSFixed32() throws IOException {
+            return readRawLittleEndian32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readSFixed64() throws IOException {
+            return readRawLittleEndian64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readSInt32() throws IOException {
+            return CodedInputStream.decodeZigZag32(readRawVarint32());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readSInt64() throws IOException {
+            return CodedInputStream.decodeZigZag64(readRawVarint64());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final String readString() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (rawVarint32 > 0) {
+                long j2 = rawVarint32;
+                long j3 = this.currentByteBufferLimit;
+                long j4 = this.currentByteBufferPos;
+                if (j2 <= j3 - j4) {
+                    byte[] bArr = new byte[rawVarint32];
+                    UnsafeUtil.copyMemory(j4, bArr, 0L, j2);
+                    String str = new String(bArr, Internal.UTF_8);
+                    this.currentByteBufferPos += j2;
+                    return str;
+                }
+            }
+            if (rawVarint32 > 0 && rawVarint32 <= remaining()) {
+                byte[] bArr2 = new byte[rawVarint32];
+                readRawBytesTo(rawVarint32, bArr2);
+                return new String(bArr2, Internal.UTF_8);
+            }
+            if (rawVarint32 == 0) {
+                return "";
+            }
+            if (rawVarint32 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            throw InvalidProtocolBufferException.truncatedMessage();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final String readStringRequireUtf8() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (rawVarint32 > 0) {
+                long j2 = rawVarint32;
+                long j3 = this.currentByteBufferLimit;
+                long j4 = this.currentByteBufferPos;
+                if (j2 <= j3 - j4) {
+                    String strDecodeUtf8 = Utf8.decodeUtf8(this.currentByteBuffer, (int) (j4 - this.currentByteBufferStartPos), rawVarint32);
+                    this.currentByteBufferPos += j2;
+                    return strDecodeUtf8;
+                }
+            }
+            if (rawVarint32 >= 0 && rawVarint32 <= remaining()) {
+                byte[] bArr = new byte[rawVarint32];
+                readRawBytesTo(rawVarint32, bArr);
+                return Utf8.decodeUtf8(bArr, 0, rawVarint32);
+            }
+            if (rawVarint32 == 0) {
+                return "";
+            }
+            if (rawVarint32 <= 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            throw InvalidProtocolBufferException.truncatedMessage();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readTag() throws IOException {
+            if (isAtEnd()) {
+                this.lastTag = 0;
+                return 0;
+            }
+            int rawVarint32 = readRawVarint32();
+            this.lastTag = rawVarint32;
+            if (WireFormat.getTagFieldNumber(rawVarint32) != 0) {
+                return this.lastTag;
+            }
+            throw InvalidProtocolBufferException.invalidTag();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readUInt32() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readUInt64() throws IOException {
+            return readRawVarint64();
+        }
+
+        public final int remaining() {
+            return (int) ((((long) (this.totalBufferSize - this.totalBytesRead)) - this.currentByteBufferPos) + this.currentByteBufferStartPos);
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean skipField(int i2) throws IOException {
+            int tag;
+            int tagWireType = WireFormat.getTagWireType(i2);
+            if (tagWireType == 0) {
+                for (int i3 = 0; i3 < 10; i3++) {
+                    if (readRawByte() >= 0) {
+                        return true;
+                    }
+                }
+                throw InvalidProtocolBufferException.malformedVarint();
+            }
+            if (tagWireType == 1) {
+                skipRawBytes(8);
+                return true;
+            }
+            if (tagWireType == 2) {
+                skipRawBytes(readRawVarint32());
+                return true;
+            }
+            if (tagWireType != 3) {
+                if (tagWireType == 4) {
+                    return false;
+                }
+                if (tagWireType != 5) {
+                    throw InvalidProtocolBufferException.invalidWireType();
+                }
+                skipRawBytes(4);
+                return true;
+            }
+            do {
+                tag = readTag();
+                if (tag == 0) {
+                    break;
+                }
+            } while (skipField(tag));
+            checkLastTagWas(WireFormat.makeTag(WireFormat.getTagFieldNumber(i2), 4));
+            return true;
+        }
+
+        public final void skipRawBytes(int i2) throws IOException {
+            if (i2 < 0 || i2 > (((long) (this.totalBufferSize - this.totalBytesRead)) - this.currentByteBufferPos) + this.currentByteBufferStartPos) {
+                if (i2 >= 0) {
+                    throw InvalidProtocolBufferException.truncatedMessage();
+                }
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            while (i2 > 0) {
+                if (currentRemaining() == 0) {
+                    if (!this.iterator.hasNext()) {
+                        throw InvalidProtocolBufferException.truncatedMessage();
+                    }
+                    tryGetNextByteBuffer();
+                }
+                int iMin = Math.min(i2, (int) currentRemaining());
+                i2 -= iMin;
+                this.currentByteBufferPos += (long) iMin;
+            }
+        }
+
+        public final void tryGetNextByteBuffer() {
+            ByteBuffer next = this.iterator.next();
+            this.currentByteBuffer = next;
+            this.totalBytesRead += (int) (this.currentByteBufferPos - this.currentByteBufferStartPos);
+            long jPosition = next.position();
+            this.currentByteBufferPos = jPosition;
+            this.currentByteBufferStartPos = jPosition;
+            this.currentByteBufferLimit = this.currentByteBuffer.limit();
+            long jAddressOffset = UnsafeUtil.addressOffset(this.currentByteBuffer);
+            this.currentByteBufferPos += jAddressOffset;
+            this.currentByteBufferStartPos += jAddressOffset;
+            this.currentByteBufferLimit += jAddressOffset;
+        }
+    }
+
+    public static final class StreamDecoder extends CodedInputStream {
+        public final byte[] buffer;
+        public int bufferSize;
+        public int bufferSizeAfterLimit;
+        public int currentLimit;
+        public final InputStream input;
+        public int lastTag;
+        public int pos;
+        public int totalBytesRetired;
+
+        public StreamDecoder(InputStream inputStream, int i2) {
+            super(0);
+            this.currentLimit = Integer.MAX_VALUE;
+            Internal.checkNotNull(inputStream, HistoryManagerImpl.INPUT_KEY);
+            this.input = inputStream;
+            this.buffer = new byte[i2];
+            this.bufferSize = 0;
+            this.pos = 0;
+            this.totalBytesRetired = 0;
+        }
+
+        private static int available(InputStream inputStream) throws IOException {
+            try {
+                return inputStream.available();
+            } catch (InvalidProtocolBufferException e2) {
+                e2.wasThrownFromInputStream = true;
+                throw e2;
+            }
+        }
+
+        private static int read(InputStream inputStream, byte[] bArr, int i2, int i3) throws IOException {
+            try {
+                return inputStream.read(bArr, i2, i3);
+            } catch (InvalidProtocolBufferException e2) {
+                e2.wasThrownFromInputStream = true;
+                throw e2;
+            }
+        }
+
+        private static long skip(InputStream inputStream, long j2) throws IOException {
+            try {
+                return inputStream.skip(j2);
+            } catch (InvalidProtocolBufferException e2) {
+                e2.wasThrownFromInputStream = true;
+                throw e2;
+            }
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void checkLastTagWas(int i2) throws InvalidProtocolBufferException {
+            if (this.lastTag != i2) {
+                throw InvalidProtocolBufferException.invalidEndTag();
+            }
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int getTotalBytesRead() {
+            return this.totalBytesRetired + this.pos;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean isAtEnd() throws IOException {
+            return this.pos == this.bufferSize && !tryRefillBuffer(1);
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void popLimit(int i2) {
+            this.currentLimit = i2;
+            recomputeBufferSizeAfterLimit$2();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int pushLimit(int i2) throws InvalidProtocolBufferException {
+            if (i2 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            int i3 = this.totalBytesRetired + this.pos + i2;
+            int i4 = this.currentLimit;
+            if (i3 > i4) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            this.currentLimit = i3;
+            recomputeBufferSizeAfterLimit$2();
+            return i4;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean readBool() throws IOException {
+            return readRawVarint64() != 0;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final ByteString readBytes() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            int i2 = this.bufferSize;
+            int i3 = this.pos;
+            int i4 = i2 - i3;
+            byte[] bArr = this.buffer;
+            if (rawVarint32 <= i4 && rawVarint32 > 0) {
+                ByteString byteStringCopyFrom = ByteString.copyFrom(bArr, i3, rawVarint32);
+                this.pos += rawVarint32;
+                return byteStringCopyFrom;
+            }
+            if (rawVarint32 == 0) {
+                return ByteString.EMPTY;
+            }
+            byte[] rawBytesSlowPathOneChunk = readRawBytesSlowPathOneChunk(rawVarint32);
+            if (rawBytesSlowPathOneChunk != null) {
+                return ByteString.copyFrom(rawBytesSlowPathOneChunk);
+            }
+            int i5 = this.pos;
+            int i6 = this.bufferSize;
+            int length = i6 - i5;
+            this.totalBytesRetired += i6;
+            this.pos = 0;
+            this.bufferSize = 0;
+            ArrayList<byte[]> rawBytesSlowPathRemainingChunks = readRawBytesSlowPathRemainingChunks(rawVarint32 - length);
+            byte[] bArr2 = new byte[rawVarint32];
+            System.arraycopy(bArr, i5, bArr2, 0, length);
+            for (byte[] bArr3 : rawBytesSlowPathRemainingChunks) {
+                System.arraycopy(bArr3, 0, bArr2, length, bArr3.length);
+                length += bArr3.length;
+            }
+            return ByteString.wrap(bArr2);
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final double readDouble() throws IOException {
+            return Double.longBitsToDouble(readRawLittleEndian64());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readEnum() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readFixed32() throws IOException {
+            return readRawLittleEndian32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readFixed64() throws IOException {
+            return readRawLittleEndian64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final float readFloat() throws IOException {
+            return Float.intBitsToFloat(readRawLittleEndian32());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readInt32() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readInt64() throws IOException {
+            return readRawVarint64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void readMessage(MessageLite.Builder builder, ExtensionRegistryLite extensionRegistryLite) throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (this.recursionDepth >= this.recursionLimit) {
+                throw InvalidProtocolBufferException.recursionLimitExceeded();
+            }
+            int iPushLimit = pushLimit(rawVarint32);
+            this.recursionDepth++;
+            builder.mergeFrom(this, extensionRegistryLite);
+            checkLastTagWas(0);
+            this.recursionDepth--;
+            int i2 = this.currentLimit;
+            if ((i2 == Integer.MAX_VALUE ? -1 : i2 - (this.totalBytesRetired + this.pos)) != 0) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            popLimit(iPushLimit);
+        }
+
+        public final byte[] readRawBytesSlowPath(int i2) throws IOException {
+            byte[] rawBytesSlowPathOneChunk = readRawBytesSlowPathOneChunk(i2);
+            if (rawBytesSlowPathOneChunk != null) {
+                return rawBytesSlowPathOneChunk;
+            }
+            int i3 = this.pos;
+            int i4 = this.bufferSize;
+            int length = i4 - i3;
+            this.totalBytesRetired += i4;
+            this.pos = 0;
+            this.bufferSize = 0;
+            ArrayList<byte[]> rawBytesSlowPathRemainingChunks = readRawBytesSlowPathRemainingChunks(i2 - length);
+            byte[] bArr = new byte[i2];
+            System.arraycopy(this.buffer, i3, bArr, 0, length);
+            for (byte[] bArr2 : rawBytesSlowPathRemainingChunks) {
+                System.arraycopy(bArr2, 0, bArr, length, bArr2.length);
+                length += bArr2.length;
+            }
+            return bArr;
+        }
+
+        public final byte[] readRawBytesSlowPathOneChunk(int i2) throws IOException {
+            if (i2 == 0) {
+                return Internal.EMPTY_BYTE_ARRAY;
+            }
+            if (i2 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            int i3 = this.totalBytesRetired;
+            int i4 = this.pos;
+            int i5 = i3 + i4 + i2;
+            if (i5 - this.sizeLimit > 0) {
+                throw InvalidProtocolBufferException.sizeLimitExceeded();
+            }
+            int i6 = this.currentLimit;
+            if (i5 > i6) {
+                skipRawBytes((i6 - i3) - i4);
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            int i7 = this.bufferSize - i4;
+            int i8 = i2 - i7;
+            InputStream inputStream = this.input;
+            if (i8 >= 4096 && i8 > available(inputStream)) {
+                return null;
+            }
+            byte[] bArr = new byte[i2];
+            System.arraycopy(this.buffer, this.pos, bArr, 0, i7);
+            this.totalBytesRetired += this.bufferSize;
+            this.pos = 0;
+            this.bufferSize = 0;
+            while (i7 < i2) {
+                int i9 = read(inputStream, bArr, i7, i2 - i7);
+                if (i9 == -1) {
+                    throw InvalidProtocolBufferException.truncatedMessage();
+                }
+                this.totalBytesRetired += i9;
+                i7 += i9;
+            }
+            return bArr;
+        }
+
+        public final ArrayList readRawBytesSlowPathRemainingChunks(int i2) throws IOException {
+            ArrayList arrayList = new ArrayList();
+            while (i2 > 0) {
+                int iMin = Math.min(i2, 4096);
+                byte[] bArr = new byte[iMin];
+                int i3 = 0;
+                while (i3 < iMin) {
+                    int i4 = this.input.read(bArr, i3, iMin - i3);
+                    if (i4 == -1) {
+                        throw InvalidProtocolBufferException.truncatedMessage();
+                    }
+                    this.totalBytesRetired += i4;
+                    i3 += i4;
+                }
+                i2 -= iMin;
+                arrayList.add(bArr);
+            }
+            return arrayList;
+        }
+
+        public final int readRawLittleEndian32() throws IOException {
+            int i2 = this.pos;
+            if (this.bufferSize - i2 < 4) {
+                refillBuffer(4);
+                i2 = this.pos;
+            }
+            this.pos = i2 + 4;
+            byte[] bArr = this.buffer;
+            return ((bArr[i2 + 3] & 255) << 24) | (bArr[i2] & 255) | ((bArr[i2 + 1] & 255) << 8) | ((bArr[i2 + 2] & 255) << 16);
+        }
+
+        public final long readRawLittleEndian64() throws IOException {
+            int i2 = this.pos;
+            if (this.bufferSize - i2 < 8) {
+                refillBuffer(8);
+                i2 = this.pos;
+            }
+            this.pos = i2 + 8;
+            byte[] bArr = this.buffer;
+            return ((((long) bArr[i2 + 1]) & 255) << 8) | (((long) bArr[i2]) & 255) | ((((long) bArr[i2 + 2]) & 255) << 16) | ((((long) bArr[i2 + 3]) & 255) << 24) | ((((long) bArr[i2 + 4]) & 255) << 32) | ((((long) bArr[i2 + 5]) & 255) << 40) | ((((long) bArr[i2 + 6]) & 255) << 48) | ((((long) bArr[i2 + 7]) & 255) << 56);
+        }
+
+        public final int readRawVarint32() throws IOException {
+            int i2;
+            int i3 = this.pos;
+            int i4 = this.bufferSize;
+            if (i4 != i3) {
+                int i5 = i3 + 1;
+                byte[] bArr = this.buffer;
+                byte b2 = bArr[i3];
+                if (b2 >= 0) {
+                    this.pos = i5;
+                    return b2;
+                }
+                if (i4 - i5 >= 9) {
+                    int i6 = i3 + 2;
+                    int i7 = (bArr[i5] << 7) ^ b2;
+                    if (i7 < 0) {
+                        i2 = i7 ^ WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT;
+                    } else {
+                        int i8 = i3 + 3;
+                        int i9 = (bArr[i6] << 14) ^ i7;
+                        if (i9 >= 0) {
+                            i2 = i9 ^ 16256;
+                        } else {
+                            int i10 = i3 + 4;
+                            int i11 = i9 ^ (bArr[i8] << Ascii.NAK);
+                            if (i11 < 0) {
+                                i2 = (-2080896) ^ i11;
+                            } else {
+                                i8 = i3 + 5;
+                                byte b3 = bArr[i10];
+                                int i12 = (i11 ^ (b3 << 28)) ^ 266354560;
+                                if (b3 < 0) {
+                                    i10 = i3 + 6;
+                                    if (bArr[i8] < 0) {
+                                        i8 = i3 + 7;
+                                        if (bArr[i10] < 0) {
+                                            i10 = i3 + 8;
+                                            if (bArr[i8] < 0) {
+                                                i8 = i3 + 9;
+                                                if (bArr[i10] < 0) {
+                                                    int i13 = i3 + 10;
+                                                    if (bArr[i8] >= 0) {
+                                                        i6 = i13;
+                                                        i2 = i12;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    i2 = i12;
+                                }
+                                i2 = i12;
+                            }
+                            i6 = i10;
+                        }
+                        i6 = i8;
+                    }
+                    this.pos = i6;
+                    return i2;
+                }
+            }
+            return (int) readRawVarint64SlowPath();
+        }
+
+        public final long readRawVarint64() throws IOException {
+            long j2;
+            long j3;
+            long j4;
+            long j5;
+            int i2 = this.pos;
+            int i3 = this.bufferSize;
+            if (i3 != i2) {
+                int i4 = i2 + 1;
+                byte[] bArr = this.buffer;
+                byte b2 = bArr[i2];
+                if (b2 >= 0) {
+                    this.pos = i4;
+                    return b2;
+                }
+                if (i3 - i4 >= 9) {
+                    int i5 = i2 + 2;
+                    int i6 = (bArr[i4] << 7) ^ b2;
+                    if (i6 < 0) {
+                        j2 = i6 ^ WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT;
+                    } else {
+                        int i7 = i2 + 3;
+                        int i8 = (bArr[i5] << 14) ^ i6;
+                        if (i8 >= 0) {
+                            j2 = i8 ^ 16256;
+                            i5 = i7;
+                        } else {
+                            int i9 = i2 + 4;
+                            int i10 = i8 ^ (bArr[i7] << Ascii.NAK);
+                            if (i10 < 0) {
+                                j5 = (-2080896) ^ i10;
+                            } else {
+                                long j6 = i10;
+                                i5 = i2 + 5;
+                                long j7 = j6 ^ (((long) bArr[i9]) << 28);
+                                if (j7 >= 0) {
+                                    j4 = 266354560;
+                                } else {
+                                    i9 = i2 + 6;
+                                    long j8 = j7 ^ (((long) bArr[i5]) << 35);
+                                    if (j8 < 0) {
+                                        j3 = -34093383808L;
+                                    } else {
+                                        i5 = i2 + 7;
+                                        j7 = j8 ^ (((long) bArr[i9]) << 42);
+                                        if (j7 >= 0) {
+                                            j4 = 4363953127296L;
+                                        } else {
+                                            i9 = i2 + 8;
+                                            j8 = j7 ^ (((long) bArr[i5]) << 49);
+                                            if (j8 < 0) {
+                                                j3 = -558586000294016L;
+                                            } else {
+                                                i5 = i2 + 9;
+                                                long j9 = (j8 ^ (((long) bArr[i9]) << 56)) ^ 71499008037633920L;
+                                                if (j9 < 0) {
+                                                    int i11 = i2 + 10;
+                                                    if (bArr[i5] >= 0) {
+                                                        i5 = i11;
+                                                    }
+                                                }
+                                                j2 = j9;
+                                            }
+                                        }
+                                    }
+                                    j5 = j3 ^ j8;
+                                }
+                                j2 = j4 ^ j7;
+                            }
+                            i5 = i9;
+                            j2 = j5;
+                        }
+                    }
+                    this.pos = i5;
+                    return j2;
+                }
+            }
+            return readRawVarint64SlowPath();
+        }
+
+        public final long readRawVarint64SlowPath() throws IOException {
+            long j2 = 0;
+            for (int i2 = 0; i2 < 64; i2 += 7) {
+                if (this.pos == this.bufferSize) {
+                    refillBuffer(1);
+                }
+                int i3 = this.pos;
+                this.pos = i3 + 1;
+                byte b2 = this.buffer[i3];
+                j2 |= ((long) (b2 & 127)) << i2;
+                if ((b2 & 128) == 0) {
+                    return j2;
+                }
+            }
+            throw InvalidProtocolBufferException.malformedVarint();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readSFixed32() throws IOException {
+            return readRawLittleEndian32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readSFixed64() throws IOException {
+            return readRawLittleEndian64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readSInt32() throws IOException {
+            return CodedInputStream.decodeZigZag32(readRawVarint32());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readSInt64() throws IOException {
+            return CodedInputStream.decodeZigZag64(readRawVarint64());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final String readString() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            byte[] bArr = this.buffer;
+            if (rawVarint32 > 0) {
+                int i2 = this.bufferSize;
+                int i3 = this.pos;
+                if (rawVarint32 <= i2 - i3) {
+                    String str = new String(bArr, i3, rawVarint32, Internal.UTF_8);
+                    this.pos += rawVarint32;
+                    return str;
+                }
+            }
+            if (rawVarint32 == 0) {
+                return "";
+            }
+            if (rawVarint32 > this.bufferSize) {
+                return new String(readRawBytesSlowPath(rawVarint32), Internal.UTF_8);
+            }
+            refillBuffer(rawVarint32);
+            String str2 = new String(bArr, this.pos, rawVarint32, Internal.UTF_8);
+            this.pos += rawVarint32;
+            return str2;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final String readStringRequireUtf8() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            int i2 = this.pos;
+            int i3 = this.bufferSize;
+            int i4 = i3 - i2;
+            byte[] rawBytesSlowPath = this.buffer;
+            if (rawVarint32 <= i4 && rawVarint32 > 0) {
+                this.pos = i2 + rawVarint32;
+            } else {
+                if (rawVarint32 == 0) {
+                    return "";
+                }
+                i2 = 0;
+                if (rawVarint32 <= i3) {
+                    refillBuffer(rawVarint32);
+                    this.pos = rawVarint32;
+                } else {
+                    rawBytesSlowPath = readRawBytesSlowPath(rawVarint32);
+                }
+            }
+            return Utf8.decodeUtf8(rawBytesSlowPath, i2, rawVarint32);
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readTag() throws IOException {
+            if (isAtEnd()) {
+                this.lastTag = 0;
+                return 0;
+            }
+            int rawVarint32 = readRawVarint32();
+            this.lastTag = rawVarint32;
+            if (WireFormat.getTagFieldNumber(rawVarint32) != 0) {
+                return this.lastTag;
+            }
+            throw InvalidProtocolBufferException.invalidTag();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readUInt32() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readUInt64() throws IOException {
+            return readRawVarint64();
+        }
+
+        public final void recomputeBufferSizeAfterLimit$2() {
+            int i2 = this.bufferSize + this.bufferSizeAfterLimit;
+            this.bufferSize = i2;
+            int i3 = this.totalBytesRetired + i2;
+            int i4 = this.currentLimit;
+            if (i3 <= i4) {
+                this.bufferSizeAfterLimit = 0;
+                return;
+            }
+            int i5 = i3 - i4;
+            this.bufferSizeAfterLimit = i5;
+            this.bufferSize = i2 - i5;
+        }
+
+        public final void refillBuffer(int i2) throws IOException {
+            if (tryRefillBuffer(i2)) {
+                return;
+            }
+            if (i2 <= (this.sizeLimit - this.totalBytesRetired) - this.pos) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            throw InvalidProtocolBufferException.sizeLimitExceeded();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean skipField(int i2) throws IOException {
+            int tag;
+            int tagWireType = WireFormat.getTagWireType(i2);
+            int i3 = 0;
+            if (tagWireType == 0) {
+                int i4 = this.bufferSize - this.pos;
+                byte[] bArr = this.buffer;
+                if (i4 >= 10) {
+                    while (i3 < 10) {
+                        int i5 = this.pos;
+                        this.pos = i5 + 1;
+                        if (bArr[i5] < 0) {
+                            i3++;
+                        }
+                    }
+                    throw InvalidProtocolBufferException.malformedVarint();
+                }
+                while (i3 < 10) {
+                    if (this.pos == this.bufferSize) {
+                        refillBuffer(1);
+                    }
+                    int i6 = this.pos;
+                    this.pos = i6 + 1;
+                    if (bArr[i6] < 0) {
+                        i3++;
+                    }
+                }
+                throw InvalidProtocolBufferException.malformedVarint();
+                return true;
+            }
+            if (tagWireType == 1) {
+                skipRawBytes(8);
+                return true;
+            }
+            if (tagWireType == 2) {
+                skipRawBytes(readRawVarint32());
+                return true;
+            }
+            if (tagWireType != 3) {
+                if (tagWireType == 4) {
+                    return false;
+                }
+                if (tagWireType != 5) {
+                    throw InvalidProtocolBufferException.invalidWireType();
+                }
+                skipRawBytes(4);
+                return true;
+            }
+            do {
+                tag = readTag();
+                if (tag == 0) {
+                    break;
+                }
+            } while (skipField(tag));
+            checkLastTagWas(WireFormat.makeTag(WireFormat.getTagFieldNumber(i2), 4));
+            return true;
+        }
+
+        public final void skipRawBytes(int i2) throws IOException {
+            int i3 = this.bufferSize;
+            int i4 = this.pos;
+            if (i2 <= i3 - i4 && i2 >= 0) {
+                this.pos = i4 + i2;
+                return;
+            }
+            InputStream inputStream = this.input;
+            if (i2 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            int i5 = this.totalBytesRetired;
+            int i6 = i5 + i4;
+            int i7 = i6 + i2;
+            int i8 = this.currentLimit;
+            if (i7 > i8) {
+                skipRawBytes((i8 - i5) - i4);
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            this.totalBytesRetired = i6;
+            int i9 = i3 - i4;
+            this.bufferSize = 0;
+            this.pos = 0;
+            while (i9 < i2) {
+                long j2 = i2 - i9;
+                try {
+                    long jSkip = skip(inputStream, j2);
+                    if (jSkip < 0 || jSkip > j2) {
+                        throw new IllegalStateException(inputStream.getClass() + "#skip returned invalid result: " + jSkip + "\nThe InputStream implementation is buggy.");
+                    }
+                    if (jSkip == 0) {
+                        break;
+                    } else {
+                        i9 += (int) jSkip;
+                    }
+                } finally {
+                    this.totalBytesRetired += i9;
+                    recomputeBufferSizeAfterLimit$2();
+                }
+            }
+            if (i9 >= i2) {
+                return;
+            }
+            int i10 = this.bufferSize;
+            int i11 = i10 - this.pos;
+            this.pos = i10;
+            refillBuffer(1);
+            while (true) {
+                int i12 = i2 - i11;
+                int i13 = this.bufferSize;
+                if (i12 <= i13) {
+                    this.pos = i12;
+                    return;
+                } else {
+                    i11 += i13;
+                    this.pos = i13;
+                    refillBuffer(1);
+                }
+            }
+        }
+
+        public final boolean tryRefillBuffer(int i2) throws IOException {
+            int i3 = this.pos;
+            int i4 = i3 + i2;
+            int i5 = this.bufferSize;
+            if (i4 <= i5) {
+                throw new IllegalStateException(Transition$$ExternalSyntheticLambda2.m(i2, "refillBuffer() called when ", " bytes were already available in buffer"));
+            }
+            int i6 = this.totalBytesRetired;
+            int i7 = this.sizeLimit;
+            if (i2 <= (i7 - i6) - i3 && i6 + i3 + i2 <= this.currentLimit) {
+                byte[] bArr = this.buffer;
+                if (i3 > 0) {
+                    if (i5 > i3) {
+                        System.arraycopy(bArr, i3, bArr, 0, i5 - i3);
+                    }
+                    this.totalBytesRetired += i3;
+                    this.bufferSize -= i3;
+                    this.pos = 0;
+                }
+                int i8 = this.bufferSize;
+                int iMin = Math.min(bArr.length - i8, (i7 - this.totalBytesRetired) - i8);
+                InputStream inputStream = this.input;
+                int i9 = read(inputStream, bArr, i8, iMin);
+                if (i9 == 0 || i9 < -1 || i9 > bArr.length) {
+                    throw new IllegalStateException(inputStream.getClass() + "#read(byte[]) returned invalid result: " + i9 + "\nThe InputStream implementation is buggy.");
+                }
+                if (i9 > 0) {
+                    this.bufferSize += i9;
+                    recomputeBufferSizeAfterLimit$2();
+                    if (this.bufferSize >= i2) {
+                        return true;
+                    }
+                    return tryRefillBuffer(i2);
+                }
+            }
+            return false;
+        }
+    }
+
+    public static final class UnsafeDirectNioDecoder extends CodedInputStream {
+        public final long address;
+        public final ByteBuffer buffer;
+        public int bufferSizeAfterLimit;
+        public int currentLimit;
+        public int lastTag;
+        public long limit;
+        public long pos;
+        public final long startPos;
+
+        public UnsafeDirectNioDecoder(ByteBuffer byteBuffer, boolean z2) {
+            super(0);
+            this.currentLimit = Integer.MAX_VALUE;
+            this.buffer = byteBuffer;
+            long jAddressOffset = UnsafeUtil.addressOffset(byteBuffer);
+            this.address = jAddressOffset;
+            this.limit = ((long) byteBuffer.limit()) + jAddressOffset;
+            long jPosition = jAddressOffset + ((long) byteBuffer.position());
+            this.pos = jPosition;
+            this.startPos = jPosition;
+        }
+
+        public static boolean isSupported() {
+            return UnsafeUtil.hasUnsafeByteBufferOperations();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void checkLastTagWas(int i2) throws InvalidProtocolBufferException {
+            if (this.lastTag != i2) {
+                throw InvalidProtocolBufferException.invalidEndTag();
+            }
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int getTotalBytesRead() {
+            return (int) (this.pos - this.startPos);
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean isAtEnd() throws IOException {
+            return this.pos == this.limit;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void popLimit(int i2) {
+            this.currentLimit = i2;
+            recomputeBufferSizeAfterLimit$3();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int pushLimit(int i2) throws InvalidProtocolBufferException {
+            if (i2 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            int totalBytesRead = getTotalBytesRead() + i2;
+            int i3 = this.currentLimit;
+            if (totalBytesRead > i3) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            this.currentLimit = totalBytesRead;
+            recomputeBufferSizeAfterLimit$3();
+            return i3;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean readBool() throws IOException {
+            return readRawVarint64() != 0;
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final ByteString readBytes() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (rawVarint32 > 0) {
+                long j2 = this.limit;
+                long j3 = this.pos;
+                if (rawVarint32 <= ((int) (j2 - j3))) {
+                    byte[] bArr = new byte[rawVarint32];
+                    long j4 = rawVarint32;
+                    UnsafeUtil.copyMemory(j3, bArr, 0L, j4);
+                    this.pos += j4;
+                    return ByteString.wrap(bArr);
+                }
+            }
+            if (rawVarint32 == 0) {
+                return ByteString.EMPTY;
+            }
+            if (rawVarint32 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            throw InvalidProtocolBufferException.truncatedMessage();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final double readDouble() throws IOException {
+            return Double.longBitsToDouble(readRawLittleEndian64());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readEnum() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readFixed32() throws IOException {
+            return readRawLittleEndian32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readFixed64() throws IOException {
+            return readRawLittleEndian64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final float readFloat() throws IOException {
+            return Float.intBitsToFloat(readRawLittleEndian32());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readInt32() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readInt64() throws IOException {
+            return readRawVarint64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final void readMessage(MessageLite.Builder builder, ExtensionRegistryLite extensionRegistryLite) throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (this.recursionDepth >= this.recursionLimit) {
+                throw InvalidProtocolBufferException.recursionLimitExceeded();
+            }
+            int iPushLimit = pushLimit(rawVarint32);
+            this.recursionDepth++;
+            builder.mergeFrom(this, extensionRegistryLite);
+            checkLastTagWas(0);
+            this.recursionDepth--;
+            int i2 = this.currentLimit;
+            if ((i2 == Integer.MAX_VALUE ? -1 : i2 - getTotalBytesRead()) != 0) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            popLimit(iPushLimit);
+        }
+
+        public final int readRawLittleEndian32() throws IOException {
+            long j2 = this.pos;
+            if (this.limit - j2 < 4) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            this.pos = 4 + j2;
+            return (UnsafeUtil.getByte(j2) & 255) | ((UnsafeUtil.getByte(1 + j2) & 255) << 8) | ((UnsafeUtil.getByte(2 + j2) & 255) << 16) | ((UnsafeUtil.getByte(j2 + 3) & 255) << 24);
+        }
+
+        public final long readRawLittleEndian64() throws IOException {
+            long j2 = this.pos;
+            if (this.limit - j2 < 8) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            this.pos = 8 + j2;
+            return ((((long) UnsafeUtil.getByte(j2 + 7)) & 255) << 56) | (((long) UnsafeUtil.getByte(j2)) & 255) | ((((long) UnsafeUtil.getByte(1 + j2)) & 255) << 8) | ((((long) UnsafeUtil.getByte(2 + j2)) & 255) << 16) | ((((long) UnsafeUtil.getByte(3 + j2)) & 255) << 24) | ((((long) UnsafeUtil.getByte(4 + j2)) & 255) << 32) | ((((long) UnsafeUtil.getByte(5 + j2)) & 255) << 40) | ((((long) UnsafeUtil.getByte(6 + j2)) & 255) << 48);
+        }
+
+        /* JADX WARN: Code restructure failed: missing block: B:33:0x008c, code lost:
+        
+            if (com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r3) < 0) goto L34;
+         */
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        public final int readRawVarint32() throws java.io.IOException {
+            /*
+                r9 = this;
+                long r0 = r9.pos
+                long r2 = r9.limit
+                int r2 = (r2 > r0 ? 1 : (r2 == r0 ? 0 : -1))
+                if (r2 != 0) goto La
+                goto L8e
+            La:
+                r2 = 1
+                long r2 = r2 + r0
+                byte r4 = com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r0)
+                if (r4 < 0) goto L16
+                r9.pos = r2
+                return r4
+            L16:
+                long r5 = r9.limit
+                long r5 = r5 - r2
+                r7 = 9
+                int r5 = (r5 > r7 ? 1 : (r5 == r7 ? 0 : -1))
+                if (r5 >= 0) goto L21
+                goto L8e
+            L21:
+                r5 = 2
+                long r5 = r5 + r0
+                byte r2 = com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r2)
+                int r2 = r2 << 7
+                r2 = r2 ^ r4
+                if (r2 >= 0) goto L31
+                r0 = r2 ^ (-128(0xffffffffffffff80, float:NaN))
+                goto L98
+            L31:
+                r3 = 3
+                long r3 = r3 + r0
+                byte r5 = com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r5)
+                int r5 = r5 << 14
+                r2 = r2 ^ r5
+                if (r2 < 0) goto L41
+                r0 = r2 ^ 16256(0x3f80, float:2.278E-41)
+            L3f:
+                r5 = r3
+                goto L98
+            L41:
+                r5 = 4
+                long r5 = r5 + r0
+                byte r3 = com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r3)
+                int r3 = r3 << 21
+                r2 = r2 ^ r3
+                if (r2 >= 0) goto L52
+                r0 = -2080896(0xffffffffffe03f80, float:NaN)
+                r0 = r0 ^ r2
+                goto L98
+            L52:
+                r3 = 5
+                long r3 = r3 + r0
+                byte r5 = com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r5)
+                int r6 = r5 << 28
+                r2 = r2 ^ r6
+                r6 = 266354560(0xfe03f80, float:2.2112565E-29)
+                r2 = r2 ^ r6
+                if (r5 >= 0) goto L96
+                r5 = 6
+                long r5 = r5 + r0
+                byte r3 = com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r3)
+                if (r3 >= 0) goto L94
+                r3 = 7
+                long r3 = r3 + r0
+                byte r5 = com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r5)
+                if (r5 >= 0) goto L96
+                r5 = 8
+                long r5 = r5 + r0
+                byte r3 = com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r3)
+                if (r3 >= 0) goto L94
+                long r3 = r0 + r7
+                byte r5 = com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r5)
+                if (r5 >= 0) goto L96
+                r5 = 10
+                long r5 = r5 + r0
+                byte r0 = com.google.crypto.tink.shaded.protobuf.UnsafeUtil.getByte(r3)
+                if (r0 >= 0) goto L94
+            L8e:
+                long r0 = r9.readRawVarint64SlowPath()
+                int r9 = (int) r0
+                return r9
+            L94:
+                r0 = r2
+                goto L98
+            L96:
+                r0 = r2
+                goto L3f
+            L98:
+                r9.pos = r5
+                return r0
+            */
+            throw new UnsupportedOperationException("Method not decompiled: com.google.crypto.tink.shaded.protobuf.CodedInputStream.UnsafeDirectNioDecoder.readRawVarint32():int");
+        }
+
+        public final long readRawVarint64() throws IOException {
+            long j2;
+            long j3;
+            long j4;
+            int i2;
+            long j5 = this.pos;
+            if (this.limit != j5) {
+                long j6 = 1 + j5;
+                byte b2 = UnsafeUtil.getByte(j5);
+                if (b2 >= 0) {
+                    this.pos = j6;
+                    return b2;
+                }
+                if (this.limit - j6 >= 9) {
+                    long j7 = 2 + j5;
+                    int i3 = (UnsafeUtil.getByte(j6) << 7) ^ b2;
+                    if (i3 >= 0) {
+                        long j8 = 3 + j5;
+                        int i4 = i3 ^ (UnsafeUtil.getByte(j7) << 14);
+                        if (i4 >= 0) {
+                            j2 = i4 ^ 16256;
+                            j7 = j8;
+                        } else {
+                            j7 = 4 + j5;
+                            int i5 = i4 ^ (UnsafeUtil.getByte(j8) << Ascii.NAK);
+                            if (i5 < 0) {
+                                i2 = (-2080896) ^ i5;
+                            } else {
+                                long j9 = 5 + j5;
+                                long j10 = ((long) i5) ^ (((long) UnsafeUtil.getByte(j7)) << 28);
+                                if (j10 >= 0) {
+                                    j4 = 266354560;
+                                } else {
+                                    long j11 = 6 + j5;
+                                    long j12 = j10 ^ (((long) UnsafeUtil.getByte(j9)) << 35);
+                                    if (j12 < 0) {
+                                        j3 = -34093383808L;
+                                    } else {
+                                        j9 = 7 + j5;
+                                        j10 = j12 ^ (((long) UnsafeUtil.getByte(j11)) << 42);
+                                        if (j10 >= 0) {
+                                            j4 = 4363953127296L;
+                                        } else {
+                                            j11 = 8 + j5;
+                                            j12 = j10 ^ (((long) UnsafeUtil.getByte(j9)) << 49);
+                                            if (j12 < 0) {
+                                                j3 = -558586000294016L;
+                                            } else {
+                                                long j13 = j5 + 9;
+                                                long j14 = (j12 ^ (((long) UnsafeUtil.getByte(j11)) << 56)) ^ 71499008037633920L;
+                                                if (j14 < 0) {
+                                                    long j15 = j5 + 10;
+                                                    if (UnsafeUtil.getByte(j13) >= 0) {
+                                                        j7 = j15;
+                                                        j2 = j14;
+                                                    }
+                                                } else {
+                                                    j2 = j14;
+                                                    j7 = j13;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    j2 = j3 ^ j12;
+                                    j7 = j11;
+                                }
+                                j2 = j4 ^ j10;
+                                j7 = j9;
+                            }
+                        }
+                        this.pos = j7;
+                        return j2;
+                    }
+                    i2 = i3 ^ WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT;
+                    j2 = i2;
+                    this.pos = j7;
+                    return j2;
+                }
+            }
+            return readRawVarint64SlowPath();
+        }
+
+        public final long readRawVarint64SlowPath() throws IOException {
+            long j2 = 0;
+            for (int i2 = 0; i2 < 64; i2 += 7) {
+                long j3 = this.pos;
+                if (j3 == this.limit) {
+                    throw InvalidProtocolBufferException.truncatedMessage();
+                }
+                this.pos = 1 + j3;
+                byte b2 = UnsafeUtil.getByte(j3);
+                j2 |= ((long) (b2 & 127)) << i2;
+                if ((b2 & 128) == 0) {
+                    return j2;
+                }
+            }
+            throw InvalidProtocolBufferException.malformedVarint();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readSFixed32() throws IOException {
+            return readRawLittleEndian32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readSFixed64() throws IOException {
+            return readRawLittleEndian64();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readSInt32() throws IOException {
+            return CodedInputStream.decodeZigZag32(readRawVarint32());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readSInt64() throws IOException {
+            return CodedInputStream.decodeZigZag64(readRawVarint64());
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final String readString() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (rawVarint32 > 0) {
+                long j2 = this.limit;
+                long j3 = this.pos;
+                if (rawVarint32 <= ((int) (j2 - j3))) {
+                    byte[] bArr = new byte[rawVarint32];
+                    long j4 = rawVarint32;
+                    UnsafeUtil.copyMemory(j3, bArr, 0L, j4);
+                    String str = new String(bArr, Internal.UTF_8);
+                    this.pos += j4;
+                    return str;
+                }
+            }
+            if (rawVarint32 == 0) {
+                return "";
+            }
+            if (rawVarint32 < 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            throw InvalidProtocolBufferException.truncatedMessage();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final String readStringRequireUtf8() throws IOException {
+            int rawVarint32 = readRawVarint32();
+            if (rawVarint32 > 0) {
+                long j2 = this.limit;
+                long j3 = this.pos;
+                if (rawVarint32 <= ((int) (j2 - j3))) {
+                    String strDecodeUtf8 = Utf8.decodeUtf8(this.buffer, (int) (j3 - this.address), rawVarint32);
+                    this.pos += (long) rawVarint32;
+                    return strDecodeUtf8;
+                }
+            }
+            if (rawVarint32 == 0) {
+                return "";
+            }
+            if (rawVarint32 <= 0) {
+                throw InvalidProtocolBufferException.negativeSize();
+            }
+            throw InvalidProtocolBufferException.truncatedMessage();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readTag() throws IOException {
+            if (isAtEnd()) {
+                this.lastTag = 0;
+                return 0;
+            }
+            int rawVarint32 = readRawVarint32();
+            this.lastTag = rawVarint32;
+            if (WireFormat.getTagFieldNumber(rawVarint32) != 0) {
+                return this.lastTag;
+            }
+            throw InvalidProtocolBufferException.invalidTag();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final int readUInt32() throws IOException {
+            return readRawVarint32();
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final long readUInt64() throws IOException {
+            return readRawVarint64();
+        }
+
+        public final void recomputeBufferSizeAfterLimit$3() {
+            long j2 = this.limit + ((long) this.bufferSizeAfterLimit);
+            this.limit = j2;
+            int i2 = (int) (j2 - this.startPos);
+            int i3 = this.currentLimit;
+            if (i2 <= i3) {
+                this.bufferSizeAfterLimit = 0;
+                return;
+            }
+            int i4 = i2 - i3;
+            this.bufferSizeAfterLimit = i4;
+            this.limit = j2 - ((long) i4);
+        }
+
+        @Override // com.google.crypto.tink.shaded.protobuf.CodedInputStream
+        public final boolean skipField(int i2) throws IOException {
+            int tag;
+            int tagWireType = WireFormat.getTagWireType(i2);
+            int i3 = 0;
+            if (tagWireType == 0) {
+                if (((int) (this.limit - this.pos)) >= 10) {
+                    while (i3 < 10) {
+                        long j2 = this.pos;
+                        this.pos = j2 + 1;
+                        if (UnsafeUtil.getByte(j2) < 0) {
+                            i3++;
+                        }
+                    }
+                    throw InvalidProtocolBufferException.malformedVarint();
+                }
+                while (i3 < 10) {
+                    long j3 = this.pos;
+                    if (j3 == this.limit) {
+                        throw InvalidProtocolBufferException.truncatedMessage();
+                    }
+                    this.pos = j3 + 1;
+                    if (UnsafeUtil.getByte(j3) < 0) {
+                        i3++;
+                    }
+                }
+                throw InvalidProtocolBufferException.malformedVarint();
+                return true;
+            }
+            if (tagWireType == 1) {
+                skipRawBytes(8);
+                return true;
+            }
+            if (tagWireType == 2) {
+                skipRawBytes(readRawVarint32());
+                return true;
+            }
+            if (tagWireType != 3) {
+                if (tagWireType == 4) {
+                    return false;
+                }
+                if (tagWireType != 5) {
+                    throw InvalidProtocolBufferException.invalidWireType();
+                }
+                skipRawBytes(4);
+                return true;
+            }
+            do {
+                tag = readTag();
+                if (tag == 0) {
+                    break;
+                }
+            } while (skipField(tag));
+            checkLastTagWas(WireFormat.makeTag(WireFormat.getTagFieldNumber(i2), 4));
+            return true;
+        }
+
+        public final void skipRawBytes(int i2) throws IOException {
+            if (i2 >= 0) {
+                long j2 = this.limit;
+                long j3 = this.pos;
+                if (i2 <= ((int) (j2 - j3))) {
+                    this.pos = j3 + ((long) i2);
+                    return;
+                }
+            }
+            if (i2 >= 0) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            throw InvalidProtocolBufferException.negativeSize();
+        }
+    }
+
+    private CodedInputStream() {
+        this.recursionLimit = defaultRecursionLimit;
+        this.sizeLimit = Integer.MAX_VALUE;
+    }
+
+    public /* synthetic */ CodedInputStream(int i2) {
+        this();
+    }
+
+    public static int decodeZigZag32(int i2) {
+        return (-(i2 & 1)) ^ (i2 >>> 1);
+    }
+
+    public static long decodeZigZag64(long j2) {
+        return (-(j2 & 1)) ^ (j2 >>> 1);
+    }
+
+    public static CodedInputStream newInstance(InputStream inputStream) {
+        return newInstance(inputStream, 4096);
+    }
+
+    public static CodedInputStream newInstance(InputStream inputStream, int i2) {
+        if (i2 > 0) {
+            return inputStream == null ? newInstance(Internal.EMPTY_BYTE_ARRAY) : new StreamDecoder(inputStream, i2);
+        }
+        throw new IllegalArgumentException("bufferSize must be > 0");
+    }
+
+    public static CodedInputStream newInstance(Iterable<ByteBuffer> iterable) {
+        return !UnsafeDirectNioDecoder.isSupported() ? newInstance(new IterableByteBufferInputStream(iterable)) : newInstance(iterable, false);
+    }
+
+    public static CodedInputStream newInstance(Iterable<ByteBuffer> iterable, boolean z2) {
+        int i2 = 0;
+        int iRemaining = 0;
+        for (ByteBuffer byteBuffer : iterable) {
+            iRemaining += byteBuffer.remaining();
+            i2 = byteBuffer.hasArray() ? i2 | 1 : byteBuffer.isDirect() ? i2 | 2 : i2 | 4;
+        }
+        return i2 == 2 ? new IterableDirectByteBufferDecoder(iterable, iRemaining, z2) : newInstance(new IterableByteBufferInputStream(iterable));
+    }
+
+    public static CodedInputStream newInstance(ByteBuffer byteBuffer) {
+        return newInstance(byteBuffer, false);
+    }
+
+    public static CodedInputStream newInstance(ByteBuffer byteBuffer, boolean z2) {
+        if (byteBuffer.hasArray()) {
+            return newInstance(byteBuffer.array(), byteBuffer.position() + byteBuffer.arrayOffset(), byteBuffer.remaining(), z2);
+        }
+        if (byteBuffer.isDirect() && UnsafeDirectNioDecoder.isSupported()) {
+            return new UnsafeDirectNioDecoder(byteBuffer, z2);
+        }
+        int iRemaining = byteBuffer.remaining();
+        byte[] bArr = new byte[iRemaining];
+        byteBuffer.duplicate().get(bArr);
+        return newInstance(bArr, 0, iRemaining, true);
+    }
+
+    public static CodedInputStream newInstance(byte[] bArr) {
+        return newInstance(bArr, 0, bArr.length);
+    }
+
+    public static CodedInputStream newInstance(byte[] bArr, int i2, int i3) {
+        return newInstance(bArr, i2, i3, false);
+    }
+
+    public static CodedInputStream newInstance(byte[] bArr, int i2, int i3, boolean z2) {
+        ArrayDecoder arrayDecoder = new ArrayDecoder(bArr, i2, i3, z2);
+        try {
+            arrayDecoder.pushLimit(i3);
+            return arrayDecoder;
+        } catch (InvalidProtocolBufferException e2) {
+            throw new IllegalArgumentException(e2);
+        }
+    }
+
+    public static int readRawVarint32(int i2, InputStream inputStream) throws IOException {
+        if ((i2 & 128) == 0) {
+            return i2;
+        }
+        int i3 = i2 & 127;
+        int i4 = 7;
+        while (i4 < 32) {
+            int i5 = inputStream.read();
+            if (i5 == -1) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            i3 |= (i5 & 127) << i4;
+            if ((i5 & 128) == 0) {
+                return i3;
+            }
+            i4 += 7;
+        }
+        while (i4 < 64) {
+            int i6 = inputStream.read();
+            if (i6 == -1) {
+                throw InvalidProtocolBufferException.truncatedMessage();
+            }
+            if ((i6 & 128) == 0) {
+                return i3;
+            }
+            i4 += 7;
+        }
+        throw InvalidProtocolBufferException.malformedVarint();
+    }
+
+    public static int readRawVarint32(InputStream inputStream) throws IOException {
+        int i2 = inputStream.read();
+        if (i2 != -1) {
+            return readRawVarint32(i2, inputStream);
+        }
+        throw InvalidProtocolBufferException.truncatedMessage();
+    }
+
+    public abstract void checkLastTagWas(int i2) throws InvalidProtocolBufferException;
+
+    public abstract int getTotalBytesRead();
+
+    public abstract boolean isAtEnd() throws IOException;
+
+    public abstract void popLimit(int i2);
+
+    public abstract int pushLimit(int i2) throws InvalidProtocolBufferException;
+
+    public abstract boolean readBool() throws IOException;
+
+    public abstract ByteString readBytes() throws IOException;
+
+    public abstract double readDouble() throws IOException;
+
+    public abstract int readEnum() throws IOException;
+
+    public abstract int readFixed32() throws IOException;
+
+    public abstract long readFixed64() throws IOException;
+
+    public abstract float readFloat() throws IOException;
+
+    public abstract int readInt32() throws IOException;
+
+    public abstract long readInt64() throws IOException;
+
+    public abstract void readMessage(MessageLite.Builder builder, ExtensionRegistryLite extensionRegistryLite) throws IOException;
+
+    public abstract int readSFixed32() throws IOException;
+
+    public abstract long readSFixed64() throws IOException;
+
+    public abstract int readSInt32() throws IOException;
+
+    public abstract long readSInt64() throws IOException;
+
+    public abstract String readString() throws IOException;
+
+    public abstract String readStringRequireUtf8() throws IOException;
+
+    public abstract int readTag() throws IOException;
+
+    public abstract int readUInt32() throws IOException;
+
+    public abstract long readUInt64() throws IOException;
+
+    public abstract boolean skipField(int i2) throws IOException;
+}

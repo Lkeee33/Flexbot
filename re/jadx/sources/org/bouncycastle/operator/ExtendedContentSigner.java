@@ -1,0 +1,8 @@
+package org.bouncycastle.operator;
+
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
+
+/* JADX INFO: loaded from: classes21.dex */
+public interface ExtendedContentSigner extends ContentSigner {
+    AlgorithmIdentifier getDigestAlgorithmIdentifier();
+}

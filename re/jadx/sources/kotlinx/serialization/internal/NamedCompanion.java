@@ -1,0 +1,13 @@
+package kotlinx.serialization.internal;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+/* JADX INFO: compiled from: NamedCompanion.kt */
+/* JADX INFO: loaded from: classes20.dex */
+@Target({ElementType.TYPE})
+@Retention(RetentionPolicy.RUNTIME)
+public @interface NamedCompanion {
+}

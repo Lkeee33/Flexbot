@@ -1,0 +1,49 @@
+package com.amazonaws.services.cognitoidentityprovider.model;
+
+import java.io.Serializable;
+import org.apache.commons.math3.geometry.VectorFormat;
+
+/* JADX INFO: loaded from: classes18.dex */
+public class UpdateUserPoolDomainResult implements Serializable {
+    private String cloudFrontDomain;
+
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || !(obj instanceof UpdateUserPoolDomainResult)) {
+            return false;
+        }
+        UpdateUserPoolDomainResult updateUserPoolDomainResult = (UpdateUserPoolDomainResult) obj;
+        if ((updateUserPoolDomainResult.getCloudFrontDomain() == null) ^ (getCloudFrontDomain() == null)) {
+            return false;
+        }
+        return updateUserPoolDomainResult.getCloudFrontDomain() == null || updateUserPoolDomainResult.getCloudFrontDomain().equals(getCloudFrontDomain());
+    }
+
+    public String getCloudFrontDomain() {
+        return this.cloudFrontDomain;
+    }
+
+    public int hashCode() {
+        return 31 + (getCloudFrontDomain() == null ? 0 : getCloudFrontDomain().hashCode());
+    }
+
+    public void setCloudFrontDomain(String str) {
+        this.cloudFrontDomain = str;
+    }
+
+    public String toString() {
+        StringBuilder sb = new StringBuilder(VectorFormat.DEFAULT_PREFIX);
+        if (getCloudFrontDomain() != null) {
+            sb.append("CloudFrontDomain: " + getCloudFrontDomain());
+        }
+        sb.append(VectorFormat.DEFAULT_SUFFIX);
+        return sb.toString();
+    }
+
+    public UpdateUserPoolDomainResult withCloudFrontDomain(String str) {
+        this.cloudFrontDomain = str;
+        return this;
+    }
+}

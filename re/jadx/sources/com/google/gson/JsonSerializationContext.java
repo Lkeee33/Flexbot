@@ -1,0 +1,5 @@
+package com.google.gson;
+
+/* JADX INFO: loaded from: classes15.dex */
+public interface JsonSerializationContext {
+}

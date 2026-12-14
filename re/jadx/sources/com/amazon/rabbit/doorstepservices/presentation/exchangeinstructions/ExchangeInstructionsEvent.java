@@ -1,0 +1,27 @@
+package com.amazon.rabbit.doorstepservices.presentation.exchangeinstructions;
+
+import kotlin.Metadata;
+import kotlin.jvm.internal.DefaultConstructorMarker;
+
+/* JADX INFO: compiled from: ExchangeInstructionsInteractor.kt */
+/* JADX INFO: loaded from: classes15.dex */
+@Metadata(d1 = {"\u0000\u0012\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0002\b\u0003\n\u0002\u0018\u0002\n\u0000\b6\u0018\u00002\u00020\u0001:\u0001\u0004B\t\b\u0004¢\u0006\u0004\b\u0002\u0010\u0003\u0082\u0001\u0001\u0005¨\u0006\u0006"}, d2 = {"Lcom/amazon/rabbit/doorstepservices/presentation/exchangeinstructions/ExchangeInstructionsEvent;", "", "<init>", "()V", "ContinueButtonPressed", "Lcom/amazon/rabbit/doorstepservices/presentation/exchangeinstructions/ExchangeInstructionsEvent$ContinueButtonPressed;", "RabbitAndroidDoorStepServices_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+public abstract class ExchangeInstructionsEvent {
+
+    /* JADX INFO: compiled from: ExchangeInstructionsInteractor.kt */
+    @Metadata(d1 = {"\u0000\f\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0003\bÆ\u0002\u0018\u00002\u00020\u0001B\t\b\u0002¢\u0006\u0004\b\u0002\u0010\u0003¨\u0006\u0004"}, d2 = {"Lcom/amazon/rabbit/doorstepservices/presentation/exchangeinstructions/ExchangeInstructionsEvent$ContinueButtonPressed;", "Lcom/amazon/rabbit/doorstepservices/presentation/exchangeinstructions/ExchangeInstructionsEvent;", "<init>", "()V", "RabbitAndroidDoorStepServices_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+    public static final class ContinueButtonPressed extends ExchangeInstructionsEvent {
+        public static final ContinueButtonPressed INSTANCE = new ContinueButtonPressed();
+
+        private ContinueButtonPressed() {
+            super(null);
+        }
+    }
+
+    private ExchangeInstructionsEvent() {
+    }
+
+    public /* synthetic */ ExchangeInstructionsEvent(DefaultConstructorMarker defaultConstructorMarker) {
+        this();
+    }
+}

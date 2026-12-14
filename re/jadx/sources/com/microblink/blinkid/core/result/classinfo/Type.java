@@ -1,0 +1,100 @@
+package com.microblink.blinkid.core.result.classinfo;
+
+import com.amazon.rabbit.android.delivery.util.StandardDeliveryMetrics;
+import com.amazonaws.auth.policy.internal.JsonDocumentFields;
+import kotlin.Metadata;
+import kotlin.enums.EnumEntries;
+import kotlin.enums.EnumEntriesKt;
+
+/* JADX INFO: loaded from: classes16.dex */
+@Metadata(d1 = {"\u0000\f\n\u0002\u0018\u0002\n\u0002\u0010\u0010\n\u0002\bT\b\u0086\u0081\u0002\u0018\u00002\b\u0012\u0004\u0012\u00020\u00000\u0001B\u0007\b\u0002¢\u0006\u0002\u0010\u0002j\u0002\b\u0003j\u0002\b\u0004j\u0002\b\u0005j\u0002\b\u0006j\u0002\b\u0007j\u0002\b\bj\u0002\b\tj\u0002\b\nj\u0002\b\u000bj\u0002\b\fj\u0002\b\rj\u0002\b\u000ej\u0002\b\u000fj\u0002\b\u0010j\u0002\b\u0011j\u0002\b\u0012j\u0002\b\u0013j\u0002\b\u0014j\u0002\b\u0015j\u0002\b\u0016j\u0002\b\u0017j\u0002\b\u0018j\u0002\b\u0019j\u0002\b\u001aj\u0002\b\u001bj\u0002\b\u001cj\u0002\b\u001dj\u0002\b\u001ej\u0002\b\u001fj\u0002\b j\u0002\b!j\u0002\b\"j\u0002\b#j\u0002\b$j\u0002\b%j\u0002\b&j\u0002\b'j\u0002\b(j\u0002\b)j\u0002\b*j\u0002\b+j\u0002\b,j\u0002\b-j\u0002\b.j\u0002\b/j\u0002\b0j\u0002\b1j\u0002\b2j\u0002\b3j\u0002\b4j\u0002\b5j\u0002\b6j\u0002\b7j\u0002\b8j\u0002\b9j\u0002\b:j\u0002\b;j\u0002\b<j\u0002\b=j\u0002\b>j\u0002\b?j\u0002\b@j\u0002\bAj\u0002\bBj\u0002\bCj\u0002\bDj\u0002\bEj\u0002\bFj\u0002\bGj\u0002\bHj\u0002\bIj\u0002\bJj\u0002\bKj\u0002\bLj\u0002\bMj\u0002\bNj\u0002\bOj\u0002\bPj\u0002\bQj\u0002\bRj\u0002\bSj\u0002\bT¨\u0006U"}, d2 = {"Lcom/microblink/blinkid/core/result/classinfo/Type;", "", "(Ljava/lang/String;I)V", StandardDeliveryMetrics.NONE, "ConsularId", "Dl", "DlPublicServicesCard", "EmploymentPass", "FinCard", JsonDocumentFields.POLICY_ID, "MultipurposeId", "MyKad", "MyKid", "MyPr", "MyTentera", "PanCard", "ProfessionalId", "PublicServicesCard", "ResidencePermit", "ResidentId", "TemporaryResidencePermit", "VoterId", "WorkPermit", "IKad", "MilitaryId", "MyKas", "SocialSecurityCard", "HealthInsuranceCard", "Passport", "SPass", "AddressCard", "AlienId", "AlienPassport", "GreenCard", "MinorsId", "PostalId", "ProfessionalDl", "TaxId", "WeaponPermit", "Visa", "BorderCrossingCard", "DriverCard", "GlobalEntryCard", "MyPolis", "NexusCard", "PassportCard", "ProofOfAgeCard", "RefugeeId", "TribalId", "VeteranId", "CitizenshipCertificate", "MyNumberCard", "ConsularPassport", "MinorsPassport", "MinorsPublicServicesCard", "DrivingPrivilegeCard", "AsylumRequest", "DriverQualificationCard", "ProvisionalDl", "RefugeePassport", "SpecialId", "UniformedServicesId", "ImmigrantVisa", "ConsularVoterId", "TwicCard", "ExitEntryPermit", "MainlandTravelPermitTaiwan", "NbiClearance", "ProofOfRegistration", "TemporaryProtectionPermit", "AfghanCitizenCard", "Eid", "Pass", "SisId", "AsicCard", "BidoonCard", "InterimHealthInsuranceCard", "NonVoterId", "ReciprocalHealthInsuranceCard", "VehicleRegistration", "EsaadCard", "RegistrationCertificate", "MedicalMarijuanaId", "NonCardTribalId", "DiplomaticId", "blinkid-core_distribute"}, k = 1, mv = {1, 9, 0}, xi = 48)
+public enum Type {
+    None,
+    ConsularId,
+    Dl,
+    DlPublicServicesCard,
+    EmploymentPass,
+    FinCard,
+    Id,
+    MultipurposeId,
+    MyKad,
+    MyKid,
+    MyPr,
+    MyTentera,
+    PanCard,
+    ProfessionalId,
+    PublicServicesCard,
+    ResidencePermit,
+    ResidentId,
+    TemporaryResidencePermit,
+    VoterId,
+    WorkPermit,
+    IKad,
+    MilitaryId,
+    MyKas,
+    SocialSecurityCard,
+    HealthInsuranceCard,
+    Passport,
+    SPass,
+    AddressCard,
+    AlienId,
+    AlienPassport,
+    GreenCard,
+    MinorsId,
+    PostalId,
+    ProfessionalDl,
+    TaxId,
+    WeaponPermit,
+    Visa,
+    BorderCrossingCard,
+    DriverCard,
+    GlobalEntryCard,
+    MyPolis,
+    NexusCard,
+    PassportCard,
+    ProofOfAgeCard,
+    RefugeeId,
+    TribalId,
+    VeteranId,
+    CitizenshipCertificate,
+    MyNumberCard,
+    ConsularPassport,
+    MinorsPassport,
+    MinorsPublicServicesCard,
+    DrivingPrivilegeCard,
+    AsylumRequest,
+    DriverQualificationCard,
+    ProvisionalDl,
+    RefugeePassport,
+    SpecialId,
+    UniformedServicesId,
+    ImmigrantVisa,
+    ConsularVoterId,
+    TwicCard,
+    ExitEntryPermit,
+    MainlandTravelPermitTaiwan,
+    NbiClearance,
+    ProofOfRegistration,
+    TemporaryProtectionPermit,
+    AfghanCitizenCard,
+    Eid,
+    Pass,
+    SisId,
+    AsicCard,
+    BidoonCard,
+    InterimHealthInsuranceCard,
+    NonVoterId,
+    ReciprocalHealthInsuranceCard,
+    VehicleRegistration,
+    EsaadCard,
+    RegistrationCertificate,
+    MedicalMarijuanaId,
+    NonCardTribalId,
+    DiplomaticId;
+
+    private static final /* synthetic */ EnumEntries $ENTRIES = EnumEntriesKt.enumEntries(values());
+
+    public static EnumEntries<Type> getEntries() {
+        return $ENTRIES;
+    }
+}

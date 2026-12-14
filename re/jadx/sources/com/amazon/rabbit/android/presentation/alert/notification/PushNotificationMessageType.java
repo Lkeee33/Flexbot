@@ -1,0 +1,27 @@
+package com.amazon.rabbit.android.presentation.alert.notification;
+
+/* JADX INFO: loaded from: classes9.dex */
+public enum PushNotificationMessageType {
+    SYNC,
+    WIPE,
+    TR_OFFERS_CHANGED,
+    TR_GROUPS_READY,
+    ACTIVE_DEVICE_CHANGED,
+    WORK_ALERT,
+    FLEX_WORK,
+    FLEX_EXCLUSIVE_OFFER,
+    FLEX_INSTANT_OFFER,
+    FLEX_SURGE_PRICE,
+    FLEX_OFFER_CONFIRMATION,
+    SCHEDULE_UPDATE,
+    ONBOARD_COMPLETE,
+    SESSION_ENDED,
+    LOG_CONFIG,
+    SYNC_SEQUENCE,
+    RETURN_REMINDER_NOTIFICATION,
+    QR_CHECKIN_OVERRIDE,
+    WORK_OFFER,
+    WORK_OFFER_EXPIRED,
+    SESSION_BLOCKED,
+    ROUTE_READY
+}

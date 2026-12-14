@@ -1,0 +1,110 @@
+package com.amazon.rabbit.routeassignment.presentation.dsplite;
+
+import androidx.compose.runtime.internal.StabilityInferred;
+import com.amazon.rabbit.android.log.crash.CrashDetailKeys;
+import defpackage.GalleryPresenter$Event$PhotoSelected$$ExternalSyntheticOutline0;
+import kotlin.Metadata;
+import kotlin.jvm.internal.DefaultConstructorMarker;
+import kotlin.jvm.internal.Intrinsics;
+
+/* JADX INFO: compiled from: DSPLiteWaitForRouteAssignInteractor.kt */
+/* JADX INFO: loaded from: classes17.dex */
+@StabilityInferred(parameters = 1)
+@Metadata(d1 = {"\u0000\u001e\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0002\b\u0006\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\b7\u0018\u00002\u00020\u0001:\u0004\u0004\u0005\u0006\u0007B\t\b\u0004¢\u0006\u0004\b\u0002\u0010\u0003\u0082\u0001\u0004\b\t\n\u000b¨\u0006\f"}, d2 = {"Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand;", "", "<init>", "()V", "UpdateToolbarTitle", "OnTimeOut", "OnManualPickup", "OnRouteAssigned", "Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand$OnManualPickup;", "Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand$OnRouteAssigned;", "Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand$OnTimeOut;", "Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand$UpdateToolbarTitle;", "RabbitRouteAssignment-Kotlin_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+public abstract class DSPLiteWaitForRouteAssignCommand {
+    public static final int $stable = 0;
+
+    /* JADX INFO: compiled from: DSPLiteWaitForRouteAssignInteractor.kt */
+    @StabilityInferred(parameters = 1)
+    @Metadata(d1 = {"\u0000\f\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0003\bÇ\u0002\u0018\u00002\u00020\u0001B\t\b\u0002¢\u0006\u0004\b\u0002\u0010\u0003¨\u0006\u0004"}, d2 = {"Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand$OnManualPickup;", "Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand;", "<init>", "()V", "RabbitRouteAssignment-Kotlin_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+    public static final class OnManualPickup extends DSPLiteWaitForRouteAssignCommand {
+        public static final int $stable = 0;
+        public static final OnManualPickup INSTANCE = new OnManualPickup();
+
+        private OnManualPickup() {
+            super(null);
+        }
+    }
+
+    /* JADX INFO: compiled from: DSPLiteWaitForRouteAssignInteractor.kt */
+    @StabilityInferred(parameters = 1)
+    @Metadata(d1 = {"\u0000\f\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0003\bÇ\u0002\u0018\u00002\u00020\u0001B\t\b\u0002¢\u0006\u0004\b\u0002\u0010\u0003¨\u0006\u0004"}, d2 = {"Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand$OnRouteAssigned;", "Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand;", "<init>", "()V", "RabbitRouteAssignment-Kotlin_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+    public static final class OnRouteAssigned extends DSPLiteWaitForRouteAssignCommand {
+        public static final int $stable = 0;
+        public static final OnRouteAssigned INSTANCE = new OnRouteAssigned();
+
+        private OnRouteAssigned() {
+            super(null);
+        }
+    }
+
+    /* JADX INFO: compiled from: DSPLiteWaitForRouteAssignInteractor.kt */
+    @StabilityInferred(parameters = 1)
+    @Metadata(d1 = {"\u0000\f\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0003\bÇ\u0002\u0018\u00002\u00020\u0001B\t\b\u0002¢\u0006\u0004\b\u0002\u0010\u0003¨\u0006\u0004"}, d2 = {"Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand$OnTimeOut;", "Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand;", "<init>", "()V", "RabbitRouteAssignment-Kotlin_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+    public static final class OnTimeOut extends DSPLiteWaitForRouteAssignCommand {
+        public static final int $stable = 0;
+        public static final OnTimeOut INSTANCE = new OnTimeOut();
+
+        private OnTimeOut() {
+            super(null);
+        }
+    }
+
+    /* JADX INFO: compiled from: DSPLiteWaitForRouteAssignInteractor.kt */
+    @StabilityInferred(parameters = 1)
+    @Metadata(d1 = {"\u0000&\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\n\u0002\u0010\u000e\n\u0002\b\u0007\n\u0002\u0010\u000b\n\u0000\n\u0002\u0010\u0000\n\u0000\n\u0002\u0010\b\n\u0002\b\u0002\b\u0087\b\u0018\u00002\u00020\u0001B\u000f\u0012\u0006\u0010\u0002\u001a\u00020\u0003¢\u0006\u0004\b\u0004\u0010\u0005J\t\u0010\b\u001a\u00020\u0003HÆ\u0003J\u0013\u0010\t\u001a\u00020\u00002\b\b\u0002\u0010\u0002\u001a\u00020\u0003HÆ\u0001J\u0014\u0010\n\u001a\u00020\u000b2\b\u0010\f\u001a\u0004\u0018\u00010\rHÖ\u0083\u0004J\n\u0010\u000e\u001a\u00020\u000fHÖ\u0081\u0004J\n\u0010\u0010\u001a\u00020\u0003HÖ\u0081\u0004R\u0011\u0010\u0002\u001a\u00020\u0003¢\u0006\b\n\u0000\u001a\u0004\b\u0006\u0010\u0007¨\u0006\u0011"}, d2 = {"Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand$UpdateToolbarTitle;", "Lcom/amazon/rabbit/routeassignment/presentation/dsplite/DSPLiteWaitForRouteAssignCommand;", "title", "", "<init>", "(Ljava/lang/String;)V", "getTitle", "()Ljava/lang/String;", "component1", "copy", "equals", "", "other", "", "hashCode", "", "toString", "RabbitRouteAssignment-Kotlin_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+    public static final /* data */ class UpdateToolbarTitle extends DSPLiteWaitForRouteAssignCommand {
+        public static final int $stable = 0;
+        private final String title;
+
+        /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+        public UpdateToolbarTitle(String title) {
+            super(null);
+            Intrinsics.checkNotNullParameter(title, "title");
+            this.title = title;
+        }
+
+        public static /* synthetic */ UpdateToolbarTitle copy$default(UpdateToolbarTitle updateToolbarTitle, String str, int i2, Object obj) {
+            if ((i2 & 1) != 0) {
+                str = updateToolbarTitle.title;
+            }
+            return updateToolbarTitle.copy(str);
+        }
+
+        /* JADX INFO: renamed from: component1, reason: from getter */
+        public final String getTitle() {
+            return this.title;
+        }
+
+        public final UpdateToolbarTitle copy(String title) {
+            Intrinsics.checkNotNullParameter(title, "title");
+            return new UpdateToolbarTitle(title);
+        }
+
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            return (other instanceof UpdateToolbarTitle) && Intrinsics.areEqual(this.title, ((UpdateToolbarTitle) other).title);
+        }
+
+        public final String getTitle() {
+            return this.title;
+        }
+
+        public int hashCode() {
+            return this.title.hashCode();
+        }
+
+        public String toString() {
+            return GalleryPresenter$Event$PhotoSelected$$ExternalSyntheticOutline0.m("UpdateToolbarTitle(title=", this.title, CrashDetailKeys.CLOSED_PARENTHESIS);
+        }
+    }
+
+    private DSPLiteWaitForRouteAssignCommand() {
+    }
+
+    public /* synthetic */ DSPLiteWaitForRouteAssignCommand(DefaultConstructorMarker defaultConstructorMarker) {
+        this();
+    }
+}

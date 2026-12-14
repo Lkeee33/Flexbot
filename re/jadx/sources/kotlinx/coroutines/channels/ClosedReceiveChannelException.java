@@ -1,0 +1,8 @@
+package kotlinx.coroutines.channels;
+
+import java.util.NoSuchElementException;
+
+/* JADX INFO: compiled from: Channel.kt */
+/* JADX INFO: loaded from: classes20.dex */
+public final class ClosedReceiveChannelException extends NoSuchElementException {
+}

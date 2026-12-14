@@ -1,0 +1,21 @@
+package com.amazon.rabbit.unifiedpickups.remoteconfig;
+
+import com.amazon.rabbit.android.data.remoteconfig.RemoteConfigId;
+import com.amazon.rabbit.android.data.remoteconfig.RemoteConfigKey;
+import com.amazon.rabbit.android.data.remoteconfig.RemoteConfigValueType;
+import kotlin.Metadata;
+
+/* JADX INFO: compiled from: UnifiedPickupsRemoteConfig.kt */
+/* JADX INFO: loaded from: classes17.dex */
+@Metadata(d1 = {"\u0000\u0014\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0002\b\u0003\n\u0002\u0018\u0002\n\u0002\b\u0003\bÆ\u0002\u0018\u00002\u00020\u0001B\t\b\u0002¢\u0006\u0004\b\u0002\u0010\u0003R\u0011\u0010\u0004\u001a\u00020\u0005¢\u0006\b\n\u0000\u001a\u0004\b\u0006\u0010\u0007¨\u0006\b"}, d2 = {"Lcom/amazon/rabbit/unifiedpickups/remoteconfig/UnifiedPickupsRemoteConfig;", "", "<init>", "()V", "blockingProductBarcodeScan", "Lcom/amazon/rabbit/android/data/remoteconfig/RemoteConfigId;", "getBlockingProductBarcodeScan", "()Lcom/amazon/rabbit/android/data/remoteconfig/RemoteConfigId;", "RabbitUnifiedPickups-Kotlin_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+public final class UnifiedPickupsRemoteConfig {
+    public static final UnifiedPickupsRemoteConfig INSTANCE = new UnifiedPickupsRemoteConfig();
+    private static final RemoteConfigId blockingProductBarcodeScan = new RemoteConfigKey("DOORSTEP_PICKUP_BLOCKING_PRODUCT_BARCODE_SCAN", RemoteConfigValueType.BOOLEAN, false, 4, null);
+
+    private UnifiedPickupsRemoteConfig() {
+    }
+
+    public final RemoteConfigId getBlockingProductBarcodeScan() {
+        return blockingProductBarcodeScan;
+    }
+}

@@ -1,0 +1,72 @@
+package com.amazon.rabbit.android.onroad.navigation;
+
+import com.amazon.rabbit.android.log.crash.CrashDetailKeys;
+import com.amazon.rabbit.communication.homescreen.data.ExtendedNewsfeedRow;
+import kotlin.Metadata;
+import kotlin.jvm.internal.Intrinsics;
+
+/* JADX INFO: compiled from: NavigateToLocationContract.kt */
+/* JADX INFO: loaded from: classes8.dex */
+@Metadata(d1 = {"\u0000(\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0000\n\u0002\u0010\u0006\n\u0000\n\u0002\u0010\u000e\n\u0002\b\f\n\u0002\u0010\u000b\n\u0002\b\u0002\n\u0002\u0010\b\n\u0002\b\u0002\b\u0086\b\u0018\u00002\u00020\u0001B\u0017\u0012\u0006\u0010\u0002\u001a\u00020\u0003\u0012\u0006\u0010\u0004\u001a\u00020\u0005¢\u0006\u0004\b\u0006\u0010\u0007J\u000e\u0010\f\u001a\u00020\u0003HÀ\u0003¢\u0006\u0002\b\rJ\u000e\u0010\u000e\u001a\u00020\u0005HÀ\u0003¢\u0006\u0002\b\u000fJ\u001d\u0010\u0010\u001a\u00020\u00002\b\b\u0002\u0010\u0002\u001a\u00020\u00032\b\b\u0002\u0010\u0004\u001a\u00020\u0005HÆ\u0001J\u0014\u0010\u0011\u001a\u00020\u00122\b\u0010\u0013\u001a\u0004\u0018\u00010\u0001HÖ\u0083\u0004J\n\u0010\u0014\u001a\u00020\u0015HÖ\u0081\u0004J\n\u0010\u0016\u001a\u00020\u0005HÖ\u0081\u0004R\u0014\u0010\u0002\u001a\u00020\u0003X\u0080\u0004¢\u0006\b\n\u0000\u001a\u0004\b\b\u0010\tR\u0014\u0010\u0004\u001a\u00020\u0005X\u0080\u0004¢\u0006\b\n\u0000\u001a\u0004\b\n\u0010\u000b¨\u0006\u0017"}, d2 = {"Lcom/amazon/rabbit/android/onroad/navigation/GPSNotWorkingHelpOptionConfig;", "", ExtendedNewsfeedRow.PRIORITY, "", "title", "", "<init>", "(DLjava/lang/String;)V", "getPriority$RabbitAndroidOnRoad_release", "()D", "getTitle$RabbitAndroidOnRoad_release", "()Ljava/lang/String;", "component1", "component1$RabbitAndroidOnRoad_release", "component2", "component2$RabbitAndroidOnRoad_release", "copy", "equals", "", "other", "hashCode", "", "toString", "RabbitAndroidOnRoad_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+public final /* data */ class GPSNotWorkingHelpOptionConfig {
+    private final double priority;
+    private final String title;
+
+    public GPSNotWorkingHelpOptionConfig(double d2, String title) {
+        Intrinsics.checkNotNullParameter(title, "title");
+        this.priority = d2;
+        this.title = title;
+    }
+
+    public static /* synthetic */ GPSNotWorkingHelpOptionConfig copy$default(GPSNotWorkingHelpOptionConfig gPSNotWorkingHelpOptionConfig, double d2, String str, int i2, Object obj) {
+        if ((i2 & 1) != 0) {
+            d2 = gPSNotWorkingHelpOptionConfig.priority;
+        }
+        if ((i2 & 2) != 0) {
+            str = gPSNotWorkingHelpOptionConfig.title;
+        }
+        return gPSNotWorkingHelpOptionConfig.copy(d2, str);
+    }
+
+    /* JADX INFO: renamed from: component1$RabbitAndroidOnRoad_release, reason: from getter */
+    public final double getPriority() {
+        return this.priority;
+    }
+
+    /* JADX INFO: renamed from: component2$RabbitAndroidOnRoad_release, reason: from getter */
+    public final String getTitle() {
+        return this.title;
+    }
+
+    public final GPSNotWorkingHelpOptionConfig copy(double priority, String title) {
+        Intrinsics.checkNotNullParameter(title, "title");
+        return new GPSNotWorkingHelpOptionConfig(priority, title);
+    }
+
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof GPSNotWorkingHelpOptionConfig)) {
+            return false;
+        }
+        GPSNotWorkingHelpOptionConfig gPSNotWorkingHelpOptionConfig = (GPSNotWorkingHelpOptionConfig) other;
+        return Double.compare(this.priority, gPSNotWorkingHelpOptionConfig.priority) == 0 && Intrinsics.areEqual(this.title, gPSNotWorkingHelpOptionConfig.title);
+    }
+
+    public final double getPriority$RabbitAndroidOnRoad_release() {
+        return this.priority;
+    }
+
+    public final String getTitle$RabbitAndroidOnRoad_release() {
+        return this.title;
+    }
+
+    public int hashCode() {
+        return this.title.hashCode() + (Double.hashCode(this.priority) * 31);
+    }
+
+    public String toString() {
+        return "GPSNotWorkingHelpOptionConfig(priority=" + this.priority + ", title=" + this.title + CrashDetailKeys.CLOSED_PARENTHESIS;
+    }
+}

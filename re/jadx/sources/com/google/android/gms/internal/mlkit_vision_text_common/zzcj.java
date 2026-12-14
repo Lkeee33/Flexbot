@@ -1,0 +1,65 @@
+package com.google.android.gms.internal.mlkit_vision_text_common;
+
+import java.util.Objects;
+
+/* JADX INFO: compiled from: com.google.android.gms:play-services-mlkit-text-recognition-common@@19.1.0 */
+/* JADX INFO: loaded from: classes10.dex */
+public final class zzcj extends zzbm {
+    public final transient Object[] zza;
+
+    public zzcj(Object[] objArr) {
+        this.zza = objArr;
+    }
+
+    public static zzcj zzg(int i2, Object[] objArr, zzbl zzblVar) {
+        Object obj = objArr[0];
+        Objects.requireNonNull(obj);
+        Object obj2 = objArr[1];
+        Objects.requireNonNull(obj2);
+        zzaq.zzb(obj, obj2);
+        return new zzcj(objArr);
+    }
+
+    /* JADX WARN: Code duplicated, block: B:4:0x0003  */
+    @Override // com.google.android.gms.internal.mlkit_vision_text_common.zzbm, java.util.Map
+    public final Object get(Object obj) {
+        Object obj2;
+        if (obj == null) {
+            obj2 = null;
+        } else {
+            Object[] objArr = this.zza;
+            Object obj3 = objArr[0];
+            Objects.requireNonNull(obj3);
+            if (obj3.equals(obj)) {
+                obj2 = objArr[1];
+                Objects.requireNonNull(obj2);
+            } else {
+                obj2 = null;
+            }
+        }
+        if (obj2 == null) {
+            return null;
+        }
+        return obj2;
+    }
+
+    @Override // java.util.Map
+    public final int size() {
+        return 1;
+    }
+
+    @Override // com.google.android.gms.internal.mlkit_vision_text_common.zzbm
+    public final zzci zza() {
+        return new zzci(this.zza, 1);
+    }
+
+    @Override // com.google.android.gms.internal.mlkit_vision_text_common.zzbm
+    public final zzcg zzd() {
+        return new zzcg(this, this.zza);
+    }
+
+    @Override // com.google.android.gms.internal.mlkit_vision_text_common.zzbm
+    public final zzch zze() {
+        return new zzch(this, new zzci(this.zza, 0));
+    }
+}

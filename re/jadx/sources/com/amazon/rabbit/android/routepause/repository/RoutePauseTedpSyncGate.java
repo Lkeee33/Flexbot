@@ -1,0 +1,37 @@
+package com.amazon.rabbit.android.routepause.repository;
+
+import com.amazon.rabbit.android.business.weblabs.Weblab;
+import com.amazon.rabbit.android.business.weblabs.WeblabManager;
+import com.amazon.rabbit.android.data.remoteconfig.RemoteConfigFacade;
+import com.amazon.rabbit.android.data.remoteconfig.RemoteFeature;
+import javax.inject.Inject;
+import kotlin.Metadata;
+import kotlin.jvm.internal.Intrinsics;
+
+/* JADX INFO: compiled from: RoutePauseTedpSyncGate.kt */
+/* JADX INFO: loaded from: classes10.dex */
+@Metadata(d1 = {"\u0000 \n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0000\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0002\b\u0003\n\u0002\u0010\u000b\n\u0002\b\u0004\b\u0016\u0018\u00002\u00020\u0001B\u0019\b\u0007\u0012\u0006\u0010\u0002\u001a\u00020\u0003\u0012\u0006\u0010\u0004\u001a\u00020\u0005¢\u0006\u0004\b\u0006\u0010\u0007R\u000e\u0010\u0002\u001a\u00020\u0003X\u0082\u0004¢\u0006\u0002\n\u0000R\u000e\u0010\u0004\u001a\u00020\u0005X\u0082\u0004¢\u0006\u0002\n\u0000R\u0014\u0010\b\u001a\u00020\t8VX\u0096\u0004¢\u0006\u0006\u001a\u0004\b\b\u0010\nR\u0014\u0010\u000b\u001a\u00020\t8BX\u0082\u0004¢\u0006\u0006\u001a\u0004\b\u000b\u0010\nR\u0014\u0010\f\u001a\u00020\t8BX\u0082\u0004¢\u0006\u0006\u001a\u0004\b\f\u0010\n¨\u0006\r"}, d2 = {"Lcom/amazon/rabbit/android/routepause/repository/RoutePauseTedpSyncGate;", "", "weblabManager", "Lcom/amazon/rabbit/android/business/weblabs/WeblabManager;", "remoteConfigFacade", "Lcom/amazon/rabbit/android/data/remoteconfig/RemoteConfigFacade;", "<init>", "(Lcom/amazon/rabbit/android/business/weblabs/WeblabManager;Lcom/amazon/rabbit/android/data/remoteconfig/RemoteConfigFacade;)V", "isTedpSyncEnabled", "", "()Z", "isSReConFlagActive", "isWeblabEnabled", "RabbitAndroidRoutePause_release"}, k = 1, mv = {2, 3, 0}, xi = 48)
+public class RoutePauseTedpSyncGate {
+    private final RemoteConfigFacade remoteConfigFacade;
+    private final WeblabManager weblabManager;
+
+    @Inject
+    public RoutePauseTedpSyncGate(WeblabManager weblabManager, RemoteConfigFacade remoteConfigFacade) {
+        Intrinsics.checkNotNullParameter(weblabManager, "weblabManager");
+        Intrinsics.checkNotNullParameter(remoteConfigFacade, "remoteConfigFacade");
+        this.weblabManager = weblabManager;
+        this.remoteConfigFacade = remoteConfigFacade;
+    }
+
+    private final boolean isSReConFlagActive() {
+        return this.remoteConfigFacade.isFeatureEnabled(RemoteFeature.ROUTE_PAUSE_TEDP_SYNC_PILOT);
+    }
+
+    private final boolean isWeblabEnabled() {
+        return this.weblabManager.isTreatment(Weblab.ANDROID_ROUTE_PAUSE_TEDP_SYNC, new String[0]);
+    }
+
+    public boolean isTedpSyncEnabled() {
+        return isSReConFlagActive() && isWeblabEnabled();
+    }
+}

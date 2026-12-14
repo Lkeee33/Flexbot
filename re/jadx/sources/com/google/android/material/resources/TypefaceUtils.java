@@ -1,0 +1,30 @@
+package com.google.android.material.resources;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Typeface;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.RestrictTo;
+import androidx.core.math.MathUtils;
+
+/* JADX INFO: loaded from: classes12.dex */
+@RestrictTo({RestrictTo.Scope.LIBRARY_GROUP})
+public class TypefaceUtils {
+    private TypefaceUtils() {
+    }
+
+    @Nullable
+    public static Typeface maybeCopyWithFontWeightAdjustment(@NonNull Context context, @NonNull Typeface typeface) {
+        return maybeCopyWithFontWeightAdjustment(context.getResources().getConfiguration(), typeface);
+    }
+
+    @Nullable
+    public static Typeface maybeCopyWithFontWeightAdjustment(@NonNull Configuration configuration, @NonNull Typeface typeface) {
+        int i2 = configuration.fontWeightAdjustment;
+        if (i2 == Integer.MAX_VALUE || i2 == 0 || typeface == null) {
+            return null;
+        }
+        return Typeface.create(typeface, MathUtils.clamp(typeface.getWeight() + configuration.fontWeightAdjustment, 1, 1000), typeface.isItalic());
+    }
+}

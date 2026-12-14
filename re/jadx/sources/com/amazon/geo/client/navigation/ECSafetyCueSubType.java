@@ -1,0 +1,35 @@
+package com.amazon.geo.client.navigation;
+
+/* JADX INFO: loaded from: classes24.dex */
+public enum ECSafetyCueSubType {
+    ANIMAL_CROSSING,
+    CHILDREN,
+    CURVE,
+    CURVES,
+    DANGEROUS_JUNCTION,
+    FROST_HEAVE,
+    GROUND_CLEARANCE,
+    ICE,
+    ILLEGAL_CROSSING,
+    ROAD_NARROWS,
+    SCHOOL_ZONE,
+    SLIPPERY,
+    TURN,
+    TURNS,
+    FIVE_MILES_AWAY,
+    ONE_MILE_AWAY,
+    WEIGH_STATION_EXIT,
+    ALMOST_CERTAIN,
+    HIGHLY_LIKELY,
+    LIKELY,
+    POSSIBLE,
+    UNLIKELY,
+    VERY_UNLIKELY,
+    HIGHLY_IMPROBABLE,
+    RARE,
+    MINOR_STOP_SINGLE,
+    MINOR_STOP_MULTIPLE,
+    NONE,
+    UNKNOWN,
+    EC_NOT_FOUND
+}

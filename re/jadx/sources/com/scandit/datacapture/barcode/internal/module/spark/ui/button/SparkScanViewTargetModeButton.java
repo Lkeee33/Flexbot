@@ -1,0 +1,35 @@
+package com.scandit.datacapture.barcode.internal.module.spark.ui.button;
+
+import android.content.Context;
+import android.util.AttributeSet;
+import android.widget.ImageButton;
+import com.scandit.datacapture.barcode.R$drawable;
+import kotlin.Metadata;
+import kotlin.jvm.internal.Intrinsics;
+
+/* JADX INFO: loaded from: classes19.dex */
+@Metadata(d1 = {"\u0000\u001c\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\n\u0002\u0010\b\n\u0002\b\u0004\b\u0000\u0018\u00002\u00020\u0001B'\b\u0007\u0012\u0006\u0010\u0003\u001a\u00020\u0002\u0012\n\b\u0002\u0010\u0005\u001a\u0004\u0018\u00010\u0004\u0012\b\b\u0002\u0010\u0007\u001a\u00020\u0006¢\u0006\u0004\b\b\u0010\t¨\u0006\n"}, d2 = {"Lcom/scandit/datacapture/barcode/internal/module/spark/ui/button/SparkScanViewTargetModeButton;", "Landroid/widget/ImageButton;", "Landroid/content/Context;", "context", "Landroid/util/AttributeSet;", "attrs", "", "defStyle", "<init>", "(Landroid/content/Context;Landroid/util/AttributeSet;I)V", "scandit-barcode-capture"}, k = 1, mv = {1, 9, 0})
+public final class SparkScanViewTargetModeButton extends ImageButton {
+    /* JADX WARN: 'this' call moved to the top of the method (can break code semantics) */
+    public SparkScanViewTargetModeButton(Context context) {
+        this(context, null, 6, 0);
+        Intrinsics.checkNotNullParameter(context, "context");
+    }
+
+    /* JADX WARN: 'this' call moved to the top of the method (can break code semantics) */
+    public SparkScanViewTargetModeButton(Context context, AttributeSet attributeSet) {
+        this(context, attributeSet, 4, 0);
+        Intrinsics.checkNotNullParameter(context, "context");
+    }
+
+    /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+    public SparkScanViewTargetModeButton(Context context, AttributeSet attributeSet, int i2) {
+        super(context, attributeSet, i2);
+        Intrinsics.checkNotNullParameter(context, "context");
+        setImageResource(R$drawable.sc_ic_spark_scan_target_mode);
+    }
+
+    public /* synthetic */ SparkScanViewTargetModeButton(Context context, AttributeSet attributeSet, int i2, int i3) {
+        this(context, (i2 & 2) != 0 ? null : attributeSet, 0);
+    }
+}

@@ -1,0 +1,5 @@
+package com.google.firebase.inject;
+
+/* JADX INFO: loaded from: classes14.dex */
+public interface Deferred$DeferredHandler<T> {
+}

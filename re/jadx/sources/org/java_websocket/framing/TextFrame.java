@@ -1,0 +1,19 @@
+package org.java_websocket.framing;
+
+import org.java_websocket.enums.Opcode;
+import org.java_websocket.exceptions.InvalidDataException;
+import org.java_websocket.util.Charsetfunctions;
+
+/* JADX INFO: loaded from: classes21.dex */
+public class TextFrame extends DataFrame {
+    public TextFrame() {
+        super(Opcode.TEXT, 0);
+    }
+
+    @Override // org.java_websocket.framing.DataFrame, org.java_websocket.framing.FramedataImpl1
+    public final void isValid() throws InvalidDataException {
+        if (!Charsetfunctions.isValidUTF8(this.unmaskedpayload)) {
+            throw new InvalidDataException(1007, "Received text is no valid utf8 string!");
+        }
+    }
+}

@@ -1,0 +1,33 @@
+package com.withpersona.sdk2.inquiry.internal;
+
+import android.content.Context;
+import dagger.internal.DaggerGenerated;
+import dagger.internal.Factory;
+import dagger.internal.Preconditions;
+import dagger.internal.QualifierMetadata;
+import dagger.internal.ScopeMetadata;
+
+/* JADX INFO: loaded from: classes19.dex */
+@ScopeMetadata
+@DaggerGenerated
+@QualifierMetadata
+public final class InquiryActivityModule_ContextFactory implements Factory<Context> {
+    public final InquiryActivityModule module;
+
+    public InquiryActivityModule_ContextFactory(InquiryActivityModule inquiryActivityModule) {
+        this.module = inquiryActivityModule;
+    }
+
+    public static Context context(InquiryActivityModule inquiryActivityModule) {
+        return (Context) Preconditions.checkNotNullFromProvides(inquiryActivityModule.context());
+    }
+
+    public static InquiryActivityModule_ContextFactory create(InquiryActivityModule inquiryActivityModule) {
+        return new InquiryActivityModule_ContextFactory(inquiryActivityModule);
+    }
+
+    @Override // javax.inject.Provider
+    public final Object get() {
+        return context(this.module);
+    }
+}

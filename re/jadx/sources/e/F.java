@@ -1,0 +1,37 @@
+package e;
+
+import a.C0763y;
+import kotlin.Function;
+import kotlin.jvm.internal.FunctionAdapter;
+import kotlin.jvm.internal.FunctionReferenceImpl;
+import kotlin.jvm.internal.Intrinsics;
+
+/* JADX INFO: loaded from: classes19.dex */
+public final /* synthetic */ class F implements h.b, FunctionAdapter {
+
+    /* JADX INFO: renamed from: a, reason: collision with root package name */
+    public static final F f7894a = new F();
+
+    @Override // h.b
+    public final Object a(Object obj) {
+        C0763y p0 = (C0763y) obj;
+        Intrinsics.checkNotNullParameter(p0, "p0");
+        return J.a(p0);
+    }
+
+    public final boolean equals(Object obj) {
+        if ((obj instanceof h.b) && (obj instanceof FunctionAdapter)) {
+            return Intrinsics.areEqual(getFunctionDelegate(), ((FunctionAdapter) obj).getFunctionDelegate());
+        }
+        return false;
+    }
+
+    @Override // kotlin.jvm.internal.FunctionAdapter
+    public final Function getFunctionDelegate() {
+        return new FunctionReferenceImpl(1, J.class, "asIdentifiable", "asIdentifiable(Lcom/iloq/sdk/plus/CustomerSystemEntity;)Lcom/iloq/sdk/plus/internal/data/repository/utils/Identifiable;", 1);
+    }
+
+    public final int hashCode() {
+        return getFunctionDelegate().hashCode();
+    }
+}

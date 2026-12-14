@@ -1,0 +1,33 @@
+package com.google.android.gms.location;
+
+import android.os.Parcel;
+import android.os.Parcelable;
+import com.google.android.gms.common.api.Result;
+import com.google.android.gms.common.api.Status;
+import com.google.android.gms.common.internal.safeparcel.AbstractSafeParcelable;
+import com.google.android.gms.common.internal.safeparcel.SafeParcelWriter;
+
+/* JADX INFO: loaded from: classes10.dex */
+public final class LocationSettingsResult extends AbstractSafeParcelable implements Result {
+    public static final Parcelable.Creator<LocationSettingsResult> CREATOR = new zzah();
+    public final Status zzbl;
+    public final LocationSettingsStates zzbm;
+
+    public LocationSettingsResult(Status status, LocationSettingsStates locationSettingsStates) {
+        this.zzbl = status;
+        this.zzbm = locationSettingsStates;
+    }
+
+    @Override // com.google.android.gms.common.api.Result
+    public final Status getStatus() {
+        return this.zzbl;
+    }
+
+    @Override // android.os.Parcelable
+    public final void writeToParcel(Parcel parcel, int i2) {
+        int iBeginObjectHeader = SafeParcelWriter.beginObjectHeader(parcel);
+        SafeParcelWriter.writeParcelable(parcel, 1, this.zzbl, i2, false);
+        SafeParcelWriter.writeParcelable(parcel, 2, this.zzbm, i2, false);
+        SafeParcelWriter.finishObjectHeader(parcel, iBeginObjectHeader);
+    }
+}

@@ -1,0 +1,9 @@
+package com.scandit.internal.sdk.bar;
+
+import com.scandit.datacapture.internal.sdk.annotations.DjinniGenerated;
+
+/* JADX INFO: loaded from: classes19.dex */
+@DjinniGenerated
+public abstract class HandlerThread {
+    public abstract void quitSafely();
+}

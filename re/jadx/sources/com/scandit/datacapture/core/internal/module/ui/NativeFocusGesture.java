@@ -1,0 +1,73 @@
+package com.scandit.datacapture.core.internal.module.ui;
+
+import com.scandit.datacapture.core.common.geometry.PointWithUnit;
+import com.scandit.datacapture.internal.sdk.annotations.DjinniGenerated;
+import com.scandit.djinni.NativeObjectManager;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/* JADX INFO: loaded from: classes19.dex */
+@DjinniGenerated
+public abstract class NativeFocusGesture {
+
+    @DjinniGenerated
+    public static final class CppProxy extends NativeFocusGesture {
+        static final /* synthetic */ boolean $assertionsDisabled = false;
+        private final long nativeRef;
+
+        private CppProxy(long j2) {
+            new AtomicBoolean(false);
+            if (j2 == 0) {
+                throw new RuntimeException("nativeRef is zero");
+            }
+            this.nativeRef = j2;
+            NativeObjectManager.register(this, j2);
+        }
+
+        public static native void nativeDestroy(long j2);
+
+        private native void native_addListener(long j2, NativeFocusGestureListener nativeFocusGestureListener);
+
+        private native boolean native_getShowUIIndicator(long j2);
+
+        private native void native_setShowUIIndicator(long j2, boolean z2);
+
+        private native String native_toJson(long j2);
+
+        private native void native_triggerFocus(long j2, PointWithUnit pointWithUnit);
+
+        @Override // com.scandit.datacapture.core.internal.module.ui.NativeFocusGesture
+        public void addListener(NativeFocusGestureListener nativeFocusGestureListener) {
+            native_addListener(this.nativeRef, nativeFocusGestureListener);
+        }
+
+        @Override // com.scandit.datacapture.core.internal.module.ui.NativeFocusGesture
+        public boolean getShowUIIndicator() {
+            return native_getShowUIIndicator(this.nativeRef);
+        }
+
+        @Override // com.scandit.datacapture.core.internal.module.ui.NativeFocusGesture
+        public void setShowUIIndicator(boolean z2) {
+            native_setShowUIIndicator(this.nativeRef, z2);
+        }
+
+        @Override // com.scandit.datacapture.core.internal.module.ui.NativeFocusGesture
+        public String toJson() {
+            return native_toJson(this.nativeRef);
+        }
+
+        @Override // com.scandit.datacapture.core.internal.module.ui.NativeFocusGesture
+        public void triggerFocus(PointWithUnit pointWithUnit) {
+            native_triggerFocus(this.nativeRef, pointWithUnit);
+        }
+    }
+
+    public abstract void addListener(NativeFocusGestureListener nativeFocusGestureListener);
+
+    public abstract boolean getShowUIIndicator();
+
+    public abstract void setShowUIIndicator(boolean z2);
+
+    public abstract String toJson();
+
+    public abstract void triggerFocus(PointWithUnit pointWithUnit);
+}
