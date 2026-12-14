@@ -1,0 +1,20 @@
+name: unzip-apk
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        default: apk-5
+      zip_name:
+        default: base.apk.zip
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: gh release download "${{ inputs.tag }}" -p "${{ inputs.zip_name }}"
+      - run: unzip -o "${{ inputs.zip_name }}" -d unpacked
+      - run: gh release upload "${{ inputs.tag }}" unpacked/* --clobber
