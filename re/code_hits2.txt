@@ -1,0 +1,57 @@
+=== assoc ===
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-19-/* JADX INFO: compiled from: DCP */
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-20-/* JADX INFO: loaded from: classes24.dex */
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-21-public abstract class EnvironmentUtils implements MAPCommonEnvironmentUtils {
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java:22:    static final Map<String, String> ASSOC_HANDLE_MAP = new HashMap();
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-23-    static final Map<String, String> DOMAIN_PANDA_ENDPOINT_MAP;
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-24-    public static final int HTTPS_PORT = 443;
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-25-    public static final String HTTPS_PROTOCOL = "https";
+--
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-127-    public abstract String getDefaultAmazonDomain();
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-128-
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-129-    public String getDefaultAssocHandle(String str) {
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java:130:        return ASSOC_HANDLE_MAP.get(str);
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-131-    }
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-132-
+./com/amazon/identity/auth/device/env/EnvironmentUtils.java-133-    public abstract String getDomainWithoutWWW(String str);
+--
+./com/amazon/identity/auth/device/env/a.java-12-/* JADX INFO: loaded from: classes24.dex */
+./com/amazon/identity/auth/device/env/a.java-13-final class a extends EnvironmentUtils {
+./com/amazon/identity/auth/device/env/a.java-14-    static {
+./com/amazon/identity/auth/device/env/a.java:15:        Map<String, String> map = EnvironmentUtils.ASSOC_HANDLE_MAP;
+./com/amazon/identity/auth/device/env/a.java-16-        map.put("www.amazon.com.mx", "amzn_device_mx");
+./com/amazon/identity/auth/device/env/a.java-17-        map.put("www.amazon.co.uk", "amzn_device_uk");
+./com/amazon/identity/auth/device/env/a.java-18-        map.put("www.amazon.ca", "amzn_device_ca");
+=== env consts ===
+./com/amazon/identity/auth/device/endpoint/OpenIdRequest.java:95:        c("amzn_device_na");
+./com/amazon/identity/auth/device/endpoint/OpenIdRequest.java:221:        builder.path("/ap/maplanding");
+./com/amazon/identity/auth/device/endpoint/OpenIdRequest.java:235:        builder.path("/ap/maplanding");
+./com/amazon/identity/auth/device/endpoint/OpenIdRequest.java:250:            string = (strC != null && strC.endsWith("amazon.co.jp")) ? "amzn_device_jp" : null;
+./com/amazon/identity/auth/device/ua.java:194:                Element elementA4 = ae.a(documentElement, "user_device_name");
+./com/amazon/identity/auth/device/jc.java:105:        return str.concat(".tokens.device_name");
+./com/amazon/identity/auth/device/env/a.java:16:        map.put("www.amazon.com.mx", "amzn_device_mx");
+./com/amazon/identity/auth/device/env/a.java:17:        map.put("www.amazon.co.uk", "amzn_device_uk");
+./com/amazon/identity/auth/device/env/a.java:18:        map.put("www.amazon.ca", "amzn_device_ca");
+./com/amazon/identity/auth/device/env/a.java:19:        map.put("www.amazon.de", "amzn_device_de");
+./com/amazon/identity/auth/device/env/a.java:20:        map.put("www.amazon.fr", "amzn_device_fr");
+./com/amazon/identity/auth/device/env/a.java:21:        map.put("www.amazon.it", "amzn_device_it");
+./com/amazon/identity/auth/device/env/a.java:22:        map.put("www.amazon.in", "amzn_device_in");
+./com/amazon/identity/auth/device/env/a.java:23:        map.put("www.amazon.es", "amzn_device_es");
+./com/amazon/identity/auth/device/env/a.java:24:        map.put("www.amazon.co.jp", "amzn_device_jp");
+./com/amazon/identity/auth/device/env/a.java:25:        map.put("www.amazon.com.br", "amzn_device_br");
+./com/amazon/identity/auth/device/env/a.java:26:        map.put("www.amazon.nl", "amzn_device_nl");
+./com/amazon/identity/auth/device/env/a.java:27:        map.put("www.amazon.com.au", "amzn_device_au");
+./com/amazon/identity/auth/device/env/a.java:28:        map.put("www.amazon.com.sa", "amzn_device_sa");
+./com/amazon/identity/auth/device/env/a.java:29:        map.put("www.amazon.ae", "amzn_device_ae");
+./com/amazon/identity/auth/device/env/a.java:30:        map.put("www.amazon.se", "amzn_device_se");
+./com/amazon/identity/auth/device/env/a.java:31:        map.put("www.amazon.pl", "amzn_device_pl");
+./com/amazon/identity/auth/device/env/a.java:32:        map.put("www.amazon.com.co", "amzn_device_co");
+./com/amazon/identity/auth/device/env/a.java:33:        map.put("www.amazon.cl", "amzn_device_cl");
+./com/amazon/identity/auth/device/env/a.java:34:        map.put("www.amazon.com.ng", "amzn_device_ng");
+./com/amazon/identity/auth/device/env/a.java:35:        map.put("www.amazon.co.za", "amzn_device_za");
+./com/amazon/identity/auth/device/env/a.java:36:        map.put("www.amazon.com.be", "amzn_device_be");
+./com/amazon/identity/auth/device/env/a.java:37:        map.put("www.amazon.ie", "amzn_device_ie");
+./com/amazon/identity/auth/device/env/a.java:38:        map.put("www.amazon.co.th", "amzn_device_th");
+./com/amazon/identity/auth/device/env/a.java:39:        map.put("www.amazon.co.id", "amzn_device_id");
+=== calls ===
+=== operationName ===
