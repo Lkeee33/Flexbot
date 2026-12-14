@@ -5,27 +5,7 @@ permissions:
   contents: write
 concurrency: re
 jobs:
-  strings:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/checkout@v4
-      - run: gh release download apk-5 -p base.apk
-      - run: mkdir -p dex re && unzip -o base.apk 'classes*.dex' -d dex
-      - run: |
-          strings -n 4 dex/*.dex > re/strings_raw.txt
-          grep -Eio 'https?://[a-z0-9.-]*amazon[a-z0-9./_-]*' re/strings_raw.txt | sort -u > re/hits.txt || true
-          grep -Eio '(/GetOffers[A-Za-z]*|/AcceptOffer|flex-capacity|app-attestation|last-mile|Signature-Input|X-Flex-[A-Za-z-]+|x-amz-flex[a-z-]*|maplanding|assoc_handle|client_id|openid\.oa2\.[a-z_]+|keyAttestation|register-attestation)' re/strings_raw.txt | sort -u >> re/hits.txt || true
-      - run: |
-          git config user.name "gh-actions"
-          git config user.email "actions@github.com"
-          git add re && git commit -m "re: strings" || true
-          git push
-  jadx:
-    needs: strings
+  re:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -34,13 +14,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: gh release download apk-5 -p base.apk
-      - run: |
+      - name: strings
+        run: |
+          mkdir -p dex re && unzip -o base.apk 'classes*.dex' -d dex
+          strings -n 6 dex/*.dex | sort -u > re/strings_raw.txt
+          grep -Eio 'https?://[a-z0-9.-]*amazon[a-z0-9./_-]*' re/strings_raw.txt | sort -u > re/hits.txt || true
+          grep -Eio '(/GetOffers[A-Za-z]*|/AcceptOffer|flex-capacity|app-attestation|last-mile|Signature-Input|X-Flex-[A-Za-z-]+|x-amz-flex[a-z-]*|maplanding|assoc_handle|client_id|openid\.oa2\.[a-z_]+|keyAttestation|register-attestation)' re/strings_raw.txt | sort -u >> re/hits.txt || true
+      - name: push strings
+        run: |
+          git config user.name "gh-actions"
+          git config user.email "actions@github.com"
+          git add re && git commit -m "re: strings" || true
+          git pull --rebase --autostash || true
+          git push || true
+      - name: jadx
+        run: |
           mkdir -p jadxdl jadx
           gh release download --repo skylot/jadx --pattern 'jadx-*.zip' --dir jadxdl
           unzip -o jadxdl/jadx-[0-9]*.zip -d jadx
-      - run: java -Xmx6g -cp "jadx/lib/*" jadx.cli.JadxCLI -d re/jadx --no-res --no-debug-info -j 4 base.apk || true
-      - run: |
+          java -Xmx6g -cp "jadx/lib/*" jadx.cli.JadxCLI -d re/jadx --no-res --no-debug-info -j 4 base.apk || true
+      - name: push jadx
+        run: |
           git config user.name "gh-actions"
           git config user.email "actions@github.com"
           git add re/jadx && git commit -m "re: jadx" || true
-          git push
+          git pull --rebase --autostash || true
+          git push || true
