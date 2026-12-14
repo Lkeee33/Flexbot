@@ -1,0 +1,67 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.featureflags;
+
+/**
+ * Rabbit -> JackJack
+ *
+ * Latest snapshot of feature flags (A/B treatments) resolved on Rabbit and pushed
+ * to JackJack, which has no direct network access to the feature-flag service.
+ * JackJack applies these flags to gate features.
+ *
+ * The message is named for the feature-flag abstraction rather than a specific
+ * provider (e.g. weblab) so the backend can change without a proto rename.
+ *
+ * Rabbit always sends the current values (last-write-wins on JackJack). JackJack
+ * may use resolved_at_ms to discard an out-of-order or stale delivery.
+ */
+message JackJackFeatureFlags {
+	/**
+	 * Map of flag id -> resolved value (e.g. "C", "T1").
+	 * Key is the canonical flag id string (for weblab, WeblabId.getName()).
+	 * Values are sent as strings, not booleans: a flag may have multiple
+	 * non-control variations, and JackJack decides what each means.
+	 * No enum constraint so flags can be added/removed without proto changes.
+	 */
+	map<string, string> flags = 1;
+
+	/**
+	 * When Rabbit resolved these flags (Unix timestamp in milliseconds).
+	 * JackJack applies last-write-wins but may ignore a snapshot whose
+	 * resolved_at_ms is older than the last one it applied.
+	 */
+	int64 resolved_at_timestamp_in_millis = 2;
+}
+
+/**
+ * JackJack -> Rabbit (acknowledgment)
+ *
+ * Sent back as the Response to a JackJackFeatureFlags request, confirming JackJack received and
+ * applied the snapshot. Lets Rabbit detect a dropped snapshot and retry within the same connected
+ * session instead of waiting for the next reconnect.
+ *
+ * Echoes resolved_at_timestamp_in_millis so Rabbit can confirm the ack corresponds to the snapshot
+ * it just sent (and not a stale/duplicate one).
+ */
+message JackJackFeatureFlagsReceived {
+	/** The resolved_at_timestamp_in_millis of the snapshot JackJack applied, echoed back. */
+	int64 resolved_at_timestamp_in_millis = 1;
+
+	/** Number of flags JackJack applied from the snapshot. */
+	int32 flags_applied = 2;
+}
+
+/**
+ * JackJack -> Rabbit (request)
+ *
+ * Asks Rabbit to resolve and return the latest feature-flag snapshot on demand. JackJack sends this
+ * when it wants fresh values (e.g. on entering a flag-gated workflow) rather than waiting for the
+ * next connect-time push.
+ *
+ * Intentionally parameterless: JackJack does not name individual flags. Rabbit always resolves and
+ * returns its full authoritative set (RabbitJJWeblabs). This sidesteps the case of a flag id known
+ * only to JackJack, which Rabbit's weblab client cannot resolve. The response is a
+ * JackJackFeatureFlags snapshot.
+ */
+message JackJackFeatureFlagStatusRequest {
+}

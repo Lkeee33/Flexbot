@@ -1,0 +1,61 @@
+{
+  "module": "reusablephotocomponent",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.pod.confirmphoto",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:reusablephotocomponent:ConfirmPhotoTask",
+        "builder": "com.amazon.rabbit.android.reusablephotocomponent.capturephoto.confirmphoto.ConfirmPhotoTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.reusablephotocomponent.deletephoto",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:reusablephotocomponent:DeletePhotoTask",
+        "builder": "com.amazon.rabbit.android.reusablephotocomponent.uploadphoto.deletephoto.DeleteImageDataTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.reusablephotocomponent.fetchimagebase64data",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:reusablephotocomponent:FetchImageBase64DataTask",
+        "class": "com.amazon.rabbit.android.reusablephotocomponent.uploadphoto.fetchphoto.FetchImageBase64DataTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.reusablephotocomponent.uploadphoto.fetchimagemetadata",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:reusablephotocomponent:FetchImageMetadataTask",
+        "builder": "com.amazon.rabbit.android.reusablephotocomponent.uploadphoto.fetchphotometadata.FetchImageMetadataTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.reusablephotocomponent.publishuploadimagerequest",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:reusablephotocomponent:PublishUploadImageRequestMessageTask",
+        "builder": "com.amazon.rabbit.android.reusablephotocomponent.publishuploadimagerequest.PublishUploadImageRequestBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.reusablephotocomponent.resizephoto",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:reusablephotocomponent:ResizePhotoTask",
+        "builder": "com.amazon.rabbit.android.reusablephotocomponent.capturephoto.resizephoto.ResizePhotoTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.reusablephotocomponent.takephoto",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:reusablephotocomponent:TakePhotoTask",
+        "builder": "com.amazon.rabbit.android.reusablephotocomponent.capturephoto.takephoto.TakePhotoTaskHandlerBuilder"
+      }
+    }
+  ]
+}

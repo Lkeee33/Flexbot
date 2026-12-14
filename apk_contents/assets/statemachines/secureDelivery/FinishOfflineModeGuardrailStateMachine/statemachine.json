@@ -1,0 +1,53 @@
+{
+  "Comment": "This state machine early finishes the execution of Offline Mode Guardrail feature in case it was launched and enabled in a parent state machine execution",
+  "StartAt": "GetWeblabTreatment",
+  "States": {
+    "GetWeblabTreatment": {
+      "Type": "Pass",
+      "Comment": "Get Offline Mode Guardrail Weblab treatment value",
+      "Parameters": {
+        "offlineModeGuardrail.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"RABBIT_OFFLINE_MODE_GUARDRAIL_ANDROID\"}'))"
+      },
+      "ResultPath": "$.treatments",
+      "Next": "CheckOfflineModeGuardrailFeatureEnabled"
+    },
+    "CheckOfflineModeGuardrailFeatureEnabled": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.treatments.offlineModeGuardrail",
+          "StringEquals": "T1",
+          "Next": "DisableOfflineModeGuardrailFeature"
+        }
+      ],
+      "Default": "EndPass"
+    },
+    "DisableOfflineModeGuardrailFeature": {
+      "Comment": "Disables Offline Mode Guardrail feature.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "offlineModeGuardrailFeatureEnabled"
+            },
+            "data": [
+              {
+                "id": "OFFLINE_MODE_GUARDRAIL_FEATURE_STATE",
+                "enabled": false
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "End": true
+    },
+    "EndPass": {
+      "Comment": "Early exit state if no more work is needed.",
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

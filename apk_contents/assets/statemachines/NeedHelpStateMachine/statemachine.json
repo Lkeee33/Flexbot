@@ -1,0 +1,21 @@
+{
+    "Comment": "This is the state machine used for handle need help option during DA self service returns (Zazu).",
+    "Version": "0.0.1",
+    "StartAt": "FindStationAssociate",
+    "States": {
+        "FindStationAssociate": {
+            "Comment": "Handle refresh itinerary action",
+            "Type": "Task",
+            "Resource": "rabbit:returns:FindAnAssociate",
+            "Parameters": {
+                "returnsVersion.$": "$.returnsVersion",
+                "returnableItems.$": "$.returnableItems",
+                "enteredFromState.$": "$.enteredFromState",
+                "shouldValidateGeofence.$": "$.shouldValidateGeofence",
+                "routeId.$": "$.routeId"
+            },
+            "ResultPath": "$.findAnAssociateOutput",
+            "End": true
+        }
+    }
+}

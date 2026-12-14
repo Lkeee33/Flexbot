@@ -1,0 +1,146 @@
+{
+  "Comment": "This statemachine will retrieve existing fulfillmentUpdates and convert them to the fips model for upload. Cleanup of these occur in a separate statemachine.",
+  "Version": "1.0",
+  "StartAt": "SelectFulfillmentUpdates",
+  "States": {
+    "SelectFulfillmentUpdates": {
+      "Comment": "Select all fulfillmentUpdates from datastore to send to fips, TODO: validate rowid on iOS",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [{
+          "table": "fulfillmentUpdate",
+          "fields": ["(rowid + 0.0) as rowid", "*"]
+        }]
+      },
+      "ResultPath": "$.selectOutput",
+      "Resource": "rabbit:Select",
+      "Next": "ProcessSelectOutput"
+    },
+    "ProcessSelectOutput": {
+      "Comment": "Save select output size for batch filter",
+      "Type": "Pass",
+      "InputPath": "$.selectOutput[?(@.metadata.table == 'fulfillmentUpdate')]",
+      "ResultPath": "$.selectOutput",
+      "Next": "CheckValidSelectData"
+    },
+    "CheckValidSelectData": {
+
+      "Comment": "Determine if any fulfillmentUpdates were retrieved",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.selectOutput[0].data",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.selectOutput[0].data.length()",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "ReturnFailed"
+        }
+      ],
+      "Default": "ProcessSelectOutputResult"
+    },
+    "ProcessSelectOutputResult": {
+      "Comment": "Save select output size for batch filter",
+      "Type": "Pass",
+      "InputPath": "$.selectOutput[0].data",
+      "ResultPath": "$.selectOutput",
+      "Next": "HasLastValue"
+    },
+    "HasLastValue": {
+      "Comment": "Determine if lastValue is set, if so proceed to filter out old values",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.lastValue",
+              "IsPresent": true
+            },
+            {
+              "Not": {
+                "Variable": "$.lastValue",
+                "StringEquals": ""
+              }
+            }
+          ],
+          "Next": "FindLastValueRow"
+        }
+      ],
+      "Default": "DetermineBatchSize"
+    },
+    "FindLastValueRow": {
+      "Comment": "Lookup and store the rowid for lastValue",
+      "Type": "Pass",
+      "InputPath": "$.selectOutput[?(@.id == $.lastValue)].rowid",
+      "ResultPath": "$.lastValueRowId",
+      "Next": "FilterLastValue"
+    },
+    "FilterLastValue": {
+      "Comment": "Splice out all values before the lastValue by rowid",
+      "Type": "Pass",
+      "InputPath": "$.selectOutput[?(@.rowid > $.lastValueRowId[0])]",
+      "ResultPath": "$.selectOutput",
+      "Next": "DetermineBatchSize"
+    },
+    "DetermineBatchSize": {
+      "Comment": "Determine if output is more than batchSize",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.selectOutput.length()",
+          "NumericGreaterThan": 0,
+          "Next": "PrepareMaxRowArray"
+        }
+      ],
+      "Default": "TranslateFulfillmentUpdates"
+    },
+    "PrepareMaxRowArray": {
+      "Comment": "We can perform an increment by using sum() on an array - this sets this up",
+      "Type": "Pass",
+      "Parameters": {
+        "values.$": ["$.selectOutput[0].rowid", "$.batchSize"]
+      },
+      "ResultPath": "$.maxRow",
+      "Next": "FilterBatchSize"
+    },
+    "FilterBatchSize": {
+      "Comment": "Splice out all values after batchSize",
+      "Type": "Pass",
+      "InputPath": "$.selectOutput[?(@.rowid < $.maxRow.values.sum())]",
+      "ResultPath": "$.selectOutput",
+      "Next": "TranslateFulfillmentUpdates"
+    },
+    "TranslateFulfillmentUpdates": {
+      "Comment": "Translate fulfillmentUpdates to the FIPS model for recordItineraryActions",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentUpdates.$": "$.selectOutput"
+      },
+      "ResultPath": "$.result",
+      "Resource": "rabbit:itinerary:TranslateFulfillmentUpdatesTask",
+      "Next": "ReturnSuccess"
+    },
+    "ReturnSuccess": {
+      "Comment": "Pass state to exit success",
+      "Type": "Pass",
+      "Parameters": {
+        "result": true,
+        "fulfillmentUpdates.$": "$.result.fulfillmentUpdates"
+      },
+      "End": true
+    },
+    "ReturnFailed": {
+      "Comment": "Pass state to exit failed",
+      "Type": "Pass",
+      "Parameters": {
+        "result": false
+      },
+      "End": true
+    }
+  }
+}

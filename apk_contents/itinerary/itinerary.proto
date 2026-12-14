@@ -1,0 +1,187 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.itinerary;
+
+import "itinerary/address.proto";
+import "itinerary/composite_graph_location.proto";
+import "itinerary/local_time_interval.proto";
+import "itinerary/parcel.proto";
+
+message Itinerary {
+    repeated Stop stops = 1;
+    // True if the itinerary contains only updated stops.
+    // False if the itinerary contains all stops.
+    // TODO: Remove this field after Delta Itinerary Sync On Reconnect flow completely take over
+    // https://sim.amazon.com/issues/LMDAT-1376
+    bool updated_stops_only = 2;
+    /**
+      * Design: https://quip-amazon.com/UclVAWl3iasZ/Spike-Delta-Itinerary-Sync-on-reconnect
+      * Use uuid as itinerary version's unique identifier for Delta Itinerary Sync On Reconnect
+      * Generated on Rabbit side and sent to Bunny along with the itinerary.
+     */
+    // Empty if it is a full itinerary (contains all stops) for Rabbit to sync with Bunny
+    // Base itinerary's uuid if it is a "delta" itinerary (with only updated stops) to sync
+    string delta_base_uuid = 3;
+    // The uuid of newly updated full itinerary contributing to this delta or full one to sync
+    string uuid = 4;
+    // If this is an itinerary diff, any Stop.id in this list indicates that the stop was removed
+    repeated string removed_stops_ids = 5;
+}
+
+message Stop {
+    string id = 1;
+    uint32 number = 2;
+    Address address = 3;
+    ExecutionStatus execution_status = 4;
+    DeliveryJobSummary delivery_job_summary = 5;
+    PickupJobSummary pickup_job_summary = 6;
+    repeated Substop substops = 7;
+    repeated StopDisplayChips stop_display_chips = 8;
+    LocalTimeInterval time_window = 9;
+    int64 last_action_time_unix = 10;
+    bool is_reattemptable = 11;
+    string exception_message_type = 12;
+    repeated string exception_message = 13;
+    WearableSupportedDelivery wearables_supported = 14;
+    uint32 stopTrCount = 15;
+    string routeId = 16;
+    StopCategory stopCategory = 17;
+    Geocode stopGeocode = 18;
+    CompositeGraphLocation compositeGraphLocation = 19;
+    repeated ExpectedExecutor expected_executors = 20;
+}
+
+// Represents an entity assigned to execute delivery at a stop.
+// Source: Route Planning (DRP/OPW) via FIPS GetItinerary -> Rabbit -> BLE -> Bunny.
+message ExpectedExecutor {
+    ExecutorType executor_type = 1;
+    string executor_id = 2;
+}
+
+enum ExecutorType {
+    UNKNOWN_EXECUTOR_TYPE = 0;
+    ADR = 1;
+    HUMAN_TRANSPORTER = 2;
+}
+
+enum StopCategory {
+    UNKNOWN_STOP_CATEGORY = 0;
+    REGULAR = 1;
+    PICKUP_START_WORK = 2;
+    WAYPOINT = 3;
+    RETURN_ITEMS = 4;
+    STATION_RETURN = 5;
+    FSM = 6;
+}
+
+enum WearableSupportedDelivery {
+    UNKNOWN_WEARABLE_SUPPORTED = 0;
+    WEARABLE_SUPPORTED = 1;
+    WEARABLE_UNSUPPORTED = 2;
+}
+
+enum ExecutionStatus {
+    UNKNOWN_EXECUTION_STATUS = 0;
+    EXECUTABLE = 1;
+    NOT_EXECUTABLE = 2;
+    COMPLETED = 3;
+}
+
+enum StopDisplayChips {
+    UNKNOWN_DISPLAY_CHIP = 0;
+    SCHEDULED = 1;
+    LATE = 2;
+    OPEN = 3;
+    ATTEMPTED = 4;
+    INCOMPLETE = 5;
+}
+
+message DeliveryJobSummary {
+    uint32 location_count = 1;
+    DeliveryJobMethod method = 2;
+    uint32 package_count = 3;
+}
+
+enum DeliveryJobMethod {
+    UNKNOWN_DELIVERY_JOB_METHOD = 0;
+    DELIVERY_JOB_METHOD_STANDARD = 1;
+    DELIVERY_JOB_METHOD_LOCKER = 2;
+    DELIVERY_JOB_METHOD_IN_HOME = 3;
+    DELIVERY_JOB_METHOD_IN_VEHICLE = 4;
+    DELIVERY_JOB_METHOD_IN_GARAGE = 5;
+    DELIVERY_JOB_METHOD_IN_BOX = 6;
+    DELIVERY_JOB_METHOD_STORE = 7;
+}
+
+message PickupJobSummary {
+    uint32 location_count = 1;
+    PickupJobMethod method = 2;
+    uint32 package_count = 3;
+}
+
+enum PickupJobMethod {
+    UNKNOWN_PICKUP_JOB_METHOD = 0;
+    PICKUP_JOB_METHOD_STANDARD = 1;
+    PICKUP_JOB_METHOD_LOCKER = 2;
+    PICKUP_JOB_METHOD_CUSTOMER_RETURN = 3;
+    PICKUP_JOB_METHOD_MERCHANT = 4;
+    PICKUP_JOB_METHOD_STATION = 5;
+    PICKUP_JOB_METHOD_SHOP = 6;
+}
+
+message Substop {
+    string id = 1;
+    Address address = 2;
+    DeliveryJob delivery_job = 3;
+    PickupJob pickup_job = 4;
+    repeated string exception_message = 5 [deprecated = true];
+    string stopKey = 6;
+    SubstopType substopType = 7;
+    repeated string groupIds = 8;
+    repeated string trIds = 9;
+    repeated string scannableIds = 10;
+    Address buildingAddress = 11;
+    Address overrideDestinationAddress = 12;
+    string buildingKey = 13;
+}
+
+enum SubstopType {
+    UNKNOWN_SUBSTOP_TYPE = 0;
+    PICKUP = 1;
+    DELIVERY = 2;
+}
+
+message DeliveryJob {
+    ParcelJob parcel_job = 1;
+    DeliveryJobMethod method = 2;
+    DeliveryNotes notes = 3;
+}
+
+message PickupJob {
+    ParcelJob parcel_job = 1;
+    repeated string instructions = 2;
+    PickupJobMethod method = 3;
+}
+
+message DeliveryNotes {
+    repeated string customer_support_notes = 1;
+    repeated string order_instructions = 2;
+    repeated string additional_address_info = 3;
+    repeated string delivery_preferences = 4;
+}
+
+message ParcelJob {
+    JobConstraints requirements = 1;
+    repeated Parcel parcels = 2;
+}
+
+message JobConstraints {
+    bool requires_attendant = 1;
+    bool no_attendant_required = 2;
+    bool do_not_disturb = 3;
+    bool verify_age = 4;
+    bool collect_cash = 5;
+    bool verify_otp = 6;
+    bool get_signature = 7;
+    bool bulk = 8;
+    bool no_scan_required = 9;
+}

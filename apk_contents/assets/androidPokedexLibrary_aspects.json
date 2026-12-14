@@ -1,0 +1,13 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "states": [
+          "FetchAndShow"
+        ]
+      }
+    }
+  ]
+}

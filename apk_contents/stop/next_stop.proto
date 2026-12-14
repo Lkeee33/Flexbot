@@ -1,0 +1,17 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.stop;
+
+import "stop/stop.proto";
+import "stop/snapshot.proto";
+
+message NextStop {
+  bool supported = 1;
+  string delivery_type = 2;
+  int32 parcel_count = 3 [deprecated = true];
+  int32 substop_count = 4 [deprecated = true];
+  Stop stop_info = 5;
+  int32 distance_in_meter = 6;
+  Snapshot snapshot = 7;
+  int32 stop_index = 8;
+}

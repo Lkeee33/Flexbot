@@ -1,0 +1,3065 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "InitializeResultModel"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "PACKAGE_UPDATE",
+          "Next": "UpdatePackagesInMemory"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "MANUAL_SCAN",
+          "Next": "TransformManuallyScannedId"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "TROUBLESHOOT_CONNECTION",
+          "Next": "InitializeTroubleshootResources"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "OPEN_SLOT_REATTEMPT",
+          "Next": "WhatActivityTypeToGetLockerStatus"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "EXIT_STATE_MACHINE",
+          "Next": "WritePrematureExitResult"
+        },
+        {
+          "Comment": "This is only triggered by the unexpectedItem state machine for pick up fulfillments",
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "RECONNECT",
+          "Next": "CreateUniquePickUpInputForReconnectHandler"
+        }
+      ]
+    },
+    "UpdatePackagesInMemory": {
+      "Type": "Task",
+      "Comment": "This task does an update and REPLACE. Do NOT filter list of fulfillments.",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.helpMenu.packageIdsToUpdate",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.helpMenu.reason",
+        "completionStatus.$": "$.helpMenu.completionStatus"
+      },
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "ResultPath": "$.models.fulfillments",
+      "Next": "GetUpdatedPackages"
+    },
+    "GetUpdatedPackages": {
+      "Type": "Pass",
+      "Parameters": {
+        "scannableIds.$": "$.helpMenu.scannableIdsToUpdate",
+        "sdkPackageReason.$": "$.helpMenu.sdkPackageReason"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "FilterFulfillments"
+    },
+    "FilterFulfillments": {
+      "Type": "Task",
+      "Parameters": {
+        "idType": "SCANNABLE_ID",
+        "ids.$": "$.helpMenu.scannableIdsToUpdate",
+        "fulfillments.$": "$.models.fulfillments"
+      },
+      "Resource": "rabbit:onroad:FilterFulfillmentsTask",
+      "ResultPath": "$.persistData.fulfillments",
+      "Next": "WhatActivityTypeToPersistPackage"
+    },
+    "WhatActivityTypeToPersistPackage": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.activityType",
+          "StringEquals": "PICKUP",
+          "Next": "CreateInputForCachePickupFulfillment"
+        },
+        {
+          "Variable": "$.helpMenu.activityType",
+          "StringEquals": "DELIVERY",
+          "Next": "CreateInputForCacheDeliveryFulfillment"
+        }
+      ]
+    },
+    "TransformManuallyScannedId": {
+      "Type": "Pass",
+      "Parameters": {
+        "scannableId.$": "$.helpMenu.scannableId"
+      },
+      "ResultPath": "$.results.manuallyScannedId",
+      "Next": "ScanDeliveryPackage"
+    },
+    "WhatActivityTypeToGetLockerStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.activityType",
+          "StringEquals": "PICKUP",
+          "Next": "GetPickupLockerStatus"
+        },
+        {
+          "Variable": "$.helpMenu.activityType",
+          "StringEquals": "DELIVERY",
+          "Next": "GetDeliveryLockerStatus"
+        }
+      ]
+    },
+    "GetPickupLockerStatus": {
+      "Type": "Task",
+      "Parameters": {
+        "activityType": "PACKAGE_PICKUP"
+      },
+      "ResultPath": "$.lockerData",
+      "Resource": "rabbit:accesspoints:GetELockerStatusTask",
+      "Next": "CopySlotLockerStatus"
+    },
+    "GetDeliveryLockerStatus": {
+      "Type": "Task",
+      "Parameters": {
+        "activityType": "PACKAGE_DELIVERY"
+      },
+      "ResultPath": "$.lockerData",
+      "Resource": "rabbit:accesspoints:GetELockerStatusTask",
+      "Next": "CopySlotLockerStatus"
+    },
+    "CopySlotLockerStatus": {
+      "Comment": "Copy the cached slot locker status and pass failure reason as none since we are dealing with a reattemptReason",
+      "Type": "Pass",
+      "Parameters": {
+        "lockerStatus.$": "$.lockerData",
+        "failureReason": "NONE"
+      },
+      "ResultPath": "$.results.openSlot",
+      "Next": "CopyReattemptReason"
+    },
+    "CopyReattemptReason": {
+      "Comment": "State to copy reattemptReason that is propagated by a help menu aspect",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason.$": "$.helpMenu.reattemptReason",
+        "fulfillmentReason.$": "$.helpMenu.reason",
+        "fulfillmentStatus.$": "$.helpMenu.completionStatus",
+        "sdkPackageReason.$": "$.helpMenu.sdkPackageReason"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "WhatActivityTypeForReopenSlot"
+    },
+    "WhatActivityTypeForReopenSlot": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.activityType",
+          "StringEquals": "PICKUP",
+          "Next": "CreateInputForPickupOpenSlotHandler"
+        },
+        {
+          "Variable": "$.helpMenu.activityType",
+          "StringEquals": "DELIVERY",
+          "Next": "CreateInputForDeliveryOpenSlotHandler"
+        }
+      ]
+    },
+    "WritePrematureExitResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "state": "SESSION_ENDED"
+      },
+      "ResultPath": "$.results.workflowResult",
+      "Next": "ReadCachedFulfillments"
+    },
+    "ReadCachedFulfillments": {
+      "Type": "Task",
+      "Comment": "This will read fulfillment updates w.r.t a scannableId from elockerCachedFulFillments table",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "cachedFulfillments"
+          }
+        ]
+      },
+      "ResultPath": "$.results.cachedFulfillmentsData",
+      "Resource": "rabbit:Select",
+      "Next": "ShouldOverrideCachedData",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "GetCompletedFulfillmentsFromMemory"
+        }
+      ]
+    },
+    "ShouldOverrideCachedData": {
+      "Comment": "Determines if we need to override cached data with fulfillment data in memory",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.upsertException",
+          "IsPresent": true,
+          "Next": "GetCompletedFulfillmentsFromMemory"
+        }
+      ],
+      "Default": "ShouldPersistFulfillmentUpdates"
+    },
+    "GetCompletedFulfillmentsFromMemory": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments",
+      "Parameters": {
+        "fulfillmentsToUpdate.$": "$.[?(@.fulfillment.completionStatus=='SUCCESS' || @.fulfillment.completionStatus=='FAILED')]"
+      },
+      "ResultPath": "$.results.memoryFulfillments",
+      "Next": "ShouldPersistFulfillmentUpdatesFromMemory"
+    },
+    "ShouldPersistFulfillmentUpdatesFromMemory": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.memoryFulfillments.fulfillmentsToUpdate.length()",
+          "NumericGreaterThan": 0,
+          "Next": "GetUpdatedFulfillmentsFromMemory"
+        }
+      ],
+      "Default": "ShouldExitELockerStateMachine"
+    },
+    "ShouldPersistFulfillmentUpdates": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.cachedFulfillmentsData.records[0].data",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.cachedFulfillmentsData.records[0].data.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "GetUpdatedFulfillments"
+        }
+      ],
+      "Default": "ShouldExitELockerStateMachine"
+    },
+    "GetUpdatedFulfillmentsFromMemory": {
+      "Type": "Pass",
+      "Comment": "This will fetch list of completed fulfillments from memory",
+      "InputPath": "$.results.memoryFulfillments.fulfillmentsToUpdate",
+      "ResultPath": "$.updatedFulfillments",
+      "Next": "ClearCachedFulfillments"
+    },
+    "GetUpdatedFulfillments": {
+      "Type": "Pass",
+      "Comment": "This will fetch list of updated fulfillments from cachedFulfillmentsData",
+      "InputPath": "$.results.cachedFulfillmentsData.records[0].data[*].fulfillment",
+      "ResultPath": "$.updatedFulfillments",
+      "Next": "ClearCachedFulfillments"
+    },
+    "ClearCachedFulfillments": {
+      "Type": "Task",
+      "Comment": "This will delete records from elockerCachedFulFillments table",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "cachedFulfillments"
+            },
+            "ids.$": "$.results.cachedFulfillmentsData.records[0].data[*].id"
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:Delete",
+      "Next": "CreateFulfillmentUpdates",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "CreateFulfillmentUpdates"
+        }
+      ]
+    },
+    "CreateFulfillmentUpdates": {
+      "Type": "Task",
+      "Comment": "Create fulfillment updates to send to stop execution state machine",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.updatedFulfillments",
+        "status": "COMPLETED",
+        "computeTypeDataForFulfillment": true
+      },
+      "ResultPath": "$.fulfillmentUpdatesMap",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "PersistFulfillmentUpdates"
+    },
+    "PersistFulfillmentUpdates": {
+      "Comment": "Consolidate updated fulfillments statuses and save updates to disk",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName.$": "$.consolidateAndSaveUpdatesStateMachineName",
+        "stateMachineInput": {
+          "fulfillmentIds.$": "$.updatedFulfillments[*].fulfillment.id",
+          "fulfillmentUpdatesMap.$": "$.fulfillmentUpdatesMap"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.garbage",
+      "Next": "ShouldExitELockerStateMachine"
+    },
+    "InitializeResultModel": {
+      "Comment": "We may or may not keep this depending on the way we receive our input data, for now initialize result paths(transient data) that we expect to exist here. We should limit data placed here or consider moving this to standard input.",
+      "Type": "Pass",
+      "Result": {
+        "scanDeliveryPackage": {},
+        "scanPickupPackage": {},
+        "dontScanPickups": {
+          "status": false
+        },
+        "troubleshootConnection": {
+          "retryAttempts": 0
+        },
+        "manuallyScannedId": {
+          "scannableId": ""
+        },
+        "workflowUpdates": {
+          "updatedFulfillments": []
+        },
+        "redirectFlow": {
+          "isEnabled": false
+        },
+        "redirectWorkflowConstructs": {
+          "workflowConstructs": []
+        },
+        "workflowType": {
+          "name": "EVERYWHERE_LOCKER"
+        },
+        "emptyCheckinData": ""
+      },
+      "ResultPath": "$.results",
+      "Next": "GetELockerCheckinWorkflowConstructs"
+    },
+    "GetELockerCheckinWorkflowConstructs": {
+      "Comment": "If there is no checkin data the filter returns an empty list",
+      "Type": "Pass",
+      "InputPath": "$.models.workflowConstructs[?(@.type == 'ELOCKER_CHECKIN')]",
+      "ResultPath": "$.lockerMetaData",
+      "Next": "CheckForNullCheckinData"
+    },
+    "CheckForNullCheckinData": {
+      "Comment": "Choice state to determine if we have null checkin data",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.lockerMetaData.length()",
+          "NumericEquals": 0,
+          "Next": "SetEmptyLockerMetaData"
+        }
+      ],
+      "Default": "StoreELockerCheckinData"
+    },
+    "SetEmptyLockerMetaData": {
+      "Type": "Pass",
+      "InputPath": "$.results.emptyCheckinData",
+      "ResultPath": "$.lockerMetaData",
+      "Next": "ConvertModelBundles"
+    },
+    "StoreELockerCheckinData": {
+      "Type": "Pass",
+      "InputPath": "$.lockerMetaData[0].data.checkinData",
+      "ResultPath": "$.lockerMetaData",
+      "Next": "ConvertModelBundles"
+    },
+    "ConvertModelBundles": {
+      "Comment": "This task converts and replaces flat itinerary models, e.g. substops, into hierarchal models, e.g. SubstopBundles, in the input file",
+      "Type": "Task",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.models",
+      "Next": "CopyActionableFulfillments"
+    },
+    "CopyActionableFulfillments": {
+      "Comment": "Extract and copy actionable and completed fulfillments into models",
+      "Type": "Pass",
+      "Parameters": {
+        "substops.$": "$.models.substops",
+        "completedFulfillments.$": "$.models.fulfillments[?(@.fulfillment.status == 'COMPLETED')]",
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.status != 'COMPLETED')]"
+      },
+      "ResultPath": "$.models",
+      "Next": "ReadLastSessionCachedFulfillments"
+    },
+    "ReadLastSessionCachedFulfillments": {
+      "Type": "Task",
+      "Comment": "This will read fulfillment updates w.r.t a scannableId from elockerCachedFulFillments table",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "cachedFulfillments"
+          }
+        ]
+      },
+      "ResultPath": "$.results.lastCachedFulfillmentsData",
+      "Resource": "rabbit:Select",
+      "Next": "ShouldMergeFulfillmentsWithCache",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "SetStringResources"
+        }
+      ]
+    },
+    "ShouldMergeFulfillmentsWithCache": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.lastCachedFulfillmentsData.records[0].data",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.lastCachedFulfillmentsData.records[0].data.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "MergeFulfillmentsWithCache"
+        }
+      ],
+      "Default": "SetStringResources"
+    },
+    "MergeFulfillmentsWithCache": {
+      "Comment": "Merge fulfillments status from cached table that were not synced in backend with current fulfillments ",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments",
+        "updatedFulfillments.$": "$.results.lastCachedFulfillmentsData.records[0].data[*].fulfillment.fulfillment"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdateFulfillmentBundlesTask",
+      "Next": "SetStringResources"
+    },
+    "SetStringResources": {
+      "Comment": "Define the resource names of all the data driven strings we want to localise",
+      "Type": "Pass",
+      "Parameters": {
+        "strings": [
+          "connectingTitle",
+          "connectingToELocker",
+          "connectedTitle",
+          "connectedToELocker",
+          "troubleshootTitle",
+          "troubleshootConnectToELocker",
+          "troubleshoot",
+          "lockerBusyTitle",
+          "eLockerBusyBody",
+          "eLockerBusyCaption",
+          "retryConnecting",
+          "deliveryTitle",
+          "eLockerFullBody",
+          "eLockerFullCaption",
+          "gotIt",
+          "helpTitle",
+          "troubleshooting",
+          "eLockerTroubleshootBluetoothOn",
+          "eLockerTroubleshootInRange",
+          "eLockerTroubleshootRetryConnecting",
+          "helpMenuCallSupportTitle",
+          "eLockerDeliveryOverviewInfo",
+          "boldedLockerLabel",
+          "scanAPackage",
+          "eLockerScanDeliveredCount",
+          "eLockerScanFailedCount",
+          "remember",
+          "eLockerDeliveryReminderBody",
+          "eLockerDeliveryOpenSlotBody",
+          "eLockerDeliveryOpenSlotHeader",
+          "eLockerLargerSlotBody",
+          "eLockerNoPackageBody",
+          "eLockerNoPackageCaption",
+          "attemptLabel",
+          "eLockerStillNoPackageBody",
+          "eLockerPackageInLocker",
+          "eLockerPackageDoesntFit",
+          "eLockerBadPackageBody",
+          "eLockerBadPackageCaption",
+          "pickupTitle",
+          "eLockerNowPickup",
+          "eLockerPickupOverviewInfo",
+          "openLocker",
+          "eLockerPickupOpenSlotBody",
+          "eLockerPackageDetectedBody",
+          "eLockerPackageDetectedCaption",
+          "eLockerPackageStillDetected",
+          "eLockerReopen",
+          "eLockerIsEmpty",
+          "eLockerDoorJammed",
+          "eLockerSkipPickup",
+          "dontScanPickupsTitle",
+          "dontScanPickupsBody",
+          "deliverySummaryHeader",
+          "pickupSummaryHeader",
+          "commingledSummaryHeader",
+          "summaryTitle",
+          "summaryReasonLocker",
+          "swipeToFinish",
+          "lockerLabel",
+          "accessCodeTitle",
+          "accessCodeSubtitle",
+          "accessCodeHint",
+          "save",
+          "businessHoursTitle",
+          "businessHoursSubtitle",
+          "saveAndFinish",
+          "eLockerThrowGarbageAndClose",
+          "eLockerThrowGarbage",
+          "eLockerTakeItemAndClose",
+          "eLockerTakeItem",
+          "eLockerEmptyCloseAndContinue",
+          "eLockerEmptyContinue",
+          "eLockerPleaseWait",
+          "eLockerOpeningLocker",
+          "openSlotClosedLockerButtonTitle",
+          "eLockerPickedUpPackageButton",
+          "eLockerRemovedPackageButton",
+          "mixedDeliveryExceptionSummaryHeader",
+          "mixedPickupExceptionSummaryHeader",
+          "mixedCommingledExceptionSummaryHeader",
+          "eLockerDidYouDropOffPackage",
+          "eLockerDidYouPickUpPackage",
+          "eLockerDidYouRemovePackage",
+          "eLockerYesButtonTitle",
+          "eLockerDidNotDetectBody",
+          "eLockerDidNotDetectCaption",
+          "eLockerDidNotOpen",
+          "Yes",
+          "No",
+          "eLockerReconnectBody",
+          "eLockerReconnectCaption",
+          "eLockerReconnectFailedBody",
+          "eLockerReconnectFailedCaption",
+          "helpMenuGarbageWasInLockerTitle",
+          "helpMenuImproperlyPackagedItemWasInLockerTitle",
+          "helpMenuLockerWasEmptyTitle",
+          "checkingLockerSystemBody",
+          "checkingLockerSystemCaption",
+          "switcherooHeader",
+          "switcherooBody",
+          "fixIt",
+          "removePackagesBody",
+          "deliverPackagesBody",
+          "lockerFallbackHeader",
+          "lockerGenericIssueMessage",
+          "lockerIsFullIssueMessage",
+          "lockerFullRedirectHeader",
+          "lockerFullRedirectBody"
+        ]
+      },
+      "ResultPath": "$.resources",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.resources.strings"
+      },
+      "ResultPath": "$.resources",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "FilterRedirectWorkflowConstructs"
+    },
+    "FilterRedirectWorkflowConstructs": {
+      "Type": "Pass",
+      "Comment": "Get fulfillments of divertable workflow constructs",
+      "Parameters": {
+        "workflowConstructs.$": "$.models.fulfillments[*].workflowConstructs[?(@.type == 'DIVERTABLE')]"
+      },
+      "ResultPath": "$.results.redirectWorkflowConstructs",
+      "Next": "HasRedirectWorkflowConstructs"
+    },
+    "HasRedirectWorkflowConstructs": {
+      "Type": "Choice",
+      "Comment": "If there is at least one fulfillment with redirectable workflow construct, we check for Dobby weblabs and srecon, otherwise, treat it as Odin",
+      "Choices": [
+        {
+          "Variable": "$.results.redirectWorkflowConstructs.workflowConstructs.length()",
+          "NumericGreaterThan": 0,
+          "Next": "GetELockerRedirectWeblabTreatment"
+        }
+      ],
+      "Default": "GetStopId"
+    },
+    "GetELockerRedirectWeblabTreatment": {
+      "Type": "Pass",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"ELOCKER_REDIRECT\"}'))"
+      },
+      "ResultPath": "$.redirectWeblab",
+      "Next": "GetELockerRedirectSreconValue"
+    },
+    "GetELockerRedirectSreconValue": {
+      "Comment": "Please note the srecon names for android and iOS are different, please update the local state-machines accordingly",
+      "Type": "Pass",
+      "Parameters": {
+        "srecon.$": "Rabbit.Task('rabbit:common:GetSReConValueTask', States.StringToJson('{\"srecon\":\"ELOCKER_REDIRECT\"}'))"
+      },
+      "ResultPath": "$.redirectSrecon",
+      "Next": "ShouldEnableRedirectFlow"
+    },
+    "ShouldEnableRedirectFlow": {
+      "Type": "Choice",
+      "Comment": "We know there is at least one redirectable workflow construct. If weblab treatment is T2 OR (T1 and srecon enabled), we treat it as Dobby, otherwise, it's Odin",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.redirectWeblab.treatment",
+              "StringEquals": "T2"
+            },
+            {
+              "And": [
+                {
+                  "Variable": "$.redirectWeblab.treatment",
+                  "StringEquals": "T1"
+                },
+                {
+                  "Variable": "$.redirectSrecon.srecon",
+                  "BooleanEquals": true
+                }
+              ]
+            }
+          ],
+          "Next": "EnableRedirectFlow"
+        }
+      ],
+      "Default": "GetStopId"
+    },
+    "EnableRedirectFlow": {
+      "Type": "Pass",
+      "Parameters": {
+        "isEnabled": true
+      },
+      "ResultPath": "$.results.redirectFlow",
+      "Next": "UpdateWorkflowTypeName"
+    },
+    "UpdateWorkflowTypeName": {
+      "Type": "Pass",
+      "Parameters": {
+        "name": "EVERYWHERE_LOCKER_REDIRECT"
+      },
+      "ResultPath": "$.results.workflowType",
+      "Next": "GetStopId"
+    },
+    "GetStopId": {
+      "Type": "Pass",
+      "InputPath": "$.models.substops[0].substop.stopId",
+      "ResultPath": "$.stopId",
+      "Next": "GetAccessPointId"
+    },
+    "GetAccessPointId": {
+      "Type": "Pass",
+      "InputPath": "$.models.substops[0].addressBundle.workflowConstructs[?(@.type == 'ACCESS_POINT_ID')].data",
+      "ResultPath": "$.accessPointId",
+      "Next": "SetAPMetricsHelper"
+    },
+    "SetAPMetricsHelper": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "accessPointId.$": "$.accessPointId[0].accessPointId"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:SetAPMetricsHelperTask",
+      "Next": "SortPackagesByType"
+    },
+    "SortPackagesByType": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments[*].fulfillment",
+      "Parameters": {
+        "deliveries.$": "$.[?(@.type == 'ELOCKER_DELIVERY')]",
+        "pickups.$": "$.[?(@.type == 'ELOCKER_PICKUP')]"
+      },
+      "ResultPath": "$.commingledState",
+      "Next": "WriteStopType"
+    },
+    "WriteStopType": {
+      "Type": "Choice",
+      "Comment": "Used to determine workflow output, summary header, and for metrics",
+      "InputPath": "$.commingledState",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.deliveries.length()",
+              "NumericEquals": 0
+            },
+            {
+              "Variable": "$.pickups.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "WritePickupStopType"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.deliveries.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.pickups.length()",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "WriteDeliveryStopType"
+        }
+      ],
+      "Default": "WriteDefaultCommingledStopType",
+      "ResultPath": "$.garbage"
+    },
+    "WritePickupStopType": {
+      "Type": "Pass",
+      "Parameters": {
+        "stopType": "PICKUP"
+      },
+      "ResultPath": "$.commingledState",
+      "Next": "ConnectToELocker"
+    },
+    "WriteDeliveryStopType": {
+      "Type": "Pass",
+      "Parameters": {
+        "stopType": "DELIVERY"
+      },
+      "ResultPath": "$.commingledState",
+      "Next": "ConnectToELocker"
+    },
+    "WriteDefaultCommingledStopType": {
+      "Type": "Pass",
+      "Parameters": {
+        "stopType": "COMMINGLED"
+      },
+      "ResultPath": "$.commingledState",
+      "Next": "ConnectToELocker"
+    },
+    "ConnectToELocker": {
+      "Comment": "Task to connect to elocker using actionable and completed fulfillments as checkin data",
+      "Type": "Task",
+      "Parameters": {
+        "connectingResources": {
+          "title.$": "$.resources.connectingTitle",
+          "backgroundResource": "odin_locker",
+          "iconResource": "bluetooth_connecting",
+          "lockerName.$": "$.models.substops[0].addressBundle.address.name",
+          "messageBody.$": "$.resources.connectingToELocker"
+        },
+        "connectedResources": {
+          "title.$": "$.resources.connectedTitle",
+          "backgroundResource": "odin_locker",
+          "iconResource": "bluetooth_connection_success",
+          "lockerName.$": "$.models.substops[0].addressBundle.address.name",
+          "messageBody.$": "$.resources.connectedToELocker"
+        },
+        "troubleshootResources": {
+          "title.$": "$.resources.troubleshootTitle",
+          "backgroundResource": "odin_locker",
+          "iconResource": "bluetooth_connection_timeout",
+          "lockerName.$": "$.models.substops[0].addressBundle.address.name",
+          "messageBody.$": "$.resources.troubleshootConnectToELocker",
+          "buttonTitle.$": "$.resources.troubleshoot"
+        },
+        "checkInModel": {
+          "stopId.$": "$.stopId",
+          "addressId.$": "$.models.substops[0].addressBundle.address.id",
+          "accessPointId.$": "$.accessPointId[0].accessPointId",
+          "lockerData.$": "$.lockerMetaData",
+          "actionableFulfillments.$": "$.models.fulfillments",
+          "completedFulfillments.$": "$.models.completedFulfillments"
+        }
+      },
+      "ResultPath": "$.results.connectToELocker",
+      "Resource": "rabbit:accesspoints:ConnectToELockerTask",
+      "Next": "DidConnectToLocker"
+    },
+    "DidConnectToLocker": {
+      "Comment": "When connected check if we previously completed a fulfillment during disconnected workflow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.connectToELocker.connectionStatus",
+          "StringEquals": "CONNECTED",
+          "Next": "VerifyWorkflow"
+        },
+        {
+          "Variable": "$.results.connectToELocker.connectionStatus",
+          "StringEquals": "NOT_CONNECTED",
+          "Next": "HandleConnectionFailure"
+        }
+      ]
+    },
+    "HandleConnectionFailure": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.connectToELocker.failureReason",
+          "StringEquals": "LOCKER_BUSY",
+          "Next": "WaitForLocker"
+        },
+        {
+          "Variable": "$.results.connectToELocker.failureReason",
+          "StringEquals": "LOCKER_ALREADY_FULL",
+          "Next": "ShouldDisplayHandleLockerAlreadyFullRedirectable"
+        }
+      ],
+      "Default": "InitializeTroubleshootResources"
+    },
+    "WaitForLocker": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.lockerBusyTitle",
+        "iconResourceUrl": "elocker_busy",
+        "body.$": "$.resources.eLockerBusyBody",
+        "caption.$": "$.resources.eLockerBusyCaption",
+        "primaryButtonTitle.$": "$.resources.retryConnecting"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:PresentGenericContentTask",
+      "Next": "ConnectToELocker"
+    },
+    "ShouldDisplayHandleLockerAlreadyFullRedirectable": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.redirectFlow.isEnabled",
+          "BooleanEquals": true,
+          "Next": "HandleLockerAlreadyFullRedirectable"
+        }
+      ],
+      "Default": "HandleLockerAlreadyFullNonRedirectable"
+    },
+    "HandleLockerAlreadyFullNonRedirectable": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "body.$": "$.resources.eLockerFullBody",
+        "caption.$": "$.resources.eLockerFullCaption",
+        "primaryButtonTitle.$": "$.resources.gotIt"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:PresentGenericContentTask",
+      "Next": "UpdateDeliveryPackagesSpaceFullInMemory"
+    },
+    "HandleLockerAlreadyFullRedirectable": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "header.$": "$.resources.lockerFullRedirectHeader",
+        "body.$": "$.resources.lockerFullRedirectBody",
+        "image": "alert_warning_yellow_triangle",
+        "imagePadding": ["TOP", "BOTTOM"],
+        "primaryButtonTitle.$": "$.resources.gotIt",
+        "metricTag": "elocker_redirect_locker_full"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:DisplayLocalImageWithActionableTextTask",
+      "Next": "UpdateDeliveryPackagesSpaceFullInMemory"
+    },
+    "UpdateDeliveryPackagesSpaceFullInMemory": {
+      "Comment": "This task updates the package information on the SDK side",
+      "Type": "Task",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.models.fulfillments[?(@.fulfillment.type=='ELOCKER_DELIVERY')].packageBundle.package.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "DELIVERY_SPACE_FULL",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "CreateDeliverySpaceFullFulfillmentUpdates"
+    },
+    "CreateDeliverySpaceFullFulfillmentUpdates": {
+      "Type": "Task",
+      "Comment": "Create fulfillment updates to send to stop execution state machine",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.models.fulfillments[?(@.fulfillment.type=='ELOCKER_DELIVERY')]",
+        "status": "COMPLETED",
+        "computeTypeDataForFulfillment": true
+      },
+      "ResultPath": "$.fulfillmentUpdatesMap",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "PersistDeliveryPackagesSpaceFull"
+    },
+    "PersistDeliveryPackagesSpaceFull": {
+      "Comment": "Consolidate updated fulfillments statuses and save updates to disk",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName.$": "$.consolidateAndSaveUpdatesStateMachineName",
+        "stateMachineInput": {
+          "fulfillmentIds.$": "$.models.fulfillments[?(@.fulfillment.type=='ELOCKER_DELIVERY')].fulfillment.id",
+          "fulfillmentUpdatesMap.$": "$.fulfillmentUpdatesMap"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.garbage",
+      "Next": "RecordDeliveryPackagesSpaceFullMetrics"
+    },
+    "RecordDeliveryPackagesSpaceFullMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "stopType.$": "$.commingledState.stopType",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "workflowType.$": "$.results.workflowType.name",
+        "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.type=='ELOCKER_DELIVERY')]"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordPackageCompleteMetricsTask",
+      "Next": "UpdatePackageCount"
+    },
+    "UpdatePackageCount": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments",
+      "Parameters": {
+        "packageCount.$": "$.length()",
+        "deliveryCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY')]",
+        "pickupCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP')]",
+        "remainingDeliveries.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.status=='IN_PROGRESS')]",
+        "remainingPickups.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.status=='IN_PROGRESS')]",
+        "deliveredCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.completionStatus=='SUCCESS')]",
+        "pickedUpCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.completionStatus=='SUCCESS')]",
+        "failedDeliveryCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.completionStatus=='FAILED' && @.fulfillment.status!='IN_PROGRESS')]",
+        "failedPickupCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.completionStatus=='FAILED' && @.fulfillment.status!='IN_PROGRESS')]"
+      },
+      "ResultPath": "$.results.updatePackageCount",
+      "Next": "NormalizePackageCount"
+    },
+    "NormalizePackageCount": {
+      "Type": "Pass",
+      "InputPath": "$.results.updatePackageCount",
+      "Parameters": {
+        "packageCount.$": "$.packageCount",
+        "deliveryCount.$": "$.deliveryCount.length()",
+        "pickupCount.$": "$.pickupCount.length()",
+        "remainingDeliveries.$": "$.remainingDeliveries.length()",
+        "remainingPickups.$": "$.remainingPickups.length()",
+        "deliveredCount.$": "$.deliveredCount.length()",
+        "pickedUpCount.$": "$.pickedUpCount.length()",
+        "failedDeliveryCount.$": "$.failedDeliveryCount.length()",
+        "failedPickupCount.$": "$.failedPickupCount.length()"
+      },
+      "ResultPath": "$.results.updatePackageCount",
+      "Next": "CheckPackageType"
+    },
+    "InitializeTroubleshootResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "steps": [
+          {
+            "step.$": "$.resources.eLockerTroubleshootInRange"
+          },
+          {
+            "step.$": "$.resources.eLockerTroubleshootBluetoothOn"
+          },
+          {
+            "step.$": "$.resources.eLockerTroubleshootRetryConnecting"
+          }
+        ]
+      },
+      "ResultPath": "$.results.eLockerTroubleshootSteps",
+      "Next": "TroubleshootConnection"
+    },
+    "TroubleshootConnection": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.helpTitle",
+        "heading.$": "$.resources.troubleshooting",
+        "replacementString.$": "$.models.substops[0].addressBundle.address.name",
+        "replaceAt": [
+          0
+        ],
+        "steps.$": "$.results.eLockerTroubleshootSteps.steps[*].step",
+        "buttonTitle.$": "$.resources.retryConnecting",
+        "secondaryButtonTitle.$": "$.resources.helpMenuCallSupportTitle",
+        "retryAttemptsToEnableCallSupport": 1,
+        "retryAttempts.$": "$.results.troubleshootConnection.retryAttempts"
+      },
+      "ResultPath": "$.results.troubleshootConnection",
+      "Resource": "rabbit:accesspoints:TroubleshootELockerInstructionsTask",
+      "Next": "DecideTroubleshootAction"
+    },
+    "DecideTroubleshootAction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.troubleshootConnection.status",
+          "StringEquals": "CALL_SUPPORT",
+          "Next": "CallSupportTroubleshoot"
+        }
+      ],
+      "Default": "ConnectToELocker"
+    },
+    "CallSupportTroubleshoot": {
+      "Type": "Task",
+      "InputPath": "$.models",
+      "Parameters": {
+        "address.$": "$.substops[0].address",
+        "orderIds": [],
+        "packages.$": "$.fulfillments[*].packageBundle.package"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:CallSupportTask",
+      "Next": "InitializeTroubleshootResources"
+    },
+    "VerifyWorkflow": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.connectToELocker.fulfillmentType",
+          "StringEquals": "ELOCKER_DELIVERY",
+          "Next": "UpdateDeliveryCount"
+        },
+        {
+          "Variable": "$.results.connectToELocker.fulfillmentType",
+          "StringEquals": "ELOCKER_PICKUP",
+          "Next": "PickupOverview"
+        }
+      ]
+    },
+    "UpdateDeliveryCount": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments",
+      "Parameters": {
+        "packageCount.$": "$.length()",
+        "deliveryCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY')]",
+        "pickupCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP')]",
+        "remainingDeliveries.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.status=='IN_PROGRESS')]",
+        "remainingPickups.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.status=='IN_PROGRESS')]",
+        "deliveredCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.completionStatus=='SUCCESS')]",
+        "pickedUpCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.completionStatus=='SUCCESS')]",
+        "failedDeliveryCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.completionStatus=='FAILED' && @.fulfillment.status!='IN_PROGRESS')]",
+        "failedPickupCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.completionStatus=='FAILED' && @.fulfillment.status!='IN_PROGRESS')]"
+      },
+      "ResultPath": "$.results.updatePackageCount",
+      "Next": "NormalizeDeliveryCount"
+    },
+    "NormalizeDeliveryCount": {
+      "Type": "Pass",
+      "InputPath": "$.results.updatePackageCount",
+      "Parameters": {
+        "packageCount.$": "$.packageCount",
+        "deliveryCount.$": "$.deliveryCount.length()",
+        "pickupCount.$": "$.pickupCount.length()",
+        "remainingDeliveries.$": "$.remainingDeliveries.length()",
+        "remainingPickups.$": "$.remainingPickups.length()",
+        "deliveredCount.$": "$.deliveredCount.length()",
+        "pickedUpCount.$": "$.pickedUpCount.length()",
+        "failedDeliveryCount.$": "$.failedDeliveryCount.length()",
+        "failedPickupCount.$": "$.failedPickupCount.length()"
+      },
+      "ResultPath": "$.results.updatePackageCount",
+      "Next": "HasDeliveries"
+    },
+    "HasDeliveries": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.updatePackageCount.remainingDeliveries",
+          "NumericGreaterThan": 0,
+          "Next": "DeliveryOverview"
+        }
+      ],
+      "Default": "HasPickups"
+    },
+    "DeliveryOverview": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "header": "eLockerDeliverCount",
+        "infoDetails.$": "$.resources.eLockerDeliveryOverviewInfo",
+        "lockerNamePrefix.$": "$.resources.boldedLockerLabel",
+        "lockerName.$": "$.models.substops[0].addressBundle.address.name",
+        "fulfillments.$": "$.models.fulfillments",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "primaryButtonTitle.$": "$.resources.scanAPackage"
+      },
+      "ResultPath": "$.results.deliveryOverview",
+      "Resource": "rabbit:accesspoints:PresentELockerDeliveryOverviewTask",
+      "Next": "ScanDeliveryPackage",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        }
+      ]
+    },
+    "ScanDeliveryPackage": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.type=='ELOCKER_DELIVERY')]",
+        "completedFulfillments.$": "$.models.completedFulfillments[?(@.fulfillment.type=='ELOCKER_DELIVERY')]",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "deliveredString.$": "$.resources.eLockerScanDeliveredCount",
+        "failureString.$": "$.resources.eLockerScanFailedCount",
+        "pendingString": "eLockerPackageToDoCount",
+        "manuallyEnteredScannableId.$": "$.results.manuallyScannedId.scannableId"
+      },
+      "ResultPath": "$.results.scanDeliveryPackage",
+      "Resource": "rabbit:accesspoints:ScanELockerPackageTask",
+      "Next": "ResetManuallyScannedId",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        }
+      ]
+    },
+    "ResetManuallyScannedId": {
+      "Type": "Pass",
+      "Parameters": {
+        "scannableId": ""
+      },
+      "ResultPath": "$.results.manuallyScannedId",
+      "Next": "UpdateScanDeliveryPackageData"
+    },
+    "UpdateScanDeliveryPackageData": {
+      "Type": "Pass",
+      "Parameters": {
+        "scannableId.$": "$.results.scanDeliveryPackage.scannableId",
+        "fulfillmentStatus.$": "$.results.scanDeliveryPackage.fulfillmentStatus",
+        "sortAssistId.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.scanDeliveryPackage.scannableId)].packageBundle.package.sortAssistId"
+      },
+      "ResultPath": "$.results.scanDeliveryPackage",
+      "Next": "ShouldStartSwitcheroo"
+    },
+    "ShouldStartSwitcheroo": {
+      "Type": "Choice",
+      "Comment": "Condition to check if package scanned was switcheroo or not",
+      "Choices": [
+        {
+          "Variable": "$.results.scanDeliveryPackage.fulfillmentStatus", 
+          "StringEquals": "COMPLETED",
+          "Next": "FilterCompletedFulfillmentFromFulfillments"
+        }
+      ],
+      "Default": "ShouldDisplayDeliveryInstructions"
+    },
+    "ShouldDisplayDeliveryInstructions": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.updatePackageCount.deliveryCount",
+              "NumericGreaterThan": 1
+            },
+            {
+              "Variable": "$.deliveryInstructionsShown",
+              "IsPresent": false
+            }
+          ],
+          "Next": "DisplayDeliveryInstructions"
+        }
+      ],
+      "Default": "ResetReattemptBeforeDelivery"
+    },
+    "FilterCompletedFulfillmentFromFulfillments": {
+      "Comment": "Filter scanned completed fulfillment from fulfillments",
+      "Type": "Pass",
+      "Parameters": {
+        "fromActionableList.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.scanDeliveryPackage.scannableId)]",
+        "fromCompletedList.$": "$.models.completedFulfillments[?(@.packageBundle.package.scannableId == $.results.scanDeliveryPackage.scannableId)]"
+      },
+      "ResultPath": "$.results.filteredFulfillment",
+      "Next": "ShouldAppendCompletedFulfillment"
+    },
+    "ShouldAppendCompletedFulfillment": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.filteredFulfillment.fromActionableList.length()",
+          "NumericGreaterThan": 0,
+          "Next": "DisplaySwitcherooInstructions"
+        }
+      ],
+      "Default": "AppendCompletedFulfillmentToFulfillments"
+    },
+    "AppendCompletedFulfillmentToFulfillments": {
+      "Comment": "Add completed fulfillment with actionable fulfillments ",
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments.append($.results.filteredFulfillment.fromCompletedList[0])",
+      "ResultPath": "$.models.fulfillments",
+      "Next": "RemoveCompletedFulfillmentFromCompletedList"
+    },
+    "RemoveCompletedFulfillmentFromCompletedList": {
+      "Type": "Task",
+      "Parameters": {
+        "idType": "SCANNABLE_ID",
+        "ids.$": "States.Array($.results.scanDeliveryPackage.scannableId)",
+        "fulfillments.$": "$.models.completedFulfillments",
+        "filterType": "NOT_IN"
+      },
+      "Resource": "rabbit:onroad:FilterFulfillmentsTask",
+      "ResultPath": "$.models.completedFulfillments",
+      "Next": "DisplaySwitcherooInstructions"
+    },
+    "DisplaySwitcherooInstructions": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "header.$": "$.resources.switcherooHeader",
+        "body.$": "$.resources.switcherooBody",
+        "primaryButtonTitle.$": "$.resources.fixIt"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerTask",
+      "Next": "DisplayRemovePackageInstructions",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        }
+      ]
+    },
+    "DisplayRemovePackageInstructions": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "body.$": "$.resources.removePackagesBody",
+        "primaryButtonTitle.$": "$.resources.openLocker"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerTask",
+      "Next": "SetSwitcherooReattemptReason",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        }
+      ]
+    },
+    "SetSwitcherooReattemptReason": {
+      "Comment": "State to reset reattemptReason before opening a slot for switcheroo",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason": "SWITCHEROO_CORRECTION"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "OpenSlotForSwitcheroo"
+    },
+    "OpenSlotForSwitcheroo": {
+      "Type": "Task",
+      "Comment": "Open slot for switcheroo",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.resources.pickupTitle",
+          "body.$": "$.resources.eLockerPackageDetectedCaption",
+          "mediaResourceUri": "elocker_pickup_and_close_door"
+        },
+        "inProgressResources": {
+          "title.$": "$.resources.pickupTitle",
+          "body.$": "$.resources.eLockerOpeningLocker",
+          "showProgressBar": true
+        },
+        "didCompleteResources": {
+          "title.$": "$.resources.pickupTitle",
+          "body.$": "$.resources.eLockerDidYouRemovePackage",
+          "primaryButtonTitle.$": "$.resources.eLockerYesButtonTitle",
+          "secondaryButtonTitle.$": "$.resources.eLockerDidNotOpen",
+          "showProgressBar": false
+        },
+        "scannableId.$": "$.results.scanDeliveryPackage.scannableId",
+        "fulfillmentType": "ELOCKER_DELIVERY",
+        "reattemptReason.$": "$.persistData.reattemptReason",
+        "closedLockerButtonTitle.$": "$.resources.openSlotClosedLockerButtonTitle"
+      },
+      "ResultPath": "$.results.openSlot",
+      "Resource": "rabbit:accesspoints:OpenELockerSlotTask",
+      "Next": "LaunchOpenSlotHandlerForSwitcheroo",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        },
+        {
+          "ErrorEquals": [
+            "ELockerReconnectException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "CreateUniqueDeliveryInputForReconnectHandler"
+        }
+      ]
+    },
+    "LaunchOpenSlotHandlerForSwitcheroo": {
+      "Comment": "TODO platform changes in order to be able to catch our ELockerStatusFailureException exception from a subchild sm",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "ELockerOpenSlotHandlerStateMachineV5",
+        "stateMachineInput": {
+          "reattemptReason.$": "$.persistData.reattemptReason",
+          "fulfillmentReason.$": "$.persistData.fulfillmentReason",
+          "fulfillmentStatus.$": "$.persistData.fulfillmentStatus",
+          "sdkPackageReason.$": "$.persistData.sdkPackageReason",
+          "openSlotResult.$": "$.results.openSlot",
+          "type": "ELOCKER_DELIVERY",
+          "isRedirectableFlow.$": "$.results.redirectFlow.isEnabled",
+          "scannableId.$": "$.results.scanDeliveryPackage.scannableId",
+          "resources": {
+            "closedLockerButtonTitle.$": "$.resources.openSlotClosedLockerButtonTitle",
+            "openSlot": {
+              "title.$": "$.resources.pickupTitle",
+              "body.$": "$.resources.eLockerPackageDetectedCaption",
+              "mediaResourceUri": "elocker_pickup_and_close_door"
+            },
+            "isIncomplete": {
+              "title.$": "$.resources.pickupTitle",
+              "body.$": "$.resources.eLockerPackageDetectedBody",
+              "caption.$": "$.resources.eLockerPackageDetectedCaption",
+              "mediaResourceUri": "elocker_pickup_and_close_door"
+            },
+            "stillIncomplete": {
+              "title.$": "$.resources.pickupTitle",
+              "iconResourceUrl": "icon_alert_large",
+              "body.$": "$.resources.eLockerPackageStillDetected",
+              "primaryButtonTitle.$": "$.resources.eLockerReopen",
+              "secondaryButtonTitle.$": "$.resources.eLockerRemovedPackageButton"
+            },
+            "skip": {
+              "title.$": "$.resources.pickupTitle",
+              "body.$": "$.resources.eLockerSkipPickup",
+              "primaryButtonTitle.$": "$.resources.gotIt"
+            },
+            "redirectableSkipGenericIssue": {
+              "title.$": "$.resources.deliveryTitle",
+              "header.$": "$.resources.lockerFallbackHeader",
+              "body.$": "$.resources.lockerGenericIssueMessage",
+              "imageResourceName": "alert_warning_yellow_triangle",
+              "primaryButtonTitle.$": "$.resources.gotIt",
+              "metricTag": "elocker_redirect_open_slot_error"
+            },
+            "openingLocker": {
+              "title.$": "$.resources.pickupTitle",
+              "body.$": "$.resources.eLockerOpeningLocker",
+              "showProgressBar": true
+            },
+            "didCompleteResources": {
+              "title.$": "$.resources.pickupTitle",
+              "body.$": "$.resources.eLockerDidYouRemovePackage",
+              "primaryButtonTitle.$": "$.resources.eLockerYesButtonTitle",
+              "secondaryButtonTitle.$": "$.resources.eLockerDidNotOpen",
+              "showProgressBar": false
+            },
+            "pleaseWait": {
+              "title.$": "$.resources.pickupTitle",
+              "body.$": "$.resources.eLockerPleaseWait",
+              "showProgressBar": true
+            }
+          },
+          "callSupport": {
+            "address.$": "$.models.substops[0].address",
+            "orderIds": [],
+            "packages.$": "$.models.fulfillments[*].packageBundle.package"
+          }
+        }
+      },
+      "ResultPath": "$.results.openSlotHandler",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "CheckDisconnectExceptionAfterSwitcheroo"
+    },
+    "CheckDisconnectExceptionAfterSwitcheroo": {
+      "Comment": "At the moment a disconnect exception will enable a flag for us to determine if we need to exit the workflow after switcheroo",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "Determine if we need to force exit main workflow",
+          "And": [
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "StringEquals": "EXIT_STATE_MACHINE"
+            }
+          ],
+          "Next": "WritePrematureExitResult"
+        },
+        {
+          "Comment": "Determine if we need to reconnnect",
+          "And": [
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "StringEquals": "RECONNECT"
+            }
+          ],
+          "Next": "CreateUniqueDeliveryInputForReconnectHandler"
+        }
+      ],
+      "Default": "UpdateSwitcherooPackageInMemory"
+    },
+    "UpdateSwitcherooPackageInMemory": {
+      "Type": "Task",
+      "Comment": "This task does an update and REPLACE. Do NOT filter list of fulfillments.",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.scanDeliveryPackage.scannableId)].packageBundle.package.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.results.openSlotHandler.fulfillmentReason",
+        "completionStatus.$": "$.results.openSlotHandler.completionStatus",
+        "status.$": "$.results.openSlotHandler.status"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "FormatDeliveryScannableId"
+    },
+    "DisplayDeliverPackagesInstruction": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "body.$": "$.resources.deliverPackagesBody",
+        "primaryButtonTitle.$": "$.resources.gotIt"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerTask",
+      "Next": "UpdateDeliveryCountAfterDelivery",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        }
+      ]
+    },
+    "DisplayDeliveryInstructions": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "header.$": "$.resources.remember",
+        "body.$": "$.resources.eLockerDeliveryReminderBody",
+        "mediaResourceUri": "elocker_delivery_instructions",
+        "primaryButtonTitle.$": "$.resources.gotIt"
+      },
+      "ResultPath": "$.deliveryInstructionsShown",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerTask",
+      "Next": "ResetReattemptBeforeDelivery",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        }
+      ]
+    },
+    "ResetReattemptBeforeDelivery": {
+      "Comment": "State to reset reattemptReason before opening a slot for delivery",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason": "NONE"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "OpenSlotForDelivery"
+    },
+    "OpenSlotForDelivery": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.resources.deliveryTitle",
+          "header.$": "$.resources.eLockerDeliveryOpenSlotHeader",
+          "body.$": "$.resources.eLockerDeliveryOpenSlotBody",
+          "caption.$": "$.results.scanDeliveryPackage.sortAssistId[0]",
+          "mediaResourceUri": "elocker_drop_off_and_close_door"
+        },
+        "inProgressResources": {
+          "title.$": "$.resources.deliveryTitle",
+          "body.$": "$.resources.eLockerOpeningLocker",
+          "showProgressBar": true
+        },
+        "didCompleteResources": {
+          "title.$": "$.resources.deliveryTitle",
+          "body.$": "$.resources.eLockerDidYouDropOffPackage",
+          "primaryButtonTitle.$": "$.resources.eLockerYesButtonTitle",
+          "secondaryButtonTitle.$": "$.resources.eLockerDidNotOpen",
+          "showProgressBar": false
+        },
+        "scannableId.$": "$.results.scanDeliveryPackage.scannableId",
+        "fulfillmentType": "ELOCKER_DELIVERY",
+        "closedLockerButtonTitle.$": "$.resources.openSlotClosedLockerButtonTitle"
+      },
+      "ResultPath": "$.results.openSlot",
+      "Resource": "rabbit:accesspoints:OpenELockerSlotTask",
+      "Next": "CreateInputForDeliveryOpenSlotHandler",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        },
+        {
+          "ErrorEquals": [
+            "ELockerReconnectException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "CreateUniqueDeliveryInputForReconnectHandler"
+        }
+      ]
+    },
+    "CreateUniqueDeliveryInputForReconnectHandler": {
+      "Comment": "Creates unique delivery input for reconnect state machine handler",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentType": "ELOCKER_DELIVERY",
+        "scannableId.$": "$.results.scanDeliveryPackage.scannableId",
+        "sortAssistId.$": "$.results.scanDeliveryPackage.sortAssistId[0]",
+        "reattemptReason.$": "$.persistData.reattemptReason"
+      },
+      "ResultPath": "$.reconnectHandlerInput",
+      "Next": "LaunchReconnectHandler"
+    },
+    "LaunchReconnectHandler": {
+      "Comment": "Launches reconnect handler child state machine TODO rename reconnect state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "ELockerReconnectStateMachineV2",
+        "stateMachineInput": {
+          "fulfillmentType.$": "$.reconnectHandlerInput.fulfillmentType",
+          "scannableId.$": "$.reconnectHandlerInput.scannableId",
+          "sortAssistId.$": "$.reconnectHandlerInput.sortAssistId",
+          "reattemptReason.$": "$.reconnectHandlerInput.reattemptReason",
+          "checkInModel": {
+            "stopId.$": "$.stopId",
+            "addressId.$": "$.models.substops[0].addressBundle.address.id",
+            "accessPointId.$": "$.accessPointId[0].accessPointId",
+            "lockerData.$": "$.lockerMetaData",
+            "actionableFulfillments.$": "$.models.fulfillments",
+            "completedFulfillments.$": "$.models.completedFulfillments"
+          },
+          "callSupport": {
+            "address.$": "$.models.substops[0].address",
+            "orderIds": [],
+            "packages.$": "$.models.fulfillments[*].packageBundle.package"
+          },
+          "unexpectedItem.$": "$.reconnectHandlerInput.unexpectedItem"
+        }
+      },
+      "ResultPath": "$.results.reconnectHandler",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "ShouldExitWorkflow"
+    },
+    "ShouldExitWorkflow": {
+      "Comment": "Choice state to determine if we need to force exit main workflow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.reconnectHandler.transitionType",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.results.reconnectHandler.transitionType",
+              "StringEquals": "EXIT_STATE_MACHINE"
+            }
+          ],
+          "Next": "WritePrematureExitResult"
+        }
+      ],
+      "Default": "PassReconnectSlotStatusResult"
+    },
+    "PassReconnectSlotStatusResult": {
+      "Comment": "Pass state to set slot result in order to launch open slot handler",
+      "Type": "Pass",
+      "InputPath": "$.results.reconnectHandler.openSlotResult",
+      "ResultPath": "$.results.openSlot",
+      "Next": "PassReconnectReattemptReason"
+    },
+    "PassReconnectReattemptReason": {
+      "Comment": "Pass state to set reattemptReason in order to launch open slot handler",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason.$": "$.results.reconnectHandler.reattemptReason"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "ShouldPassFulfillmentData"
+    },
+    "ShouldPassFulfillmentData": {
+      "Comment": "Determines if we need to pass fulfillment update data",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.reconnectHandler.fulfillmentUpdateData",
+          "IsPresent": true,
+          "Next": "PassReconnectFulfillmentData"
+        }
+      ],
+      "Default": "DetermineInputTypeForOpenSlotHandler"
+    },
+    "PassReconnectFulfillmentData": {
+      "Comment": "Pass state to set the fulfillment data from the reconnect state machine output result",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentReason.$": "$.results.reconnectHandler.fulfillmentUpdateData.reason",
+        "fulfillmentStatus.$": "$.results.reconnectHandler.fulfillmentUpdateData.completionStatus",
+        "sdkPackageReason.$": "$.results.reconnectHandler.fulfillmentUpdateData.sdkPackageReason",
+        "reattemptReason.$": "$.persistData.reattemptReason"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "DetermineInputTypeForOpenSlotHandler"
+    },
+    "DetermineInputTypeForOpenSlotHandler": {
+      "Comment": "Choice state to determine which type of input to create to launch open slot handler state machine",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.reconnectHandlerInput.reattemptReason",
+          "StringEquals": "SWITCHEROO_CORRECTION",
+          "Next": "LaunchOpenSlotHandlerForSwitcheroo"
+        },
+        {
+          "Variable": "$.reconnectHandlerInput.fulfillmentType",
+          "StringEquals": "ELOCKER_DELIVERY",
+          "Next": "CreateInputForDeliveryOpenSlotHandler"
+        },
+        {
+          "Variable": "$.reconnectHandlerInput.fulfillmentType",
+          "StringEquals": "ELOCKER_PICKUP",
+          "Next": "CreateInputForPickupOpenSlotHandler"
+        }
+      ]
+    },
+    "CreateInputForDeliveryOpenSlotHandler": {
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason.$": "$.persistData.reattemptReason",
+        "fulfillmentReason.$": "$.persistData.fulfillmentReason",
+        "fulfillmentStatus.$": "$.persistData.fulfillmentStatus",
+        "sdkPackageReason.$": "$.persistData.sdkPackageReason",
+        "openSlotResult.$": "$.results.openSlot",
+        "type": "ELOCKER_DELIVERY",
+        "scannableId.$": "$.results.scanDeliveryPackage.scannableId",
+        "isRedirectableFlow.$": "$.results.redirectFlow.isEnabled",
+        "resources": {
+          "closedLockerButtonTitle.$": "$.resources.openSlotClosedLockerButtonTitle",
+          "openSlot": {
+            "title.$": "$.resources.deliveryTitle",
+            "header.$": "$.resources.eLockerDeliveryOpenSlotHeader",
+            "body.$": "$.resources.eLockerDeliveryOpenSlotBody",
+            "mediaResourceUri": "elocker_drop_off_and_close_door"
+          },
+          "openedSlotForPackageNotDetected": {
+            "header.$": "$.resources.attemptLabel",
+            "title.$": "$.resources.deliveryTitle",
+            "body.$": "$.resources.eLockerNoPackageCaption",
+            "mediaResourceUri": "elocker_ir_sensor_issue"
+          },
+          "openedSlotToTakeItemToStation": {
+            "title.$": "$.resources.deliveryTitle",
+            "body.$": "$.resources.eLockerTakeItemAndClose",
+            "mediaResourceUri": "elocker_pickup_and_close_door"
+          },
+          "closeSlot": {
+            "title.$": "$.resources.deliveryTitle",
+            "body.$": "$.resources.eLockerLargerSlotBody"
+          },
+          "isIncomplete": {
+            "title.$": "$.resources.deliveryTitle",
+            "body.$": "$.resources.eLockerNoPackageBody",
+            "caption.$": "$.resources.eLockerNoPackageCaption",
+            "mediaResourceUri": "elocker_ir_sensor_issue"
+          },
+          "stillIncomplete": {
+            "title.$": "$.resources.deliveryTitle",
+            "mediaResourceUri": "elocker_ir_sensor_issue",
+            "body.$": "$.resources.eLockerDidNotDetectBody",
+            "caption.$": "$.resources.eLockerDidNotDetectCaption",
+            "primaryButtonTitle.$": "$.resources.openLocker",
+            "secondaryButtonTitle.$": "$.resources.eLockerPackageDoesntFit"
+          },
+          "skip": {
+            "title.$": "$.resources.deliveryTitle",
+            "body.$": "$.resources.eLockerBadPackageBody",
+            "caption.$": "$.resources.eLockerBadPackageCaption",
+            "primaryButtonTitle.$": "$.resources.gotIt"
+          },
+          "redirectableSkipGenericIssue": {
+            "title.$": "$.resources.deliveryTitle",
+            "header.$": "$.resources.lockerFallbackHeader",
+            "body.$": "$.resources.lockerGenericIssueMessage",
+            "imageResourceName": "alert_warning_yellow_triangle",
+            "primaryButtonTitle.$": "$.resources.gotIt",
+            "metricTag": "elocker_redirect_open_slot_error"
+          },
+          "isPackagePlacedInLocker": {
+            "title.$": "$.resources.deliveryTitle",
+            "iconResourceUrl": "icon_alert_large",
+            "body.$": "$.resources.eLockerNoPackageBody",
+            "caption.$": "$.resources.eLockerDidYouDropOffPackage",
+            "primaryButtonTitle.$": "$.resources.Yes",
+            "secondaryButtonTitle.$": "$.resources.No"
+          },
+          "openSlotForPackageNotDetected": {
+            "title.$": "$.resources.deliveryTitle",
+            "mediaResourceUri": "elocker_ir_sensor_issue",
+            "body.$": "$.resources.eLockerDidNotDetectBody",
+            "caption.$": "$.resources.eLockerDidNotDetectCaption",
+            "primaryButtonTitle.$": "$.resources.openLocker"
+          },
+          "openSlotToTakeItemToStation": {
+            "title.$": "$.resources.deliveryTitle",
+            "iconResourceUrl": "icon_alert_large",
+            "body.$": "$.resources.eLockerStillNoPackageBody",
+            "caption.$": "$.resources.eLockerTakeItem",
+            "primaryButtonTitle.$": "$.resources.openLocker"
+          },
+          "openingLocker": {
+            "title.$": "$.resources.deliveryTitle",
+            "body.$": "$.resources.eLockerOpeningLocker",
+            "showProgressBar": true
+          },
+          "didCompleteResources": {
+            "title.$": "$.resources.deliveryTitle",
+            "body.$": "$.resources.eLockerDidYouDropOffPackage",
+            "primaryButtonTitle.$": "$.resources.eLockerYesButtonTitle",
+            "secondaryButtonTitle.$": "$.resources.eLockerDidNotOpen",
+            "showProgressBar": false
+          },
+          "pleaseWait": {
+            "title.$": "$.resources.deliveryTitle",
+            "body.$": "$.resources.eLockerPleaseWait",
+            "showProgressBar": true
+          }
+        },
+        "callSupport": {
+          "address.$": "$.models.substops[0].address",
+          "orderIds": [],
+          "packages.$": "$.models.fulfillments[*].packageBundle.package"
+        }
+      },
+      "ResultPath": "$.openSlotHandlerInput",
+      "Next": "LaunchOpenSlotHandlerForDelivery"
+    },
+    "LaunchOpenSlotHandlerForDelivery": {
+      "Comment": "TODO platform changes in order to be able to catch our ELockerStatusFailureException exception from a subchild sm",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "ELockerOpenSlotHandlerStateMachineV5",
+        "stateMachineInput.$": "$.openSlotHandlerInput"
+      },
+      "ResultPath": "$.results.openSlotHandler",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "DetermineNextDeliveryTransitionState"
+    },
+    "DetermineNextDeliveryTransitionState": {
+      "Comment": "At the moment a disconnect exception will enable a flag for us to determine if we need to exit the workflow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "Determine if we need to force exit main workflow",
+          "And": [
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "StringEquals": "EXIT_STATE_MACHINE"
+            }
+          ],
+          "Next": "WritePrematureExitResult"
+        },
+        {
+          "Comment": "Determine if we need to reconnnect",
+          "And": [
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "StringEquals": "RECONNECT"
+            }
+          ],
+          "Next": "CreateUniqueDeliveryInputForReconnectHandler"
+        }
+      ],
+      "Default": "UpdateDeliveryPackageInMemory"
+    },
+    "UpdateDeliveryPackageInMemory": {
+      "Type": "Task",
+      "Comment": "This task does an update and REPLACE. Do NOT filter list of fulfillments.",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.scanDeliveryPackage.scannableId)].packageBundle.package.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.results.openSlotHandler.fulfillmentReason",
+        "completionStatus.$": "$.results.openSlotHandler.completionStatus"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "FormatDeliveryScannableId"
+    },
+    "FormatDeliveryScannableId": {
+      "Type": "Pass",
+      "Comment": "This state is used specifically to support ios, as they do not support in-line array creation with values from the input",
+      "Parameters": {
+        "scannableIds": [
+          {
+            "scannableId.$": "$.results.scanDeliveryPackage.scannableId"
+          }
+        ]
+      },
+      "ResultPath": "$.results.deliveryScannableIdAsList",
+      "Next": "GetUpdatedDelivery"
+    },
+    "GetUpdatedDelivery": {
+      "Type": "Pass",
+      "Parameters": {
+        "scannableIds.$": "$.results.deliveryScannableIdAsList.scannableIds[*].scannableId",
+        "fulfillments.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.scanDeliveryPackage.scannableId)]",
+        "sdkPackageReason.$": "$.results.openSlotHandler.sdkPackageReason",
+        "sdkFailurePackageSubState.$": "$.results.openSlotHandler.sdkFailurePackageSubState",
+        "isLockerConnected.$": "$.results.openSlotHandler.isLockerConnected"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "CreateInputForCacheDeliveryFulfillment"
+    },
+    "CreateInputForCacheDeliveryFulfillment": {
+      "Type": "Pass",
+      "Comment": "It is required to create array of fulfillments that needs to be cached",
+      "Parameters": {
+        "fulfillmentsToCache.$": "$.persistData.fulfillments",
+        "idsToCache.$": "$.persistData.fulfillments[*].fulfillment.id"
+      },
+      "ResultPath": "$.cacheDeliveryFulfillmentInput",
+      "Next": "GenerateSequenceForCacheDeliveryFulfillment"
+    },
+    "GenerateSequenceForCacheDeliveryFulfillment": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentsToCache.$": "$.cacheDeliveryFulfillmentInput.fulfillmentsToCache",
+        "idsToCache.$": "$.cacheDeliveryFulfillmentInput.idsToCache"
+      },
+      "ResultPath": "$.cacheDeliveryFulfillmentSequence",
+      "Next": "CacheDeliveryFulfillment"
+    },
+    "CacheDeliveryFulfillment": {
+      "Type": "Task",
+      "Comment": "Cache the status of updated fulfillment in elockerCachedFulfillments table.",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "cachedFulfillments"
+            },
+            "data": [
+              {
+                "fulfillment.$": "$.cacheDeliveryFulfillmentSequence.fulfillmentsToCache[0]",
+                "id.$": "$.cacheDeliveryFulfillmentSequence.idsToCache[0]"
+              }
+            ]
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:Upsert",
+      "Next": "ShouldUpdateInputForCacheDeliveryFulfillment",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.upsertException",
+          "Next": "ShouldUpdateInputForCacheDeliveryFulfillment"
+        }
+      ]
+    },
+    "ShouldUpdateInputForCacheDeliveryFulfillment": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.cacheDeliveryFulfillmentSequence.idsToCache.length()",
+          "NumericGreaterThan": 1,
+          "Next": "UpdateInputForCacheDeliveryFulfillment"
+        }
+      ],
+      "Default": "RecordDeliveryMetrics"
+    },
+    "UpdateInputForCacheDeliveryFulfillment": {
+      "Type": "Pass",
+      "Comment": "Required to create array of fulfillments except the one that was cached in last step",
+      "Parameters": {
+        "fulfillmentsToCache.$": "$.cacheDeliveryFulfillmentSequence.fulfillmentsToCache[1:]",
+        "idsToCache.$": "$.cacheDeliveryFulfillmentSequence.idsToCache[1:]"
+      },
+      "ResultPath": "$.cacheDeliveryFulfillmentInput",
+      "Next": "GenerateSequenceForCacheDeliveryFulfillment"
+    },
+    "RecordDeliveryMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "stopType.$": "$.commingledState.stopType",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "workflowType.$": "$.results.workflowType.name",
+        "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.persistData.fulfillments"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordPackageCompleteMetricsTask",
+      "Next": "UpdateDeliveryPackageSDKStatus"
+    },
+    "UpdateDeliveryPackageSDKStatus": {
+      "Comment": "This task updates the package information on the SDK side",
+      "Type": "Task",
+      "Parameters": {
+        "scannableIds.$": "$.persistData.scannableIds",
+        "fulfillments.$": "$.persistData.fulfillments",
+        "sdkPackageReason.$": "$.persistData.sdkPackageReason",
+        "sdkFailurePackageSubState.$": "$.persistData.sdkFailurePackageSubState",
+        "isLockerConnected.$": "$.persistData.isLockerConnected"
+      },
+      "ResultPath": "$.results.updateDeliveryPackageSdkStatus",
+      "Resource": "rabbit:accesspoints:UpdateELockerFulfillmentTask",
+      "Next": "ShouldShowDeliverPackagesInstruction"
+    },
+    "ShouldShowDeliverPackagesInstruction": {
+      "Type": "Choice",
+      "Comment": "Condition to check whether last attempt was switcheroo or not. If yes, show delivery packages screen",
+      "Choices": [
+        {
+          "Comment": "If last attempt was switcheroo but we are not connected to a locker exit workflow",
+          "And": [
+            {
+              "Or": [
+                {
+                  "Variable": "$.persistData.sdkPackageReason",
+                  "StringEquals": "SWITCHEROO_CORRECTED"
+                },
+                {
+                  "Variable": "$.persistData.sdkPackageReason",
+                  "StringEquals": "SWITCHEROO_WITH_IR_EXCEPTION"
+                }
+              ]
+            },
+            {
+              "Variable": "$.persistData.isLockerConnected",
+              "BooleanEquals": false
+            }
+          ],
+          "Next": "WritePrematureExitResult"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.persistData.sdkPackageReason",
+              "StringEquals": "SWITCHEROO_CORRECTED"
+            },
+            {
+              "Variable": "$.persistData.sdkPackageReason",
+              "StringEquals": "SWITCHEROO_WITH_IR_EXCEPTION"
+            }
+          ],
+          "Next": "DisplayDeliverPackagesInstruction"
+        }
+      ],
+      "Default": "UpdateDeliveryCountAfterDelivery"
+    },
+    "UpdateDeliveryCountAfterDelivery": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments",
+      "Parameters": {
+        "packageCount.$": "$.length()",
+        "deliveryCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY')]",
+        "pickupCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP')]",
+        "remainingDeliveries.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.status=='IN_PROGRESS')]",
+        "remainingPickups.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.status=='IN_PROGRESS')]",
+        "deliveredCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.completionStatus=='SUCCESS')]",
+        "pickedUpCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.completionStatus=='SUCCESS')]",
+        "failedDeliveryCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.completionStatus=='FAILED' && @.fulfillment.status!='IN_PROGRESS')]",
+        "failedPickupCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.completionStatus=='FAILED' && @.fulfillment.status!='IN_PROGRESS')]"
+      },
+      "ResultPath": "$.results.updatePackageCount",
+      "Next": "NormalizeDeliveryCountAfterDelivery"
+    },
+    "NormalizeDeliveryCountAfterDelivery": {
+      "Type": "Pass",
+      "InputPath": "$.results.updatePackageCount",
+      "Parameters": {
+        "packageCount.$": "$.packageCount",
+        "deliveryCount.$": "$.deliveryCount.length()",
+        "pickupCount.$": "$.pickupCount.length()",
+        "remainingDeliveries.$": "$.remainingDeliveries.length()",
+        "remainingPickups.$": "$.remainingPickups.length()",
+        "deliveredCount.$": "$.deliveredCount.length()",
+        "pickedUpCount.$": "$.pickedUpCount.length()",
+        "failedDeliveryCount.$": "$.failedDeliveryCount.length()",
+        "failedPickupCount.$": "$.failedPickupCount.length()"
+      },
+      "ResultPath": "$.results.updatePackageCount",
+      "Next": "HasMoreDeliveries"
+    },
+    "HasMoreDeliveries": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "If we have more deliveries and have a connection continue with delivery workflow",
+          "And": [
+            {
+              "Variable": "$.results.updatePackageCount.remainingDeliveries",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.results.updateDeliveryPackageSdkStatus.isLockerConnected",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "ScanDeliveryPackage"
+        },
+        {
+          "Comment": "If we have more deliveries but we are not connected to a locker exit workflow",
+          "And": [
+            {
+              "Variable": "$.results.updatePackageCount.remainingDeliveries",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.persistData.isLockerConnected",
+              "BooleanEquals": false
+            }
+          ],
+          "Next": "WritePrematureExitResult"
+        }
+      ],
+      "Default": "ShouldShowDeliverySummary"
+    },
+    "ShouldShowDeliverySummary": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.updatePackageCount.remainingPickups",
+          "NumericGreaterThan": 0,
+          "Next": "DeliverySummary"
+        }
+      ],
+      "Default": "ExitELockerSession"
+    },
+    "DeliverySummary": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.pickupTitle",
+        "quantity.$": "$.results.updatePackageCount.deliveredCount",
+        "pluralHeader": "eLockerDeliveredCount",
+        "body.$": "$.resources.eLockerNowPickup",
+        "primaryButtonTitle.$": "$.resources.gotIt"
+      },
+      "ResultPath": "$.results.deliverySummary",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerPluralHeaderTask",
+      "Next": "HasPickups",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        }
+      ]
+    },
+    "HasPickups": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.updatePackageCount.remainingPickups",
+          "NumericGreaterThan": 0,
+          "Next": "PickupOverview"
+        },
+        {
+          "Variable": "$.results.updatePackageCount.remainingDeliveries",
+          "NumericGreaterThan": 0,
+          "Next": "DeliveryOverview"
+        }
+      ],
+      "Default": "ExitELockerSession"
+    },
+    "PickupOverview": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.pickupTitle",
+        "header": "eLockerPickupCount",
+        "infoDetails.$": "$.resources.eLockerPickupOverviewInfo",
+        "lockerNamePrefix.$": "$.resources.boldedLockerLabel",
+        "lockerName.$": "$.models.substops[0].addressBundle.address.name",
+        "fulfillments.$": "$.models.fulfillments",
+        "primaryButtonTitle.$": "$.resources.openLocker"
+      },
+      "ResultPath": "$.results.pickupOverview",
+      "Resource": "rabbit:accesspoints:PresentELockerPickupOverviewTask",
+      "Next": "GeneratePackageSequence",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        }
+      ]
+    },
+    "GeneratePackageSequence": {
+      "Type": "Pass",
+      "Parameters": {
+        "pickupSequence.$": "$.models.fulfillments[?(@.fulfillment.type == 'ELOCKER_PICKUP' && @.fulfillment.status == 'IN_PROGRESS')].packageBundle.package.scannableId"
+      },
+      "ResultPath": "$.results.generatePackageSequence",
+      "Next": "ResetReattemptBeforePickUp"
+    },
+    "ResetReattemptBeforePickUp": {
+      "Comment": "State to reset reattemptReason before opening a slot for pick up",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason": "NONE"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "OpenSlotForPickup"
+    },
+    "OpenSlotForPickup": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.resources.pickupTitle",
+          "body.$": "$.resources.eLockerPickupOpenSlotBody",
+          "mediaResourceUri": "elocker_pickup_and_close_door"
+        },
+        "inProgressResources": {
+          "title.$": "$.resources.pickupTitle",
+          "body.$": "$.resources.eLockerOpeningLocker",
+          "showProgressBar": true
+        },
+        "didCompleteResources": {
+          "title.$": "$.resources.pickupTitle",
+          "body.$": "$.resources.eLockerDidYouPickUpPackage",
+          "primaryButtonTitle.$": "$.resources.eLockerYesButtonTitle",
+          "secondaryButtonTitle.$": "$.resources.eLockerDidNotOpen",
+          "showProgressBar": false
+        },
+        "scannableId.$": "$.results.generatePackageSequence.pickupSequence[0]",
+        "fulfillmentType": "ELOCKER_PICKUP",
+        "closedLockerButtonTitle.$": "$.resources.openSlotClosedLockerButtonTitle"
+      },
+      "ResultPath": "$.results.openSlot",
+      "Resource": "rabbit:accesspoints:OpenELockerSlotTask",
+      "Next": "CreateInputForPickupOpenSlotHandler",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        },
+        {
+          "ErrorEquals": [
+            "ELockerReconnectException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "CreateUniquePickUpInputForReconnectHandler"
+        }
+      ]
+    },
+    "CreateUniquePickUpInputForReconnectHandler": {
+      "Comment": "Creates unique pick up input for reconnect state machine handler",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentType": "ELOCKER_PICKUP",
+        "scannableId.$": "$.results.generatePackageSequence.pickupSequence[0]",
+        "unexpectedItem": {
+          "packageId.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0])].packageBundle.package.id",
+          "address.$": "$.models.substops[0].addressBundle",
+          "packages.$": "$.models.fulfillments[*].packageBundle.package"
+        }
+      },
+      "ResultPath": "$.reconnectHandlerInput",
+      "Next": "LaunchReconnectHandler"
+    },
+    "CreateInputForPickupOpenSlotHandler": {
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason.$": "$.persistData.reattemptReason",
+        "fulfillmentReason.$": "$.persistData.fulfillmentReason",
+        "fulfillmentStatus.$": "$.persistData.fulfillmentStatus",
+        "sdkPackageReason.$": "$.persistData.sdkPackageReason",
+        "openSlotResult.$": "$.results.openSlot",
+        "type": "ELOCKER_PICKUP",
+        "isRedirectableFlow": false,
+        "scannableId.$": "$.results.generatePackageSequence.pickupSequence[0]",
+        "resources": {
+          "closedLockerButtonTitle.$": "$.resources.openSlotClosedLockerButtonTitle",
+          "openSlot": {
+            "title.$": "$.resources.pickupTitle",
+            "body.$": "$.resources.eLockerPickupOpenSlotBody",
+            "mediaResourceUri": "elocker_pickup_and_close_door"
+          },
+          "isIncomplete": {
+            "title.$": "$.resources.pickupTitle",
+            "body.$": "$.resources.eLockerPackageDetectedBody",
+            "caption.$": "$.resources.eLockerPackageDetectedCaption",
+            "mediaResourceUri": "elocker_pickup_and_close_door"
+          },
+          "stillIncomplete": {
+            "title.$": "$.resources.pickupTitle",
+            "iconResourceUrl": "icon_alert_large",
+            "body.$": "$.resources.eLockerPackageStillDetected",
+            "primaryButtonTitle.$": "$.resources.eLockerReopen",
+            "secondaryButtonTitle.$": "$.resources.eLockerPickedUpPackageButton"
+          },
+          "doorJam": {
+            "title.$": "$.resources.pickupTitle",
+            "body.$": "$.resources.eLockerDoorJammed",
+            "primaryButtonTitle.$": "$.resources.gotIt"
+          },
+          "skip": {
+            "title.$": "$.resources.pickupTitle",
+            "body.$": "$.resources.eLockerSkipPickup",
+            "primaryButtonTitle.$": "$.resources.gotIt"
+          },
+          "garbageInLocker": {
+            "title.$": "$.resources.pickupTitle",
+            "closeLockerBody.$": "$.resources.eLockerThrowGarbageAndClose",
+            "displayMessageBody.$": "$.resources.eLockerThrowGarbage",
+            "displayMessageButtonText.$": "$.resources.gotIt"
+          },
+          "improperlyPackagedItem": {
+            "title.$": "$.resources.pickupTitle",
+            "closeLockerBody.$": "$.resources.eLockerTakeItemAndClose",
+            "displayMessageBody.$": "$.resources.eLockerTakeItem",
+            "displayMessageButtonText.$": "$.resources.gotIt"
+          },
+          "lockerEmpty": {
+            "title.$": "$.resources.pickupTitle",
+            "closeLockerBody.$": "$.resources.eLockerEmptyCloseAndContinue",
+            "displayMessageBody.$": "$.resources.eLockerEmptyContinue",
+            "displayMessageButtonText.$": "$.resources.gotIt"
+          },
+          "openingLocker": {
+            "title.$": "$.resources.pickupTitle",
+            "body.$": "$.resources.eLockerOpeningLocker",
+            "showProgressBar": true
+          },
+          "didCompleteResources": {
+            "title.$": "$.resources.pickupTitle",
+            "body.$": "$.resources.eLockerDidYouPickUpPackage",
+            "primaryButtonTitle.$": "$.resources.eLockerYesButtonTitle",
+            "secondaryButtonTitle.$": "$.resources.eLockerDidNotOpen",
+            "showProgressBar": false
+          },
+          "pleaseWait": {
+            "title.$": "$.resources.pickupTitle",
+            "body.$": "$.resources.eLockerPleaseWait",
+            "showProgressBar": true
+          }
+        },
+        "callSupport": {
+          "address.$": "$.models.substops[0].addressBundle",
+          "orderIds": [],
+          "packages.$": "$.models.fulfillments[*].packageBundle.package"
+        },
+        "unexpectedItem": {
+          "packageId.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0])].packageBundle.package.id",
+          "address.$": "$.models.substops[0].addressBundle",
+          "packages.$": "$.models.fulfillments[*].packageBundle.package"
+        }
+      },
+      "ResultPath": "$.openSlotHandlerInput",
+      "Next": "LaunchOpenSlotHandlerForPickup"
+    },
+    "LaunchOpenSlotHandlerForPickup": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "ELockerOpenSlotHandlerStateMachineV5",
+        "stateMachineInput.$": "$.openSlotHandlerInput"
+      },
+      "ResultPath": "$.results.openSlotHandler",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "CheckDisconnectExceptionAfterPickup"
+    },
+    "CheckDisconnectExceptionAfterPickup": {
+      "Comment": "At the moment a disconnect exception will enable a flag for us to determine if we need to exit the workflow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "Determine if we need to force exit main workflow",
+          "And": [
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "StringEquals": "EXIT_STATE_MACHINE"
+            }
+          ],
+          "Next": "WritePrematureExitResult"
+        },
+        {
+          "Comment": "Determine if we need to reconnnect",
+          "And": [
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.openSlotHandler.transitionType",
+              "StringEquals": "RECONNECT"
+            }
+          ],
+          "Next": "CreateUniquePickUpInputForReconnectHandler"
+        }
+      ],
+      "Default": "GetConsolidationWeblabTreatment"
+    },
+    "GetConsolidationWeblabTreatment": {
+      "Type": "Pass",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"GEN4_PACKAGE_CONSOLIDATION\"}'))"
+      },
+      "ResultPath": "$.consolidationWeblab",
+      "Next": "ShouldBulkMarkPickup"
+    },
+    "ShouldBulkMarkPickup": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.consolidationWeblab.treatment",
+          "StringEquals": "T1",
+          "Next": "BulkUpdatePickupPackageInMemory"
+        }
+      ],
+      "Default": "UpdatePickupPackageInMemory"
+    },
+    "UpdatePickupPackageInMemory": {
+      "Type": "Task",
+      "Comment": "This task does an update and REPLACE. Do NOT filter list of fulfillments.",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0])].packageBundle.package.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.results.openSlotHandler.fulfillmentReason",
+        "completionStatus.$": "$.results.openSlotHandler.completionStatus"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "FormatPickupScannableId"
+    },
+    "FormatPickupScannableId": {
+      "Type": "Pass",
+      "Comment": "This state is used specifically to support ios, as they do not support in-line array creation with values from the input",
+      "Parameters": {
+        "scannableIds": [
+          {
+            "scannableId.$": "$.results.generatePackageSequence.pickupSequence[0]"
+          }
+        ]
+      },
+      "ResultPath": "$.results.pickupScannableIdAsList",
+      "Next": "GetUpdatedPickup"
+    },
+    "GetUpdatedPickup": {
+      "Type": "Pass",
+      "Parameters": {
+        "scannableIds.$": "$.results.pickupScannableIdAsList.scannableIds[*].scannableId",
+        "fulfillments.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0])]",
+        "sdkPackageReason.$": "$.results.openSlotHandler.sdkPackageReason",
+        "sdkFailurePackageSubState.$": "$.results.openSlotHandler.sdkFailurePackageSubState",
+        "isLockerConnected.$": "$.results.openSlotHandler.isLockerConnected"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "CreateInputForCachePickupFulfillment"
+    },
+    "BulkUpdatePickupPackageInMemory": {
+      "Type": "Task",
+      "Comment":"Consolidation T1 twin of UpdatePickupPackageInMemory: marks all co-located packages, the head match keeps pickup advancing when scannableIdsInSlot is empty. Update-and-REPLACE. do NOT filter the fulfillments list.",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0] || @.packageBundle.package.scannableId in $.results.openSlotHandler.scannableIdsInSlot)].packageBundle.package.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.results.openSlotHandler.fulfillmentReason",
+        "completionStatus.$": "$.results.openSlotHandler.completionStatus"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "GetBulkUpdatedPickup"
+    },
+    "GetBulkUpdatedPickup": {
+      "Type": "Pass",
+      "Comment": "Consolidation T1 twin of GetUpdatedPickup: persists the full co-located set via the head-union filter. scannableIds is derived from these filtered fulfillments in FormatBulkPickupScannableIds.",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0] || @.packageBundle.package.scannableId in $.results.openSlotHandler.scannableIdsInSlot)]",
+        "sdkPackageReason.$": "$.results.openSlotHandler.sdkPackageReason",
+        "sdkFailurePackageSubState.$": "$.results.openSlotHandler.sdkFailurePackageSubState",
+        "isLockerConnected.$": "$.results.openSlotHandler.isLockerConnected"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "FormatBulkPickupScannableIds"
+    },
+    "FormatBulkPickupScannableIds": {
+      "Type": "Pass",
+      "Comment": "Projects scannableIds via [*] over the concrete filtered fulfillments, keeping scannableIds consistent with fulfillments and matching the legacy GetUpdatedPickup / CreateInputForCachePickupFulfillment [*] projection shape.",
+      "Parameters": {
+        "scannableIds.$": "$.persistData.fulfillments[*].packageBundle.package.scannableId",
+        "fulfillments.$": "$.persistData.fulfillments",
+        "sdkPackageReason.$": "$.persistData.sdkPackageReason",
+        "sdkFailurePackageSubState.$": "$.persistData.sdkFailurePackageSubState",
+        "isLockerConnected.$": "$.persistData.isLockerConnected"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "CreateInputForCachePickupFulfillment"
+    },
+    "CreateInputForCachePickupFulfillment": {
+      "Type": "Pass",
+      "Comment": "It is required to create array of fulfillments that needs to be cached",
+      "Parameters": {
+        "fulfillmentsToCache.$": "$.persistData.fulfillments",
+        "idsToCache.$": "$.persistData.fulfillments[*].fulfillment.id"
+      },
+      "ResultPath": "$.cachePickupFulfillmentInput",
+      "Next": "GenerateSequenceForCachePickupFulfillment"
+    },
+    "GenerateSequenceForCachePickupFulfillment": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentsToCache.$": "$.cachePickupFulfillmentInput.fulfillmentsToCache",
+        "idsToCache.$": "$.cachePickupFulfillmentInput.idsToCache"
+      },
+      "ResultPath": "$.cachePickupFulfillmentSequence",
+      "Next": "CachePickupFulfillment"
+    },
+    "CachePickupFulfillment": {
+      "Type": "Task",
+      "Comment": "Cache the status of updated fulfillment in elockerCachedFulfillments table.",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "cachedFulfillments"
+            },
+            "data": [
+              {
+                "fulfillment.$": "$.cachePickupFulfillmentSequence.fulfillmentsToCache[0]",
+                "id.$": "$.cachePickupFulfillmentSequence.idsToCache[0]"
+              }
+            ]
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:Upsert",
+      "Next": "ShouldUpdateInputForPickupFulfillment",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.upsertException",
+          "Next": "ShouldUpdateInputForPickupFulfillment"
+        }
+      ]
+    },
+    "ShouldUpdateInputForPickupFulfillment": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.cachePickupFulfillmentSequence.idsToCache.length()",
+          "NumericGreaterThan": 1,
+          "Next": "UpdateInputForCachePickupFulfillment"
+        }
+      ],
+      "Default": "RecordPickupMetrics"
+    },
+    "UpdateInputForCachePickupFulfillment": {
+      "Type": "Pass",
+      "Comment": "Required to create array of fulfillments except the one that was cached in last step",
+      "Parameters": {
+        "fulfillmentsToCache.$": "$.cachePickupFulfillmentSequence.fulfillmentsToCache[1:]",
+        "idsToCache.$": "$.cachePickupFulfillmentSequence.idsToCache[1:]"
+      },
+      "ResultPath": "$.cachePickupFulfillmentInput",
+      "Next": "GenerateSequenceForCachePickupFulfillment"
+    },
+    "RecordPickupMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "stopType.$": "$.commingledState.stopType",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "workflowType": "EVERYWHERE_LOCKER",
+        "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.persistData.fulfillments"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordPackageCompleteMetricsTask",
+      "Next": "UpdatePickupPackageSDKStatus"
+    },
+    "UpdatePickupPackageSDKStatus": {
+      "Comment": "This task updates the package information on the SDK side",
+      "Type": "Task",
+      "Parameters": {
+        "scannableIds.$": "$.persistData.scannableIds",
+        "fulfillments.$": "$.persistData.fulfillments",
+        "sdkPackageReason.$": "$.persistData.sdkPackageReason",
+        "sdkFailurePackageSubState.$": "$.persistData.sdkFailurePackageSubState",
+        "isLockerConnected.$": "$.persistData.isLockerConnected"
+      },
+      "ResultPath": "$.results.updatePickupPackageSdkStatus",
+      "Resource": "rabbit:accesspoints:UpdateELockerFulfillmentTask",
+      "Next": "UpdatePickupCountAfterPickup"
+    },
+    "UpdatePickupCountAfterPickup": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments",
+      "Parameters": {
+        "packageCount.$": "$.length()",
+        "deliveryCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY')]",
+        "pickupCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP')]",
+        "remainingDeliveries.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.status=='IN_PROGRESS')]",
+        "remainingPickups.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.status=='IN_PROGRESS')]",
+        "deliveredCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.completionStatus=='SUCCESS')]",
+        "pickedUpCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.completionStatus=='SUCCESS')]",
+        "failedDeliveryCount.$": "$.[?(@.fulfillment.type=='ELOCKER_DELIVERY' && @.fulfillment.completionStatus=='FAILED' && @.fulfillment.status!='IN_PROGRESS')]",
+        "failedPickupCount.$": "$.[?(@.fulfillment.type=='ELOCKER_PICKUP' && @.fulfillment.completionStatus=='FAILED' && @.fulfillment.status!='IN_PROGRESS')]",
+        "improperlyPackagedCount.$": "$.[?(@.fulfillment.type == 'ELOCKER_PICKUP' && @.fulfillment.completionStatus == 'SUCCESS' && @.fulfillment.fulfillmentReason == 'IMPROPERLY_PACKAGED')]"
+      },
+      "ResultPath": "$.results.updatePackageCount",
+      "Next": "NormalizePickupCountAfterPickup"
+    },
+    "NormalizePickupCountAfterPickup": {
+      "Type": "Pass",
+      "InputPath": "$.results.updatePackageCount",
+      "Parameters": {
+        "packageCount.$": "$.packageCount",
+        "deliveryCount.$": "$.deliveryCount.length()",
+        "pickupCount.$": "$.pickupCount.length()",
+        "remainingDeliveries.$": "$.remainingDeliveries.length()",
+        "remainingPickups.$": "$.remainingPickups.length()",
+        "deliveredCount.$": "$.deliveredCount.length()",
+        "pickedUpCount.$": "$.pickedUpCount.length()",
+        "failedDeliveryCount.$": "$.failedDeliveryCount.length()",
+        "failedPickupCount.$": "$.failedPickupCount.length()",
+        "improperlyPackagedCount.$": "$.improperlyPackagedCount.length()"
+      },
+      "ResultPath": "$.results.updatePackageCount",
+      "Next": "HasMorePickups"
+    },
+    "HasMorePickups": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.updatePackageCount.remainingPickups",
+          "NumericGreaterThan": 0,
+          "Next": "ShouldShowDontScanPickups"
+        },
+        {
+          "Or": [
+            {
+              "Comment": "If there are no packages picked up or marked improperly packaged",
+              "Variable": "$.results.updatePackageCount.pickedUpCount",
+              "NumericEquals": 0
+            },
+            {
+              "Comment": "If there is only one pickup and it was marked improperly packaged, skip pickup summary",
+              "And": [
+                {
+                  "Variable": "$.results.updatePackageCount.improperlyPackagedCount",
+                  "NumericEquals": 1
+                },
+                {
+                  "Variable": "$.results.updatePackageCount.pickupCount",
+                  "NumericEquals": 1
+                },
+                {
+                  "Variable": "$.results.updatePackageCount.pickedUpCount",
+                  "NumericEquals": 1
+                }
+              ]
+            }
+          ],
+          "Next": "ExitELockerSession"
+        }
+      ],
+      "Default": "PickupSummary"
+    },
+    "ShouldShowDontScanPickups": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.results.dontScanPickups.status",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.results.updatePackageCount.pickedUpCount",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "DetermineWorkflowAfterPickup"
+        }
+      ],
+      "Default": "DontScanPickups"
+    },
+    "DontScanPickups": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.pickupTitle",
+        "body.$": "$.resources.dontScanPickupsTitle",
+        "caption.$": "$.resources.dontScanPickupsBody",
+        "primaryButtonTitle.$": "$.resources.gotIt"
+      },
+      "ResultPath": "$.results.dontScanPickups.status",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        }
+      ],
+      "Next": "UpdateDontScanPickups"
+    },
+    "UpdateDontScanPickups": {
+      "Type": "Pass",
+      "Parameters": {
+        "status": true
+      },
+      "ResultPath": "$.results.dontScanPickups",
+      "Next": "DetermineWorkflowAfterPickup"
+    },
+    "DetermineWorkflowAfterPickup": {
+      "Comment": "Determine if we have a connection to a locker to continue with pick up workflow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "Only continue pick up workflow if we are connected",
+          "Variable": "$.results.updatePickupPackageSdkStatus.isLockerConnected",
+          "BooleanEquals": true,
+          "Next": "ContinuePickupOverview"
+        }
+      ],
+      "Default": "WritePrematureExitResult"
+    },
+    "ContinuePickupOverview": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.pickupTitle",
+        "header": "eLockerPackageToDoCount",
+        "infoDetails.$": "$.resources.eLockerPickupOverviewInfo",
+        "lockerNamePrefix.$": "$.resources.boldedLockerLabel",
+        "lockerName.$": "$.models.substops[0].addressBundle.address.name",
+        "fulfillments.$": "$.models.fulfillments",
+        "primaryButtonTitle.$": "$.resources.openLocker"
+      },
+      "ResultPath": "$.results.pickupOverview",
+      "Resource": "rabbit:accesspoints:PresentELockerPickupOverviewTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "WritePrematureExitResult"
+        }
+      ],
+      "Next": "GeneratePackageSequence"
+    },
+    "PickupSummary": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.pickupTitle",
+        "quantity.$": "$.results.updatePackageCount.pickedUpCount",
+        "pluralBody": "eLockerReturnToStation",
+        "primaryButtonTitle.$": "$.resources.gotIt"
+      },
+      "ResultPath": "$.results.pickupSummary",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerPluralBodyTask",
+      "Next": "ExitELockerSession",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.results.monitorELockerStatus",
+          "Next": "ExitELockerSession"
+        }
+      ]
+    },
+    "ExitELockerSession": {
+      "Comment": "State to check out, upload metadata, and disconnect from an ELocker",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId"
+      },
+      "ResultPath": "$.results.exitELockerSession",
+      "Resource": "rabbit:accesspoints:ExitELockerSessionTask",
+      "Next": "ReadCachedFulfillments"
+    },
+    "CheckPackageType": {
+      "Type": "Choice",
+      "Comment": "Commingled cases needs rework when there's successful pickups but all failed deliveries and vice versa",
+      "Choices": [
+        {
+          "Comment": "If there are no failed deliveries",
+          "And": [
+            {
+              "Variable": "$.commingledState.stopType",
+              "StringEquals": "DELIVERY"
+            },
+            {
+              "Variable": "$.results.updatePackageCount.failedDeliveryCount",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "UpdateWorkflowToDelivered"
+        },
+        {
+          "Comment": "If there are all failed deliveries",
+          "And": [
+            {
+              "Variable": "$.commingledState.stopType",
+              "StringEquals": "DELIVERY"
+            },
+            {
+              "Variable": "$.results.updatePackageCount.deliveredCount",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "UpdateWorkflowToUndeliverable"
+        },
+        {
+          "Comment": "If there are failed and successful deliveries",
+          "Variable": "$.commingledState.stopType",
+          "StringEquals": "DELIVERY",
+          "Next": "UpdateWorkflowToPartiallyDelivered"
+        },
+        {
+          "Comment": "If there are no failed pickups",
+          "And": [
+            {
+              "Variable": "$.commingledState.stopType",
+              "StringEquals": "PICKUP"
+            },
+            {
+              "Variable": "$.results.updatePackageCount.failedPickupCount",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "UpdateWorkflowToPickedUp"
+        },
+        {
+          "Comment": "If there are all failed pickups",
+          "And": [
+            {
+              "Variable": "$.commingledState.stopType",
+              "StringEquals": "PICKUP"
+            },
+            {
+              "Variable": "$.results.updatePackageCount.pickedUpCount",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "UpdateWorkflowToUnpickupable"
+        },
+        {
+          "Comment": "If there are failed and successful pickups",
+          "Variable": "$.commingledState.stopType",
+          "StringEquals": "PICKUP",
+          "Next": "UpdateWorkflowToPartiallyPickedUp"
+        },
+        {
+          "Comment": "If there are no failed pickups and no failed deliveries",
+          "And": [
+            {
+              "Variable": "$.commingledState.stopType",
+              "StringEquals": "COMMINGLED"
+            },
+            {
+              "Variable": "$.results.updatePackageCount.failedPickupCount",
+              "NumericEquals": 0
+            },
+            {
+              "Variable": "$.results.updatePackageCount.failedDeliveryCount",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "UpdateWorkflowToCompleted"
+        },
+        {
+          "Comment": "If there are all failed pickups and all failed deliveries",
+          "And": [
+            {
+              "Variable": "$.commingledState.stopType",
+              "StringEquals": "COMMINGLED"
+            },
+            {
+              "Variable": "$.results.updatePackageCount.pickedUpCount",
+              "NumericEquals": 0
+            },
+            {
+              "Variable": "$.results.updatePackageCount.deliveredCount",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "UpdateWorkflowToFailed"
+        },
+        {
+          "Comment": "If there are failed and successful pickups and deliveries",
+          "Variable": "$.commingledState.stopType",
+          "StringEquals": "COMMINGLED",
+          "Next": "UpdateWorkflowToPartiallyCompleted"
+        }
+      ]
+    },
+    "UpdateWorkflowToDelivered": {
+      "Type": "Pass",
+      "Parameters": {
+        "header.$": "$.resources.deliverySummaryHeader",
+        "state": "SUCCESSFUL_DELIVERY"
+      },
+      "ResultPath": "$.results.workflowResult",
+      "Next": "WorkflowSummary"
+    },
+    "UpdateWorkflowToPartiallyDelivered": {
+      "Type": "Pass",
+      "Parameters": {
+        "header.$": "$.resources.deliverySummaryHeader",
+        "state": "PARTIAL_DELIVERY"
+      },
+      "ResultPath": "$.results.workflowResult",
+      "Next": "WorkflowSummary"
+    },
+    "UpdateWorkflowToUndeliverable": {
+      "Type": "Pass",
+      "Parameters": {
+        "header.$": "$.resources.mixedDeliveryExceptionSummaryHeader",
+        "state": "FAILED_DELIVERY"
+      },
+      "ResultPath": "$.results.workflowResult",
+      "Next": "WorkflowSummary"
+    },
+    "UpdateWorkflowToPickedUp": {
+      "Type": "Pass",
+      "Parameters": {
+        "header.$": "$.resources.pickupSummaryHeader",
+        "state": "SUCCESSFUL_PICKUP"
+      },
+      "ResultPath": "$.results.workflowResult",
+      "Next": "WorkflowSummary"
+    },
+    "UpdateWorkflowToPartiallyPickedUp": {
+      "Type": "Pass",
+      "Parameters": {
+        "header.$": "$.resources.pickupSummaryHeader",
+        "state": "PARTIAL_PICKUP"
+      },
+      "ResultPath": "$.results.workflowResult",
+      "Next": "WorkflowSummary"
+    },
+    "UpdateWorkflowToUnpickupable": {
+      "Type": "Pass",
+      "Parameters": {
+        "header.$": "$.resources.mixedPickupExceptionSummaryHeader",
+        "state": "FAILED_PICKUP"
+      },
+      "ResultPath": "$.results.workflowResult",
+      "Next": "WorkflowSummary"
+    },
+    "UpdateWorkflowToCompleted": {
+      "Type": "Pass",
+      "Parameters": {
+        "header.$": "$.resources.commingledSummaryHeader",
+        "state": "SUCCESSFUL_COMMINGLED"
+      },
+      "ResultPath": "$.results.workflowResult",
+      "Next": "WorkflowSummary"
+    },
+    "UpdateWorkflowToPartiallyCompleted": {
+      "Type": "Pass",
+      "Parameters": {
+        "header.$": "$.resources.commingledSummaryHeader",
+        "state": "PARTIAL_COMMINGLED"
+      },
+      "ResultPath": "$.results.workflowResult",
+      "Next": "WorkflowSummary"
+    },
+    "UpdateWorkflowToFailed": {
+      "Type": "Pass",
+      "Parameters": {
+        "header.$": "$.resources.mixedCommingledExceptionSummaryHeader",
+        "state": "FAILED_COMMINGLED"
+      },
+      "ResultPath": "$.results.workflowResult",
+      "Next": "WorkflowSummary"
+    },
+    "ShouldExitELockerStateMachine": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.workflowResult",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.workflowResult.state",
+              "StringEquals": "SESSION_ENDED"
+            }
+          ],
+          "Next": "ExitELockerStateMachine"
+        }
+      ],
+      "Default": "CheckPackageType"
+    },
+    "WorkflowSummary": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.resources.summaryTitle",
+          "reasonHeader.$": "$.results.workflowResult.header",
+          "primaryReasonTitle.$": "$.resources.summaryReasonLocker",
+          "primaryButtonTitle.$": "$.resources.swipeToFinish"
+        },
+        "addAddressFeedback": true,
+        "childContract": {
+          "type": "ReviewLockerSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments",
+          "lockerLabel.$": "$.resources.lockerLabel"
+        }
+      },
+      "ResultPath": "$.results.workflowSummary",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "DecidingConfirmationAction"
+    },
+    "DecidingConfirmationAction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.workflowSummary",
+          "StringEquals": "ACCESS_CODES",
+          "Next": "AddAccessCodes"
+        },
+        {
+          "Variable": "$.results.workflowSummary",
+          "StringEquals": "BUSINESS_HOURS",
+          "Next": "AddBusinessHours"
+        },
+        {
+          "Variable": "$.results.workflowSummary",
+          "StringEquals": "PRIMARY_BUTTON",
+          "Next": "ExitELockerStateMachine"
+        }
+      ]
+    },
+    "AddAccessCodes": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.resources.accessCodeTitle",
+          "headerTitle.$": "$.resources.accessCodeSubtitle",
+          "textEntryHint.$": "$.resources.accessCodeHint",
+          "minCharEntry": 3,
+          "primaryButtonText.$": "$.resources.save"
+        },
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "addressIdType": "AAS_ADDRESS_ID"
+      },
+      "Resource": "rabbit:onroad:AddAccessCodeTask",
+      "ResultPath": "$.results.addAccessCodes",
+      "Next": "PersistAccessCodes"
+    },
+    "PersistAccessCodes": {
+      "Type": "Task",
+      "Parameters": {
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "accessCode.$": "$.results.addAccessCodes.accessCode"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:StoreELockerStopTask",
+      "Next": "WorkflowSummary"
+    },
+    "AddBusinessHours": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.businessHoursTitle",
+        "subheader.$": "$.resources.businessHoursSubtitle",
+        "businessHours.$": "$.models.substops[0].addressBundle.address.existingBusinessHours",
+        "defaultOpenHours": "09:00",
+        "defaultCloseHours": "17:00",
+        "saveHoursButtonText.$": "$.resources.saveAndFinish",
+        "editHoursButtonText.$": "$.resources.save",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "addressIdType": "AAS_ADDRESS_ID"
+      },
+      "Resource": "rabbit:onroad:AddBusinessHoursTask",
+      "ResultPath": "$.results.addBusinessHours",
+      "Next": "PersistBusinessHours"
+    },
+    "PersistBusinessHours": {
+      "Type": "Task",
+      "Parameters": {
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "businessHours.$": "$.results.addBusinessHours.businessHours"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:StoreELockerStopTask",
+      "Next": "WorkflowSummary"
+    },
+    "ExitELockerStateMachine": {
+      "Comment": "Simple pass state to exit ELocker state machine",
+      "Type": "Pass",
+      "OutputPath": "$.results.workflowUpdates",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "Comment": "Use PickupSM version and stop eligibility to determine if PickupSM should launch",
+  "StartAt": "DeterminePickupVersion",
+  "States": {
+    "DeterminePickupVersion": {
+      "Comment": "Launch child SM to determine pickup version",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName.$": "$.pickupWorkflowVersionStateMachineName",
+        "stateMachineInput": {
+          "enablementVariables.$": "$.enablementVariables",
+          "transporterType.$": "$.transporterType"
+        }
+      },
+      "ResultPath": "$.version",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "DetermineStopEligibiltyForVersion"
+    },
+    "DetermineStopEligibiltyForVersion": {
+      "Comment": "Launch child SM to determine pickup version",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName.$": "$.pickupStopEligibilityStateMachineName",
+        "stateMachineInput": {
+          "stopId.$": "$.stopId",
+          "transporterType.$": "$.transporterType",
+          "legacyPickupType.$": "$.legacyPickupType",
+          "pickupVersion.$": "$.version"
+        }
+      },
+      "ResultPath": "$.result",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleStateMachineFailure"
+        }
+      ],
+      "Next": "ExitWithEligibilityResult"
+    },
+    "HandleStateMachineFailure": {
+      "Type": "Pass",
+      "Result": {
+        "isSupported": false,
+        "isSupportedMetricValue": 0.0,
+        "pickupType": "",
+        "error": "NO_FULFILLMENT_SCOPE"
+      },
+      "ResultPath": "$.result",
+      "Next": "ExitWithEligibilityResult"
+    },
+    "ExitWithEligibilityResult": {
+      "Comment": "Pass along result object",
+      "Type": "Pass",
+      "OutputPath": "$.result",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "extension": {
+    "replacementOffer": {
+      "offerId": "123123",
+      "expirationTimeEpochSeconds": 1724359498
+    },
+    "replacementDetails": ""
+  },
+  "bufferTimeSeconds": 20
+}

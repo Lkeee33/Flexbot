@@ -1,0 +1,40 @@
+{
+  "v5": {
+    "constants": {
+      "units": {
+        "feet": "フィート",
+        "miles": "マイル",
+        "meters": "メートル",
+        "kilometers": "キロメートル"
+      }
+    },
+    "exit roundabout": {
+      "exit": {
+        "name": "{exit_number}番出口から{way_name}に出てください"
+      }
+    },
+    "name": {
+      "exit": "出口{exit}",
+      "unnamed": "名前のない道路",
+      "tunnel": "トンネル",
+      "roundabout": "ラウンドアバウト",
+      "exit with street": "{exit} - {street}"
+    },
+    "tunnel": {
+      "default": {
+        "name": "トンネルに入って{way_name}を進んでください"
+      }
+    },
+    "use lane": {
+      "default": {
+        "left": "{way_name}の左側車線を通行してください",
+        "right": "{way_name}の右側車線を通行してください"
+      }
+    },
+    "continue": {
+      "uturn": {
+        "default": "次でUターンしてください"
+      }
+    }
+  }
+}

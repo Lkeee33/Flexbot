@@ -1,0 +1,19 @@
+{
+  "module" : "com.amazon.rabbit.platform.demo",
+  "extensions": [
+    {
+      "id": "com.amazon.statemachine.experimentation.synchronizer.StateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:demo:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.platform.demo.synchronizer.StateMachineSynchronizer"
+      }
+    }
+  ],
+  "extensionPoints" : [
+    {
+      "id" : "com.amazon.rabbit.platform.demo"
+    }
+  ]
+}

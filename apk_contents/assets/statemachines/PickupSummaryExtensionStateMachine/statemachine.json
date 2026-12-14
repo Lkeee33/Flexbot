@@ -1,0 +1,34 @@
+{
+  "Comment": "Dummy implementation of a PickupExtension state machine",
+  "Version": "1.0",
+  "StartAt": "BuildContract",
+  "States": {
+    "BuildContract": {
+      "Comment": "Show the route overview screen based on data and flags provided",
+      "Type": "Pass",
+      "Parameters": {
+        "pickupSummaryContract.$": "Rabbit.Task('rabbit:pickup:BuildPickupSummaryContract', $.input)"
+      },
+      "ResultPath": "$.repo",
+      "Next": "ShowPickupSummary"
+    },
+    "ShowPickupSummary": {
+      "Type": "Task",
+      "Resource": "rabbit:pickup:PickupSummary",
+      "Parameters": {
+        "isCartScanEnabled.$": "$.repo.pickupSummaryContract.isCartScanEnabled",
+        "routeId.$": "$.repo.pickupSummaryContract.routeId",
+        "totalCarts.$": "$.repo.pickupSummaryContract.totalCarts",
+        "totalBags.$": "$.repo.pickupSummaryContract.totalBags",
+        "totalOverflowPackages.$": "$.repo.pickupSummaryContract.totalOverflowPackages",
+        "stagingAreas.$": "$.repo.pickupSummaryContract.stagingAreas"
+      },
+      "Next": "OutputPickupSummaryResult"
+    },
+    "OutputPickupSummaryResult": {
+      "Type": "Pass",
+      "ResultPath": "$.pickupSummaryResult",
+      "End": true
+    }
+  }
+}

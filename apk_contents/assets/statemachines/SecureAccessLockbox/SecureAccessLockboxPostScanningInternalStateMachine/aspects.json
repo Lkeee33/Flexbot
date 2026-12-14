@@ -1,0 +1,97 @@
+{
+  "Aspects": [
+    {
+      "Type": "HelpMenu",
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "States": [
+        "PresentPackagePlacement"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuTextHubStoreTitle",
+          "Priority": 2.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureAccessLockboxHelpMenuHandlerStateMachine",
+              "Parameters": {
+                "action": "TEXT_HUB_OWNER",
+                "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+                "helpIngressPoint": "LOCKBOX_PACKAGE_PLACEMENT"
+              },
+              "Output": "$.garbage"
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuCallHubStoreTitle",
+          "Priority": 3.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureAccessLockboxHelpMenuHandlerStateMachine",
+              "Parameters": {
+                "action": "CALL_HUB_OWNER",
+                "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+                "helpIngressPoint": "LOCKBOX_PACKAGE_PLACEMENT"
+              },
+              "Output": "$.garbage"
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuUnableToDeliverTitle",
+          "Priority": 1.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureAccessLockboxHelpMenuHandlerStateMachine",
+              "Parameters": {
+                "action": "PROBLEM_WITH_DELIVERY",
+                "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+                "helpIngressPoint": "LOCKBOX_PACKAGE_PLACEMENT"
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        },
+        {
+          "TitleKey": "amazon_lockbox_access_help_option_view_instructions",
+          "Priority": 0.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureAccessLockboxHelpMenuHandlerStateMachine",
+              "Parameters": {
+                "action": "HUB_DELIVERY_INSTRUCTION",
+                "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+                "helpIngressPoint": "LOCKBOX_PACKAGE_PLACEMENT"
+              },
+              "Output": "$.garbage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "LaunchKeyReturnStateMachine",
+      "Style": "Default"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "LaunchKeyReturnOnFailureStateMachine",
+      "Style": "Default"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "PresentLockboxUnlockPrompt",
+      "Style": "Default"
+    }
+  ]
+}

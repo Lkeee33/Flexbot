@@ -1,0 +1,19 @@
+{
+  "StartAt": "ShowNaviGuidance",
+  "States":
+  {
+    "ShowNaviGuidance": {
+      "Type": "Task",
+      "InputPath": "$.launchNaviGuidanceRequest",
+      "Parameters": {
+        "stateMachineName": "NaviGuidanceCarouselWrapper",
+        "stateMachineInput": {
+          "guidanceContent.$": "$.guidanceContent"
+        }
+      },
+      "Resource":"rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.childStateMachine",
+      "End": true
+    }
+  }
+}

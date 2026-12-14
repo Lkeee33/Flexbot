@@ -1,0 +1,25 @@
+
+# Utterance enhancement records. Edit and Remove match the first TEXT action at
+# (pointIndex, text); upstream EnhancementSendHandle validates uniqueness.
+
+AddUtteranceEnhancement = record {
+    pointIndex: i64;
+    text: string;
+    classification: UtteranceClassification;
+    utteranceTypes: list<UtteranceType>;
+    isAlert: bool;
+}
+
+EditUtteranceEnhancement = record {
+    pointIndex: i64;
+    oldText: string;
+    replaceText: string;
+    classification: UtteranceClassification;
+    utteranceTypes: list<UtteranceType>;
+    isAlert: bool;
+}
+
+RemoveUtteranceEnhancement = record {
+    pointIndex: i64;
+    text: string;
+}

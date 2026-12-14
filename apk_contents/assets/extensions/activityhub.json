@@ -1,0 +1,190 @@
+{
+  "module": "activityhub",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.activityhub.statemachine.ActivityHubStateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:ActivityHub:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.activityhub.statemachine.ActivityHubStateMachineSynchronizer"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.home",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:Home",
+        "builder" : "com.amazon.rabbit.activityhub.home.bric.taskhandler.ActivityHubTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.DequeueOldMessages",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:DequeueOldMessages",
+        "class" : "com.amazon.rabbit.activityhub.messagebus.DequeueOldMessagesTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.UnwrapMessage",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:UnwrapMessage",
+        "class" : "com.amazon.rabbit.activityhub.messagebus.UnwrapMessageTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.SetupConfigsDocument",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:SetupConfigsDocument",
+        "class" : "com.amazon.rabbit.activityhub.statemachine.SetupConfigsDocumentTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.SetupDocuments",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:SetupDocuments",
+        "class" : "com.amazon.rabbit.activityhub.statemachine.SetupDocumentsTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.standingdetailsv3",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:StandingDetailsV3",
+        "builder" : "com.amazon.rabbit.activityhub.standingsV3.details.taskhandler.StandingDetailsTaskHandlerBuilderV3"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.categorydetails",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:StandingV3CategoryPage",
+        "builder" : "com.amazon.rabbit.activityhub.standingsV3.category.taskhandler.CategoryDetailsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.achievementlist",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:AchievementsList",
+        "builder" : "com.amazon.rabbit.activityhub.achievements.listpage.taskhandler.AchievementListTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.achievementDetails",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:AchievementDetails",
+        "builder" : "com.amazon.rabbit.activityhub.objectives.details.taskhandler.ObjectiveDetailsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.keyfactordetails",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:KeyFactorDetails",
+        "builder" : "com.amazon.rabbit.activityhub.keyfactors.bric.taskhandler.KeyFactorDetailsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.faqs",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn": "rabbit:ActivityHub:FAQs",
+        "builder": "com.amazon.rabbit.activityhub.faq.bric.taskhandler.FAQTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.rewardsDetails",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:RewardsDetails",
+        "builder" : "com.amazon.rabbit.activityhub.rewards.details.taskhandler.RewardsDetailsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.rewardsLevelDetails",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:RewardsLevelDetails",
+        "builder" : "com.amazon.rabbit.activityhub.rewards.levelDetails.bric.taskhandler.RewardsLevelDetailsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.webDisplayView",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:WebDisplayView",
+        "builder" : "com.amazon.rabbit.activityhub.rewards.webview.bric.taskhandler.WebDisplayViewTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.ObjectiveDetails",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:ObjectiveDetails",
+        "builder" : "com.amazon.rabbit.activityhub.objectives.details.taskhandler.ObjectiveDetailsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.PerformanceInsightModals",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:PerformanceInsightModals",
+        "builder" : "com.amazon.rabbit.activityhub.standingsV3.performanceInsight.modals.taskhandler.PerformanceInsightModalsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.Error",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:ErrorHandler",
+        "builder" : "com.amazon.rabbit.activityhub.error.ErrorTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.ChallengesHome",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:ChallengesHome",
+        "builder" : "com.amazon.rabbit.activityhub.challenges.home.bric.taskhandler.ChallengesHomeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.ChallengesV2Home",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:ChallengesV2Home",
+        "builder" : "com.amazon.rabbit.activityhub.challengesV2.home.taskhandler.ChallengesV2HomeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.PromotionV2Details",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:PromotionV2Details",
+        "builder" : "com.amazon.rabbit.activityhub.promotions.details.bric.taskhandler.PromotionV2DetailsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.complimentsHome",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:ComplimentsHome",
+        "builder" : "com.amazon.rabbit.activityhub.compliments.home.taskhandler.ComplimentsHomeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.activityhub.PromotionV3Details",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:ActivityHub:PromotionV3Details",
+        "builder" : "com.amazon.rabbit.activityhub.promotionsV3.details.taskhandler.PromotionV3DetailsTaskHandlerBuilder"
+      }
+    }
+  ]
+}

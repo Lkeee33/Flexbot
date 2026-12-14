@@ -1,0 +1,204 @@
+{
+  "version": 8,
+  "name": "AR Green Monochrome Navigation Map - Minimal with Buildings",
+  "metadata": {"maputnik:renderer": "mlgljs"},
+  "sources": {
+    "AmznVector": {
+      "type": "vector",
+      "url": "https://d2ueu2crma6l6y.cloudfront.net/tilejson/tiles-amd.json"
+    },
+    "navigation-route": {
+      "type": "geojson",
+      "data": {"type": "FeatureCollection", "features": []},
+      "cluster": false
+    },
+    "navigation-route-traveled": {
+      "type": "geojson",
+      "data": {"type": "FeatureCollection", "features": []},
+      "cluster": false
+    },
+    "navigation-route-remaining": {
+      "type": "geojson",
+      "data": {"type": "FeatureCollection", "features": []},
+      "cluster": false
+    },
+    "indwypx": {
+      "type": "geojson",
+      "cluster": false,
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "coordinates": [-122.02378064142458, 36.97066091286223],
+              "type": "Point"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "sprite": "https://d2ueu2crma6l6y.cloudfront.net/sprites/amazon-delivery/3.8/sprite",
+  "glyphs": "https://5.visualization.resources.maps.a2z.com/fonts/{fontstack}/{range}.pbf",
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {"background-color": "rgba(0, 0, 0, 1)"}
+    },
+    {
+      "id": "road-edges",
+      "type": "line",
+      "source": "AmznVector",
+      "source-layer": "transportation",
+      "minzoom": 14,
+      "filter": [
+        "in",
+        "class",
+        "motorway",
+        "trunk",
+        "primary",
+        "secondary",
+        "tertiary",
+        "tertiary_link",
+        "minor",
+        "service"
+      ],
+      "layout": {"line-cap": "round", "line-join": "round"},
+      "paint": {
+        "line-color": "#00AA00",
+        "line-width": [
+          "match",
+          ["get", "class"],
+          ["motorway", "trunk", "primary"],
+          5,
+          ["secondary"],
+          5,
+          ["tertiary", "tertiary_link"],
+          5,
+          ["minor"],
+          5,
+          ["service"],
+          5,
+          5
+        ],
+        "line-gap-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          18.5,
+          [
+            "match",
+            ["get", "class"],
+            ["motorway", "motorway_link"],
+            21,
+            ["trunk", "trunk_link"],
+            60,
+            ["primary", "primary_link"],
+            50,
+            ["secondary", "secondary_link"],
+            40,
+            ["tertiary", "tertiary_link"],
+            30,
+            ["minor"],
+            30,
+            ["service"],
+            15,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bldglabel_number",
+      "type": "symbol",
+      "source": "AmznVector",
+      "source-layer": "housenumber",
+      "minzoom": 17,
+      "filter": [
+        "all",
+        ["has", "housenumber"],
+        ["==", ["geometry-type"], "Point"]
+      ],
+      "layout": {
+        "text-field": ["to-string", ["get", "housenumber"]],
+        "text-font": ["AmazonEmberCdRC_Rg"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 17, 16, 19, 34]
+      },
+      "paint": {
+        "text-color": "#00FF00",
+        "text-halo-color": "#003300",
+        "text-halo-width": 1
+      }
+    },
+    {
+      "id": "road-fill",
+      "type": "line",
+      "source": "AmznVector",
+      "source-layer": "transportation",
+      "minzoom": 14,
+      "filter": [
+        "in",
+        "class",
+        "motorway",
+        "trunk",
+        "primary",
+        "secondary",
+        "tertiary",
+        "tertiary_link",
+        "minor",
+        "service"
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "rgba(0, 0, 0, 1)",
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          18.5,
+          [
+            "match",
+            ["get", "class"],
+            ["motorway", "motorway_link"],
+            21,
+            ["trunk", "trunk_link"],
+            60,
+            ["primary", "primary_link"],
+            50,
+            ["secondary", "secondary_link"],
+            40,
+            ["tertiary", "tertiary_link"],
+            30,
+            ["minor"],
+            30,
+            ["service"],
+            10,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "building-outlines",
+      "type": "line",
+      "source": "AmznVector",
+      "source-layer": "building",
+      "minzoom": 17,
+      "layout": {"visibility": "visible", "line-join": "miter"},
+      "paint": {
+        "line-color": "#00AA00",
+        "line-opacity": 1,
+        "line-width": 5,
+        "line-translate-anchor": "map"
+      }
+    }
+  ],
+  "id": "ih8p6hq"
+}

@@ -1,0 +1,31 @@
+{
+    "Comment": "Upserts fulfillment records directly to the stop execution scoped datastore. Used by the UTD/Returns Quick Actions revamp to write back modified fulfillments without going through the diff/delete pipeline.",
+    "StartAt": "UpsertFulfillments",
+    "States": {
+        "UpsertFulfillments": {
+            "Comment": "Write the modified fulfillment records to the fulfillment table",
+            "Type": "Task",
+            "Resource": "rabbit:Upsert",
+            "Parameters": {
+                "records": [
+                    {
+                        "metadata": {
+                            "table": "fulfillment"
+                        },
+                        "data.$": "$.fulfillments"
+                    }
+                ]
+            },
+            "ResultPath": "$.upsertResult",
+            "Next": "Done"
+        },
+        "Done": {
+            "Comment": "Return success",
+            "Type": "Pass",
+            "Parameters": {
+                "result": true
+            },
+            "End": true
+        }
+    }
+}

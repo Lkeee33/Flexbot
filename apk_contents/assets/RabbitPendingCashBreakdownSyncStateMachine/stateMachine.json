@@ -1,0 +1,144 @@
+{
+  "StartAt": "GetTimeoutValue",
+  "States": {
+    "GetTimeoutValue": {
+      "Comment": "Get the timeout value from SReCon",
+      "Type": "Pass",
+      "Parameters": {
+        "requestTimeout.$": "Rabbit.Task('rabbit:common:GetSReConValueAsDoubleTask', States.StringToJson('{\"srecon\":\"PENDING_CASH_REQUEST_TIME_OUT\"}'))"
+      },
+      "ResultPath": "$.config",
+      "Next": "EvaluateRequestTimeout"
+    },
+    "EvaluateRequestTimeout": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.config",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.config.requestTimeout",
+              "NumericGreaterThan": 1000
+            }
+          ],
+          "Next": "PendingCashRequest"
+        }
+      ],
+      "Default": "SetDefaultRequestTimeout"
+    },
+    "SetDefaultRequestTimeout": {
+      "Type": "Pass",
+      "Parameters": {
+        "requestTimeout": 30000
+      },
+      "ResultPath": "$.config",
+      "Next": "PendingCashRequest"
+    },
+    "PendingCashRequest": {
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs.$": "$.config.requestTimeout",
+        "maxRetries": 0,
+        "message": {
+          "topic": "CashVisibilityPendingCashBreakdownRequest",
+          "messageContent": {
+            "transporterId.$": "$.transporterId",
+            "correlationId.$": "$.correlationId",
+            "requestTimestamp.$": "$.requestTimestamp"
+          }
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:TimeoutException",
+            "rabbit:MessageBusRequestResponse:MaxRetriesExceededException",
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "ResultPath": "$.error",
+          "Next": "Exit"
+        }
+      ],
+      "ResultPath": "$.messageBusResponse",
+      "Next": "PendingCashResolver"
+    },
+    "PendingCashResolver": {
+      "Type": "Pass",
+      "InputPath": "$.messageBusResponse.response",
+      "ResultPath": "$.pendingCashResponse",
+      "Next": "IsResponseValid"
+    },
+    "IsResponseValid": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.pendingCashResponse",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.pendingCashResponse.transporterId",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.pendingCashResponse.transporterId",
+              "StringGreaterThan": ""
+            },
+            {
+              "Variable": "$.pendingCashResponse.liability",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.pendingCashResponse.liability",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.pendingCashResponse.liability.amount",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.pendingCashResponse.liability.currency",
+              "StringGreaterThan": ""
+            },
+            {
+              "Variable": "$.pendingCashResponse.liability.timestamp",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "StorePendingCash"
+        }
+      ],
+      "Default": "Exit"
+    },
+    "StorePendingCash": {
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "PendingCashDataModel"
+            },
+            "data": [
+              {
+                "id": "latest",
+                "pendingCash.$": "$.pendingCashResponse"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "Exit"
+    },
+    "Exit": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

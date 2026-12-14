@@ -1,0 +1,116 @@
+{
+  "Comment": "This State Machine is an Navi Guidance for Phone Number Verification",
+  "StartAt": "GetNumberOfTimesToDisplay",
+  "States": {
+    "GetNumberOfTimesToDisplay": {
+      "Comment": "Use shared preference to get how many times the Navi needs to be viewed.",
+      "Type": "Task",
+      "Resource": "rabbit:common:GetTransporterScopedPreferenceTask",
+      "Parameters": {
+        "key": "PNVNaviDisplayCountLeft",
+        "defaultValue.$": "$.maxStartPINVerificationNaviDisplayCount"
+      },
+      "ResultPath": "$.timesLeftToDisplayPNVNavi",
+      "Next": "CheckDisplayLimit"
+    },
+    "CheckDisplayLimit": {
+      "Comment": "Check if the number of times to display the guidance has been exhausted.",
+      "Type": "Choice",
+      "Choices": [{
+        "StringLessThanEquals": "0",
+        "Variable": "$.timesLeftToDisplayPNVNavi",
+        "Next": "DefaultSuccessState"
+      }],
+      "Default": "InitializeStrings"
+    },
+    "InitializeStrings": {
+      "Comment": "Listing string resource keys to be localized",
+      "Type": "Pass",
+      "Next": "LocalizeStrings",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "startPINVerificationGuidanceTitle",
+          "startPINVerificationGuidancePointOne",
+          "startPINVerificationGuidancePointTwo",
+          "startPINVerificationGuidancePointThree",
+          "button_text_acknowledge"
+        ]
+      },
+      "ResultPath": "$.strings"
+    },
+    "LocalizeStrings": {
+      "Comment": "Get translated strings from the resource keys",
+      "Type": "Task",
+      "Next": "RetrieveLocalGuidance",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "ResultPath": "$.strings"
+    },
+    "RetrieveLocalGuidance": {
+      "Comment": "Fetch local document for PNV Guidance",
+      "Type": "Pass",
+      "Next": "ShowGuidance",
+      "Parameters": {
+        "PNVGuidance": {
+          "carouselGuidancePages": [
+            {
+              "bulletListContent": {
+                "bullets.$": [
+                  "$.strings.startPINVerificationGuidancePointOne",
+                  "$.strings.startPINVerificationGuidancePointTwo",
+                  "$.strings.startPINVerificationGuidancePointThree"
+                ]
+              },
+              "hasExitButton": false,
+              "header.$": "$.strings.startPINVerificationGuidanceTitle",
+              "mediaContent": {
+                "mediaData": {
+                  "image": {
+                    "resourceId": "navi_p_n_v_header",
+                    "type": "FIXED_ASSET"
+                  }
+                },
+                "type": "IMAGE"
+              },
+              "primaryButtonText.$": "$.strings.button_text_acknowledge",
+              "textContentSections": []
+            }
+          ],
+          "carouselGuidanceType": "GENERIC",
+          "guidanceId": "StartPINVerificationGuidance",
+          "suggestionId": "StartPINVerificationSuggestionId",
+          "type": "CarouselGuidance"
+        }
+      },
+      "ResultPath": "$.retrieveLocalGuidanceResult"
+    },
+    "ShowGuidance": {
+      "Comment": "Show the guidance for the PNV to the user",
+      "Type": "Task",
+      "Next": "SetNumberOfTimesToDisplay",
+      "Parameters": {
+        "carouselGuidance.$": "$.retrieveLocalGuidanceResult.PNVGuidance",
+        "isFullScreen": true,
+        "workflowType": "CarouselGuidance"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.carouselGuidanceResult"
+    },
+    "SetNumberOfTimesToDisplay": {
+      "Comment": "Update the shared preference with the decremented count",
+      "Type": "Task",
+      "Resource": "rabbit:common:SetTransporterScopedPreferenceTask",
+      "Parameters": {
+        "key": "PNVNaviDisplayCountLeft",
+        "value.$": "Rabbit.Task('rabbit:common:CountDecrementer', $.timesLeftToDisplayPNVNavi)"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed"
+    }
+  }
+}

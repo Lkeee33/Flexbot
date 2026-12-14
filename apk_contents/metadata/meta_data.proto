@@ -1,0 +1,25 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.metadata;
+
+message SoftwareInfo {
+	string app_version = 1;
+  	string system_version = 2;
+}
+
+message DeviceInfo {
+	string device_model = 1;
+	string device_manufacturer = 2;
+	string device_dsn = 3;
+	repeated ComponentInfo component_info = 4;
+}
+
+message ComponentInfo {
+	string component_type = 1; // "BATTERY" | "HEADSET" | "CABLE"
+	string dsn = 2;
+}
+
+message TimeInfo {
+	int64 timestamp = 1;
+  	string time_zone = 2;
+}

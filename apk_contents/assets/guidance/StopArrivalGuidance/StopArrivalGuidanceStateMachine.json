@@ -1,0 +1,612 @@
+{
+  "StartAt": "ShouldShowPackageSortGuidance",
+  "States": {
+    "ShouldShowPackageSortGuidance": {
+      "Comment": "Check all flags for package sort guidance",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [{
+        "And": [
+          {
+            "Variable": "$.doesStopHaveSALId",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.isSsdSalNaviSuppressionEnabled",
+            "BooleanEquals": false
+          },
+          {
+            "Or": [
+              {
+                "And": [
+                  {
+                    "Variable": "$.isColoredSortAssistEnabled",
+                    "BooleanEquals": false
+                  },
+                  {
+                    "Variable": "$.isSSDRoute",
+                    "BooleanEquals": false
+                  }
+                ]
+              },
+              {
+                "Variable": "$.doesStopHaveColoredSortAssistLabel",
+                "BooleanEquals": false
+              }
+            ]
+          }
+        ],
+        "Next": "RetrievePackageSortGuidanceDocument"
+      }],
+      "Default": "ShouldShowColoredSortAssistGuidance",
+      "ResultPath": "$.garbage.choice"
+    },
+    "RetrievePackageSortGuidanceDocument": {
+      "Comment": "Fetch RISe document for package sort guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          { "id": "PackageSortVideoCarouselGuidance", "type": "CarouselGuidance" }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligiblePackageSortGuidance",
+      "Next": "RetrievePendingPackageSortGuidance"
+    },
+    "RetrievePendingPackageSortGuidance": {
+      "Comment": "Retrieves the status for the eligible package sort guidance to see if we had already processed it",
+      "Type": "Task",
+      "InputPath": "$.eligiblePackageSortGuidance",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "PackageSortVideoCarouselGuidance", "guidanceContent.$": "$.PackageSortVideoCarouselGuidance"}
+        ]
+      },
+      "ResultPath": "$.retrievePackageSortGuidanceStatusResult",
+      "Next": "ShouldProcessPackageSortGuidance"
+    },
+    "ShouldProcessPackageSortGuidance": {
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [{
+        "Variable": "$.retrievePackageSortGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "ShowPackageSortGuidance"
+      }],
+      "Default": "ShouldShowColoredSortAssistGuidance",
+      "ResultPath": "$.garbage.choice"
+    },
+    "ShowPackageSortGuidance": {
+      "Comment": "Show the package sort guidance to the user",
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.retrievePackageSortGuidanceStatusResult.pendingGuidances[0].PackageSortVideoCarouselGuidance",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showPackageSortGuidanceResult",
+      "Next": "PerformPackageSortGuidanceAction"
+    },
+    "PerformPackageSortGuidanceAction": {
+      "Comment": "Responding to the user action performed on the package sort guidance",
+      "Type": "Choice",
+      "InputPath": "$.showPackageSortGuidanceResult",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "Completed",
+          "Next": "UpdateGuidanceStatusForPackageSortGuidance"
+        }
+      ],
+      "Default": "ShouldShowColoredSortAssistGuidance",
+      "ResultPath": "$.performPackageSortGuidanceActionResult"
+    },
+    "UpdateGuidanceStatusForPackageSortGuidance": {
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Type": "Task",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "PackageSortVideoCarouselGuidance",
+            "guidanceContent.$": "$.eligiblePackageSortGuidance.PackageSortVideoCarouselGuidance",
+            "guidanceStatus.$": "$.showPackageSortGuidanceResult.status"
+          }
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForPackageSortGuidance"
+    },
+    "ShouldUpdateRiseForPackageSortGuidance": {
+      "Comment": "Decide if a RISe event is neccessary for package sort guidance",
+      "Type": "Choice",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showPackageSortGuidanceResult.status",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showPackageSortGuidanceResult.status",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForPackageSortGuidance"
+      }],
+      "Default": "ShouldShowColoredSortAssistGuidance",
+      "ResultPath": "$.garbage.choice"
+    },
+    "SendRiseEventForPackageSortGuidance": {
+      "Comment": "Send RISe event for package sort guidance. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId": "PackageSortVideoCarouselGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligiblePackageSortGuidance.PackageSortVideoCarouselGuidance.guidanceId",
+          "suggestionId.$": "$.eligiblePackageSortGuidance.PackageSortVideoCarouselGuidance.suggestionId",
+          "experimentId.$": "$.eligiblePackageSortGuidance.PackageSortVideoCarouselGuidance.experimentId",
+          "status.$": "$.showPackageSortGuidanceResult.status",
+          "isTrainingEnabled.$": "$.isTrainingEnabled"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForPackageSortGuidance",
+      "Next": "ShouldShowColoredSortAssistGuidance"
+    },
+    "ShouldShowColoredSortAssistGuidance": {
+      "Comment": "Check all flags for Colored Sort Assist guidance",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [{
+        "And": [
+          {
+            "Variable": "$.isColoredSortAssistEnabled",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.isSsdSalNaviSuppressionEnabled",
+            "BooleanEquals": false
+          },
+          {
+            "Variable": "$.isSSDRoute",
+            "BooleanEquals": false
+          },
+          {
+            "Variable": "$.doesStopHaveSALId",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.doesStopHaveColoredSortAssistLabel",
+            "BooleanEquals": true
+          }
+        ],
+        "Next": "RetrieveColoredSortAssistGuidanceDocument"
+      }],
+      "Default": "ShouldShowGroupedStopsGuidance",
+      "ResultPath": "$.garbage.choice"
+    },
+    "RetrieveColoredSortAssistGuidanceDocument": {
+      "Comment": "Fetch RISe document for Colored Sort Assist guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          { "id": "ColoredPackageSortAssistGuidance", "type": "CarouselGuidance" }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleColoredSortAssistGuidance",
+      "Next": "RetrievePendingColoredSortAssistGuidance"
+    },
+    "RetrievePendingColoredSortAssistGuidance": {
+      "Comment": "Retrieves the status for the eligible Colored Sort Assist guidance to see if we had already processed it",
+      "Type": "Task",
+      "InputPath": "$.eligibleColoredSortAssistGuidance",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "ColoredPackageSortAssistGuidance", "guidanceContent.$": "$.ColoredPackageSortAssistGuidance"}
+        ]
+      },
+      "ResultPath": "$.retrieveColoredSortAssistGuidanceStatusResult",
+      "Next": "ShouldProcessColoredSortAssistGuidance"
+    },
+    "ShouldProcessColoredSortAssistGuidance": {
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [{
+        "Variable": "$.retrieveColoredSortAssistGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "ShowColoredSortAssistGuidance"
+      }],
+      "Default": "ShouldShowGroupedStopsGuidance",
+      "ResultPath": "$.garbage.choice"
+    },
+    "ShowColoredSortAssistGuidance": {
+      "Comment": "Show the Colored Sort Assist guidance to the user",
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.retrieveColoredSortAssistGuidanceStatusResult.pendingGuidances[0].ColoredPackageSortAssistGuidance",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showColoredSortAssistGuidanceResult",
+      "Next": "PerformColoredSortAssistGuidanceAction"
+    },
+    "PerformColoredSortAssistGuidanceAction": {
+      "Comment": "Responding to the user action performed on the Colored Sort Assist guidance",
+      "Type": "Choice",
+      "InputPath": "$.showColoredSortAssistGuidanceResult",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "Completed",
+          "Next": "UpdateGuidanceStatusForColoredSortAssistGuidance"
+        }
+      ],
+      "Default": "ShouldShowGroupedStopsGuidance",
+      "ResultPath": "$.performColoredSortAssistGuidanceActionResult"
+    },
+    "UpdateGuidanceStatusForColoredSortAssistGuidance": {
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Type": "Task",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "ColoredPackageSortAssistGuidance",
+            "guidanceContent.$": "$.eligibleColoredSortAssistGuidance.ColoredPackageSortAssistGuidance",
+            "guidanceStatus.$": "$.showColoredSortAssistGuidanceResult.status"
+          }
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForColoredSortAssistGuidance"
+    },
+    "ShouldUpdateRiseForColoredSortAssistGuidance": {
+      "Comment": "Decide if a RISe event is necessary for Colored Sort Assist guidance",
+      "Type": "Choice",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showColoredSortAssistGuidanceResult.status",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showColoredSortAssistGuidanceResult.status",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForColoredSortAssistGuidance"
+      }],
+      "Default": "ShouldShowGroupedStopsGuidance",
+      "ResultPath": "$.garbage.choice"
+    },
+    "SendRiseEventForColoredSortAssistGuidance": {
+      "Comment": "Send RISe event for Colored Sort Assist guidance. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId": "ColoredPackageSortAssistGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleColoredSortAssistGuidance.ColoredPackageSortAssistGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleColoredSortAssistGuidance.ColoredPackageSortAssistGuidance.suggestionId",
+          "experimentId.$": "$.eligibleColoredSortAssistGuidance.ColoredPackageSortAssistGuidance.experimentId",
+          "status.$": "$.showColoredSortAssistGuidanceResult.status",
+          "isTrainingEnabled.$": "$.isTrainingEnabled"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForColoredSortAssistGuidance",
+      "Next": "ShouldShowGroupedStopsGuidance"
+    },
+    "ShouldShowGroupedStopsGuidance": {
+      "Comment": "Check all flags for grouped stops guidance",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [{
+        "And": [
+          {
+            "Variable": "$.substopCount",
+            "NumericGreaterThan": 1
+          },
+          {
+            "Variable": "$.isStopGroupedStopsEligible",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.isGroupedStopsGuidanceEnabled",
+            "BooleanEquals": true
+          }
+        ],
+        "Next": "RetrieveGroupedStopsGuidanceDocument"
+      }],
+      "Default": "ShouldShowMultiFloorDeliveryGuidance",
+      "ResultPath": "$.garbage.choice"
+    },
+    "RetrieveGroupedStopsGuidanceDocument": {
+      "Comment": "Fetch RISe document for grouped stops guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          { "id": "GroupedStopsCarouselGuidance", "type": "CarouselGuidance" }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGroupedStopsGuidance",
+      "Next": "RetrievePendingGroupedStopsGuidance"
+    },
+    "RetrievePendingGroupedStopsGuidance": {
+      "Comment": "Retrieves the status for the eligible grouped stops guidance to see if we had already processed it",
+      "Type": "Task",
+      "InputPath": "$.eligibleGroupedStopsGuidance",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "GroupedStopsCarouselGuidance", "guidanceContent.$": "$.GroupedStopsCarouselGuidance"}
+        ]
+      },
+      "ResultPath": "$.retrieveGroupedStopsGuidanceStatusResult",
+      "Next": "ShouldProcessGroupedStopsGuidance"
+    },
+    "ShouldProcessGroupedStopsGuidance": {
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [{
+        "Variable": "$.retrieveGroupedStopsGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "EnrichGroupedStopsGuidance"
+      }],
+      "Default": "ShouldShowMultiFloorDeliveryGuidance",
+      "ResultPath": "$.garbage.choice"
+    },
+    "EnrichGroupedStopsGuidance": {
+      "Comment": "This task will enrich the backend input with the subtop count at a grouped stop",
+      "Type": "Task",
+      "InputPath": "$",
+      "Parameters": {
+        "substopCount.$": "$.substopCount",
+        "carouselGuidance.$": "$.retrieveGroupedStopsGuidanceStatusResult.pendingGuidances[0].GroupedStopsCarouselGuidance"
+      },
+      "Resource": "rabbit:guidance:EnrichGroupedStopsGuidance",
+      "ResultPath": "$.enrichedGroupedStopsGuidance",
+      "Next": "ShowGroupedStopsGuidance"
+    },
+    "ShowGroupedStopsGuidance": {
+      "Comment": "Show the grouped stops guidance to the user",
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.enrichedGroupedStopsGuidance.carouselGuidance",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showGroupedStopsGuidanceResult",
+      "Next": "PerformGroupedStopsGuidanceAction"
+    },
+    "PerformGroupedStopsGuidanceAction": {
+      "Comment": "Responding to the user action performed on the grouped stops guidance",
+      "Type": "Choice",
+      "InputPath": "$.showGroupedStopsGuidanceResult",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "Completed",
+          "Next": "UpdateGuidanceStatusForGroupedStopsGuidance"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "Dismissed",
+          "Next": "ShouldShowMultiFloorDeliveryGuidance"
+        }
+      ],
+      "Default": "ShouldShowMultiFloorDeliveryGuidance",
+      "ResultPath": "$.performGroupedStopsGuidanceActionResult"
+    },
+    "UpdateGuidanceStatusForGroupedStopsGuidance": {
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Type": "Task",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "GroupedStopsCarouselGuidance",
+            "guidanceContent.$": "$.eligibleGroupedStopsGuidance.GroupedStopsCarouselGuidance",
+            "guidanceStatus.$": "$.showGroupedStopsGuidanceResult.status"
+          }
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForGroupedStopsGuidance"
+    },
+    "ShouldUpdateRiseForGroupedStopsGuidance": {
+      "Comment": "Decide if a RISe event is neccessary for grouped stops guidance",
+      "Type": "Choice",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showGroupedStopsGuidanceResult.status",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showGroupedStopsGuidanceResult.status",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForGroupedStopsGuidance"
+      }],
+      "Default": "ShouldShowMultiFloorDeliveryGuidance",
+      "ResultPath": "$.garbage.choice"
+    },
+    "SendRiseEventForGroupedStopsGuidance": {
+      "Comment": "Send RISe event for grouped stops guidance. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId": "GroupedStopsCarouselGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGroupedStopsGuidance.GroupedStopsCarouselGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGroupedStopsGuidance.GroupedStopsCarouselGuidance.suggestionId",
+          "experimentId.$": "$.eligibleGroupedStopsGuidance.GroupedStopsCarouselGuidance.experimentId",
+          "status.$": "$.showGroupedStopsGuidanceResult.status",
+          "isTrainingEnabled.$": "$.isTrainingEnabled"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForGroupedStopsGuidance",
+      "Next": "ShouldShowMultiFloorDeliveryGuidance"
+    },
+    "ShouldShowMultiFloorDeliveryGuidance": {
+      "Comment": "Check flags for multi floor delivery guidance",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [
+        {
+          "Variable": "$.isBuildingConsolidationEligible",
+          "BooleanEquals": true,
+          "Next": "RetrieveMultiFloorDeliveryGuidanceDocuments"
+        }
+      ],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "RetrieveMultiFloorDeliveryGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for multi floor delivery guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          { "id": "MultiFloorDeliveryGuidance", "type": "CarouselGuidance" }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidances",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it",
+      "Type": "Task",
+      "InputPath": "$.eligibleGuidances",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "MultiFloorDeliveryGuidance", "guidanceContent.$": "$.MultiFloorDeliveryGuidance"}
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidances"
+    },
+    "ShouldProcessGuidances": {
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [{
+        "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "ShowMultiFloorDeliveryGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "ShowMultiFloorDeliveryGuidance": {
+      "Comment": "Show the multi floor delivery guidance to the user",
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].MultiFloorDeliveryGuidance",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showMultiFloorDeliveryGuidanceResult",
+      "Next": "PerformMultiFloorDeliveryGuidanceAction"
+    },
+    "PerformMultiFloorDeliveryGuidanceAction": {
+      "Comment": "Responding to the user action performed on the multi floor delivery guidance",
+      "Type": "Choice",
+      "InputPath": "$.showMultiFloorDeliveryGuidanceResult",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "Completed",
+          "Next": "UpdateGuidanceStatus"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "Dismissed",
+          "Next": "UpdateGuidanceStatus"
+        }
+      ],
+      "Default": "DefaultErrorState",
+      "ResultPath": "$.performMultiFloorDeliveryGuidanceActionResult"
+    },
+    "UpdateGuidanceStatus": {
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Type": "Task",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "MultiFloorDeliveryGuidance",
+            "guidanceContent.$": "$.eligibleGuidances.MultiFloorDeliveryGuidance",
+            "guidanceStatus.$": "$.showMultiFloorDeliveryGuidanceResult.status"
+          }
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForMultiFloorDeliveryGuidance"
+    },
+    "ShouldUpdateRiseForMultiFloorDeliveryGuidance": {
+      "Comment": "Decide if a RISe event is neccessary for multi floor delivery guidance",
+      "Type": "Choice",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showMultiFloorDeliveryGuidanceResult.status",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showMultiFloorDeliveryGuidanceResult.status",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForMultiFloorDeliveryGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "SendRiseEventForMultiFloorDeliveryGuidance": {
+      "Comment": "Send RISe event for multi floor delivery guidance. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId": "MultiFloorDeliveryGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGuidances.MultiFloorDeliveryGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGuidances.MultiFloorDeliveryGuidance.suggestionId",
+          "experimentId.$": "$.eligibleGuidances.MultiFloorDeliveryGuidance.experimentId",
+          "status.$": "$.showMultiFloorDeliveryGuidanceResult.status"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForMultiFloorDeliveryGuidance",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    },
+    "DefaultErrorState": {
+      "Type": "Fail",
+      "Cause": "No Action Matches!"
+    }
+  }
+}

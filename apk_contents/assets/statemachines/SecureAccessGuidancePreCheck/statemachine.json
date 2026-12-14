@@ -1,0 +1,63 @@
+{
+  "StartAt": "FetchRiseGuidanceDocuments",
+  "States": {
+    "FetchRiseGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for secure access guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          {
+            "id.$": "$.guidanceId",
+            "resultName": "guidanceDocument",
+            "type": "CarouselGuidance"
+          }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidance",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it.",
+      "Type": "Task",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          {
+            "documentId.$": "$.guidanceId",
+            "guidanceContent.$": "$.eligibleGuidance.guidanceDocument"
+          }
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "DetermineGuidanceAvailability"
+    },
+    "DetermineGuidanceAvailability": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+          "NumericGreaterThan": 0,
+          "Next": "SetGuidanceAvailable"
+        }
+      ],
+      "Default": "SetGuidanceNotAvailable"
+    },
+    "SetGuidanceAvailable": {
+      "Type": "Pass",
+      "Parameters": {
+        "guidanceAvailable": true
+      },
+      "End": true
+    },
+    "SetGuidanceNotAvailable": {
+      "Type": "Pass",
+      "Parameters": {
+        "guidanceAvailable": false
+      },
+      "End": true
+    }
+  }
+}

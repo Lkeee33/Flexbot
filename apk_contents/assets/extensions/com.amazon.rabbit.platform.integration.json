@@ -1,0 +1,42 @@
+{
+  "module" : "com.amazon.rabbit.platform.integration",
+  "extensionPoints" : [
+    {
+      "id": "com.amazon.rabbit.platform.extensions.metrics.Captor"
+    }
+  ],
+  "extensions" : [
+    {
+      "id": "com.amazon.rabbit.platform.metrics.ScopeMetricsExtension",
+      "extensionPointId": "com.amazon.rabbit.platform.extensions.Scope",
+      "config": {
+        "builder": "com.amazon.rabbit.platform.metrics.ScopeMetricsExtensionBuilder",
+        "arn": "rabbit:platform:extensions:scope:metric"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.metrics.attributes.MemoryMetricCaptor",
+      "extensionPointId": "com.amazon.rabbit.platform.extensions.metrics.Captor",
+      "config": {
+        "builder": "com.amazon.rabbit.platform.metrics.attributes.MemoryMetricCaptorBuilder",
+        "arn": "rabbit:platform:aspects:statemachine:metric:memory"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.metrics.attributes.BatteryMetricCaptor",
+      "extensionPointId": "com.amazon.rabbit.platform.extensions.metrics.Captor",
+      "config": {
+        "builder": "com.amazon.rabbit.platform.metrics.attributes.BatteryMetricCaptorBuilder",
+        "arn": "rabbit:platform:aspects:statemachine:metric:battery"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.metrics.TTCFResourceProviderFactory",
+      "extensionPointId": "com.amazon.rabbit.platform.context.resourceProvider",
+      "config": {
+        "class": "com.amazon.rabbit.platform.metrics.ttcf.TTCFResourceProviderFactory",
+        "path": "extension.ttcf"
+      }
+    }
+  ]
+}

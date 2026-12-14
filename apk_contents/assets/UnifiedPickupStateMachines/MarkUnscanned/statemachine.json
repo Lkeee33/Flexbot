@@ -1,0 +1,53 @@
+{
+  "StartAt": "CheckForExtraItemsWorkflowKey",
+  "States": {
+    "CheckForExtraItemsWorkflowKey": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.extraItemsWorkflowKey",
+          "IsPresent": true,
+          "Next": "RetrieveScannedExtraPackages"
+        }
+      ],
+      "Default": "UnscanPackages"
+    },
+    "RetrieveScannedExtraPackages": {
+      "Type": "Task",
+      "Comment": "Retrieve scanned extra pickup packages from the data store",
+      "Parameters": {
+        "workflowKey.$": "$.extraItemsWorkflowKey"
+      },
+      "ResultPath": "$.extraPackageIds",
+      "Resource": "rabbit:onroad:RetrieveScannedPackages",
+      "Next": "UnscanExtraPackages"
+    },
+    "UnscanExtraPackages": {
+      "Type": "Task",
+      "Parameters": {
+        "packageIds.$": "$.extraPackageIds",
+        "workflowKey.$": "$.extraItemsWorkflowKey"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:MarkPackagesUnscanned",
+      "Next": "UnscanPackages"
+    },
+    "UnscanPackages": {
+      "Type": "Task",
+      "Parameters": {
+        "packageIds.$": "$.packageIds",
+        "workflowKey.$": "$.workflowKey"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:MarkPackagesUnscanned",
+      "Next": "FormatOutput"
+    },
+    "FormatOutput": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "UNSCAN_PACKAGES"
+      },
+      "End": true
+    }
+  }
+}

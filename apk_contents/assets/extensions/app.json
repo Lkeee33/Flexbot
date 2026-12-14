@@ -1,0 +1,45 @@
+{
+  "module": "app",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.app.callcustomer",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:app:CallCustomer",
+        "builder": "com.amazon.rabbit.android.guidance.callcustomer.CallCustomerTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.app.savephotoofdelivery",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pod:SavePhotoOfDeliveryTask",
+        "builder": "com.amazon.rabbit.android.business.photos.SavePhotoOfDeliveryBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.app.textcustomer",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:app:TextCustomer",
+        "builder": "com.amazon.rabbit.android.guidance.textcustomer.TextCustomerTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.app.getcounterhandshaketype",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:GetCounterHandshakeType",
+        "builder": "com.amazon.rabbit.android.util.counters.GetCounterHandshakeTypeBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.app.tpbagidverification",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:app:spoo:TPBagIdVerification",
+        "builder": "com.amazon.rabbit.android.presentation.scan.spoo.TamperProofTaskHandlerBuilder"
+      }
+    }
+  ]
+}

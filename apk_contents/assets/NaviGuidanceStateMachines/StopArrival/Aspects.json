@@ -1,0 +1,19 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "ShowPackageSortGuidance",
+      "Style": "ModalDialog"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ShowColoredSortAssistGuidance",
+      "Style": "ModalDialog"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ShowGroupedStopsGuidance",
+      "Style": "ModalDialog"
+    }
+  ]
+}

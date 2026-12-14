@@ -1,0 +1,33 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:StateMachineLaunch",
+      "Extension": {
+        "states": [
+          "PresentPendingCashScreen"
+        ]
+      },
+      "Parameters": {
+        "resultPath": "$.aspect",
+        "stateMachineName": "RabbitPendingCashSyncStateMachine",
+        "stateMachineInput": {
+          "transporterId.$": "$.transporterId",
+          "requestTimestamp.$": "$.requestTimestamp",
+          "correlationId.$": "$.correlationId"
+        },
+        "launchInParallel": true,
+        "launchInBackground": true
+      }
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "States": [
+          "PresentPendingCashScreen"
+        ]
+      }
+    }
+  ]
+}

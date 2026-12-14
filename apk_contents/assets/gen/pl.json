@@ -1,0 +1,498 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": true
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "Dojechano do miejsca docelowego {nth}",
+                "upcoming": "Dojechano do miejsca docelowego {nth}"
+            },
+            "left": {
+                "default": "Dojechano do miejsca docelowego {nth}, po lewej stronie",
+                "upcoming": "Dojechano do miejsca docelowego {nth}, po lewej stronie"
+            },
+            "right": {
+                "default": "Dojechano do miejsca docelowego {nth}, po prawej stronie",
+                "upcoming": "Dojechano do miejsca docelowego {nth}, po prawej stronie"
+            },
+            "sharp left": {
+                "default": "Dojechano do miejsca docelowego {nth}, po lewej stronie",
+                "upcoming": "Dojechano do miejsca docelowego {nth}, po lewej stronie"
+            },
+            "sharp right": {
+                "default": "Dojechano do miejsca docelowego {nth}, po prawej stronie",
+                "upcoming": "Dojechano do miejsca docelowego {nth}, po prawej stronie"
+            },
+            "slight left": {
+                "default": "Dojechano do miejsca docelowego {nth}, po lewej stronie",
+                "upcoming": "Dojechano do miejsca docelowego {nth}, po lewej stronie"
+            },
+            "slight right": {
+                "default": "Dojechano do miejsca docelowego {nth}, po prawej stronie",
+                "upcoming": "Dojechano do miejsca docelowego {nth}, po prawej stronie"
+            },
+            "straight": {
+                "default": "Dojechano do miejsca docelowego {nth} , prosto",
+                "upcoming": "Dojechano do miejsca docelowego {nth} , prosto"
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "wschód",
+                "north": "północ",
+                "northeast": "północny wschód",
+                "northwest": "północny zachód",
+                "south": "południe",
+                "southeast": "południowy wschód",
+                "southwest": "południowy zachód",
+                "west": "zachód"
+            },
+            "lanes": {
+                "ox": "Trzymaj się lewej strony",
+                "oxo": "Trzymaj się lewej lub prawej strony",
+                "xo": "Trzymaj się prawej strony",
+                "xox": "Trzymaj się środka"
+            },
+            "modifier": {
+                "left": "lewo",
+                "right": "prawo",
+                "sharp left": "ostro w lewo",
+                "sharp right": "ostro w prawo",
+                "slight left": "łagodnie w lewo",
+                "slight right": "łagodnie w prawo",
+                "straight": "prosto",
+                "uturn": "zawróć"
+            },
+            "ordinalize": {
+                "1": "1.",
+                "10": "10.",
+                "2": "2.",
+                "3": "3.",
+                "4": "4.",
+                "5": "5.",
+                "6": "6.",
+                "7": "7.",
+                "8": "8.",
+                "9": "9."
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "Skręć {modifier}",
+                "destination": "Skręć {modifier} w kierunku {destination}",
+                "exit": "Skręć {modifier} na {way_name}",
+                "name": "Skręć w {modifier}, aby pozostać na {way_name}"
+            },
+            "sharp left": {
+                "default": "Skręć ostro w lewo",
+                "destination": "Skręć ostro w lewo w kierunku {destination}",
+                "name": "Skręć w lewo w ostry zakręt, aby pozostać na {way_name}"
+            },
+            "sharp right": {
+                "default": "Skręć ostro w prawo",
+                "destination": "Skręć ostro w prawo w kierunku {destination}",
+                "name": "Skręć w prawo w ostry zakręt, aby pozostać na {way_name}"
+            },
+            "slight left": {
+                "default": "Skręć w lewo w łagodny zakręt",
+                "destination": "Skręć w lewo w łagodny zakręt na {destination}",
+                "name": "Skręć w lewo w łagodny zakręt, aby pozostać na {way_name}"
+            },
+            "slight right": {
+                "default": "Skręć w prawo w łagodny zakręt",
+                "destination": "Skręć w prawo w łagodny zakręt na {destination}",
+                "name": "Skręć w prawo w łagodny zakręt, aby pozostać na {way_name}"
+            },
+            "straight": {
+                "default": "Kontynuuj prosto",
+                "destination": "Kontynuuj w kierunku {destination}",
+                "distance": "Jedź dalej prosto przez {distance}",
+                "name": "Jedź dalej prosto, aby pozostać na {way_name}",
+                "namedistance": "Jedź dalej {way_name} przez {distance}"
+            },
+            "uturn": {
+                "default": "Zawróć",
+                "destination": "Zawróć w kierunku {destination}",
+                "name": "Zawróć i jedź dalej {way_name}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "Kieruj się {direction}",
+                "name": "Kieruj się {direction} na {way_name}",
+                "namedistance": "Head {direction} on {way_name} for {distance}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "Skręć {modifier}",
+                "destination": "Skręć {modifier} w kierunku {destination}",
+                "name": "Skręć {modifier} na {way_name}"
+            },
+            "straight": {
+                "default": "Kontynuuj prosto",
+                "destination": "Kontynuuj prosto w kierunku {destination}",
+                "name": "Kontynuuj prosto na {way_name}"
+            },
+            "uturn": {
+                "default": "Zawróć na końcu ulicy",
+                "destination": "Zawróć na końcu ulicy w kierunku {destination}",
+                "name": "Zawróć na końcu ulicy na {way_name}"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "{modifier}",
+                "destination": "{modifier} w kierunku {destination}",
+                "name": "{modifier} na {way_name}"
+            },
+            "left": {
+                "default": "Skręć w lewo",
+                "destination": "Skręć w lewo w kierunku {destination}",
+                "name": "Skręć w lewo na {way_name}"
+            },
+            "right": {
+                "default": "Skręć w prawo",
+                "destination": "Skręć w prawo w kierunku {destination}",
+                "name": "Skręć w prawo na {way_name}"
+            },
+            "straight": {
+                "default": "Jedź prosto",
+                "destination": "Jedź prosto w kierunku {destination}",
+                "name": "Jedź prosto na {way_name}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "{modifier}",
+                "destination": "{modifier} w kierunku {destination}",
+                "name": "{modifier} na {way_name}"
+            },
+            "left": {
+                "default": "Skręć w lewo",
+                "destination": "Skręć w lewo w kierunku {destination}",
+                "name": "Skręć w lewo na {way_name}"
+            },
+            "right": {
+                "default": "Skręć w prawo",
+                "destination": "Skręć w prawo w kierunku {destination}",
+                "name": "Skręć w prawo na {way_name}"
+            },
+            "straight": {
+                "default": "Jedź prosto",
+                "destination": "Jedź prosto w kierunku {destination}",
+                "name": "Jedź prosto na {way_name}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "Na rozwidleniu trzymaj się {modifier}",
+                "destination": "Na rozwidleniu trzymaj się {modifier} w kierunku {destination}",
+                "name": "Na rozwidleniu trzymaj się {modifier} na {way_name}"
+            },
+            "sharp left": {
+                "default": "Na rozwidleniu skręć ostro w lewo",
+                "destination": "Na rozwidleniu skręć ostro w lewo w kierunku {destination}",
+                "name": "Na rozwidleniu skręć ostro w lew na {way_name}"
+            },
+            "sharp right": {
+                "default": "Na rozwidleniu skręć ostro w prawo",
+                "destination": "Na rozwidleniu skręć ostro w prawo w kierunku {destination}",
+                "name": "Na rozwidleniu skręć ostro w prawo na {way_name}"
+            },
+            "slight left": {
+                "default": "Na rozwidleniu trzymaj się lewej strony",
+                "destination": "Na rozwidleniu trzymaj się lewej strony w kierunku {destination}",
+                "name": "Na rozwidleniu trzymaj się lewej strony w {way_name}"
+            },
+            "slight right": {
+                "default": "Na rozwidleniu trzymaj się prawej strony",
+                "destination": "Na rozwidleniu trzymaj się prawej strony w kierunku {destination}",
+                "name": "Na rozwidleniu trzymaj się prawej strony na {way_name}"
+            },
+            "uturn": {
+                "default": "Zawróć",
+                "destination": "Zawróć w kierunku {destination}",
+                "name": "Zawróć na {way_name}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "Włącz się {modifier}",
+                "destination": "Włącz się {modifier} w kierunku {destination}",
+                "name": "Włącz się {modifier} na {way_name}"
+            },
+            "sharp left": {
+                "default": "Włącz się z lewej strony",
+                "destination": "Włącz się z lewej strony w kierunku {destination}",
+                "name": "Włącz się z lewej strony na {way_name}"
+            },
+            "sharp right": {
+                "default": "Włącz się z prawej strony",
+                "destination": "Włącz się z prawej strony w kierunku {destination}",
+                "name": "Włącz się z prawej strony na {way_name}"
+            },
+            "slight left": {
+                "default": "Włącz się z lewej strony",
+                "destination": "Włącz się z lewej strony w kierunku {destination}",
+                "name": "Włącz się z lewej strony na {way_name}"
+            },
+            "slight right": {
+                "default": "Włącz się z prawej strony",
+                "destination": "Włącz się z prawej strony w kierunku {destination}",
+                "name": "Włącz się z prawej strony na {way_name}"
+            },
+            "straight": {
+                "default": "Włącz się prosto",
+                "destination": "Włącz się prosto w kierunku {destination}",
+                "name": "Włącz się prosto na {way_name}"
+            },
+            "uturn": {
+                "default": "Zawróć",
+                "destination": "Zawróć w kierunku {destination}",
+                "name": "Zawróć na {way_name}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "Weź prom",
+                "destination": "Weź prom w kierunku {destination}",
+                "name": "Weź prom {way_name}"
+            }
+        },
+        "new name": {
+            "default": {
+                "default": "Kontynuuj {modifier}",
+                "destination": "Kontynuuj {modifier} w kierunku {destination}",
+                "name": "Kontynuuj {modifier} na {way_name}"
+            },
+            "sharp left": {
+                "default": "Skręć ostro w lewo",
+                "destination": "Skręć ostro w lewo w kierunku {destination}",
+                "name": "Skręć ostro w lewo w {way_name}"
+            },
+            "sharp right": {
+                "default": "Skręć ostro w prawo",
+                "destination": "Skręć ostro w prawo w kierunku {destination}",
+                "name": "Skręć ostro w prawo na {way_name}"
+            },
+            "slight left": {
+                "default": "Kontynuuj łagodnie w lewo",
+                "destination": "Kontynuuj łagodnie w lewo w kierunku {destination}",
+                "name": "Kontynuuj łagodnie w lewo na {way_name}"
+            },
+            "slight right": {
+                "default": "Kontynuuj łagodnie w prawo",
+                "destination": "Kontynuuj łagodnie w prawo w kierunku {destination}",
+                "name": "Kontynuuj łagodnie w prawo na {way_name}"
+            },
+            "straight": {
+                "default": "Kontynuuj prosto",
+                "destination": "Kontynuuj w kierunku {destination}",
+                "name": "Kontynuuj na {way_name}"
+            },
+            "uturn": {
+                "default": "Zawróć",
+                "destination": "Zawróć w kierunku {destination}",
+                "name": "Zawróć na {way_name}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "Kontynuuj {modifier}",
+                "destination": "Kontynuuj {modifier} w kierunku {destination}",
+                "name": "Kontynuuj {modifier} na {way_name}"
+            },
+            "uturn": {
+                "default": "Zawróć",
+                "destination": "Zawróć w kierunku {destination}",
+                "name": "Zawróć na {way_name}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "Zjedź",
+                "destination": "Weź zjazd w kierunku {destination}",
+                "exit": "Zjedź zjazdem {exit}",
+                "exit_destination": "Zjedź zjazdem {exit} na {destination}",
+                "name": "Weź zjazd na {way_name}"
+            },
+            "left": {
+                "default": "Weź zjazd po lewej",
+                "destination": "Weź zjazd po lewej w kierunku {destination}",
+                "exit": "Zjedź zjazdem {exit} po lewej stronie",
+                "exit_destination": "Zjedź zjazdem {exit} po lewej stronie na {destination}",
+                "name": "Weź zjazd po lewej na {way_name}"
+            },
+            "right": {
+                "default": "Weź zjazd po prawej",
+                "destination": "Weź zjazd po prawej w kierunku {destination}",
+                "exit": "Zjedź zjazdem {exit} po prawej stronie",
+                "exit_destination": "Zjedź zjazdem {exit} po prawej stronie na {destination}",
+                "name": "Weź zjazd po prawej na {way_name}"
+            },
+            "sharp left": {
+                "default": "Weź zjazd po lewej",
+                "destination": "Weź zjazd po lewej w kierunku {destination}",
+                "exit": "Zjedź zjazdem {exit} po lewej stronie",
+                "exit_destination": "Zjedź zjazdem {exit} po lewej stronie na {destination}",
+                "name": "Weź zjazd po lewej na {way_name}"
+            },
+            "sharp right": {
+                "default": "Weź zjazd po prawej",
+                "destination": "Weź zjazd po prawej w kierunku {destination}",
+                "exit": "Zjedź zjazdem {exit} po prawej stronie",
+                "exit_destination": "Zjedź zjazdem {exit} po prawej stronie na {destination}",
+                "name": "Weź zjazd po prawej na {way_name}"
+            },
+            "slight left": {
+                "default": "Weź zjazd po lewej",
+                "destination": "Weź zjazd po lewej w kierunku {destination}",
+                "exit": "Zjedź zjazdem {exit} po lewej stronie",
+                "exit_destination": "Zjedź zjazdem {exit} po lewej stronie na {destination}",
+                "name": "Weź zjazd po lewej na {way_name}"
+            },
+            "slight right": {
+                "default": "Weź zjazd po prawej",
+                "destination": "Weź zjazd po prawej w kierunku {destination}",
+                "exit": "Zjedź zjazdem {exit} po prawej stronie",
+                "exit_destination": "Zjedź zjazdem {exit} po prawej stronie na {destination}",
+                "name": "Weź zjazd po prawej na {way_name}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "Weź zjazd",
+                "destination": "Weź zjazd w kierunku {destination}",
+                "name": "Weź zjazd na {way_name}"
+            },
+            "left": {
+                "default": "Weź zjazd po lewej",
+                "destination": "Weź zjazd po lewej w kierunku {destination}",
+                "name": "Weź zjazd po lewej na {way_name}"
+            },
+            "right": {
+                "default": "Weź zjazd po prawej",
+                "destination": "Weź zjazd po prawej w kierunku {destination}",
+                "name": "Weź zjazd po prawej na {way_name}"
+            },
+            "sharp left": {
+                "default": "Weź zjazd po lewej",
+                "destination": "Weź zjazd po lewej w kierunku {destination}",
+                "name": "Weź zjazd po lewej na {way_name}"
+            },
+            "sharp right": {
+                "default": "Weź zjazd po prawej",
+                "destination": "Weź zjazd po prawej w kierunku {destination}",
+                "name": "Weź zjazd po prawej na {way_name}"
+            },
+            "slight left": {
+                "default": "Weź zjazd po lewej",
+                "destination": "Weź zjazd po lewej w kierunku {destination}",
+                "name": "Weź zjazd po lewej na {way_name}"
+            },
+            "slight right": {
+                "default": "Weź zjazd po prawej",
+                "destination": "Weź zjazd po prawej w kierunku {destination}",
+                "name": "Weź zjazd po prawej na {way_name}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name} ({ref})",
+            "one in distance": "Za {distance}, {instruction_one}",
+            "two linked": "{instruction_one}, następnie {instruction_two}",
+            "two linked by distance": "{instruction_one}, następnie za {distance} {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "Wjedź na rondo",
+                    "destination": "Wjedź na rondo i skręć w kierunku {destination}",
+                    "name": "Wjedź na rondo i skręć na {way_name}"
+                },
+                "exit": {
+                    "default": "Wjedź na rondo i wyjedź {exit_number} zjazdem",
+                    "destination": "Wjedź na rondo i wyjedź {exit_number} zjazdem w kierunku {destination}",
+                    "name": "Wjedź na rondo i wyjedź {exit_number} zjazdem na {way_name}"
+                },
+                "name": {
+                    "default": "Wjedź na {rotary_name}",
+                    "destination": "Wjedź na {rotary_name} i skręć w kierunku {destination}",
+                    "name": "Wjedź na {rotary_name} i skręć na {way_name}"
+                },
+                "name_exit": {
+                    "default": "Wjedź na {rotary_name} i wyjedź {exit_number} zjazdem",
+                    "destination": "Wjedź na {rotary_name} i wyjedź {exit_number} zjazdem w kierunku {destination}",
+                    "name": "Wjedź na {rotary_name} i wyjedź {exit_number} zjazdem na {way_name}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "Wjedź na rondo",
+                    "destination": "Wjedź na rondo i wyjedź w kierunku {destination}",
+                    "name": "Wjedź na rondo i wyjedź na {way_name}"
+                },
+                "exit": {
+                    "default": "Wjedź na rondo i wyjedź {exit_number} zjazdem",
+                    "destination": "Wjedź na rondo i wyjedź {exit_number} zjazdem w kierunku {destination}",
+                    "name": "Wjedź na rondo i wyjedź {exit_number} zjazdem na {way_name}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "Na rondzie weź {modifier}",
+                "destination": "Na rondzie weź {modifier} w kierunku {destination}",
+                "name": "Na rondzie weź {modifier} na {way_name}"
+            },
+            "left": {
+                "default": "Na rondzie skręć w lewo",
+                "destination": "Na rondzie skręć w lewo w kierunku {destination}",
+                "name": "Na rondzie skręć lewo na {way_name}"
+            },
+            "right": {
+                "default": "Na rondzie skręć w prawo",
+                "destination": "Na rondzie skręć w prawo w kierunku {destination}",
+                "name": "Na rondzie skręć w prawo na {way_name}"
+            },
+            "straight": {
+                "default": "Na rondzie kontynuuj prosto",
+                "destination": "Na rondzie kontynuuj prosto w kierunku {destination}",
+                "name": "Na rondzie kontynuuj prosto na {way_name}"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "{modifier}",
+                "destination": "{modifier} w kierunku {destination}",
+                "name": "{modifier} na {way_name}"
+            },
+            "left": {
+                "default": "Skręć w lewo",
+                "destination": "Skręć w lewo w kierunku {destination}",
+                "name": "Skręć w lewo na {way_name}"
+            },
+            "right": {
+                "default": "Skręć w prawo",
+                "destination": "Skręć w prawo w kierunku {destination}",
+                "name": "Skręć w prawo na {way_name}"
+            },
+            "straight": {
+                "default": "Jedź prosto",
+                "destination": "Jedź prosto w kierunku {destination}",
+                "name": "Jedź prosto na {way_name}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}"
+            },
+            "no_lanes": {
+                "default": "Kontynuuj prosto"
+            }
+        }
+    }
+}

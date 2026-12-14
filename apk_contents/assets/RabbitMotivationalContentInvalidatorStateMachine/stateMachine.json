@@ -1,0 +1,125 @@
+{
+  "StartAt": "LaunchContentRetrieverStateMachine",
+  "States": {
+    "LaunchContentRetrieverStateMachine": {
+      "Comment": "Launch content data store retriever state machine",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "RabbitMotivationalContentDataStoreRetrieverStateMachine",
+        "stateMachineInput": {
+          "currentSessionIdByScreenType.$": "$.currentSessionIdByScreenType"
+        }
+      },
+      "ResultPath": "$.retrieverResult",
+      "Next": "DoesDataModelExistForCurrentSession"
+    },
+    "DoesDataModelExistForCurrentSession": {
+      "Comment": "Checks if the data fetched for the currentSessionId and deviceScreen isn't null.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.retrieverResult.isContentAvailable",
+          "BooleanEquals": true,
+          "Next": "RecordMetric.Invalidator.DataExists"
+        }
+      ],
+      "Default": "RecordMetric.Invalidator.NoExistingData"
+    },
+    "RecordMetric.Invalidator.DataExists": {
+        "Type": "Task",
+        "Comment": "Record metric for when there isn't pre-existing data within the data store to invalidate",
+        "Parameters": {
+          "events": [
+            {
+              "eventName": "state_launched",
+              "attributes": {
+                "STATE_MACHINE_NAME": "RabbitMotivationalContentInvalidatorStateMachine",
+                "STATE_NAME": "DoesDataModelExistForCurrentSession",
+                "WORKFLOW_TYPE": "TransporterMotivation",
+                "SUBTYPE.$": "$.deviceScreen"
+              },
+              "metrics": {
+                "SUCCESS": 1.0
+              }
+            }
+          ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "CleanUpCachedImagesTask"
+      },
+    "CleanUpCachedImagesTask": {
+      "Comment": "Deletes cached images.",
+      "Type": "Task",
+      "Parameters": {
+        "screenElements.$": "$.retrieverResult.screenElements",
+        "screenType.$": "$.deviceScreen"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:transporterMotivation:ImageCacheCleanupTask",
+      "Next": "CreateEmptyDataModel"
+    },
+    "RecordMetric.Invalidator.NoExistingData": {
+        "Type": "Task",
+        "Comment": "Record metric for when there isn't pre-existing data within the data store to invalidate",
+        "Parameters": {
+          "events": [
+            {
+              "eventName": "state_launched",
+              "attributes": {
+                "STATE_MACHINE_NAME": "RabbitMotivationalContentInvalidatorStateMachine",
+                "STATE_NAME": "DoesDataModelExistForCurrentSession",
+                "WORKFLOW_TYPE": "TransporterMotivation",
+                "SUBTYPE.$": "$.deviceScreen"
+              },
+              "metrics": {
+                "SUCCESS": 0.0
+              }
+            }
+          ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "CreateEmptyDataModel"
+      },
+    "CreateEmptyDataModel": {
+      "Comment": "Empties the screen elements array.",
+      "Type": "Pass",
+      "Parameters": {
+        "version": "2.0",
+        "screenElements": [],
+        "shouldReDownloadOnItineraryRefresh": false
+      },
+      "ResultPath": "$.emptyDataModel",
+      "Next": "AssignEmptyDataModelForCurrentSession"
+    },
+    "AssignEmptyDataModelForCurrentSession": {
+      "Comment": "Assign the empty data model for the current session so that we can make sure that the screen isn't presented again for the same session ID",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "MotivationalContentModel"
+            },
+            "data": [
+              {
+                "id.$": "$.currentSessionIdByScreenType",
+                "dataModel.$": "$.emptyDataModel"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "ExitWithInvalidation"
+    },
+    "ExitWithInvalidation": {
+      "Comment": "Exit after invalidating state machine data",
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

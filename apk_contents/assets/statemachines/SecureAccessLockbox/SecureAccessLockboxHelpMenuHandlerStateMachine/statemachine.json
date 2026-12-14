@@ -1,0 +1,107 @@
+{
+  "Comment": "State machine to track metrics before executing help menu options",
+  "StartAt": "RecordHelpMenuInteractionMetrics",
+  "States": {
+    "RecordHelpMenuInteractionMetrics": {
+      "Type": "Task",
+      "Resource": "rabbit:secureaccess:RecordHelpMenuInteractionMetricsTask",
+      "Comment": "Send metric for selection of help menu option",
+      "Parameters": {
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+        "helpIngressPoint.$": "$.helpIngressPoint",
+        "action.$": "$.action"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DetermineHelpMenuInteraction"
+    },
+    "DetermineHelpMenuInteraction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "TEXT_HUB_OWNER",
+          "Next": "HandleTextHubOwner"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "CALL_HUB_OWNER",
+          "Next": "HandleCallHubOwner"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "PROBLEM_WITH_DELIVERY",
+          "Next": "HandleUnableToDeliver"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "HUB_DELIVERY_INSTRUCTION",
+          "Next": "HandleLockboxInstructions"
+        }
+      ],
+      "Default": "ExitStateMachine"
+    },
+    "HandleTextHubOwner": {
+      "Comment": "Text customer functionality",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "RabbitTextCustomerStateMachine",
+        "stateMachineInput": {
+          "action": "",
+          "useInAppChat": true,
+          "stopId.$": "$.lockboxDeliveryBundle.stopId"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Next": "ExitStateMachine"
+    },
+    "HandleCallHubOwner": {
+      "Comment": "Call customer functionality",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "RabbitCallCustomerStateMachine",
+        "stateMachineInput": {
+          "action": "",
+          "stopId.$": "$.lockboxDeliveryBundle.stopId"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Next": "ExitStateMachine"
+    },
+    "HandleUnableToDeliver": {
+      "Comment": "Show options for unable to deliver",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "SecureAccessLockboxSelectExceptionOptionStateMachine",
+        "stateMachineInput": {
+          "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+          "helpIngressPoint.$": "$.helpIngressPoint",
+          "unlockIngressPoint.$": "$.unlockIngressPoint"
+        }
+      },
+      "ResultPath": "$.results",
+      "Next": "ExitStateMachine"
+    },
+    "HandleLockboxInstructions": {
+      "Comment": "Show instructions about lockbox",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "SecureAccessLockboxForcedGuidanceStateMachine",
+        "stateMachineInput": {
+          "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+          "ingressPoint.$": "$.helpIngressPoint"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "OutputPath": "$.results",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "faqs": [
+    {
+      "title": "Cadastramento",
+      "identifier": "amazon_flex_program",
+      "faqEntries": [
+        {
+          "question": "Preciso fazer login no aplicativo Amazon Flex com uma conta da Amazon?",
+          "answer": "Ao se inscrever pela primeira vez no Amazon Flex, você pode usar uma conta Amazon existente. Ou pode criar uma conta Amazon para usar com o Amazon Flex."
+        },
+        {
+          "question": "Posso criar mais de uma conta Amazon Flex?",
+          "answer": "Não, você só pode ter uma conta Amazon Flex."
+        },
+        {
+          "question": "Qual seguro eu preciso ter para fazer entregas pelo Amazon Flex?",
+          "answer": "No mínimo, você precisa ter um seguro de veículo atual e válido com cobertura de responsabilidade civil por lesões corporais e danos materiais a terceiros.<br/><br/>A Amazon oferece, sem custo adicional, um seguro que cobre acidentes pessoais para que você tenha proteção durante as entregas realizadas com o Amazon Flex."
+        },
+        {
+          "question": "De que tipo de veículo eu preciso?",
+          "answer": "Você precisará de um veículo de tamanho médio ou grande com quatro portas e de quadro rodas, como um sedã ou veículo utilitário esportivo (SUV). O veículo deve ter até 15 anos.<br/><br/>Carros menores ou com 2 portas e caminhonetes com a caçamba aberta não são adequados. Motocicletas, bicicletas e skates motorizados não são permitidos no momento."
+        },
+        {
+          "question": "Posso fazer entregas pelo Amazon Flex em um veículo emprestado, alugado ou compartilhado? ",
+          "answer": "Você pode usar um carro emprestado ou alugado, desde que tenha todas as licenças, habilitações, seguros e outras autorizações necessárias para usar o veículo de acordo com as leis locais e os requisitos do programa. No entanto, não é permitido compartilhar o mesmo veículo com outro agente de entrega do Amazon Flex para rotear e entregar pacotes durante o mesmo bloco."
+        },
+        {
+          "question": "Como concluir a etapa da Carteira Nacional de Habilitação (CNH)?",
+          "answer": "Insira as informações exatamente como elas aparecem na sua carteira de habilitação na página Carteira Nacional de Habilitação (CNH) do aplicativo Amazon Flex. Depois, você deverá tirar uma foto da frente e do verso de sua carteira de habilitação. Alguns telefones não permitem que o aplicativo Amazon Flex acesse a câmera. Se você encontrar esse problema, primeiro tire uma foto da sua CNH com o telefone e depois faça upload."
+        },
+        {
+          "question": "Qual tipo de Carteira Nacional de Habilitação (CNH) eu preciso ter para poder fazer entregas pelo Amazon Flex?",
+          "answer": "Para criar uma conta no Amazon Flex, você deve fazer upload de uma imagem da versão física de uma Carteira Nacional de Habilitação (CNH) brasileira da categoria B emitida pelo governo que seja:<br/><br/>1. Atual (não pode estar expirada ou inválida).<br/>2. Com foto (não pode ser uma permissão para dirigir, uma versão temporária sem foto ou qualquer outro tipo não aceito).<br/><br/>Uma identidade física emitida pelo governo (não pode ser uma fotocópia, digitalização ou captura de tela da carteira de habilitação). Sua carteira de habilitação também deve estar de acordo com as informações fornecidas no aplicativo (nome, data de nascimento, número de registro da CNH, número do espelho da CNH, data de validade e estado) e mostrar que você tem pelo menos 18 anos de idade."
+        },
+        {
+          "question": "O que devo fazer se eu tirar uma foto de baixa qualidade da minha Carteira Nacional de Habilitação (CNH)?",
+          "answer": "Você pode verificar e tirar outras fotos da sua carteira de habilitação antes de enviar as imagens. No entanto, depois de enviar as imagens, não é possível alterá-las. Você receberá uma notificação por e-mail se precisar reenviar as imagens da sua carteira de habilitação."
+        },
+        {
+          "question": "Como tirar uma foto de boa qualidade da minha Carteira Nacional de Habilitação (CNH)?",
+          "answer": "Ao fazer upload das imagens da sua carteira de habilitação, certifique-se de que elas sejam:<br/>• Versão física da Carteira Nacional de Habilitação (CNH): a versão digital da CNH ainda não é aceita para o cadastramento no Amazon Flex<br/>• Carregadas na ordem certa. O aplicativo solicitará que você faça upload da frente e depois do verso da versão física do documento.<br/>• Claras e focadas. Certifique-se de que as palavras na frente e o código de barras no verso do documento apareçam claramente na foto. Se a foto sair desfocada, tire outra.<br/>• Bem enquadradas, sem estarem cortadas muito próximas das bordas do documento. Use um fundo escuro e verifique se as bordas estão visíveis.<br/><br/>Se as fotos da sua carteira de habilitação não atenderem aos requisitos listados acima, elas serão rejeitadas."
+        },
+        {
+          "question": "Onde estão armazenadas as imagens da minha Carteira Nacional de Habilitação (CNH)? Minhas informações estão seguras?",
+          "answer": "Todas as informações inseridas em nosso servidor estão seguras. Nosso software de servidor seguro, SSL (Secure Sockets Layer), é o padrão do setor e está entre os melhores softwares disponíveis atualmente para transações seguras. Ele criptografa o número da sua Carteira Nacional de Habilitação (CNH) para que ele não possa ser lido enquanto as informações trafegam pela internet. Se você tiver mais alguma dúvida, entre em contato com o Suporte ao motorista."
+        },
+        {
+          "question": "Como concluir a etapa de informações fiscais?",
+          "answer": "Como prestador de serviços independente que faz entregas pelo Amazon Flex, você precisará se cadastrar como Microempreendedor individual (MEI). No aplicativo Amazon Flex, você precisará fornecer seu Cadastro Nacional de Pessoas Jurídicas (CNPJ) e confirmar seu cadastro com a Classificação Nacional de Atividades Econômicas (CNAE), código 5320-2/02 (Serviços de Entrega Rápida)."
+        },
+        {
+          "question": "Quais são os requisitos do Microempreendedor individual (MEI)? Como faço para me cadastrar?",
+          "answer": "Para saber mais sobre os requisitos do MEI e como se cadastrar, acesse <a href=\"https://www.gov.br/pt-br/servicos/realizar-registro-como-microempreendedor-individual-mei\">página de internet do governo</a>.<br/><br/>Para fazer entregas pelo Amazon Flex, você deve se cadastrar na Classificação Nacional de Atividades Econômicas (CNAE), código 5320-2/02 (Serviços de Entrega Rápida)."
+        },
+        {
+          "question": "Quanto tempo leva para validar minhas informações fiscais?",
+          "answer": "Na maioria dos casos, suas informações fiscais serão processadas imediatamente. Em alguns casos, pode levar até 48 horas para o cadastro ser validado.<br/><br/>Quando o processo de validação for concluído, seu status fiscal aparecerá como Concluído no aplicativo Amazon Flex. Lembre-se de que você não poderá fazer alterações em suas informações fiscais durante o processo de validação."
+        },
+        {
+          "question": "Por que minhas informações fiscais aparecem como inválidas?",
+          "answer": "Se não for possível validar suas informações fiscais, você receberá um e-mail do Amazon Flex. O Amazon Flex não tem acesso aos detalhes sobre o motivo da invalidação, mas aqui estão alguns motivos comuns:<br/>• O Cadastro Nacional de Pessoas Jurídicas (CNPJ) enviado não está ativo<br/>• O CNPJ enviado não está registrado sob o regime tributário de Microempreendedor individual (MEI)<br/><br/>Se você tiver dúvidas, acesse a <a href=\"https://www.gov.br/pt-br/servicos/realizar-registro-como-microempreendedor-individual-mei\">página de internet do governo</a>. Depois de confirmar que seu MEI está ativo, reenvie suas informações fiscais no aplicativo Amazon Flex."
+        },
+        {
+          "question": "Como concluir a verificação de antecedentes?",
+          "answer": "A verificação de antecedentes é feita diretamente no aplicativo Amazon Flex. Você precisará fornecer as seguintes informações no aplicativo:<br/><br/>1. Sexo de nascimento<br/>2. Número do registro geral (RG)<br/>3. Data de emissão<br/>4. Órgão expedidor<br/>5. Nome completo do pai<br/>6. Nome completo da mãe<br/>7. Cadastro de Pessoas Físicas (CPF)<br/>8. A maioria das verificações de antecedentes é concluída em até 24 horas."
+        },
+        {
+          "question": "Quem realiza a verificação de antecedentes?",
+          "answer": "Para fazer entregas com o Amazon Flex, você precisará passar na verificação de antecedentes, que inclui, mas não se limita a, uma verificação de antecedentes criminais e uma revisão dos registros de condução. A verificação de antecedentes é feita no aplicativo Amazon Flex e, atualmente, é realizada pela BRK Tecnologia. Isso é feito sem nenhum custo para você."
+        },
+        {
+          "question": "Por que o Amazon Flex precisa da minha foto?",
+          "answer": "A Amazon utiliza suas fotos (incluindo as que já temos em nosso sistema), sua Carteira Nacional de Habilitação (CNH) ou outro documento de identidade emitido pelo governo para fins de identificação. Isso é para garantir que é realmente você quem está fazendo a entrega e mostrar sua foto aos clientes e funcionários da Amazon para que eles possam identificar você. A foto também é usada no seu cartão de identificação no aplicativo. As fotos serão mantidas enquanto você utilizar o aplicativo Amazon Flex e pelo tempo permitido por lei, ou até que você solicite a exclusão. Você pode solicitar a exclusão de sua foto entrando em contato com o Suporte ao motorista, mas excluir a foto bloqueará seu acesso ao aplicativo Amazon Flex até que uma nova foto válida seja enviada e aprovada."
+        },
+        {
+          "question": "Como tirar uma boa foto?",
+          "answer": "Veja como tirar uma boa selfie:<br/><br/>• Certifique-se de que todo o seu rosto esteja visível, centralizado e de frente para a câmera.<br/>• Retire óculos escuros, bonés, chapéus ou qualquer item que possa cobrir parte do seu rosto. Óculos de grau são permitidos, desde que não haja reflexo.<br/>• Você deve ser a única pessoa na foto.<br/>• O local deve estar bem iluminado para que a foto fique clara. Use um fundo neutro e evite fontes de luz atrás de você.<br/>• Sua foto deve ser tirada com seu telefone em tempo real. A foto de uma foto não será aceita."
+        },
+        {
+          "question": "Como receberei o pagamento?",
+          "answer": "O pagamento do Amazon Flex é feito por depósito direto em sua conta bancária de pessoa física ou jurídica. Você pode acompanhar seus ganhos na página Ganhos do aplicativo Amazon Flex."
+        },
+        {
+          "question": "Como configurar o depósito direto?",
+          "answer": "Você vai configurar o depósito direto na etapa de pagamento durante o processo de cadastramento. Você precisará fornecer as seguintes informações no aplicativo:<br/><br/>1. Código do banco<br/>2. Código da agência<br/>3. Número da conta<br/>4. Nome do titular da conta<br/>5. Tipo de conta: de pessoa física, referente ao Cadastro de Pessoas Físicas (CPF) ou de pessoa jurídica, referente ao Cadastro Nacional de Pessoas Jurídicas (CNPJ)"
+        },
+        {
+          "question": "De que tipo de conta bancária eu preciso?",
+          "answer": "Você pode escolher um dos seguintes tipos de conta:<br/><br/>• De pessoa física, referente ao Cadastro de Pessoas Físicas (CPF)<br/>• De pessoa jurídica, referente ao Cadastro Nacional de Pessoas Jurídicas (CNPJ)"
+        },
+        {
+          "question": "Quando vou receber o pagamento?",
+          "answer": "Você pode escolher em quais dias da semana prefere receber. Se quiser receber mais rápido, pode optar por receber todos os dias. Mas também pode escolher um dia fixo na semana para organizar melhor suas finanças. Você decide quais dias da semana são melhores pra você e pode mudar essa escolha a qualquer momento.<br/><br/>Para blocos concluídos de domingo a quinta-feira, os ganhos são disponibilizados no próximo dia de pagamento. Para blocos concluídos na sexta ou no sábado, os ganhos são disponibilizados na segunda-feira ou no próximo dia de pagamento escolhido. Se o pagamento cair em um feriado bancário, ele poderá ser adiado para o próximo dia útil após o fechamento do banco."
+        },
+        {
+          "question": "Por que preciso assistir a vídeos para concluir o processo de cadastramento?",
+          "answer": "Incluímos cinco vídeos no processo de cadastramento para ajudar você a fazer entregas com segurança e sucesso. É possível assistir aos vídeos em qualquer ordem e seu andamento será salvo no aplicativo, permitindo que você aprenda no seu próprio ritmo.<br/><br/>Aqui está a lista dos vídeos de cadastramento:<br/><br/>1. Visão geral do aplicativo Amazon Flex<br/>2. Lembretes de segurança<br/>3. O que esperar da sua primeira entrega<br/>4. Fazer entregas da Amazon Logística<br/>5. Prevenção e reação a roubos"
+        },
+        {
+          "question": "Posso assistir novamente aos vídeos depois de concluir o processo de cadastramento?",
+          "answer": "Sim. Depois de concluir o processo de cadastramento, esses vídeos ficam disponíveis no Portal de Recursos do aplicativo Amazon Flex. O Portal de Recursos está disponível 24 horas por dia, 7 dias por semana, para ajudar você a fazer entregas com confiança e saber de todas as novidades sobre o Amazon Flex. O portal traz artigos e vídeos curtos sobre tópicos populares como segurança, entregas, pagamentos e muito mais."
+        },
+        {
+          "question": "Já concluí todas as etapas do processo de cadastramento. O que devo fazer agora?",
+          "answer": "Se você está em uma região onde há oportunidades disponíveis para agentes de entrega no momento, talvez consiga visualizar os blocos de entrega na página Ofertas do aplicativo Amazon Flex. No entanto, se a região em que você se cadastrou não tiver oportunidades para agentes de entrega, você entrará para a lista de interessados até que novas oportunidades sejam abertas. (Consulte mais informações em <b>O que é a lista de interessados</b>)"
+        },
+        {
+          "question": "O que é a lista de interessados?",
+          "answer": "O Amazon Flex recebe novos agentes de entrega com base nas necessidades de entrega de cada área em que opera. Se o Amazon Flex estiver operando em sua cidade, mas não estiver buscando novos agentes de entrega ativamente, você verá o botão ‘Inscrever-se na lista de interessados’ no aplicativo Amazon Flex. Toque em ‘Inscrever-se na lista de interessados’ para nos informar que você tem interesse em se tornar um agente de entrega e enviaremos um e-mail assim que as oportunidades estiverem disponíveis. Assim que receber o convite por e-mail, recomendamos que você conclua o processo de cadastramento imediatamente, pois as oportunidades disponíveis são limitadas."
+        },
+        {
+          "question": "Como saber se minha conta está ativa e quando posso começar a fazer entregas?",
+          "answer": "Você receberá uma notificação por e-mail quando sua conta estiver ativa. Como agente de entrega ativo do Amazon Flex, você poderá ver e programar blocos na página Ofertas do aplicativo Amazon Flex quando eles estiverem disponíveis."
+        }
+      ]
+    }
+  ]
+}

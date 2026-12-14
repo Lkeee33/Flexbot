@@ -1,0 +1,104 @@
+{
+  "StartAt": "RetrieveLocalGuidance",
+  "States": {
+    "RetrieveLocalGuidance": {
+      "Comment": "Fetch local document for unable to deliver guidance",
+      "Type": "Task",
+      "Resource": "rabbit:guidance:RetrieveLocalGuidance",
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "EnrichUnableToDeliverGuidance"
+    },
+    "EnrichUnableToDeliverGuidance": {
+      "Type": "Task",
+      "InputPath": "$",
+      "Parameters": {
+        "address.$": "$.address",
+        "deliveryNotes.$": "$.deliveryNotes",
+        "deliveryLatitude.$": "$.deliveryLatitude",
+        "deliveryLongitude.$": "$.deliveryLongitude",
+        "deliveryOrdinal.$": "$.deliveryOrdinal",
+        "carouselGuidance.$": "$.retrieveGuidanceStatusResult.guidanceDocuments"
+      },
+      "Comment": "This task will enrich the backend input with mapData, delivery address and notes",
+      "Resource": "rabbit:guidance:EnrichUnableToDeliverGuidance",
+      "ResultPath": "$.enrichedGuidance",
+      "Next": "ShowUnableToDeliverGuidance"
+    },
+    "ShowUnableToDeliverGuidance": {
+      "Type": "Task",
+      "Comment": "Show the unable to deliver guidance to the user",
+      "Parameters": {
+        "carouselGuidance.$": "$.enrichedGuidance.carouselGuidance"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showUnableToDeliverGuidanceResult",
+      "Next": "PerformUnableToDeliverGuidanceAction"
+    },
+    "PerformUnableToDeliverGuidanceAction": {
+      "Type": "Choice",
+      "InputPath": "$.showUnableToDeliverGuidanceResult",
+      "Comment": "Responding to the user action performed on the Unable to Deliver guidance",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "Completed",
+          "Next": "DefaultSuccessState"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "Dismissed",
+          "Next": "DefaultSuccessState"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "CALL_THE_CUSTOMER",
+          "Next": "CallCustomerState"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "REQUEST_CALL_FROM_SUPPORT",
+          "Next": "RequestCallFromSupportState"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "VIEW_ALL_DELIVERY_NOTES",
+          "Next": "ViewDeliveryNotesState"
+        }
+      ],
+      "Default": "DefaultErrorState",
+      "ResultPath": "$.performUnableToDeliverGuidanceActionResult"
+    },
+    "CallCustomerState": {
+      "Type": "Task",
+      "Comment": "This task presents screen to call customer",
+      "InputPath": "$",
+      "Resource": "rabbit:guidance:CallCustomer",
+      "ResultPath": "$.callCustomerStateResult",
+      "Next": "ShowUnableToDeliverGuidance"
+    },
+    "RequestCallFromSupportState": {
+      "Type": "Task",
+      "Comment": "This task presents screen to request call from support",
+      "InputPath": "$",
+      "Resource": "rabbit:guidance:RequestCallFromSupport",
+      "ResultPath": "$.requestCallFromSupportStateResult",
+      "Next": "ShowUnableToDeliverGuidance"
+    },
+    "ViewDeliveryNotesState": {
+      "Type": "Task",
+      "Comment": "This task presents instructions screen where driver can see more note",
+      "InputPath": "$",
+      "Resource": "rabbit:guidance:ViewInstructions",
+      "ResultPath": "$.viewDeliveryNotesStateResult",
+      "Next": "ShowUnableToDeliverGuidance"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    },
+    "DefaultErrorState": {
+      "Type": "Fail",
+      "Cause": "No Action Matches!"
+    }
+  }
+}

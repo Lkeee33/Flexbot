@@ -1,0 +1,136 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "StartUnableToDeliver",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "SelectExceptionReason",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ConfirmExceptionReason",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "SelectExceptionReason",
+        "ConfirmExceptionReason"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.stopBundle.substopBundles[0].addressBundle",
+                "orderIds.$": "$.stopBundle.substopBundles[*].fulfillmentBundles[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                "packages.$": "$.stopBundle.substopBundles[*].fulfillmentBundles[*].packageBundle.package",
+                "ingressPoint": "hamburgerMenuDriverSupport"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "SelectExceptionReason",
+        "ConfirmExceptionReason"
+      ],
+      "Predicate": {
+        "Or": [
+          {
+            "Variable": "$.helpMenuOptions.textCustomer",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.inAppChat",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuTextCustomerTitle",
+          "Priority": 3.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "action": "",
+                "useInAppChat.$": "$.helpMenuOptions.inAppChat"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "SelectExceptionReason",
+        "ConfirmExceptionReason"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.callCustomer",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallCustomerTitle",
+          "Priority": 2.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {
+                "stopId.$": "$.stopBundle.stop.id",
+                "action": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "SelectExceptionReason",
+        "ConfirmExceptionReason"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.hazardFeedback",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuReportDogOnRoute",
+          "Priority": 1.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitDogHazardFeedbackStateMachine",
+              "Parameters": {
+                "currentStopPrimaryKey.$": "$.stopBundle.stop.id"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+# defines classes related to device sensor data
+
+# The types of supported device sensor data
+SensorDataType = enum {
+    # Raw acceleration data: linear acceleration
+    Acceleration;
+
+    # Raw gyroscope data: angular velocity
+    Gyro;
+
+    # Device orientation
+    Attitude;
+
+    # Raw magnetometer data
+    Magnetometer;
+
+    # Gravity vector
+    Gravity;
+
+    # Calculated lat/lon position
+    Position;
+}
+
+# Represents a 3-dimensional cartesian data point (e.g. acceleration , gravity, etc.)
+CartesianVector3 = record +c {
+
+    # The type of sensor data this record represents
+    type: SensorDataType;
+
+    # Data timestamp (in microseconds since Unix epoch)
+    timestamp: i64;
+
+    # Acceleration along the X axis - device screen horizontal (-x: left, +x: right)
+    x: f32;
+
+    # Acceleration along the Y axis - device screen vertical (-y: down, +y: up)
+    y: f32;
+
+    # Acceleration along the Z axis - orthogonal to device screen (-z: device back, +z: device front)
+    z: f32;
+}
+
+# Represents an orientation/rotation value
+QuaternionData = record +c {
+    type: SensorDataType;
+
+    # Data timestamp (in microseconds since Unix epoch)
+    timestamp: i64;
+
+    x: f32;
+    y: f32;
+    z: f32;
+    w: f32;
+}
+
+# Represents the IMU Data needed for DR acceleration adjustment
+IMUData = record +c {
+    acceleration: optional<CartesianVector3>;
+    acc_world_plane: optional<CartesianVector3>;
+    gravity: optional<CartesianVector3>;
+    attitude: optional<QuaternionData>;
+}
+
+# A package of sensor data
+SensorDataPackage = interface +j +o {
+    # Raw acceleration vector
+    acceleration(): optional<CartesianVector3>;
+
+    # @param timestamp time of the datum (in microseconds since Unix epoch)
+    # @param x x value
+    # @param y y value
+    # @param z z value
+    setAcceleration(timestamp: i64, x: f32, y: f32, z: f32);
+
+    # Gravity vector
+    gravity(): optional<CartesianVector3>;
+
+    # @param timestamp time of the datum (in microseconds since Unix epoch)
+    # @param x x value
+    # @param y y value
+    # @param z z value
+    setGravity(timestamp: i64, x: f32, y: f32, z: f32);
+
+    # Externally-sourced calculated position
+    position(): optional<CartesianVector3>;
+
+    # @param timestamp time of the datum (in microseconds since Unix epoch)
+    # @param x x value
+    # @param y y value
+    # @param z z value
+    setPosition(timestamp: i64, x: f32, y: f32, z: f32);
+
+    # Angular velocity
+    gyro(): optional<CartesianVector3>;
+
+    # @param timestamp time of the datum (in microseconds since Unix epoch)
+    # @param x x value
+    # @param y y value
+    # @param z z value
+    setGyro(timestamp: i64, x: f32, y: f32, z: f32);
+
+    # Device orientation
+    attitude(): optional<QuaternionData>;
+
+    setAttitude(timestamp: i64, x: f32, y: f32, z: f32, w: f32);
+}
+
+# Represents an event derived from sensor data
+SensorDerivedEvent = record {
+    # Event timestamp (in microseconds since Unix epoch)
+    timestamp: i64;
+
+    # The type of event
+    type: string;
+
+    # The subtype of event
+    subtype: optional<string>;
+
+    # The location where the event occurred
+    location: optional<GPSLocation>;
+}

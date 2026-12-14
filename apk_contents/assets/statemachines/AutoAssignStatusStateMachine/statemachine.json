@@ -1,0 +1,18 @@
+{
+  "Comment": "Extension state machine used for the waiting and preparing auto assign stages for QC (Quick Commerce)",
+  "Version": "1.0",
+  "StartAt": "DisplayProgress",
+  "States": {
+    "DisplayProgress": {
+      "Type": "Task",
+      "Comment": "Displays the progress indicator for waiting and preparing steps",
+      "Parameters": {
+        "progressType.$": "$.progressType",
+        "firstDeliveryAddress.$": "$.firstDeliveryAddress"
+      },
+      "Resource": "rabbit:routeassignment:DisplayProgress",
+      "ResultPath": "$.outputResult",
+      "End": true
+    }
+  }
+}

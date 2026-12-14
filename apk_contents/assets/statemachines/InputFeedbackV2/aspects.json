@@ -1,0 +1,49 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:presentation:BottomSheet",
+      "Extension": {
+        "states": ["ProvideContext", "ReportProblem"]
+      },
+      "Parameters": {
+        "infoText": "Information"
+      }
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:presentation:BottomSheet",
+      "Extension": {
+        "states": ["ReportProblem_ModalFullscreen"]
+      },
+      "Parameters": {
+        "infoText": "Information",
+        "displayHeight": "fullScreen"
+      }
+    },
+    {
+      "Comment": "Call support, available on all screens",
+      "Type": "HelpMenu",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.address",
+                "orderIds.$": "$.orderIds",
+                "packages.$": "$.packages",
+                "isSecureDelivery.$": "$.isSecureDelivery",
+                "actionSource.$": "$.actionSource"
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    }
+  ]
+}

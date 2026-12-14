@@ -1,0 +1,440 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "RoutePreviewAndTurnByTurn",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RoutePreviewAndTurnByTurn"
+      ],
+      "Comment": "GPS not working help option has been migrated to the corresponding state (RoutePreviewAndTurnByTurn) in the associated SM. See RABBIT-18207",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 5.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "Rabbit.Task('rabbit:onroad:StopAddressBundleCreator', $.models)",
+                "orderIds.$": "$.models.workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                "packages.$": "$.models.packages"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RoutePreviewAndTurnByTurn"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.helpMenuOptions.unableToPickup",
+            "BooleanEquals": false
+          },
+          {
+            "Variable": "$.helpMenuOptions.unableToDeliver",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToDeliverTitle",
+          "CaptionKey": "helpMenuUnableToDeliverBody",
+          "Priority": 2.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitMarkExceptionStateMachineV4",
+              "Parameters": {
+                "stopType": "DELIVERY",
+                "stopBundle.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                "workflowConstructs.$": "$.models.workflowConstructs",
+                "launchingScreen": "NAVIGATION"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RoutePreviewAndTurnByTurn"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.helpMenuOptions.unableToPickup",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.unableToDeliver",
+            "BooleanEquals": false
+          }
+        ]
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToPickupTitle",
+          "CaptionKey": "helpMenuUnableToPickupBody",
+          "Priority": 2.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitMarkExceptionStateMachineV4",
+              "Parameters": {
+                "stopType": "PICKUP",
+                "stopBundle.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                "workflowConstructs.$": "$.models.workflowConstructs"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RoutePreviewAndTurnByTurn"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.helpMenuOptions.unableToPickup",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.unableToDeliver",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToDeliverOrPickupTitle",
+          "Priority": 2.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitMarkExceptionStateMachineV4",
+              "Parameters": {
+                "stopType": "COMMINGLED",
+                "stopBundle.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                "workflowConstructs.$": "$.models.workflowConstructs"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RoutePreviewAndTurnByTurn"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.callCustomer",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallCustomerTitle",
+          "Priority": 4.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {
+                "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.stop.id)",
+                "action": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RoutePreviewAndTurnByTurn"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.callHubStoreRepresentative",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallHubStoreTitle",
+          "Priority": 4.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {
+                "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.stop.id)",
+                "action": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RoutePreviewAndTurnByTurn"
+      ],
+      "Predicate": {
+        "Or": [
+          {
+            "Variable": "$.helpMenuOptions.textCustomer",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.inAppChat",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuTextCustomerTitle",
+          "Priority": 3.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "action": "",
+                "useInAppChat.$": "$.helpMenuOptions.inAppChat",
+                "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.stop.id)"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RoutePreviewAndTurnByTurn"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.textHubStoreRepresentative",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuTextHubStoreTitle",
+          "Priority": 3.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "action": "",
+                "useInAppChat": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.helpMenuOptions.unableToPickup",
+            "BooleanEquals": false
+          },
+          {
+            "Variable": "$.helpMenuOptions.unableToDeliver",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.returnPackages",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "Priority": 1.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitReturnPackagesStateMachineV4",
+              "Parameters": {
+                "stopType": "DELIVERY",
+                "stopBundle.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                "workflowConstructs.$": "$.models.workflowConstructs",
+                "launchingScreen": "NAVIGATION"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.helpMenuOptions.unableToPickup",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.unableToDeliver",
+            "BooleanEquals": false
+          },
+          {
+            "Variable": "$.helpMenuOptions.returnPackages",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "Priority": 1.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitReturnPackagesStateMachineV4",
+              "Parameters": {
+                "stopType": "PICKUP",
+                "stopBundle.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                "workflowConstructs.$": "$.models.workflowConstructs",
+                "launchingScreen": "NAVIGATION"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.helpMenuOptions.unableToPickup",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.unableToDeliver",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.returnPackages",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "Priority": 1.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitReturnPackagesStateMachineV4",
+              "Parameters": {
+                "stopType": "COMMINGLED",
+                "stopBundle.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                "workflowConstructs.$": "$.models.workflowConstructs",
+                "launchingScreen": "NAVIGATION"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RoutePreviewAndTurnByTurn"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "garageDeliveryInstructions",
+          "Priority": 0.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureDeliveryGarageCarouselGuidanceStateMachine"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RoutePreviewAndTurnByTurn"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "garagePickupInstructions",
+          "Priority": 0.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureDeliveryGarageCarouselGuidanceStateMachine",
+              "Parameters": {
+                "workflowType" : "SECURE_PICKUP"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

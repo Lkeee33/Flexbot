@@ -1,0 +1,13 @@
+{
+  "module": "polaroid_attributes",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.polaroid.util.ConvertGuidancePhotoAttributesTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:polaroid:ConvertGuidancePhotoAttributesTask",
+        "class": "com.amazon.rabbit.android.polaroid.util.ConvertGuidancePhotoAttributesTask"
+      }
+    }
+  ]
+}

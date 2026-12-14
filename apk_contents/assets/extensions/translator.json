@@ -1,0 +1,29 @@
+{
+  "module": "app",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.data.translator.storeelockerstop",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:StoreELockerStopTask",
+        "builder": "com.amazon.rabbit.android.business.translator.StoreStopTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.data.translator.storesecuredeliverystop",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:StoreSecureDeliveryStopTask",
+        "builder": "com.amazon.rabbit.android.business.translator.StoreStopTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.data.translator.storestop",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:common:StoreStopTask",
+        "builder": "com.amazon.rabbit.android.business.translator.StoreStopTaskHandlerBuilder"
+      }
+    }
+  ]
+}

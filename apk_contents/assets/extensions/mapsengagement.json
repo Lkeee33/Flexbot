@@ -1,0 +1,14 @@
+{
+  "module": "app",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.presentation.maps.feedback.contextual.MapsEngagementStateMachineDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "maps:engagement:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.android.presentation.maps.feedback.contextual.MapsEngagementStateMachineDataSynchronizer"
+      }
+    }
+  ]
+}

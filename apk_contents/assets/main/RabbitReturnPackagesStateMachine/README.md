@@ -1,0 +1,100 @@
+# Return Packages State Machine
+
+Owner: Spyder
+
+-----
+## ⚠️This state machine has not been updated for integration
+-----
+
+Help menu option commonly available throughout stop execution, including travel, last 100 yards, and fulfillment state machines. Reason selection in this state
+machine only pertains to `FULFILLMENT` operation levels (also known as package level exceptions). As such, this state machine also includes package selection. Only exception options that are part of `reasonToDisplayStringMap` will be shown and any options that are not present in the map will be hidden. It is the responsibility of parent state machine to ensure there is at least one valid option to show.
+
+The state machine no longer operates the same as the existing legacy workflow does today (see below chart for legacy flow). Instead, package selection will always be shown even if there is only one package. This means there is no longer any confirmation screen and thus no child contract is used in this workflow.
+
+![Current legacy Return Items workflow](https://drive.corp.amazon.com/view/hokristi@/Images/CurrentReturnItems.png)
+
+-----
+
+## Screenshots
+
+Return reason selection | Package selection | Partial package selection | All packages selected
+----|----|----|----
+![Return reason selection](https://drive.corp.amazon.com/view/hokristi@/Images/SelectReconcileReason.png) | ![Package selection](https://drive.corp.amazon.com/view/hokristi@/Images/ReturnPackages.png) | ![Partial package selection](https://drive.corp.amazon.com/view/hokristi@/Images/ReturnPackageSome.png) | ![All packages selected](https://drive.corp.amazon.com/view/hokristi@/Images/ReturnPackageAll.png)
+
+Note: there aren't up to date screenshots of partial and all packages selected. The subtitle should mention the selected reason code as in "Package selection."
+
+-----
+
+## Input
+
+* **stopType** is used to populate `EventAttributes.STOP_TYPE` on package complete metrics.
+* **addressBundle:** is used for metrics and call support.
+* **fulfillmentBundles** is a list of FulfillmentBundles upon which the stop level exception is being operated.
+* **reasonToDisplayStringMap** is a map of FulfillmentReason to its *localized* display string. These strings are used to populate the reason selection radio list. Note that, with this map, the parent is able to control which exception options of a fulfillment can be visible. The state machine will display a list of FulfillmentReasons that is a union of `OperationLevel.STOP`/`OperationLevel.SUBSTOP` ExceptionOptions on the fulfillments and are present in **reasonToDisplayStringMap**.
+
+```
+stopType: String,
+addressBundle: AddressBundle,
+fulfillmentBundles: List<FulfillmentBundle>,
+reasonToDisplayStringMap: Map<FulfillmentReason, String>
+```
+-----
+
+## Output
+
+```
+{
+  "restartType": "PACKAGE_UPDATE", // use this value for your main state machine's Choice state
+  "updatedFulfillments": {
+    "fulfillment-id-1": {
+      "completionStatus": "FAILED",
+      "data": "",
+      "id": "ac5ca9b9-3eb3-48d2-9901-0b8b66e5a3f6",
+      "reason": "DAMAGED",
+      "referenceId": "fulfillment-id-1",
+      "status": "COMPLETED",
+      "timestamp": "2021-06-15T23:28:44.470-05:00",
+      "transporterLocation": {
+        "accuracy": 1,
+        "altitude": 65,
+        "latitude": 32.91900852930143,
+        "longitude": -96.90230917185544,
+        "provider": "gps",
+        "time": "2021-06-15T23:28:44.469-05:00"
+      },
+      "type": "LOCKER_DELIVERY"
+    }
+  }
+}
+```
+
+## Sample Aspect
+```
+{
+  "Type": "HelpMenu",
+  "Items": [
+    {
+      "TitleKey": "helpMenuReturnPackagesTitle",
+      "CaptionKey": "helpMenuReturnPackagesLockerCaption",
+      "Priority": 3.0,
+      "RestartOnResume": true,
+      "Resources": [
+        {
+          "ResourceType": "StateMachine",
+          "UID": "RabbitReturnPackagesStateMachine",
+          "Parameters": {
+            "stopType": "DELIVERY",
+            "addressBundle.$": "$.models.substops[0].addressBundle",
+            "fulfillmentBundles.$": "$.models.fulfillments",
+            "reasonToDisplayStringMap": {
+              "MISSING.$": "$.localizedStrings.returnItemsMissingTitle",
+              "DAMAGED.$": "$.localizedStrings.returnItemsDamagedTitle"
+            }
+          },
+          "Output": "$.helpMenu"
+        }
+      ]
+    }
+  ]
+}
+```

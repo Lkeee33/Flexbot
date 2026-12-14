@@ -1,0 +1,63 @@
+# The server environment the device is running in.
+TargetEnvironment = enum {
+    Production;
+    Staging;
+}
+
+# The data source for a particular API request
+ApiDataSource = enum {
+    none;
+    online;
+    hybrid;
+    offline;
+    hybrid_prefer_offline;
+}
+
+# Defines various environment constants for use with metrics and other state-dependent functionality
+metrics_config = interface +o +j {
+    client_id(): string;
+    set_client_id(client_id: string);
+
+    device_id(): string;
+    set_device_id(device_id: string);
+
+    marketplace_id(): string;
+    set_marketplace_id(marketplace_id: string);
+
+    country_code(): string;
+    set_country_code(country_code: string);
+
+    operating_area(): optional<string>;
+    set_operating_area(operating_area: optional<string>);
+
+    route_id(): string;
+    set_route_id(route_id: string);
+
+    sub_route_id(): string;
+    set_sub_route_id(sub_route_id: string);
+
+    is_reroute(): bool;
+    set_is_reroute(is_reroute: bool);
+
+    transporter_id(): optional<string>;
+    set_transporter_id(transporter_id: optional<string>);
+
+    transporter_type(): string;
+    set_transporter_type(transporter_type: string);
+
+    address_id(): optional<string>;
+    set_address_id(address_id: optional<string>);
+
+    address_string(): optional<string>;
+    set_address_string(address_string: optional<string>);
+
+    client_version(): optional<string>;
+    set_client_version(client_version: optional<string>);
+
+    vehicle_service_tier(): optional<string>;
+    set_vehicle_service_tier(vehicle_service_tier: optional<string>);
+
+    vehicle_identification_number(): optional<string>;
+    set_vehicle_identification_number(vehicle_identification_number: optional<string>);
+}
+

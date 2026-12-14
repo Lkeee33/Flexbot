@@ -1,0 +1,266 @@
+{
+    "Comment": "This is the state machine used for executing a stop.",
+    "Version": "1.0",
+    "StartAt": "StartOrResume",
+    "States": {
+        "StartOrResume": {
+            "Comment": "Determine if this is reentry or a new execution",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.pickupConfiguration",
+                    "IsPresent": true,
+                    "Next": "PreparePickupContext"
+                }
+            ],
+            "Default": "DeterminePickupConfiguration"
+        },
+        "DeterminePickupConfiguration": {
+            "Comment": "Determine the pickup configuration for this stop",
+            "Type": "Task",
+            "Parameters": {
+                "stateMachineName": "DeterminePickupConfigurationStateMachine",
+                "stateMachineInput": {
+                    "context.$": "$"
+                }
+            },
+            "ResultPath": "$.pickupConfiguration",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "ValidatePickupConfigurationResult"
+        },
+        "ValidatePickupConfigurationResult": {
+            "Comment": "Ensure the result of the pickup config is executable",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.pickupConfiguration",
+                    "IsPresent": true,
+                    "Next": "PreparePickupContext"
+                }
+            ],
+            "Default": "ExitWithPickupConfigurationFailure"
+        },
+        "ExitWithPickupConfigurationFailure":{
+            "Type": "Pass",
+            "Parameters": {
+                "status": "PICKUP_CONFIGURATION_FAILURE"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitWithResult"
+        },
+        "PreparePickupContext": {
+            "Type": "Pass",
+            "Parameters": {
+                "stopId.$": "$.stopId", 
+                "extensionOutput": { }
+            },
+            "ResultPath": "$.pickupContext",
+            "Next": "DetermineNextExtension"
+        },
+        "DetermineNextExtension": {
+            "Comment": "Determine the next extension to execute by evaluating predicates. Bundle the extension name and any input into $.nextExtension",
+            "Type": "Task",
+            "Resource": "rabbit:pickup:DetermineNextExtensionTask",
+            "Parameters": {
+                "pickupConfiguration.$": "$.pickupConfiguration",
+                "pickupContext.$": "$.pickupContext",
+                "currentExtension.$": "$.nextExtension"
+            },
+            "ResultPath": "$.nextExtension",
+            "Next": "ExecuteNextExtension"
+        },
+        "ExecuteNextExtension": {
+            "Comment": "Execute the next extension",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.nextExtension.name",
+                    "StringEquals": "beaconsExtension",
+                    "Next": "StartSearchingForBeaconsExtension"
+                },
+                {
+                    "Variable": "$.nextExtension.name",
+                    "StringEquals": "waitForDispatchExtension",
+                    "Next": "WaitForDispatchExtension"
+                },
+                {
+                    "Variable": "$.nextExtension.name",
+                    "StringEquals": "pickupSummaryExtension",
+                    "Next": "PickupSummaryExtension"
+                },
+                {
+                    "Variable": "$.nextExtension.name",
+                    "StringEquals": "cartScanPickupLoadingGuidanceExtension",
+                    "Next": "CartScanWithLoadingGuidanceExtension"
+                },
+                {
+                    "Variable": "$.nextExtension.name",
+                    "StringEquals": "pickupCompleteItineraryUpdateExtension",
+                    "Next": "PickupCompleteItineraryUpdateExtension"
+                }
+            ],
+            "Default": "NoRemainingExtensionsResult"
+        },
+        "StartSearchingForBeaconsExtension": {
+            "Comment": "Given a beacon config string, launch the beacon manager and return launch result",
+            "Type": "Task",
+            "Parameters": {
+                "stateMachineName.$": "$.pickupConfiguration.beaconsExtension.stateMachineName",
+                "stateMachineInput": { 
+                    "extensionConfig.$": "$.pickupConfiguration.beaconsExtension",
+                    "pickupContext.$": "$.pickupContext",
+                    "extensionInput.$": "$.nextExtension.input",
+                    "action": "START"
+                 }
+            },
+            "ResultPath": "$.pickupContext.extensionOutput.beaconsExtension",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "FormatStartSearchingForBeaconsExtensionOutput"
+        },
+        "FormatStartSearchingForBeaconsExtensionOutput": {
+            "Comment": "StartBeaconExtension outputs the status of the operation, store this output to the context appropriately",
+            "Type": "Pass",
+            "Next": "FormatExtensionOutput"
+        },
+        "WaitForDispatchExtension": {
+            "Comment": "Fetch ReadyForPickup workflow construct(s) and handle Wait for activity flow",
+            "Type": "Task",
+            "Parameters": {
+                "stateMachineName.$": "$.pickupConfiguration.waitForDispatchExtension.stateMachineName",
+                "stateMachineInput": {
+                    "extensionConfig.$": "$.pickupConfiguration.waitForDispatchExtension",
+                    "pickupContext.$": "$.pickupContext",
+                    "extensionInput.$": "$.nextExtension.input"
+                }
+            },
+            "ResultPath": "$.pickupContext.extensionOutput.waitForDispatchExtension",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "FormatWaitForDispatchExtensionOutput"
+        },
+        "FormatWaitForDispatchExtensionOutput": {
+            "Comment": "WaitForDispatchExtension outputs the status of the operation, store this output to the context appropriately",
+            "Type": "Pass",
+            "Next": "FormatExtensionOutput"
+        },
+        "PickupSummaryExtension": {
+            "Comment": "Displays summary data for the stop to be executed, returns pickup execution type",
+            "Type": "Task",
+            "Parameters": {
+                "stateMachineName.$": "$.pickupConfiguration.pickupSummaryExtension.stateMachineName",
+                "stateMachineInput": {
+                    "extensionConfig.$": "$.pickupConfiguration.pickupSummaryExtension",
+                    "pickupContext.$": "$.pickupContext",
+                    "extensionInput.$": "$.nextExtension.input"
+                }
+            },
+            "ResultPath": "$.pickupContext.extensionOutput.pickupSummaryExtension",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "FormatPickupSummaryExtensionOutput"
+        },
+        "FormatPickupSummaryExtensionOutput": {
+            "Comment": "PickupSummaryExtension outputs the scan_type action chosen by the user, store this output to the context",
+            "Type":"Pass",
+            "InputPath": "$.pickupContext.extensionOutput.pickupSummaryExtension.skipExecutionSelection",
+            "ResultPath": "$.pickupContext.skipExecutionSelection",
+            "Next": "FormatExtensionOutput"
+        },
+        "CartScanWithLoadingGuidanceExtension": {
+            "Comment": "Displays cart scan pickup experience with loading guidance, returns swipe-to-finish status",
+            "Type": "Task",
+            "Parameters": {
+                "stateMachineName.$": "$.pickupConfiguration.cartScanPickupLoadingGuidanceExtension.stateMachineName",
+                "stateMachineInput": {
+                    "extensionConfig.$": "$.pickupConfiguration.cartScanPickupLoadingGuidanceExtension",
+                    "pickupContext.$": "$.pickupContext",
+                    "extensionInput.$": "$.nextExtension.input"
+                }
+            },
+            "ResultPath": "$.pickupContext.extensionOutput.cartScanPickupLoadingGuidanceExtension",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "FormatCartScanWithLoadingGuidanceExtension"
+        },
+        "FormatCartScanWithLoadingGuidanceExtension": {
+            "Type": "Pass",
+            "InputPath": "$.pickupContext.extensionOutput.cartScanPickupLoadingGuidanceExtension.pickupScanCompleted",
+            "ResultPath": "$.pickupContext.pickupScanCompleted",
+            "Next": "FormatExtensionOutput"
+        },
+        "PickupCompleteItineraryUpdateExtension": {
+            "Comment": "Updates the itinerary with pickup completion signal, returns sync status",
+            "Type": "Task",
+            "Parameters": {
+                "stateMachineName.$": "$.pickupConfiguration.pickupCompleteItineraryUpdateExtension.stateMachineName",
+                "stateMachineInput": {
+                    "extensionConfig.$": "$.pickupConfiguration.pickupCompleteItineraryUpdateExtension",
+                    "pickupContext.$": "$.pickupContext",
+                    "extensionInput.$": "$.nextExtension.input"
+                }
+            },
+            "ResultPath": "$.pickupContext.extensionOutput.pickupCompleteItineraryUpdateExtension",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "FormatPickupCompleteItineraryUpdateExtension"
+        },
+        "FormatPickupCompleteItineraryUpdateExtension": {
+            "Type": "Pass",
+            "InputPath": "$.pickupContext.extensionOutput.pickupCompleteItineraryUpdateExtension.syncStatus",
+            "ResultPath": "$.pickupContext.syncStatus",
+            "Next": "FormatExtensionOutput"
+        },
+        "FormatExtensionOutput": {
+            "Type": "Pass",
+            "Next": "DetermineNextExtension"
+        },
+        "CleanUp": {
+            "Comment": "Determine if any background tasks need to be cleaned up",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.pickupContext.extensionOutput.beaconsExtension.status",
+                    "StringEquals": "STARTED",
+                    "Next": "StopSearchingForBeaconsExtension"
+                }
+            ],
+            "Default": "SetWorkflowResult"
+        },
+        "StopSearchingForBeaconsExtension": {
+            "Comment": "Stop the beacon manager execution and return result",
+            "Type": "Task",
+            "Parameters": {
+                "stateMachineName.$": "$.pickupConfiguration.beaconsExtension.stateMachineName",
+                "stateMachineInput": { 
+                    "extensionConfig.$": "$.pickupConfiguration.beaconsExtension",
+                    "action": "STOP"
+                 }
+            },
+            "ResultPath": "$.pickupContext.extensionOutput.beaconsExtension",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "CleanUp"
+        },
+        "NoRemainingExtensionsResult": {
+            "Comment": "Pass along appropriate failure return value",
+            "Type": "Pass",
+            "Parameters": {
+                "status": "NO_REMAINING_EXTENSIONS",
+                "context.$": "$.pickupContext"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "CleanUp"
+        },
+        "SetWorkflowResult": {
+            "Comment": "Pass along appropriate failure return value",
+            "Type": "Pass",
+            "Parameters": {
+                "status": "NO_REMAINING_EXTENSIONS",
+                "context.$": "$.pickupContext"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitWithResult"
+        },
+        "ExitWithResult": {
+            "Comment": "Exit and report $.workflowResult",
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,160 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "LockFailed",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "LaunchProximityCheck",
+      "Style": "Default"
+    },
+    {
+      "Comment": "Call Support - Available throughout workflow",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareAction",
+        "DeliverPackages",
+        "LockFailed",
+        "ConfirmLock",
+        "ReviewSummary"
+      ],
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallSupport",
+          "Priority": 1,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.itineraryModels.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.itineraryModels.fulfillments[*].packageBundle.package",
+                "isSecureDelivery": true
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Help Menu Items -CallCustomer, TextCustomer, ProblemWithDelivery,HandedToCustomer",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareAction",
+        "DeliverPackages"
+      ],
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallCustomer",
+          "Priority": 7,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {}
+            }
+          ],
+          "RestartOnResume": false
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuTextCustomer",
+          "Priority": 6,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "useInAppChat": false
+              }
+            }
+          ],
+          "RestartOnResume": false
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuProblemWithDelivery",
+          "Priority": 5,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SwitchToFallbackStateMachine",
+              "Parameters": {
+                "accessType.$": "$.models.deliveryData.secureDeliveryType",
+                "action.$": "$.helpMenu.secureDeliveryLock.action",
+                "status.$": "$.helpMenu.secureDeliveryLock.status",
+                "accessPointFoundUnlocked.$": "$.states.accessPointFoundUnlocked",
+                "fallBackType": "PROBLEM_WITH_DELIVER",
+                "models.$": "$.models",
+                "itineraryModels.$": "$.itineraryModels",
+                "deliveryFlow": "SECURE_DELIVERY"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuHandedToCustomer",
+          "Priority": 3,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SwitchToFallbackStateMachine",
+              "Parameters": {
+                "accessType.$": "$.models.deliveryData.secureDeliveryType",
+                "action.$": "$.helpMenu.secureDeliveryLock.action",
+                "status.$": "$.helpMenu.secureDeliveryLock.status",
+                "accessPointFoundUnlocked.$": "$.states.accessPointFoundUnlocked",
+                "fallBackType": "HANDED_TO_CUSTOMER",
+                "models.$": "$.models",
+                "itineraryModels.$": "$.itineraryModels",
+                "deliveryFlow": "SECURE_DELIVERY"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Garage Carousel Guidance Help Menu Items - Available throughout garage PrepareAction state",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareAction",
+        "DeliverPackages"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.models.deliveryData.secureDeliveryType",
+            "StringEquals": "GARAGE"
+          },
+          {
+            "Variable": "$.secureDeliveryGuidanceOptions.secureDeliveryCarouselGuidance",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "garageDeliveryInstructions",
+          "Priority": 4,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureDeliveryGarageCarouselGuidanceStateMachine"
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    }
+  ]
+}

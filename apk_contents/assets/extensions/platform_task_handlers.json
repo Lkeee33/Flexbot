@@ -1,0 +1,29 @@
+{
+  "module" : "RabbitAndroidFramework",
+  "extensions" : [
+    {
+      "id" : "com.amazon.rabbit.platform.taskhandlers.RiseEventTaskHandler",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:RiseEvent",
+        "builder" : "com.amazon.rabbit.platform.taskhandlers.RiseEventTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.platform.taskhandlers.RiseQueryTaskHandler",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:RiseQuery",
+        "builder" : "com.amazon.rabbit.platform.taskhandlers.RiseQueryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.platform.taskhandlers.RiseObserverTaskHandler",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:RiseObserver",
+        "builder" : "com.amazon.rabbit.platform.taskhandlers.RiseObserverTaskHandlerBuilder"
+      }
+    }
+  ]
+}

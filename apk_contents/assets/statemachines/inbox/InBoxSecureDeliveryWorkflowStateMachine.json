@@ -1,0 +1,375 @@
+{
+  "Comment": "This State Machine defines the In-Box Secure Delivery Workflow.",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "DidRestart"
+        }
+      ],
+      "Default": "InitializeHelpModel"
+    },
+    "DidRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "PROXIMITY_CHECK_FAILED",
+          "Next": "AttemptFallbackDelivery"
+        }
+      ],
+      "Default": "HelpMenuCompletion"
+    },
+    "InitializeHelpModel": {
+      "Type": "Pass",
+      "Result": {
+        "SelectFallbackReason": {
+          "fallbackReason": {
+            "code": "",
+            "title": "",
+            "fallbackLockContent": "",
+            "fallbackTitle": "",
+            "fallbackUnlockContent": "",
+            "image": ""
+          }
+        },
+        "Lock": {},
+        "Unlock": {}
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "InitializeResultModel"
+    },
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {},
+      "ResultPath": "$.results",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "TranslateItineraryModel"
+    },
+    "TranslateItineraryModel": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId"
+      },
+      "Resource": "rabbit:securedelivery:TranslateSecureDeliveryStopTask",
+      "ResultPath": "$.models",
+      "Next": "PerformProximityCheck"
+    },
+    "PerformProximityCheck": {
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.models.addresses[0]",
+        "fulfillments.$": "$.models.fulfillments",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "placeholderImage": "placeholder_proximity_check_box",
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "secureDeliveryType.$": "$.strings.secureDeliveryBoxDeliveryTypeMessage",
+        "operationDescription.$": "$.strings.secureDeliveryConnectingToBoxMessage",
+        "operationInstruction.$": "$.strings.secureDeliveryStandNearBoxMessage",
+        "defaultProximityCheckRadius": 25,
+        "networkConnectivityErrorMessage.$": "$.strings.secureDeliveryNoNetworkMessage",
+        "errorButtonTitle.$": "$.strings.secureDeliveryDismissAction"
+      },
+      "Resource": "rabbit:securedelivery:PerformProximityCheckTask",
+      "ResultPath": "$.results.PerformProximityCheck",
+      "Next": "PrepareToUnlock"
+    },
+    "PrepareToUnlock": {
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.models.addresses[0]",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "stopId.$": "$.models.substops[0].stopId",
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "steps": [
+          { "step.$": "$.strings.secureDeliveryUnlockBoxMessage" },
+          { "step.$": "$.strings.secureDeliveryOpenBoxDeliverPackageMessage" },
+          { "step.$": "$.strings.secureDeliveryCloseLockBoxMessage" },
+          { "step.$": "$.strings.secureDeliveryEnsureClosedBoxMessage" }
+        ],
+        "selectedStep": 0,
+        "secureDeliveryType.$": "$.strings.secureDeliveryBoxDeliveryTypeMessage",
+        "swipeButtonTitle.$": "$.strings.secureDeliverySwipeToUnlockAction"
+      },
+      "Resource": "rabbit:securedelivery:OperateSecureDeliveryStepsTask",
+      "ResultPath": "$.results.PrepareToUnlock",
+      "Next": "Unlock"
+    },
+    "Unlock": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "stopId.$": "$.models.substops[0].stopId",
+        "addressId.$": "$.models.addresses[0].id",
+        "action": "UNLOCK",
+        "title.$": "$.strings.secureDeliveryUnlockAction",
+        "initialImage": "lock_locked",
+        "successImage": "lock_unlocked",
+        "actionDescription.$": "$.strings.secureDeliveryUnlockingBoxMessage",
+        "actionSuccessDescription.$": "$.strings.secureDeliveryBoxUnlockedMessage"
+      },
+      "Resource": "rabbit:securedelivery:LockingTask",
+      "ResultPath": "$.helpMenu.Unlock",
+      "Next": "DidUnlock"
+    },
+    "DidUnlock": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.Unlock.status",
+          "StringEquals": "SUCCESS",
+          "Next": "DeliverPackages"
+        }
+      ],
+      "Default": "IsUnlockRetriable"
+    },
+    "IsUnlockRetriable": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.Unlock.error.isRetriable",
+          "BooleanEquals": true,
+          "Next": "UnlockFailedRetriable"
+        }
+      ],
+      "Default": "UnlockFailedNonRetriable"
+    },
+    "UnlockFailedRetriable": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverIssueTitle",
+        "iconResourceUrl": "secure_box_unlock_failed",
+        "body.$": "$.strings.secureDeliveryUnlockingBoxErrorMessage",
+        "caption.$": "$.strings.secureDeliveryRetryUnlockBoxOrDeliverMessage",
+        "primaryButtonTitle.$": "$.strings.secureDeliveryAttemptStandardDeliveryAction",
+        "secondaryButtonTitle.$": "$.strings.secureDeliveryRetryUnlockAction",
+        "disableBackAction": true
+      },
+      "Resource": "rabbit:securedelivery:PresentGenericSecureDeliveryTask",
+      "ResultPath": "$.results.UnlockFailedRetriable",
+      "Next": "ShouldRetryUnlock"
+    },
+    "UnlockFailedNonRetriable": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverIssueTitle",
+        "iconResourceUrl": "secure_box_error",
+        "body.$": "$.strings.secureDeliveryDeliveryPreferenceChangedMessage",
+        "caption.$": "$.strings.secureDeliveryAttemptStandardDeliveryMessage",
+        "primaryButtonTitle.$": "$.strings.secureDeliveryAttemptStandardDeliveryAction",
+        "disableBackAction": true
+      },
+      "Resource": "rabbit:securedelivery:PresentGenericSecureDeliveryTask",
+      "ResultPath": "$.results.UnlockFailedNonRetriable",
+      "Next": "AttemptFallbackDelivery"
+    },
+    "ShouldRetryUnlock": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.UnlockFailedRetriable",
+          "StringEquals": "SECONDARY_BUTTON_CLICKED",
+          "Next": "Unlock"
+        }
+      ],
+      "Default": "AttemptFallbackDelivery"
+    },
+    "DeliverPackages": {
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.models.addresses[0]",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "stopId.$": "$.models.substops[0].stopId",
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "steps": [
+          { "step.$": "$.strings.secureDeliveryUnlockBoxMessage" },
+          { "step.$": "$.strings.secureDeliveryOpenBoxDeliverPackageMessage" },
+          { "step.$": "$.strings.secureDeliveryCloseLockBoxMessage" },
+          { "step.$": "$.strings.secureDeliveryEnsureClosedBoxMessage" }
+        ],
+        "selectedStep": 1,
+        "secureDeliveryType.$": "$.strings.secureDeliveryBoxDeliveryTypeMessage",
+        "primaryButtonTitle.$": "$.strings.secureDeliveryPackageIsInBoxConfirmation"
+      },
+      "Resource": "rabbit:securedelivery:OperateSecureDeliveryStepsTask",
+      "ResultPath": "$.results.DeliverPackages",
+      "Next": "PrepareToLock"
+    },
+    "PrepareToLock": {
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.models.addresses[0]",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "stopId.$": "$.models.substops[0].stopId",
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "steps": [
+          { "step.$": "$.strings.secureDeliveryUnlockBoxMessage" },
+          { "step.$": "$.strings.secureDeliveryOpenBoxDeliverPackageMessage" },
+          { "step.$": "$.strings.secureDeliveryCloseLockBoxMessage" },
+          { "step.$": "$.strings.secureDeliveryEnsureClosedBoxMessage" }
+        ],
+        "selectedStep": 2,
+        "secureDeliveryType.$": "$.strings.secureDeliveryBoxDeliveryTypeMessage",
+        "swipeButtonTitle.$": "$.strings.secureDeliverySwipeToLockBoxAction"
+      },
+      "Resource": "rabbit:securedelivery:OperateSecureDeliveryStepsTask",
+      "ResultPath": "$.results.PrepareToLock",
+      "Next": "Lock"
+    },
+    "Lock": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "stopId.$": "$.models.substops[0].stopId",
+        "addressId.$": "$.models.addresses[0].id",
+        "action": "LOCK",
+        "title.$": "$.strings.secureDeliveryLockAction",
+        "initialImage": "lock_unlocked",
+        "successImage": "lock_locked",
+        "actionDescription.$": "$.strings.secureDeliveryLockingBoxMessage",
+        "actionSuccessDescription.$": "$.strings.secureDeliveryBoxLockedMessage"
+      },
+      "Resource": "rabbit:securedelivery:LockingTask",
+      "ResultPath": "$.helpMenu.Lock",
+      "Next": "DidLock"
+    },
+    "DidLock": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.Lock.status",
+          "StringEquals": "SUCCESS",
+          "Next": "ConfirmLock"
+        }
+      ],
+      "Default": "LockFailed"
+    },
+    "LockFailed": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverIssueTitle",
+        "iconResourceUrl": "secure_box_lock_failed",
+        "body.$": "$.strings.secureDeliveryBoxNotLockedMessage",
+        "caption.$": "$.strings.secureDeliveryEnsureClosedBoxRetryLockMessage",
+        "primaryButtonTitle.$": "$.strings.secureDeliveryRetryLockAction",
+        "secondaryButtonTitle.$": "$.strings.secureDeliveryCallSupportAction",
+        "disableBackAction": true
+      },
+      "Resource": "rabbit:securedelivery:PresentGenericSecureDeliveryTask",
+      "ResultPath": "$.results.LockFailed",
+      "Next": "ShouldRetryLock"
+    },
+    "ShouldRetryLock": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.LockFailed",
+          "StringEquals": "PRIMARY_BUTTON_CLICKED",
+          "Next": "Lock"
+        }
+      ],
+      "Default": "CallSupport"
+    },
+    "ConfirmLock": {
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.models.addresses[0]",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "stopId.$": "$.models.substops[0].stopId",
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "steps": [
+          { "step.$": "$.strings.secureDeliveryUnlockBoxMessage" },
+          { "step.$": "$.strings.secureDeliveryOpenBoxDeliverPackageMessage" },
+          { "step.$": "$.strings.secureDeliveryCloseLockBoxMessage" },
+          { "step.$": "$.strings.secureDeliveryEnsureClosedBoxMessage" }
+        ],
+        "selectedStep": 3,
+        "secureDeliveryType.$": "$.strings.secureDeliveryBoxDeliveryTypeMessage",
+        "primaryButtonTitle.$": "$.strings.secureDeliveryBoxIsLockedConfirmation",
+        "secondaryButtonTitle.$": "$.strings.secureDeliveryRetryLockBoxAction"
+      },
+      "Resource": "rabbit:securedelivery:OperateSecureDeliveryStepsTask",
+      "ResultPath": "$.results.ConfirmLock",
+      "Next": "DidCompleteConfirmLock"
+    },
+    "DidCompleteConfirmLock": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.ConfirmLock.selectedAction",
+          "StringEquals": "PRIMARY",
+          "Next": "LockDeliveryContextChoice"
+        }
+      ],
+      "Default": "Lock"
+    },
+    "LockDeliveryContextChoice": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Not": {
+            "Variable": "$.helpMenu.SelectFallbackReason.fallbackReason.code",
+            "StringEquals": ""
+          },
+          "Next": "AttemptFallbackDelivery"
+        }
+      ],
+      "Default": "CompleteSecureDelivery"
+    },
+    "CallSupport": {
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.models.addressBundles[0]",
+        "orderIds": [],
+        "packages.$": "$.models.packages",
+        "isSecureDelivery": true
+      },
+      "Resource": "rabbit:onroad:CallSupportTask",
+      "ResultPath": "$.CallSupport",
+      "Next": "LockFailed"
+    },
+    "AttemptFallbackDelivery": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].stopId",
+        "addressId.$": "$.models.addresses[0].id",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "unlockError.$": "$.helpMenu.Unlock.error",
+        "fallbackReasonResult.$": "$.helpMenu.SelectFallbackReason"
+      },
+      "Resource": "rabbit:securedelivery:AttemptFallbackDeliveryTask",
+      "ResultPath": "$.results.StateMachineResult",
+      "OutputPath": "$.results.StateMachineResult",
+      "End": true
+    },
+    "HelpMenuCompletion": {
+      "Type": "Pass",
+      "InputPath": "$.helpMenu.StateMachineResult",
+      "ResultPath": "$.results.StateMachineResult",
+      "OutputPath": "$.results.StateMachineResult",
+      "End": true
+    },
+    "CompleteSecureDelivery": {
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:CompleteSecureDeliveryTask",
+      "ResultPath": "$.results.StateMachineResult",
+      "OutputPath": "$.results.StateMachineResult",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,28 @@
+# Contains the details of a successful authentication response
+AuthenticationResponse = record {
+    # The authentication token
+    token: string;
+}
+
+AuthenticationError = record {
+    # The error message
+    message: string;
+}
+
+# Callback for handling authentication request results
+auth_provider_callback = interface +c {
+    # Authentication succeeded
+    # @param response Valid token etc. to use for subsequent network requests
+    on_success(response: AuthenticationResponse);
+
+    # Authentication failed
+    # @param error The authentication error that occurred
+    on_error(error: AuthenticationError);
+}
+
+# Manages the interface for obtaining server authentication tokens
+auth_provider = interface +o +j {
+    # Request an access token
+    # @param callback The callback which will receive the result of the operation
+    request_access_token(callback: auth_provider_callback);
+}

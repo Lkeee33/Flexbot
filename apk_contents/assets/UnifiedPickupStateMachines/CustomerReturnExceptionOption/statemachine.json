@@ -1,0 +1,187 @@
+{
+  "StartAt": "SetWorkflowKey",
+  "Comment": "Customer-return exception flow launched from two help-menu entry points: the non-Shepherd 'Problem with package' (shouldUsePartialPickup=false, shows cancel-pickup instructions first) and the Shepherd 'Unable to pickup' (shouldUsePartialPickup=true, goes straight to reason selection). All unscanned packages are marked with the same exception reason code.",
+  "States": {
+    "SetWorkflowKey": {
+      "Type": "Pass",
+      "Parameters": {
+        "key": "GENERIC_LABEL_CUSTOMER_RETURN"
+      },
+      "ResultPath": "$.workflowKey",
+      "Next": "ListStringResourceNames"
+    },
+    "ListStringResourceNames": {
+      "Type": "Pass",
+      "Parameters": {
+        "stringResNames": [
+          "problemTitle",
+          "selectReasonSubtitle",
+          "continueButton",
+          "unifiedPickupCancelPickupTitle",
+          "selectReasonGeofenceSubtitle",
+          "selectReasonGeofenceBody"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.stringResNames"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "PrepareInputForGetScannedGenericLabelsTask"
+    },
+    "PrepareInputForGetScannedGenericLabelsTask": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.fulfillmentBundles[*]",
+        "workflowKey.$": "$.workflowKey.key"
+      },
+      "ResultPath": "$.getScannedGenericLabelsTaskInput",
+      "Next": "GetScannedGenericLabels"
+    },
+    "GetScannedGenericLabels": {
+      "Type": "Pass",
+      "Comment": "Run Rabbit.Task intrinsic on rabbit:onroad:GetScannedGenericLabels task to retrieve details on which set of fulfillments were scanned with generic labels prior to this exception SM being launched.",
+      "Parameters": {
+        "output.$": "Rabbit.Task('rabbit:onroad:GetScannedGenericLabels', $.getScannedGenericLabelsTaskInput)"
+      },
+      "ResultPath": "$.scannedGenericLabelsResult",
+      "Next": "DecideShowCancelInstructions"
+    },
+    "DecideShowCancelInstructions": {
+      "Type": "Choice",
+      "Comment": "When launched from the partial-pickup-gated (Unable to pickup) help menu item, skip the cancel pickup instructions screen and go straight to reason selection.",
+      "Choices": [
+        {
+          "Variable": "$.shouldUsePartialPickup",
+          "BooleanEquals": true,
+          "Next": "SelectExceptionReason"
+        }
+      ],
+      "Default": "SetCancelPickupInstructionResources"
+    },
+    "SetCancelPickupInstructionResources": {
+      "Type": "Task",
+      "Resource": "rabbit:unifiedpickups:SetCancelPickupInstructionResources",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.fulfillmentBundles[*]"
+      },
+      "ResultPath": "$.cancelPickupResources",
+      "Next": "PresentCancelPickupInstructions"
+    },
+    "PresentCancelPickupInstructions": {
+      "Type": "Task",
+      "Comment": "Present cancel pickup instructions using prepared resources",
+      "Parameters": {
+        "title.$": "$.strings.unifiedPickupCancelPickupTitle",
+        "image.$": "$.cancelPickupResources.image",
+        "imagePadding": [
+          "START",
+          "TOP",
+          "END",
+          "BOTTOM"
+        ],
+        "header.$": "$.cancelPickupResources.header",
+        "headerType": "LARGE",
+        "body.$": "$.cancelPickupResources.body",
+        "primaryButtonTitle.$": "$.strings.continueButton",
+        "hasBackButton": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:DisplayLocalImageWithActionableTextTask",
+      "Next": "SelectExceptionReason"
+    },
+    "SelectExceptionReason": {
+      "Type": "Task",
+      "Comment": "Every reason code that is a desireable exception option should be listed in reasonToDisplayStringMap. This is not a gaurantee of which reasons will be displayed in the BRIC, what ultimated determines the presented reason codes is driven by the fulfillment's data.",
+      "Parameters": {
+        "title.$": "$.strings.problemTitle",
+        "subtitle.$": "$.strings.selectReasonSubtitle",
+        "fulfillments.$": "$.fulfillmentBundles[*].fulfillment",
+        "reasonToDisplayStringMap.$": "$.reasonToDisplayStringMap",
+        "geocode.$": "$.geocode",
+        "geofenceProblemResources": {
+          "title.$": "$.strings.problemTitle",
+          "subtitle.$": "$.strings.selectReasonGeofenceSubtitle",
+          "problemExplanation.$": "$.strings.selectReasonGeofenceBody",
+          "primaryButtonTitle.$": "$.strings.continueButton"
+        }
+      },
+      "ResultPath": "$.selectExceptionReason",
+      "Resource": "rabbit:onroad:SelectReturnReasonTask",
+      "Next": "ShouldContinueToConfirmation"
+    },
+    "ShouldContinueToConfirmation": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.selectExceptionReason.action",
+          "StringEquals": "CONTINUE_WITH_SELECTION",
+          "Next": "UpdateFulfillmentsInMemory"
+        },
+        {
+          "Variable": "$.selectExceptionReason.action",
+          "StringEquals": "CONTINUE_WITHOUT_SELECTION",
+          "Next": "ContinueWithoutSelection"
+        }
+      ]
+    },
+    "UpdateFulfillmentsInMemory": {
+      "Type": "Task",
+      "Comment": "Update the unscanned subset of fulfillment bundles in memory, so they can be 1. Mapped to CASU updates, and 2. Returned as output.",
+      "Parameters": {
+        "fulfillments.$": "$.fulfillmentBundles",
+        "reason.$": "$.selectExceptionReason.option",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.fulfillmentBundles",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "MapFulfillmentUpdates"
+    },
+    "MapFulfillmentUpdates": {
+      "Type": "Task",
+      "Comment": "Vend CASU-Ready fulfillment updates.",
+      "Parameters": {
+        "fulfillments.$": "$.fulfillmentBundles[*].fulfillment"
+      },
+      "ResultPath": "$.updatedFulfillments",
+      "Resource": "rabbit:onroad:MapFulfillmentUpdates",
+      "Next": "UnscanPackages"
+    },
+    "UnscanPackages": {
+      "Type": "Task",
+      "Comment": "Unscanning all possibly scanned packages in the scan persistence store.",
+      "Parameters": {
+        "packageIds.$": "$.fulfillmentBundles[*].packageBundle.package.id",
+        "workflowKey.$": "$.workflowKey.key"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:MarkPackagesUnscanned",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Comment": "Returning an empty array for scannedGenericLabels because this exception FSM has been updated to not support partial pickups as part of DREXEX-12699. Partial pickup support can be turned back ON anytime needed in the future.",
+      "Parameters": {
+        "restartType": "PACKAGE_UPDATE",
+        "updatedFulfillments.$": "$.updatedFulfillments",
+        "scanResults": {
+          "scannedGenericLabels": []
+        },
+        "updatedFulfillmentBundles.$": "$.fulfillmentBundles"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "ContinueWithoutSelection": {
+      "Type": "Fail",
+      "Error": "CONTINUE_WITHOUT_SELECTION",
+      "Cause": "User picked an invalid reason, so the stop will continue without marking any package as returned. We fail in order to resume to the previous state in the main state machine."
+    }
+  }
+}

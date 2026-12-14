@@ -1,0 +1,13 @@
+{
+  "module": "dastandings",
+  "extensions": [
+    {
+      "id" : "com.amazon.rabbit.android.dastandings.dasWebView",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:DAStandings:DASWebView",
+        "builder" : "com.amazon.rabbit.dastandings.webview.bric.taskhandler.DASWebViewTaskHandlerBuilder"
+      }
+    }
+  ]
+}

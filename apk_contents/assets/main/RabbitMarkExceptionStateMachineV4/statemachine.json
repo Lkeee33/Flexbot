@@ -1,0 +1,693 @@
+{
+  "StartAt": "LocalizeStrings",
+  "States": {
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames": [
+          "selectReasonSubtitle",
+          "problemTitle",
+          "selectReasonGeofenceSubtitle",
+          "selectReasonGeofenceBody",
+          "continueButton",
+          "swipeToFinish",
+          "accessCodeTitle",
+          "accessCodeSubtitle",
+          "accessCodeHint",
+          "businessHoursTitle",
+          "businessHoursSubtitle",
+          "save",
+          "saveAndFinish",
+          "reportProblemTitle",
+          "reportProblemSummaryTitle",
+          "reportProblemSummaryHeader"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "FetchHelpOptions"
+    },
+    "FetchHelpOptions": {
+      "Type": "Task",
+      "Comment": "Run a state machine to determine which use case specific help options should be shown",
+      "Parameters": {
+        "stateMachineName": "FetchHelpOptionsStateMachine",
+        "stateMachineInput": {
+          "fulfillments.$": "$.stopBundle.substopBundles[*].fulfillmentBundles[*].fulfillment",
+          "substops.$": "$.stopBundle.substopBundles[*].substop"
+        },
+        "launchInBackground": true
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "GetOpsType"
+    },
+    "GetOpsType": {
+      "Type": "Task",
+      "Parameters": {
+        "clientMetaData.$": "$.stopBundle.substopBundles[0].fulfillmentBundles[0].fulfillment.clientMetaData",
+        "defaultOpsType": "AMZL"
+      },
+      "Resource": "rabbit:onroad:GetOpsType",
+      "ResultPath": "$.opsType",
+      "Next": "GetAvailableReasonCodeConfigs"
+    },
+    "GetAvailableReasonCodeConfigs": {
+      "Type": "Task",
+      "Parameters": {
+        "opsType.$": "$.opsType",
+        "eventType": "undeliverableOptions",
+        "countryCode.$": "Rabbit.Task('rabbit:common:GetCountryCode', '')",
+        "substopBundles.$": "$.stopBundle.substopBundles"
+      },
+      "Resource": "rabbit:onroad:GetAvailableReasonCodeConfigs",
+      "ResultPath": "$.reasonCodeConfig",
+      "Next": "SetAvailableReasonCodeOptions"
+    },
+    "SetAvailableReasonCodeOptions": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonCodeOptions.$": "States.ArrayUnique($.reasonCodeConfig.reasonCodeConfigs[*])"
+      },
+      "ResultPath": "$.availableReasonCodes",
+      "Next": "CompileGetOperationAttributeInput"
+    },
+    "CompileGetOperationAttributeInput": {
+      "Type": "Pass",
+      "Comment": "Gathers input for GetOperationAttributeForDeliveryTask",
+      "Parameters": {
+        "substopBundles.$": "$.stopBundle.substopBundles",
+        "stopType.$": "$.stopType"
+      },
+      "ResultPath": "$.getOperationAttributeInput",
+      "Next": "FilterReasonCodeOptions"
+    },
+    "FilterReasonCodeOptions": {
+      "Type": "Task",
+      "Parameters": {
+        "filterType": "MARK_EXCEPTION",
+        "substopBundles.$": "$.stopBundle.substopBundles",
+        "availableReasonCodeOptions.$": "$.availableReasonCodes.reasonCodeOptions",
+        "allReasonCodes.$": "States.ArrayUnique($.stopBundle.substopBundles[*].fulfillmentBundles[*].fulfillment.exceptionOptions[*].reason)",
+        "workflowConstructs.$": "$.workflowConstructs",
+        "operationAttribute.$": "Rabbit.Task('rabbit:lasthundredyards:GetOperationAttributeForDeliveryTask', $.getOperationAttributeInput)"
+      },
+      "Resource": "rabbit:onroad:FilterReasonCodeOptions",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.garbage",
+          "Next": "FilterReasonCodes"
+        }
+      ],
+      "ResultPath": "$.filteredReasonCodes",
+      "Next": "ReasonCodeToLocalizedStringMapping"
+    },
+    "FilterReasonCodes": {
+      "Type": "Task",
+      "Comment": "Fallback to old behavior if new filter task missing",
+      "Parameters": {
+        "allReasonCodes.$": "States.ArrayUnique($.stopBundle.substopBundles[*].fulfillmentBundles[*].fulfillment.exceptionOptions[*].reason)",
+        "availableReasonCodes.$": "States.ArrayUnique($.reasonCodeConfig.reasonCodeConfigs[*].fulfillmentReasonCode)"
+      },
+      "Resource": "rabbit:onroad:FilterReasonCodes",
+      "ResultPath": "$.filteredReasonCodes",
+      "Next": "ReasonCodeToLocalizedStringMapping"
+    },
+    "ReasonCodeToLocalizedStringMapping": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentReasons.$": "$.filteredReasonCodes"
+      },
+      "Resource": "rabbit:onroad:ReasonCodeToLocalizedStringMapping",
+      "ResultPath": "$.reasonToDisplayStringMap",
+      "Next": "InitializeFeatureFlags"
+    },
+    "InitializeFeatureFlags": {
+      "Type": "Task",
+      "Comment": "Initialize all standard delivery feature flags",
+      "Resource": "rabbit:delivery:GetFeatureFlags",
+      "ResultPath": "$.featureFlags",
+      "Next": "CheckGeofenceEnforcement"
+    },
+    "CheckGeofenceEnforcement": {
+      "Type": "Task",
+      "Comment": "Determine whether reason codes should be locked or not",
+      "Parameters": {
+        "addressId.$": "$.stopBundle.addressBundle.address.id",
+        "placeId.$": "$.stopBundle.addressBundle.address.unitPlaceId",
+        "stopBundle.$": "$.stopBundle",
+        "workflowType": "RETURN_UTD",
+        "actionSource": "UNDELIVERABLE_REASON",
+        "radius.$": "Rabbit.Task('rabbit:common:GetSReConValueAsDoubleTask', States.StringToJson('{\"srecon\":\"DELIVERY_GEOFENCE_RADIUS\"}'))",
+        "geofenceFeatureFlags.$": "$.featureFlags.geofenceFeatureFlags"
+      },
+      "Resource": "rabbit:geofence:CheckGeofenceEnforcementTask",
+      "ResultPath": "$.checkGeofenceEnforcementOutput",
+      "Next": "HasDeliveryPoint"
+    },
+    "HasDeliveryPoint": {
+      "Comment": "Check if delivery point is available",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.stopBundle.addressBundle.address.geocodeMap.deliveryPoint",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.stopBundle.addressBundle.address.geocodeMap.deliveryPoint",
+              "IsNull": true
+            }
+          ],
+          "Next": "UseDoorstepGeocode"
+        }
+      ],
+      "Default": "UseDeliveryPointGeocode"
+    },
+    "UseDoorstepGeocode": {
+      "Type": "Pass",
+      "Comment": "Use doorstep geocode as valid geocode",
+      "InputPath": "$.stopBundle.substopBundles[0].substop.doorstepGeocode",
+      "ResultPath": "$.validGeocode",
+      "Next": "StartUnableToDeliver"
+    },
+    "UseDeliveryPointGeocode": {
+      "Type": "Pass",
+      "Comment": "Use delivery point geocode as valid geocode",
+      "InputPath": "$.stopBundle.addressBundle.address.geocodeMap.deliveryPoint",
+      "ResultPath": "$.validGeocode",
+      "Next": "StartUnableToDeliver"
+    },
+    "StartUnableToDeliver": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "SelectExceptionReason",
+          "States": {
+            "SelectExceptionReason": {
+              "Type": "Task",
+              "Comment": "Show Unable To Deliver reason code options",
+              "Parameters": {
+                "title.$": "$.strings.reportProblemTitle",
+                "subtitle.$": "$.strings.selectReasonSubtitle",
+                "substopBundles.$": "$.stopBundle.substopBundles",
+                "fulfillments.$": "$.stopBundle.substopBundles[*].fulfillmentBundles[*].fulfillment",
+                "geocode.$": "$.validGeocode",
+                "geofenceProblemResources": {
+                  "title.$": "$.strings.problemTitle",
+                  "subtitle.$": "$.strings.selectReasonGeofenceSubtitle",
+                  "problemExplanation.$": "$.strings.selectReasonGeofenceBody",
+                  "primaryButtonTitle.$": "$.strings.continueButton"
+                },
+                "reasonToDisplayStringMap.$": "$.reasonToDisplayStringMap",
+                "showFeedbackButtons": true,
+                "isAddBusinessHoursButtonEnabled.$": "$.featureFlags.reasonSelectionFeatureFlags.addBusinessHoursButtonEnabled",
+                "isAddAccessCodeButtonEnabled": true,
+                "shouldEnforceGeofence.$": "$.checkGeofenceEnforcementOutput.shouldEnforceGeofence",
+                "launchingScreen.$": "$.launchingScreen"
+              },
+              "ResultPath": "$.selectExceptionReason",
+              "Resource": "rabbit:onroad:SelectExceptionReasonTask",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "GetUnableToDeliverGuidanceInput",
+          "States": {
+            "GetUnableToDeliverGuidanceInput": {
+              "Type": "Task",
+              "Parameters": {
+                "addressBundle.$": "$.stopBundle.addressBundle",
+                "geocode.$": "$.validGeocode",
+                "sequenceNumber.$": "$.stopBundle.stop.sequenceNumber",
+                "substopBundles.$": "$.stopBundle.substopBundles"
+              },
+              "ResultPath": "$.unableToDeliverGuidanceInput",
+              "Resource": "rabbit:guidance:GetUnableToDeliverGuidanceInput",
+              "Next": "LaunchUnableToDeliverGuidanceStateMachine"
+            },
+            "LaunchUnableToDeliverGuidanceStateMachine": {
+              "Type": "Task",
+              "Comment": "Launches the NAVI Ingress SM for UnableToDeliverGuidance",
+              "Parameters": {
+                "stateMachineName": "NaviGuidanceIngress",
+                "stateMachineInput": {
+                  "launchNaviGuidanceRequest": {
+                    "address.$": "$.unableToDeliverGuidanceInput.address",
+                    "deliveryLatitude.$": "$.unableToDeliverGuidanceInput.deliveryLatitude",
+                    "deliveryLongitude.$": "$.unableToDeliverGuidanceInput.deliveryLongitude",
+                    "deliveryNotes.$": "$.unableToDeliverGuidanceInput.deliveryNotes",
+                    "deliveryOrdinal.$": "$.unableToDeliverGuidanceInput.deliveryOrdinal",
+                    "guidanceWorkflowType": "UnableToDeliverWrapper"
+                  }
+                }
+              },
+              "Resource": "rabbit:platform:StateMachineLaunchTask",
+              "Catch": [
+                  {
+                      "ErrorEquals": [ "States.ALL" ],
+                      "ResultPath": "$.garbage",
+                      "Next": "EndPass"
+                  }
+              ],
+              "End": true
+            },
+            "EndPass": {
+                "Comment": "Exit gracefully for failed tasks",
+                "Type": "Pass",
+                "End": true
+            }
+          }
+        }
+      ],
+      "ResultPath": "$.startUnableToDeliverParallelStateOutput",
+      "Next": "SetPreviousStateToReasonSelect"
+    },
+    "SetPreviousStateToReasonSelect": {
+      "Comment": "Set the previous state to reason selection",
+      "Type": "Pass",
+      "Parameters": {
+        "previousState": "REASON_SELECT"
+      },
+      "ResultPath": "$.returnResult",
+      "Next": "ShouldContinueToConfirmation"
+    },
+    "ShouldContinueToConfirmation": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.action",
+          "StringEquals": "CONTINUE_WITH_SELECTION",
+          "Next": "ShouldLaunchReportHazardSM"
+        },
+        {
+          "Variable": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.action",
+          "StringEquals": "CONTINUE_WITHOUT_SELECTION",
+          "Next": "ContinueWithoutSelection"
+        },
+        {
+          "Variable": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.action",
+          "StringEquals": "ACCESS_CODES",
+          "Next": "AddAccessCodes"
+        },
+        {
+          "Variable": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.action",
+          "StringEquals": "BUSINESS_HOURS",
+          "Next": "AddBusinessHours"
+        }
+      ]
+    },
+    "UpdateFulfillmentsInMemory": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.stopBundle.substopBundles[*].fulfillmentBundles[*]",
+        "reason.$": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.option",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.updatedFulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "PassIntrinsicInput"
+    },
+    "PassIntrinsicInput": {
+      "Comment": "Pass state to model input for intrinstic function",
+      "Type": "Pass",
+      "Parameters": {
+        "substops.$": "$.stopBundle.substopBundles",
+        "fulfillments.$": "$.updatedFulfillments"
+      },
+      "ResultPath": "$.intrinsticInput",
+      "Next": "UpdateSubstopBundles"
+    },
+    "UpdateSubstopBundles": {
+      "Comment": "Pass state w intrinstic task to update substopBundles with updatedFulfillments in memory",
+      "Type": "Pass",
+      "Parameters": {
+        "bundles.$": "Rabbit.Task('rabbit:onroad:UpdateSubstopFulfillmentsTask', $.intrinsticInput)"
+      },
+      "ResultPath": "$.updatedSubstopBundles",
+      "Next": "ShouldNavigateToBusinessHours"
+    },
+    "ShouldNavigateToBusinessHours": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.featureFlags.reasonSelectionFeatureFlags.addBusinessHoursButtonEnabled",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.option",
+              "StringEquals": "BUSINESS_CLOSED"
+            }
+          ],
+          "Next": "AddBusinessHours"
+        }
+      ],
+      "Default": "LaunchPhotoOnNonDeliveryStateMachine"
+    },
+    "AddBusinessHours": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.businessHoursTitle",
+        "subheader.$": "$.strings.businessHoursSubtitle",
+        "businessHours.$": "$.stopBundle.substopBundles[0].addressBundle.address.existingBusinessHours",
+        "defaultOpenHours": "09:00",
+        "defaultCloseHours": "17:00",
+        "saveHoursButtonText.$": "$.strings.saveAndFinish",
+        "editHoursButtonText.$": "$.strings.save",
+        "addressId.$": "$.stopBundle.substopBundles[0].addressBundle.address.id",
+        "addressIdType": "AAS_ADDRESS_ID",
+        "canSkipBusinessHours": true
+      },
+      "Resource": "rabbit:onroad:AddBusinessHoursTask",
+      "ResultPath": "$.addBusinessHours",
+      "Next": "PersistBusinessHours"
+    },
+    "PersistBusinessHours": {
+      "Type": "Task",
+      "Parameters": {
+        "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.stopBundle.substopBundles[0].addressBundle.address.id)",
+        "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.stopBundle.substopBundles[0].fulfillmentBundles[0].fulfillment.stopId)",
+        "businessHours.$": "$.addBusinessHours.businessHours"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:StoreStopTask",
+      "Next": "LaunchPhotoOnNonDeliveryStateMachine"
+    },
+    "LaunchPhotoOnNonDeliveryStateMachine": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "PhotoOnNonDeliveryStateMachine",
+        "stateMachineInput": {
+          "fulfillmentBundles.$": "$.stopBundle.substopBundles[*].fulfillmentBundles[*]",
+          "substopKeys.$": "$.stopBundle.substopBundles[*].substop.id",
+          "substopAddressIds.$": "$.stopBundle.substopBundles[*].addressBundle.address.id",
+          "firstAddressId.$": "$.stopBundle.substopBundles[0].addressBundle.address.id",
+          "country.$": "$.stopBundle.substopBundles[0].addressBundle.address.country",
+          "stopId.$": "$.stopBundle.stop.id",
+          "placeId.$": "$.stopBundle.addressBundle.address.unitPlaceId",
+          "selectedFulfillmentReasonCode.$": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.option",
+          "availableReasonCodes.$": "$.availableReasonCodes",
+          "selectedReasonCodeOptionType": "undeliverableOptions",
+          "opsType.$": "$.opsType"
+        }
+      },
+      "ResultPath": "$.photoOnNonDeliveryResult",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "ShouldContinueToDeliverySummary"
+    },
+    "ShouldContinueToDeliverySummary": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.action",
+          "StringEquals": "BUSINESS_HOURS",
+          "Next": "ExitWithUpdatedBusinessHours"
+        }
+      ],
+      "Default": "ConfirmExceptionReason"
+    },
+    "ExitWithUpdatedBusinessHours": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "ADDED_BUSINESS_HOURS",
+        "updatedFulfillments": []
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "ConfirmExceptionReason": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.strings.reportProblemTitle",
+          "reasonHeader.$": "$.strings.reportProblemSummaryHeader",
+          "primaryReasonTitle.$": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.displayText",
+          "primaryButtonTitle.$": "$.strings.swipeToFinish"
+        },
+        "showAddBusinessHoursButton.$": "$.featureFlags.reasonSelectionFeatureFlags.addBusinessHoursButtonEnabled",
+        "addAddressFeedback": true,
+        "childContract": {
+          "type": "ReviewDeliverySummaryContract",
+          "allowBackPress": true,
+          "substops.$": "$.updatedSubstopBundles.bundles"
+        }
+      },
+      "ResultPath": "$.confirmExceptionReason",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "SetPreviousStateToConfirmation"
+    },
+    "SetPreviousStateToConfirmation": {
+      "Comment": "Set the previous state to reason selection",
+      "Type": "Pass",
+      "Parameters": {
+        "previousState": "CONFIRMATION"
+      },
+      "ResultPath": "$.returnResult",
+      "Next": "CheckConfirmationAction"
+    },
+    "CheckConfirmationAction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.confirmExceptionReason",
+          "StringEquals": "ACCESS_CODES",
+          "Next": "AddAccessCodes"
+        },
+        {
+          "Variable": "$.confirmExceptionReason",
+          "StringEquals": "BUSINESS_HOURS",
+          "Next": "AddBusinessHours"
+        },
+        {
+          "Variable": "$.confirmExceptionReason",
+          "StringEquals": "PRIMARY_BUTTON",
+          "Next": "CheckForPhotoOnNonDeliveryToUpload"
+        }
+      ]
+    },
+    "AddAccessCodes": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.strings.accessCodeTitle",
+          "headerTitle.$": "$.strings.accessCodeSubtitle",
+          "headerTitleAlignment": "CENTER",
+          "textEntryHint.$": "$.strings.accessCodeHint",
+          "minCharEntry": 2,
+          "primaryButtonText.$": "$.strings.save"
+        },
+        "addressId.$": "$.stopBundle.substopBundles[0].addressBundle.address.id",
+        "addressIdType": "AAS_ADDRESS_ID"
+      },
+      "Resource": "rabbit:onroad:AddAccessCodeTask",
+      "ResultPath": "$.accessCodes",
+      "Next": "PersistAccessCodesForLegacy"
+    },
+    "PersistAccessCodesForLegacy": {
+      "Type": "Task",
+      "Parameters": {
+        "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.stopBundle.substopBundles[0].addressBundle.address.id)",
+        "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.stopBundle.substopBundles[0].fulfillmentBundles[0].fulfillment.stopId)",
+        "accessCode.$": "$.accessCodes.accessCode"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:StoreStopTask",
+      "Next": "UpdateAddressAccessCodes"
+    },
+    "UpdateAddressAccessCodes": {
+      "Comment": "Update in memory addresses",
+      "Type": "Task",
+      "Parameters": {
+        "addressesToUpdate.$": "$.stopBundle.substopBundles[*].addressBundle.address",
+        "accessCode.$": "$.accessCodes.accessCode"
+      },
+      "ResultPath": "$.updatedAddresses",
+      "Resource": "rabbit:onroad:UpdateAddressAccessCodesTask",
+      "Next": "UpsertUpdatedAddresses"
+    },
+    "UpsertUpdatedAddresses": {
+      "Comment": "Save updated addresses to db",
+      "Type": "Task",
+      "Resource": "rabbit:Upsert",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "address"
+            },
+            "data.$": "$.updatedAddresses.updatedAddresses"
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Next": "ReturnToPreviousState"
+    },
+    "ReturnToPreviousState": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.returnResult.previousState",
+          "StringEquals": "REASON_SELECT",
+          "Next": "StartUnableToDeliver"
+        },
+        {
+          "Variable": "$.returnResult.previousState",
+          "StringEquals": "CONFIRMATION",
+          "Next": "ConfirmExceptionReason"
+        }
+      ]
+    },
+    "ShouldLaunchReportHazardSM": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.shouldLaunchReportHazardSM",
+              "BooleanEquals": true
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.option",
+                  "StringEquals": "UNSAFE_DUE_TO_WEAPON_PRESENT"
+                },
+                {
+                  "Variable": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.option",
+                  "StringEquals": "UNSAFE_DUE_TO_AGGRESSIVE_BEHAVIOR"
+                }
+              ]
+            }
+          ],
+          "Next": "LaunchHazardSM"
+        }
+      ],
+      "Default": "UpdateFulfillmentsInMemory"
+    },
+    "LaunchHazardSM": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "ReportHazardStateMachine",
+        "stateMachineInput": {
+          "reasonCodeSelected.$": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.displayText",
+          "stopId.$": "$.stopBundle.stop.id",
+          "isLegacyFlow": false
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateFulfillmentsInMemory"
+    },
+    "CheckForPhotoOnNonDeliveryToUpload": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.photoOnNonDeliveryResult.photoId",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.photoOnNonDeliveryResult.photoMetadataId",
+              "IsPresent": true
+            }
+          ],
+          "Next": "FetchTransporterId"
+        }
+      ],
+      "Default": "RecordMetrics"
+    },
+    "FetchTransporterId": {
+      "Type": "Task",
+      "Resource": "rabbit:secureaccess:FetchTransporterIdTask",
+      "ResultPath": "$.fetchTransporterIdResult",
+      "Next": "InitializePhotoUploadInput"
+    },
+    "InitializePhotoUploadInput": {
+      "Type": "Pass",
+      "Parameters": {
+        "photoId.$": "$.photoOnNonDeliveryResult.photoId",
+        "photoMetadataId.$": "$.photoOnNonDeliveryResult.photoMetadataId",
+        "imageType": "PHOTO_ON_NON_DELIVERY",
+        "imageContentType": "image/jpeg",
+        "rpcWorkflowType": "REUSABLE_PHOTO_COMPONENT_PHOTO_ON_NON_DELIVERY",
+        "transporterId.$": "$.fetchTransporterIdResult.transporterId",
+        "isRoarImage": false,
+        "contractIds.$": "$.stopBundle.substopBundles[*].fulfillmentBundles[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+        "scannableIds.$": "$.stopBundle.substopBundles[*].fulfillmentBundles[*].packageBundle.package.scannableId",
+        "captureDeviceClass": "PHONE"
+      },
+      "ResultPath": "$.photoUploadInput",
+      "Next": "UploadPhotoOnNonDelivery"
+    },
+    "UploadPhotoOnNonDelivery": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "ReusablePhotoUploadStateMachine",
+        "stateMachineInput.$": "$.photoUploadInput"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.photoUploadResult",
+      "Next": "RecordMetrics"
+    },
+    "RecordMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopBundle.substopBundles[0].fulfillmentBundles[0].fulfillment.stopId",
+        "stopType.$": "$.stopType",
+        "addressId.$": "$.stopBundle.substopBundles[0].addressBundle.address.id",
+        "addressCountry.$": "$.stopBundle.substopBundles[0].addressBundle.address.country",
+        "placeId":"$.stopBundle.addressBundle.address.unitPlaceId",
+        "fulfillments.$": "$.updatedSubstopBundles.bundles[*].fulfillmentBundles[*]"
+      },
+      "Resource": "rabbit:onroad:RecordPackageCompleteMetricsTask",
+      "ResultPath": "$.garbage",
+      "Next": "RemoteCheckout"
+    },
+    "RemoteCheckout": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.stopBundle.substopBundles[*].fulfillmentBundles[*]",
+        "stopId.$": "$.stopBundle.substopBundles[0].fulfillmentBundles[0].fulfillment.stopId",
+        "workflowConstructs.$": "$.workflowConstructs"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:CallRemoteCheckoutTask",
+      "Next": "CreateFulfillmentUpdates"
+    },
+    "CreateFulfillmentUpdates": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.updatedSubstopBundles.bundles[*].fulfillmentBundles[*]",
+        "status": "COMPLETED",
+        "reason.$": "$.startUnableToDeliverParallelStateOutput[0].selectExceptionReason.option",
+        "completionStatus": "FAILED",
+        "computeTypeDataForFulfillment": true
+      },
+      "ResultPath": "$.workflowResult",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "WRITE_FULFILLMENT_UPDATES",
+        "updatedFulfillments.$": "$.workflowResult"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "ContinueWithoutSelection": {
+      "Type": "Fail",
+      "Error": "CONTINUE_WITHOUT_SELECTION",
+      "Cause": "User picked an invalid reason, so the stop will continue without marking any exception reason. We fail in order to resume to the previous state in the main state machine."
+    }
+  }
+}

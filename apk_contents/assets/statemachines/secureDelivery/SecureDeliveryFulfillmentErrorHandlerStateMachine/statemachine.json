@@ -1,0 +1,223 @@
+{
+  "StartAt": "ConvertModelBundles",
+  "States": {
+    "ConvertModelBundles": {
+      "Comment": "This task converts and replaces flat itinerary models into Bundles",
+      "Type": "Task",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.itineraryModels",
+      "Next": "SplitSecureDeliveryFulfillments"
+    },
+    "SplitSecureDeliveryFulfillments": {
+      "Comment": "Split fulfillments into actionable and non actionable fulfillments and overrides the itinerary model",
+      "Type": "Task",
+      "InputPath": "$.itineraryModels",
+      "Resource": "rabbit:securedelivery:SplitSecureDeliveryFulfillmentsTask",
+      "ResultPath": "$.itineraryModels",
+      "Next": "InitializeOfflineModeGuardrailStrings"
+    },
+    "InitializeOfflineModeGuardrailStrings": {
+      "Type": "Pass",
+      "Comment": "Listing Offline Mode Guardrail string resource keys to be localized",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "secureDeliveryOfflineModeGuardrailHeader",
+          "secureDeliveryOfflineModeGuardrailBody",
+          "secureDeliveryOfflineModeGuardrailButton",
+          "secureDeliveryOfflineModeGuardrailSecondaryButton"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Comment": "Get translated strings from the resource keys",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "FilterPickupFullfillments"
+    },
+    "FilterPickupFullfillments": {
+      "Type": "Pass",
+      "Comment": "Count number of pickup fulfillments",
+      "InputPath": "$.models.fulfillments[?(@.type == 'CUSTOMER_PICKUP')].id",
+      "ResultPath": "$.pickupsFulfillmentsIds",
+      "Next": "DetermineWorkflowType"
+    },
+    "DetermineWorkflowType": {
+      "Comment": "Check if there are any pickup fulfillments",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.pickupsFulfillmentsIds.length()",
+          "NumericGreaterThan": 0,
+          "Next": "SetSecurePickup"
+        }
+      ],
+      "Default": "SetSecureDelivery"
+    },
+    "SetSecurePickup": {
+      "Type": "Pass",
+      "Comment": "Set workflow type to Pickup",
+      "Parameters": {
+        "type": "SECURE_PICKUP"
+      },
+      "ResultPath": "$.workflowType",
+      "Next": "LaunchSecureDeliveryFulfillmentStateMachine"
+    },
+    "SetSecureDelivery": {
+      "Type": "Pass",
+      "Comment": "Set workflow type to Delivery",
+      "Parameters": {
+        "type": "SECURE_DELIVERY"
+      },
+      "ResultPath": "$.workflowType",
+      "Next": "LaunchSecureDeliveryFulfillmentStateMachine"
+    },
+    "LaunchSecureDeliveryFulfillmentStateMachine": {
+      "Comment": "Launch secure delivery fulfillment state machine under Offline Mode Guardrail",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "LaunchUnderOfflineModeGuardrail",
+        "stateMachineInput": {
+          "stateMachineName": "SecureDeliveryFulfillmentStateMachine",
+          "stateMachineInput": {
+            "models.$": "$.models",
+            "metadata.$": "$.metadata",
+            "consolidateAndSaveUpdatesStateMachineName.$": "$.consolidateAndSaveUpdatesStateMachineName",
+            "workflowType.$": "$.workflowType.type"
+          },
+          "workflowType": "SECURE_DELIVERY",
+          "offlineModePrecheckEnabled": true,
+          "offlineModeContinuousCheckEnabled": true,
+          "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+          "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+          "guardrailPopupTitleString.$": "$.strings.secureDeliveryOfflineModeGuardrailHeader",
+          "guardrailPopupBodyString.$": "$.strings.secureDeliveryOfflineModeGuardrailBody",
+          "guardrailPopupPrimaryButtonString.$": "$.strings.secureDeliveryOfflineModeGuardrailButton",
+          "guardrailPopupSecondaryButtonString.$": "$.strings.secureDeliveryOfflineModeGuardrailSecondaryButton"
+        }
+      },
+      "ResultPath": "$.stateMachineResult",
+      "OutputPath": "$.stateMachineResult",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "PrepareAccessPointMetricData"
+        }
+      ]
+    },
+    "PrepareAccessPointMetricData": {
+      "Comment": "Prepare access point metric data",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "programType.$": "$.programType",
+        "addressBundle.$": "$.itineraryModels.substops[0].addressBundle",
+        "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+        "doorstepGeocode.$": "$.itineraryModels.substops[0].substop.doorstepGeocode"
+      },
+      "Resource": "rabbit:securedelivery:InitAccessPointDataTask",
+      "ResultPath": "$.secureDeliveryModels",
+      "Next": "DetermineActionAfterException"
+    },
+    "DetermineActionAfterException": {
+      "Type": "Choice",
+      "Comment": "Decide on next action based on workflow type",
+      "Choices": [
+        {
+          "Variable": "$.workflowType.type",
+          "StringEquals": "SECURE_PICKUP",
+          "Next": "RecordStateMachineFailureMetricForSecurePickup"
+        }
+      ],
+      "Default": "AttemptFallbackDelivery"
+    },
+    "AttemptFallbackDelivery": {
+      "Comment": "Let driver switch to standard delivery, and launch the standard delivery state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "StandardDeliveryStateMachine",
+        "stateMachineInput": {
+          "metadata.$": "$.metadata",
+          "models.$": "$.models"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.stateMachineResult",
+      "Next": "SendAlternateDeliveryEESEvent"
+    },
+    "SendAlternateDeliveryEESEvent": {
+      "Comment": "Send Alternate delivery EES event",
+      "Type": "Task",
+      "Parameters": {
+        "type": "ALTERNATE_DELIVERY",
+        "eventName": "SWITCH_TO_FALLBACK",
+        "payLoad": {
+          "eventName": "SWITCH_TO_FALLBACK",
+          "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+          "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+          "reason": "CLIENT_ERROR",
+          "deliveryMethod.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+          "fallbackDeliveryType": "STANDARD"
+        }
+      },
+      "Resource": "rabbit:onroad:SendEESeventTask",
+      "ResultPath": "$.sendAlternateDeliveryEESEvent",
+      "Next": "RecordFallbackReason"
+    },
+    "RecordFallbackReason": {
+      "Comment": "Send event metric with fallback reason",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "delivery_switched_to_standard",
+        "attributes": {
+          "secure_delivery_fallback_type": "STANDARD",
+          "secure_delivery_fallback_reason": "CLIENT_ERROR",
+          "failure_reason": "STATE_MACHINE_ERROR"
+        },
+        "metrics": {
+          "event_count": 1
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "OutputPath": "$.stateMachineResult",
+      "End": true
+    },
+    "RecordStateMachineFailureMetricForSecurePickup": {
+      "Comment": "Record a metric indicating pickup failed due to SM error",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_completed_workflow",
+        "attributes": {
+          "failure_reason": "STATE_MACHINE_ERROR",
+          "workflow_type": "SECURE_PICKUP"
+        },
+        "metrics": {
+          "success": 0
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "ThrowSecureDeliveryFulfillmentStateMachineError"
+    },
+    "ThrowSecureDeliveryFulfillmentStateMachineError": {
+      "Type": "Fail",
+      "Error": "SecureDeliveryFulfillmentStateMachineError",
+      "Cause": "SecureDeliveryFulfillmentStateMachine threw an error while executing a garage P180 customer return"
+    }
+  }
+}

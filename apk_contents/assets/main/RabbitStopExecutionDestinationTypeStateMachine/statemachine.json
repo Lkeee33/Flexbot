@@ -1,0 +1,68 @@
+{
+    "Comment": "State machine to determine destination type",
+    "Version": "1.0",
+    "StartAt": "PreprocessNecessaryData",
+    "States": {
+        "PreprocessNecessaryData": {
+            "Type": "Pass",
+            "Parameters": {
+                "pickups.$": "$.models.fulfillments[?(@.type in $.metadata.operationToFulfillmentTypeMap.pickup)]",
+                "deliveries.$": "$.models.fulfillments[?(@.type in $.metadata.operationToFulfillmentTypeMap.delivery)]"
+            },
+            "ResultPath": "$.preprocessDataResult",
+            "Next": "DetermineDestinationType"
+        },
+        "DetermineDestinationType": {
+            "Comment": "Determine the destination type for FollowTurnByTurn",
+            "Type": "Choice",
+            "InputPath": "$.preprocessDataResult",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.pickups.length()",
+                            "NumericGreaterThan": 0
+                        },
+                        {
+                            "Variable": "$.deliveries.length()",
+                            "NumericGreaterThan": 0
+                        }
+                    ],
+                    "Next": "CommingledDestinationType"
+                },
+                {
+                    "Variable": "$.deliveries.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "DeliveryDestinationType"
+                },
+                {
+                    "Variable": "$.pickups.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "PickupDestinationType"
+                }
+            ],
+            "Default": "DeliveryDestinationType"
+        },
+        "CommingledDestinationType": {
+            "Type": "Pass",
+            "Parameters": {
+                "destinationType": "COMMINGLED"
+            },
+            "End": true
+        },
+        "DeliveryDestinationType": {
+            "Type": "Pass",
+            "Parameters": {
+                "destinationType": "DELIVERY"
+            },
+            "End": true
+        },
+        "PickupDestinationType": {
+            "Type": "Pass",
+            "Parameters": {
+                "destinationType": "PICKUP"
+            },
+            "End": true
+        }
+    }
+}

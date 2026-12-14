@@ -1,0 +1,43 @@
+{
+  "module": "attendeddelivery",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.attended.delivery.getfeatureflags",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:attended:delivery:GetFeatureFlags",
+        "class": "com.amazon.rabbit.android.attended.delivery.getfeatureflags.GetFeatureFlagsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.attended.delivery.updatefulfillmentbundleswithitems",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:attended:delivery:UpdateFulfillmentBundlesWithItems",
+        "class": "com.amazon.rabbit.android.attended.delivery.tasks.UpdateFulfillmentBundlesWithItems"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.attended.delivery.splitfulfillmentsbyincorrectitems",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:attended:delivery:SplitFulfillmentsByIncorrectItems",
+        "class": "com.amazon.rabbit.android.attended.delivery.tasks.SplitFulfillmentsByIncorrectItems"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.attended.delivery.vasAttendedDeliveryFulfillmentDataHandler",
+      "extensionPointId": "com.amazon.rabbit.android.onroad.core.FulfillmentTypeDataHandler",
+      "config": {
+        "handler": "com.amazon.rabbit.android.attended.delivery.fulfillmenttypedatahandler.VasAttendedDeliveryFulfillmentDataHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.attended.delivery.questionVerificationShimStateMachineDataHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "arn": "rabbit:attended:delivery:QuestionVerificationShimStateMachineDataSynchronizer"
+      }
+    }
+  ]
+}

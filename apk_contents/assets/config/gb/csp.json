@@ -1,0 +1,11 @@
+{
+  "default": {
+    "showContainerInfoOnDelivery": false
+  },
+  "PRIME_NOW": {
+    "supportPhoneNumber": "+448081453757"
+  },
+  "AMZL": {
+    "supportPhoneNumber": "+448081453757"
+  }
+}

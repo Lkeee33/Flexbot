@@ -1,0 +1,39 @@
+[
+    {
+        "name": "PHOTO_LOCATION_MATCH_ELIGIBILITY",
+        "version": "1.0",
+        "conditions": {
+            "operator": "AND",
+            "conditions": [
+                {
+                    "valuePath": "$.addressInputs.{$.addressId}.total_deliveries_90_days.value",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "$.addressInputs.{$.addressId}.total_deliveries_90_days.thresholds.photo_location_match_eligibility",
+                    "defaultThreshold": "9"
+                },
+                {
+                    "valuePath": "$.addressInputs.{$.addressId}.address_risk_defects_sum.value",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "$.addressInputs.{$.addressId}.address_risk_defects_sum.thresholds.photo_location_match_eligibility",
+                    "defaultThreshold": "3"
+                },
+                {
+                    "valuePath": "{$.hasGuidancePhoto}",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "0"
+                }
+            ]
+        },
+        "action": {
+            "type": "PHOTO_LOCATION_MATCH_ELIGIBLE"
+        },
+        "ruleMetadata": {
+            "countries": ["ALL"],
+            "businessTypes": ["ALL"],
+            "transporterTypes": ["ALL"]
+        }
+    }
+]

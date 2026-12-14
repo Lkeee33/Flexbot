@@ -1,0 +1,103 @@
+# All of the information needed to perform a path-deviation prediction is stored here.
+PathDeviationPredictionInput = record {
+    sequence: list<PathDeviationPredictionSequenceInput>;
+}
+
+# This is the information for a single sequence of the underlying Prediction model.
+PathDeviationPredictionSequenceInput = record {
+    # ----------------------------------------
+    # Continuous Features
+
+    # meters
+    currentPathDistance: f64;
+    # seconds
+    currentPathTime: f64;
+    # meters
+    currentDistanceToDestination: f64;
+
+    # For the current trip (not route), how many times have we diverged
+    divergenceCount: f64;
+
+    # m/s
+    speedLimitCurrentSegment: f64;
+    countPossibleOutbounds: f64;
+
+    # meters
+    totalPathDistance: f64;
+    # seconds
+    totalPathTime: f64;
+
+    # Total number of "turns" (30+ degree differences) in the route shape.
+    countShapeTurns: f64;
+
+    # m/s
+    currentSpeed: f64;
+
+    # degrees
+    pathTurnAngle: f64;
+
+    # m/s
+    speedLimitNextSegment: f64;
+
+    # From 0-23
+    hourOfDay: i32;
+
+    countRoutePackages: f64;
+    countRouteStops: f64;
+
+    # ----------------------------------------
+    # Flags for if the 'CurrentSegment' is missing
+    # certain lane attributes, not the actual value
+    # of these attributes themselves.
+
+    missingLanesCount: bool;
+    missingNoThrough: bool;
+    missingIsPrivateRoad: bool;
+    missingDeliveryAccessRestricted: bool;
+    missingNoCommercial: bool;
+
+    restrictedPedestrianCrossingCurrentSegment: bool;
+    restrictedVehicleCrossingCurrentSegment: bool;
+
+    # ----------------------------------------
+    # Enum features.
+
+    dayOfWeek: DayOfWeek;
+
+    roadClassCurrentSegment: i32;
+    roadClassNextSegment: i32;
+
+    transporterType: PathDeviationPredictionTransporterType;
+
+    # ----------------------------------------
+    # Metadata
+    # These features are not used by the
+    # current model, but are associated with
+    # an individual invocation and could be
+    # useful for debugging/logging.
+
+    currentSegmentRsmId: i64;
+}
+
+PathDeviationPredictionOutput = record {
+    predicts_deviation: bool;
+    raw_output: f32;
+    prediction_time_ns: i64;
+}
+
+DayOfWeek = enum {
+    Monday;
+    Tuesday;
+    Wednesday;
+    Thursday;
+    Friday;
+    Saturday;
+    Sunday;
+}
+
+PathDeviationPredictionTransporterType = enum {
+    DSP;
+    CSP;
+    IHS_STORE;
+    UNKNOWN;
+}

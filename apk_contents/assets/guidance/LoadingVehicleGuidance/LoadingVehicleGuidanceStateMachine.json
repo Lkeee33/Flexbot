@@ -1,0 +1,420 @@
+{
+  "StartAt": "EvaluateTimeSinceLastUTRGenericLabelReminderParameters",
+  "States": {
+    "EvaluateTimeSinceLastUTRGenericLabelReminderParameters": {
+      "Type": "Pass",
+      "Comment": "Putting this in its own Pass state for better SM readability.",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')",
+        "value2.$": "States.StringToJson(Rabbit.Task('rabbit:common:GetTransporterScopedPreferenceTask', States.StringToJson('{\"key\":\"UTRGenericLabelReminderTimestamp\",\"defaultValue\":\"0\"}')))"
+      },
+      "ResultPath": "$.timeSinceLastUTRGenericLabelReminderParameters",
+      "Next": "EvaluateTimeSinceLastUTRGenericLabelReminder"
+    },
+    "EvaluateTimeSinceLastUTRGenericLabelReminder": {
+      "Type": "Pass",
+      "Parameters": {
+        "miliseconds.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.timeSinceLastUTRGenericLabelReminderParameters)"
+      },
+      "ResultPath": "$.timeSinceLastUTRGenericLabelReminder",
+      "Next": "EvaluateTimeSinceLastUTRGenericLabelAndThresholdParameters"
+    },
+    "EvaluateTimeSinceLastUTRGenericLabelAndThresholdParameters": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value2.$": "Rabbit.Task('rabbit:common:GetSReConValueAsDoubleTask', States.StringToJson('{\"srecon\":\"UTR_BASIC_GENERIC_LABEL_REMINDER_THRESHOLD_OVERRIDE\",\"defaultValue\":86400000}'))",
+        "value1.$": "$.timeSinceLastUTRGenericLabelReminder.miliseconds"
+      },
+      "ResultPath": "$.timeSinceLastUTRGenericLabelAndThresholdParameters",
+      "Next": "EvaluateTimeSinceLastUTRGenericLabelAndThreshold"
+    },
+    "EvaluateTimeSinceLastUTRGenericLabelAndThreshold": {
+      "Type": "Pass",
+      "Parameters": {
+        "miliseconds.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.timeSinceLastUTRGenericLabelAndThresholdParameters)"
+      },
+      "ResultPath": "$.timeSinceLastUTRGenericLabelAndThreshold",
+      "Next": "HasEnoughTimePassedSinceLastUTRGenericLabelReminder"
+    },
+    "HasEnoughTimePassedSinceLastUTRGenericLabelReminder": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.timeSinceLastUTRGenericLabelAndThreshold.miliseconds",
+          "NumericGreaterThan": 0,
+          "Next": "EvaluatePendingLabelOnPickupTrCount"
+        }
+      ],
+      "Default": "RetrieveGuidanceDocuments"
+    },
+    "EvaluatePendingLabelOnPickupTrCount": {
+      "Type": "Pass",
+      "Parameters": {
+        "count.$": "Rabbit.Task('rabbit:unifiedpickups:GetPendingLabelOnPickupCReturnTrCount','{}')"
+      },
+      "ResultPath": "$.pendingLabelOnPickupCReturnTrs",
+      "Next": "ShouldPresentUTRGenericLabelReminder"
+    },
+    "ShouldPresentUTRGenericLabelReminder": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.pendingLabelOnPickupCReturnTrs.count",
+          "NumericGreaterThan": 0,
+          "Next": "LocalizeStrings"
+        }
+      ],
+      "Default": "RetrieveGuidanceDocuments"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames": [
+          "unifiedPickupUTRBasicReminderTitle",
+          "unifiedPickupUTRBasicReminderBody",
+          "first_time_dialog_got_it",
+          "unifiedPickupUTRBlockingReminderCaption",
+          "unifiedPickupGenericLabel"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "LocalizePlurals"
+    },
+    "LocalizePlurals": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": [
+          {
+            "stringResName": "unifiedPickupUTRBasicReminderCaption",
+            "determinantQuantity.$": "$.pendingLabelOnPickupCReturnTrs.count",
+            "quantities.$": "States.Array($.pendingLabelOnPickupCReturnTrs.count)"
+          }
+        ]
+      },
+      "ResultPath": "$.plurals",
+      "Resource": "rabbit:common:LocalizePluralStringsTask",
+      "Next": "RecordPresentUTRGenericLabelReminderStarted"
+    },
+    "RecordPresentUTRGenericLabelReminderStarted": {
+      "Type": "Task",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_started_workflow",
+            "attributes": {
+              "WORKFLOW_TYPE": "UTRGenericLabelReminder"
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "EvaluatePresentUTRGenericLabelReminderStartTime"
+    },
+    "EvaluatePresentUTRGenericLabelReminderStartTime": {
+      "Type": "Pass",
+      "Parameters": {
+        "miliseconds.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.presentUTRGenericLabelReminderStartTime",
+      "Next": "CheckEnforcedExperience"
+    },
+    "CheckEnforcedExperience": {
+      "Type": "Pass",
+      "Parameters": {
+        "isEnforced.$": "Rabbit.Task('rabbit:common:GetSReConValueTask', States.StringToJson('{\"srecon\":\"UTR_GENERIC_LABEL_REMINDER_ENFORCED\"}'))"
+      },
+      "ResultPath": "$.enforcedExperience",
+      "Next": "IsEnforcedExperience"
+    },
+    "IsEnforcedExperience": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.enforcedExperience.isEnforced",
+          "BooleanEquals": true,
+          "Next": "PresentUTRBlockingGenericLabelReminder"
+        }
+      ],
+      "Default": "PresentUTRBasicGenericLabelReminder"
+    },
+    "PresentUTRBasicGenericLabelReminder": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.unifiedPickupUTRBasicReminderTitle",
+        "iconResourceUrl": "generic_label_reminder",
+        "body.$": "$.strings.unifiedPickupUTRBasicReminderBody",
+        "caption.$": "$.plurals.unifiedPickupUTRBasicReminderCaption",
+        "primaryButtonTitle.$": "$.strings.first_time_dialog_got_it",
+        "disableBackAction": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:PresentGenericContentTask",
+      "Next": "EvaluateUTRGenericLabelReminderDurationParameters"
+    },
+    "PresentUTRBlockingGenericLabelReminder": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.unifiedPickupUTRBasicReminderTitle",
+        "iconResourceUrl": "generic_label_reminder",
+        "body.$": "$.strings.unifiedPickupUTRBasicReminderBody",
+        "caption.$": "$.strings.unifiedPickupUTRBlockingReminderCaption",
+        "primaryButtonTitle.$": "$.strings.first_time_dialog_got_it",
+        "disableBackAction": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:PresentGenericContentTask",
+      "Next": "AddExtraGenericLabelsParameters"
+    },
+    "AddExtraGenericLabelsParameters": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "ADD",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSReConValueAsDoubleTask', States.StringToJson('{\"srecon\":\"UTR_EXTRA_GENERIC_LABELS\",\"defaultValue\":2.0}'))",
+        "value2.$": "$.pendingLabelOnPickupCReturnTrs.count"
+      },
+      "ResultPath": "$.addExtraGenericLabelsParameters",
+      "Next": "AddExtraGenericLabels"
+    },
+    "AddExtraGenericLabels": {
+      "Type": "Pass",
+      "Parameters": {
+        "count.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.addExtraGenericLabelsParameters)"
+      },
+      "ResultPath": "$.pendingLabelOnPickupCReturnTrsPlusExtra",
+      "Next": "CreateEmptyFulfillments"
+    },
+    "CreateEmptyFulfillments": {
+      "Type": "Task",
+      "Parameters": {
+        "numberOfFulfillments.$": "$.pendingLabelOnPickupCReturnTrsPlusExtra.count",
+        "fulfillmentType": "CUSTOMER_PICKUP"
+      },
+      "ResultPath": "$.emptyFulfillments",
+      "Resource": "rabbit:onroad:core:CreateEmptyFulfillments",
+      "Next": "InitializeResultModel"
+    },
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Comment": "Initialize the result object that will be the output of this FSM.",
+      "Result": {
+        "scanResults": {}
+      },
+      "ResultPath": "$.results",
+      "Next": "UnscanPackagesPreScan"
+    },
+    "UnscanPackagesPreScan": {
+      "Type": "Task",
+      "Comment": "Unscan the scanned packages so they are cleared from datastore, useful if some labels got stuck in the datastore",
+      "Parameters": {
+        "packageIds.$": "$.emptyFulfillments[*].packageBundle.package.id",
+        "workflowKey": "GENERIC_LABEL_CUSTOMER_RETURN"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:MarkPackagesUnscanned",
+      "Next": "ScanGenericLabels"
+    },
+    "ScanGenericLabels": {
+      "Type": "Task",
+      "Comment": "UTR scanner task, launched with SCAN_FULFILLMENT_WITH_GENERIC_LABEL helper which collects generic labels instead of the standard TR scannable ids.",
+      "Parameters": {
+        "title": "Scan return label",
+        "helperType": "SCAN_FULFILLMENT_WITH_GENERIC_LABEL",
+        "helperContract": {
+          "fulfillments.$": "$.emptyFulfillments",
+          "buttonText": "scanButtonContinueItems",
+          "itemText.$": "$.strings.unifiedPickupGenericLabel",
+          "workflowKey": "GENERIC_LABEL_UTR"
+        },
+        "buttonStyle": "PRIMARY"
+      },
+      "ResultPath": "$.results.scanResults",
+      "Resource": "rabbit:onroad:ScanPackagesTask",
+      "Next": "UnscanPackagesPostScan"
+    },
+    "UnscanPackagesPostScan": {
+      "Type": "Task",
+      "Comment": "Unscan the scanned packages so they are cleared from datastore",
+      "Parameters": {
+        "packageIds.$": "$.emptyFulfillments[*].packageBundle.package.id",
+        "workflowKey": "GENERIC_LABEL_CUSTOMER_RETURN"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:MarkPackagesUnscanned",
+      "Next": "EvaluateUTRGenericLabelReminderDurationParameters"
+    },
+    "EvaluateUTRGenericLabelReminderDurationParameters": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value2.$": "$.presentUTRGenericLabelReminderStartTime.miliseconds",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.utrGenericLabelReminderDurationParameters",
+      "Next": "RecordPresentUTRGenericLabelReminderCompleted"
+    },
+    "RecordPresentUTRGenericLabelReminderCompleted": {
+      "Type": "Task",
+      "Comment": "Record metric for unexpected helpMenu restartType.",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_completed_workflow",
+            "attributes": {
+              "WORKFLOW_TYPE": "UTRGenericLabelReminder"
+            },
+            "metrics": {
+              "DURATION.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.utrGenericLabelReminderDurationParameters)"
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "PersistUTRGenericLabelReminderTimestamp"
+    },
+    "PersistUTRGenericLabelReminderTimestamp": {
+      "Type": "Task",
+      "Resource": "rabbit:common:SetTransporterScopedPreferenceTask",
+      "Parameters": {
+        "key": "UTRGenericLabelReminderTimestamp",
+        "value.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "RetrieveGuidanceDocuments"
+    },
+    "RetrieveGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for loading vehicle guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          { "id": "LoadingVehicleVideoCarouselGuidance", "type": "CarouselGuidance" }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidances",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it",
+      "Type": "Task",
+      "InputPath": "$.eligibleGuidances",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "LoadingVehicleVideoCarouselGuidance", "guidanceContent.$": "$.LoadingVehicleVideoCarouselGuidance"}
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidances"
+    },
+    "ShouldProcessGuidances": {
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [{
+        "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "ShowLoadingVehicleGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "ShowLoadingVehicleGuidance": {
+      "Comment": "Show the loading vehicle guidance to the user",
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].LoadingVehicleVideoCarouselGuidance",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showLoadingVehicleGuidanceResult",
+      "Next": "PerformLoadingVehicleGuidanceAction"
+    },
+    "PerformLoadingVehicleGuidanceAction": {
+      "Comment": "Responding to the user action performed on the loading vehicle guidance",
+      "Type": "Choice",
+      "InputPath": "$.showLoadingVehicleGuidanceResult",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "Completed",
+          "Next": "UpdateGuidanceStatus"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "Dismissed",
+          "Next": "UpdateGuidanceStatus"
+        }
+      ],
+      "Default": "DefaultErrorState",
+      "ResultPath": "$.performLoadingVehicleGuidanceActionResult"
+    },
+    "UpdateGuidanceStatus": {
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Type": "Task",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "LoadingVehicleVideoCarouselGuidance",
+            "guidanceContent.$": "$.eligibleGuidances.LoadingVehicleVideoCarouselGuidance",
+            "guidanceStatus.$": "$.showLoadingVehicleGuidanceResult.status"
+          }
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForLoadingVehicleGuidance"
+    },
+    "ShouldUpdateRiseForLoadingVehicleGuidance": {
+      "Comment": "Decide if a RISe event is neccessary for loading vehicle guidance",
+      "Type": "Choice",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showLoadingVehicleGuidanceResult.status",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showLoadingVehicleGuidanceResult.status",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForLoadingVehicleGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "SendRiseEventForLoadingVehicleGuidance": {
+      "Comment": "Send RISe event for loading vehicle guidance. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId": "LoadingVehicleVideoCarouselGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGuidances.LoadingVehicleVideoCarouselGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGuidances.LoadingVehicleVideoCarouselGuidance.suggestionId",
+          "experimentId.$": "$.eligibleGuidances.LoadingVehicleVideoCarouselGuidance.experimentId",
+          "status.$": "$.showLoadingVehicleGuidanceResult.status",
+          "isTrainingEnabled.$": "$.isTrainingEnabled"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForLoadingVehicleGuidance",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    },
+    "DefaultErrorState": {
+      "Type": "Fail",
+      "Cause": "No Action Matches!"
+    }
+  }
+}

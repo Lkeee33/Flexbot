@@ -1,0 +1,21 @@
+{
+  "Comment": "This is the state machine used for manually entering a package barcode during Returns 2.0 (Rafiki).",
+  "Version": "0.0.1",
+  "StartAt": "PackageIdEntry",
+  "States": {
+    "PackageIdEntry": {
+      "Comment": "(Manually) Enter the package ID.",
+      "Type": "Task",
+      "Resource": "rabbit:returns:PackageIdEntry",
+      "Parameters": {
+        "enteredFromState.$": "$.enteredFromState",
+        "executionTime.$": "$.executionTime",
+        "returnableItems.$": "$.returnableItems",
+        "returnsVersion.$": "$.returnsVersion",
+        "validatesItineraryPresence.$": "$.validatesItineraryPresence"
+      },
+      "ResultPath": "$.packageIdEntryOutput",
+      "End": true
+    }
+  }
+}

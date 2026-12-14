@@ -1,0 +1,58 @@
+{
+  "StartAt": "LoadData",
+  "States": {
+    "LoadData": {
+      "Type": "Pass",
+      "Parameters": {
+        "pendingCash.$": "Rabbit.Task('rabbit:pendingcash:RecordSetFormatter', $$.extension.datastore.PendingCashQuery)"
+      },
+      "ResultPath": "$.storedData",
+      "Next": "IsStoredDataPresent",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "no such table: PendingCashDataModel (code: 1)"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "PresentPendingCashScreen"
+        }
+      ]
+    },
+    "IsStoredDataPresent": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.storedData",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedData.pendingCash",
+              "IsPresent": true
+            }
+          ],
+          "Next": "PrepareStoredDataModel"
+        }
+      ],
+      "Default": "PresentPendingCashScreen"
+    },
+    "PrepareStoredDataModel": {
+      "Type": "Pass",
+      "InputPath": "$.storedData.pendingCash.liability",
+      "ResultPath": "$.liability",
+      "Next": "PresentPendingCashScreen"
+    },
+    "PresentPendingCashScreen": {
+      "Type": "Task",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "liability.$": "$.liability",
+        "dynamicContract.$": "Rabbit.Task('rabbit:pendingcash:RecordSetFormatter', $$.extension.datastore.PendingCashQuery)"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:pendingcash:PendingCash",
+      "End": true
+    }
+  }
+}

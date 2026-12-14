@@ -1,0 +1,14 @@
+{
+  "module": "standings",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.activityhub.statemachine.standings.StandingsStateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:Standings:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.activityhub.statemachine.standings.StandingsStateMachineSynchronizer"
+      }
+    }
+  ]
+}

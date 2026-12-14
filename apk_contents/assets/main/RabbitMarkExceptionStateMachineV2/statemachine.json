@@ -1,0 +1,211 @@
+{
+  "StartAt": "LocalizeStrings",
+  "States": {
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames" : [
+          "selectReasonSubtitle",
+          "problemTitle",
+          "selectReasonGeofenceSubtitle",
+          "selectReasonGeofenceBody",
+          "continueButton",
+          "swipeToFinish",
+          "accessCodeTitle",
+          "accessCodeSubtitle",
+          "accessCodeHint",
+          "save",
+          "businessHoursTitle",
+          "businessHoursSubtitle",
+          "saveAndFinish",
+          "reportProblemTitle",
+          "reportProblemSummaryTitle",
+          "reportProblemSummaryHeader"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "SelectExceptionReason"
+    },
+    "SelectExceptionReason": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.reportProblemTitle",
+        "subtitle.$": "$.strings.selectReasonSubtitle",
+        "substopBundles.$": "$.substopBundles",
+        "fulfillments.$": "$.substopBundles[*].fulfillmentBundles[*].fulfillment",
+        "geocode.$": "$.geocode",
+        "geofenceProblemResources": {
+          "title.$": "$.strings.problemTitle",
+          "subtitle.$": "$.strings.selectReasonGeofenceSubtitle",
+          "problemExplanation.$": "$.strings.selectReasonGeofenceBody",
+          "primaryButtonTitle.$": "$.strings.continueButton"
+        },
+        "reasonToDisplayStringMap.$": "$.reasonToDisplayStringMap"
+      },
+      "ResultPath": "$.selectExceptionReason",
+      "Resource": "rabbit:onroad:SelectExceptionReasonTask",
+      "Next": "ShouldContinueToConfirmation"
+    },
+    "ShouldContinueToConfirmation": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.selectExceptionReason.action",
+          "StringEquals": "CONTINUE_WITH_SELECTION",
+          "Next": "UpdateFulfillmentsInMemory"
+        },
+        {
+          "Variable": "$.selectExceptionReason.action",
+          "StringEquals": "CONTINUE_WITHOUT_SELECTION",
+          "Next": "ContinueWithoutSelection"
+        }
+      ]
+    },
+    "UpdateFulfillmentsInMemory": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.substopBundles[*].fulfillmentBundles[*]",
+        "reason.$": "$.selectExceptionReason.option",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.updatedFulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "PassIntrinsicInput"
+    },
+    "PassIntrinsicInput": {
+      "Comment": "Pass state to model input for intrinstic function",
+      "Type": "Pass",
+      "Parameters": {
+        "substops.$": "$.substopBundles",
+        "fulfillments.$": "$.updatedFulfillments"
+      },
+      "ResultPath": "$.intrinsticInput",
+      "Next": "UpdateSubstopBundles"
+    },
+    "UpdateSubstopBundles": {
+      "Comment": "Pass state w intrinstic task to update substopBundles with updatedFulfillments in memory",
+      "Type": "Pass",
+      "Parameters": {
+        "bundles.$": "Rabbit.Task('rabbit:onroad:UpdateSubstopFulfillmentsTask', $.intrinsticInput)"
+      },
+      "ResultPath": "$.updatedSubstopBundles",
+      "Next": "ConfirmExceptionReason"
+    },
+    "ConfirmExceptionReason": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.strings.reportProblemSummaryTitle",
+          "reasonHeader.$": "$.strings.reportProblemSummaryHeader",
+          "primaryReasonTitle.$": "$.selectExceptionReason.displayText",
+          "primaryButtonTitle.$": "$.strings.swipeToFinish"
+        },
+        "addAddressFeedback": true,
+        "childContract": {
+          "type": "ReviewDeliverySummaryContract",
+          "allowBackPress": true,
+          "substops.$": "$.updatedSubstopBundles.bundles"
+        }
+      },
+      "ResultPath": "$.confirmExceptionReason",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "CheckConfirmationAction"
+    },
+    "CheckConfirmationAction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.confirmExceptionReason",
+          "StringEquals": "ACCESS_CODES",
+          "Next": "AddAccessCodes"
+        },
+        {
+          "Variable": "$.confirmExceptionReason",
+          "StringEquals": "BUSINESS_HOURS",
+          "Next": "AddBusinessHours"
+        },
+        {
+          "Variable": "$.confirmExceptionReason",
+          "StringEquals": "PRIMARY_BUTTON",
+          "Next": "RecordMetrics"
+        }
+      ]
+    },
+    "AddAccessCodes": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.strings.accessCodeTitle",
+          "headerTitle.$": "$.strings.accessCodeSubtitle",
+          "textEntryHint.$": "$.strings.accessCodeHint",
+          "minCharEntry": 2,
+          "primaryButtonText.$": "$.strings.save"
+        },
+        "addressId.$": "$.substopBundles[0].addressBundle.address.id",
+        "addressIdType": "AAS_ADDRESS_ID"
+      },
+      "Resource": "rabbit:onroad:AddAccessCodeTask",
+      "ResultPath": "$.accessCodes",
+      "Next": "ConfirmExceptionReason"
+    },
+    "AddBusinessHours": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.businessHoursTitle",
+        "subheader.$": "$.strings.businessHoursSubtitle",
+        "businessHours.$": "$.substopBundles[0].addressBundle.address.existingBusinessHours",
+        "defaultOpenHours": "09:00",
+        "defaultCloseHours": "17:00",
+        "saveHoursButtonText.$": "$.strings.saveAndFinish",
+        "editHoursButtonText.$": "$.strings.save",
+        "addressId.$": "$.substopBundles[0].addressBundle.address.id",
+        "addressIdType": "AAS_ADDRESS_ID"
+      },
+      "Resource": "rabbit:onroad:AddBusinessHoursTask",
+      "ResultPath": "$.businessHours",
+      "Next": "ConfirmExceptionReason"
+    },
+    "RecordMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.substopBundles[0].fulfillmentBundles[0].fulfillment.stopId",
+        "stopType.$": "$.stopType",
+        "addressId.$": "$.substopBundles[0].addressBundle.address.id",
+        "addressCountry.$": "$.substopBundles[0].addressBundle.address.country",
+        "fulfillments.$": "$.updatedSubstopBundles.bundles[*].fulfillmentBundles[*]"
+      },
+      "Resource": "rabbit:onroad:RecordPackageCompleteMetricsTask",
+      "ResultPath": "$.garbage",
+      "Next": "CreateFulfillmentUpdates"
+    },
+    "CreateFulfillmentUpdates": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.updatedSubstopBundles.bundles[*].fulfillmentBundles[*]",
+        "status": "COMPLETED",
+        "reason.$": "$.selectExceptionReason.option",
+        "completionStatus": "FAILED",
+        "computeTypeDataForFulfillment": true
+      },
+      "ResultPath": "$.workflowResult",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "WRITE_FULFILLMENT_UPDATES",
+        "updatedFulfillments.$": "$.workflowResult"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "ContinueWithoutSelection": {
+      "Type": "Fail",
+      "Error": "CONTINUE_WITHOUT_SELECTION",
+      "Cause": "User picked an invalid reason, so the stop will continue without marking any exception reason. We fail in order to resume to the previous state in the main state machine."
+    }
+  }
+}

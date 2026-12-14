@@ -1,0 +1,909 @@
+{
+  "StartAt": "RecordMetric.LaunchedStateMachine",
+  "States": {
+      "RecordMetric.LaunchedStateMachine": {
+          "Type": "Task",
+          "Comment": "Record metric for successful data download",
+          "Parameters": {
+              "events": [
+                  {
+                      "eventName": "state_machine_launched",
+                      "attributes": {
+                          "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+                          "WORKFLOW_TYPE": "TransporterMotivation",
+                          "SUBTYPE.$": "$.deviceScreen"
+                      }
+                  }
+              ]
+          },
+          "ResultPath": "$.garbage",
+          "Resource": "rabbit:common:RecordMetricsTask",
+          "Next": "FetchCurrentItineraryIdentifier"
+      },
+    "FetchCurrentItineraryIdentifier": {
+      "Comment": "Fetches the current itinerary identifier using FetchItineraryIdentifierTask",
+      "Type": "Task",
+      "Parameters": {
+        "screenType.$": "$.deviceScreen"
+      },
+      "ResultPath": "$.currentItineraryIdentifier",
+      "Resource": "rabbit:transporterMotivation:FetchItineraryIdentifierTask",
+      "Next": "RetrieveDataModelForCurrentSession"
+    },
+    "RetrieveDataModelForCurrentSession": {
+      "Comment": "Retrieves the data model for the current session which matches the screen type. If a corresponding row exists, it indicates the information has already been fetched. If the table is unavailable, it proceeds to initiate a message bus request to fetch the data model.",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "MotivationalContentModel",
+            "predicates": [
+              {
+                "operands.$": "States.Array('id', $.currentSessionIdByScreenType)",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ]
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.storedSessionDataModel",
+      "Next": "DoesDataModelExistForCurrentSession",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "no such table: MotivationalContentModel (code: 1)"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "CheckInputItineraryVersion"
+        }
+      ]
+    },
+    "DoesDataModelExistForCurrentSession": {
+      "Comment": "Checks if the data fetched for the currentSessionId and deviceScreen isn't empty.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.storedSessionDataModel.records",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "ShouldReDownloadOnItineraryRefresh"
+        }
+      ],
+      "Default": "CheckInputItineraryVersion"
+    },
+    "ShouldReDownloadOnItineraryRefresh": {
+      "Comment": "Checks if shouldReDownloadOnItineraryRefresh is false. If false, exit without downloading. Otherwise, proceed with validation logic.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.shouldReDownloadOnItineraryRefresh",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.shouldReDownloadOnItineraryRefresh",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.shouldReDownloadOnItineraryRefresh",
+              "BooleanEquals": false
+            }
+          ],
+          "Next": "RecordMetric.ReDownloadOnItineraryRefresh.Success"
+        }
+      ],
+      "Default": "RecordMetric.ReDownloadOnItineraryRefresh.Failure"
+    },
+    "RecordMetric.ReDownloadOnItineraryRefresh.Success": {
+      "Type": "Task",
+      "Comment": "Record metric shouldReDownloadOnItineraryRefresh field being true",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "state_launched",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "ShouldReDownloadOnItineraryRefresh",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen"
+            },
+            "metrics": {
+              "SUCCESS": 1.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitWithoutDownloading"
+    },
+    "RecordMetric.ReDownloadOnItineraryRefresh.Failure": {
+      "Type": "Task",
+      "Comment": "Record metric for missing or false shouldReDownloadOnItineraryRefresh field",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "state_launched",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "ShouldReDownloadOnItineraryRefresh",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CheckCurrentItineraryIdentifier"
+    },
+    "CheckCurrentItineraryIdentifier": {
+      "Comment": "Checks if the current itinerary identifier was successfully fetched and is not null",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.currentItineraryIdentifier",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.currentItineraryIdentifier",
+              "IsNull": false
+            }
+          ],
+          "Next": "CompareItineraryIdentifier"
+        }
+      ],
+      "Default": "RecordMetric.ItineraryIdentifier.Failure"
+    },
+    "RecordMetric.ItineraryIdentifier.Failure": {
+      "Type": "Task",
+      "Comment": "Record metric for missing current itinerary identifier",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "state_launched",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "CheckCurrentItineraryIdentifier",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitWithoutDownloading"
+    },
+    "CompareItineraryIdentifier": {
+      "Comment": "Compares the current itinerary identifier with the stored itinerary identifier. If they match, exit without downloading. Otherwise, proceed to fetch new data.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].itineraryIdentifier",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].itineraryIdentifier",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.currentItineraryIdentifier",
+              "StringEqualsPath": "$.storedSessionDataModel.records[0].data[0].itineraryIdentifier"
+            }
+          ],
+          "Next": "RecordMetric.CompareItineraryIdentifier.Failure"
+        }
+      ],
+      "Default": "RecordMetric.CompareItineraryIdentifier.Success"
+    },
+    "RecordMetric.CompareItineraryIdentifier.Success": {
+      "Type": "Task",
+      "Comment": "Record metrics for existing data model with key fields",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "app_loaded_page",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "CompareItineraryIdentifier",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen",
+              "STATUS.$": "$.storedSessionDataModel.records[0].data[0].dataModel.shouldReDownloadOnItineraryRefresh",
+              "NEW_APK_VERSION.$": "$.currentItineraryIdentifier",
+              "OLD_APK_VERSION.$": "$.storedSessionDataModel.records[0].data[0].itineraryIdentifier"
+            },
+            "metrics": {
+              "SUCCESS": 1.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CheckInputItineraryVersion"
+    },
+    "RecordMetric.CompareItineraryIdentifier.Failure": {
+      "Type": "Task",
+      "Comment": "Record metrics for existing data model with key fields",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "app_loaded_page",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "CompareItineraryIdentifier",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen",
+              "STATUS.$": "$.storedSessionDataModel.records[0].data[0].dataModel.shouldReDownloadOnItineraryRefresh",
+              "NEW_APK_VERSION.$": "$.currentItineraryIdentifier",
+              "OLD_APK_VERSION.$": "$.storedSessionDataModel.records[0].data[0].itineraryIdentifier"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CheckInputRecomputeId"
+    },
+    "CheckInputRecomputeId": {
+      "Comment": "Checks if input recomputeId is present and not null or empty",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.recomputeId",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.recomputeId",
+              "IsNull": false
+            },
+            {
+              "Not": {
+                "Variable": "$.recomputeId",
+                "StringEquals": ""
+              }
+            }
+          ],
+          "Next": "RecordMetric.CheckInputRecomputeId.Success"
+        }
+      ],
+      "Default": "RecordMetric.CheckInputRecomputeId.Failure"
+    },
+    "RecordMetric.CheckInputRecomputeId.Success": {
+      "Type": "Task",
+      "Comment": "Record metrics for input recomputeId being present",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "state_launched",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "CheckInputRecomputeId",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen"
+            },
+            "metrics": {
+              "SUCCESS": 1.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CheckStoredRecomputeId"
+    },
+    "CheckStoredRecomputeId": {
+      "Comment": "Checks if stored recomputeId is present and not null",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.recomputeId",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.recomputeId",
+              "IsNull": false
+            }
+          ],
+          "Next": "RecordMetric.CheckStoredRecomputeId.Success"
+        }
+      ],
+      "Default": "RecordMetric.CheckStoredRecomputeId.Failure"
+    },
+    "RecordMetric.CheckStoredRecomputeId.Success": {
+      "Type": "Task",
+      "Comment": "Record metrics for stored recomputeId being present",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "state_launched",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "CheckStoredRecomputeId",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen"
+            },
+            "metrics": {
+              "SUCCESS": 1.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CompareRecomputeIds"
+    },
+    "CompareRecomputeIds": {
+      "Comment": "Compares input recomputeId with stored recomputeId. If they match, no download needed. If different, fetch new data.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.recomputeId",
+          "StringEqualsPath": "$.storedSessionDataModel.records[0].data[0].dataModel.recomputeId",
+          "Next": "RecordMetric.CompareRecomputeIds.Failure"
+        }
+      ],
+      "Default": "RecordMetric.CompareRecomputeIds.Success"
+    },
+    "RecordMetric.CompareRecomputeIds.Success": {
+      "Type": "Task",
+      "Comment": "Record metrics for recomputeIds being different (download needed)",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "state_launched",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "CompareRecomputeIds",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen"
+            },
+            "metrics": {
+              "SUCCESS": 1.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CheckInputItineraryVersion"
+    },
+    "RecordMetric.CompareRecomputeIds.Failure": {
+      "Type": "Task",
+      "Comment": "Record metrics for recomputeIds being the same (no download needed)",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "state_launched",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "CompareRecomputeIds",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitWithoutDownloading"
+    },
+    "RecordMetric.CheckStoredRecomputeId.Failure": {
+      "Type": "Task",
+      "Comment": "Record metrics for stored recomputeId being missing or null",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "state_launched",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "CheckStoredRecomputeId",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CheckInputItineraryVersion"
+    },
+    "RecordMetric.CheckInputRecomputeId.Failure": {
+      "Type": "Task",
+      "Comment": "Record metrics for input recomputeId being missing, null, or empty",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "state_launched",
+            "attributes": {
+              "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+              "STATE_NAME": "CheckInputRecomputeId",
+              "WORKFLOW_TYPE": "TransporterMotivation",
+              "SUBTYPE.$": "$.deviceScreen"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitWithoutDownloading"
+    },
+    "CheckInputItineraryVersion": {
+      "Comment": "Uses an itineraryVersion payload only when the input field is present and non-null",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.itineraryVersion",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.itineraryVersion",
+              "IsNull": false
+            }
+          ],
+          "Next": "CheckInputRouteIdWithItineraryVersion"
+        }
+      ],
+      "Default": "CheckInputRouteId"
+    },
+    "CheckInputRouteIdWithItineraryVersion": {
+      "Comment": "Adds routeId to the itineraryVersion payload only when routeId is present and non-blank",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.routeId",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.routeId",
+              "IsNull": false
+            },
+            {
+              "Not": {
+                "Variable": "$.routeId",
+                "StringEquals": ""
+              }
+            }
+          ],
+          "Next": "FetchSessionDataModelWithRouteIdAndItineraryVersion"
+        }
+      ],
+      "Default": "FetchSessionDataModelWithItineraryVersion"
+    },
+    "CheckInputRouteId": {
+      "Comment": "Uses the routeId payload only when the input field is present and non-blank",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.routeId",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.routeId",
+              "IsNull": false
+            },
+            {
+              "Not": {
+                "Variable": "$.routeId",
+                "StringEquals": ""
+              }
+            }
+          ],
+          "Next": "FetchSessionDataModelWithRouteId"
+        }
+      ],
+      "Default": "FetchSessionDataModel"
+    },
+    "FetchSessionDataModelWithRouteIdAndItineraryVersion": {
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs": 60000,
+        "maxRetries": 3,
+        "message": {
+          "topic": "TransporterContentCardProviderTopic-FromRabbit",
+          "messageContent": {
+            "version.$": "$.version",
+            "sessionId.$": "$.currentSessionId",
+            "providerId.$": "$.transporterId",
+            "routeId.$": "$.routeId",
+            "itineraryVersion.$": "$.itineraryVersion",
+            "locale.$": "$.locale",
+            "correlationId.$": "$.correlationId",
+            "requestTimestamp.$": "$.requestTimestamp",
+            "screenType.$": "$.deviceScreen"
+          }
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:TimeoutException",
+            "rabbit:MessageBusRequestResponse:MaxRetriesExceededException",
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "ResultPath": "$.error",
+          "Next": "RecordMetric.FetchSessionDataModel.Failed"
+        }
+      ],
+      "ResultPath": "$.messageBusResponse",
+      "Next": "RecordMetric.FetchSessionDataModel.Success"
+    },
+    "FetchSessionDataModelWithItineraryVersion": {
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs": 60000,
+        "maxRetries": 3,
+        "message": {
+          "topic": "TransporterContentCardProviderTopic-FromRabbit",
+          "messageContent": {
+            "version.$": "$.version",
+            "sessionId.$": "$.currentSessionId",
+            "providerId.$": "$.transporterId",
+            "itineraryVersion.$": "$.itineraryVersion",
+            "locale.$": "$.locale",
+            "correlationId.$": "$.correlationId",
+            "requestTimestamp.$": "$.requestTimestamp",
+            "screenType.$": "$.deviceScreen"
+          }
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:TimeoutException",
+            "rabbit:MessageBusRequestResponse:MaxRetriesExceededException",
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "ResultPath": "$.error",
+          "Next": "RecordMetric.FetchSessionDataModel.Failed"
+        }
+      ],
+      "ResultPath": "$.messageBusResponse",
+      "Next": "RecordMetric.FetchSessionDataModel.Success"
+    },
+    "FetchSessionDataModelWithRouteId": {
+      "Comment": "Message bus request with a non-blank routeId for route-scoped backend validation.",
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs": 60000,
+        "maxRetries": 3,
+        "message": {
+          "topic": "TransporterContentCardProviderTopic-FromRabbit",
+          "messageContent": {
+            "version.$": "$.version",
+            "sessionId.$": "$.currentSessionId",
+            "providerId.$": "$.transporterId",
+            "routeId.$": "$.routeId",
+            "locale.$": "$.locale",
+            "correlationId.$": "$.correlationId",
+            "requestTimestamp.$": "$.requestTimestamp",
+            "screenType.$": "$.deviceScreen"
+          }
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:TimeoutException",
+            "rabbit:MessageBusRequestResponse:MaxRetriesExceededException",
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "ResultPath": "$.error",
+          "Next": "RecordMetric.FetchSessionDataModel.Failed"
+        }
+      ],
+      "ResultPath": "$.messageBusResponse",
+      "Next": "RecordMetric.FetchSessionDataModel.Success"
+    },
+    "FetchSessionDataModel": {
+      "Comment": "Message bus request that publishes message to the backend with the request json and a correlation ID. This correlation ID is used to emit the message back to this task.",
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs": 60000,
+        "maxRetries": 3,
+        "message": {
+          "topic": "TransporterContentCardProviderTopic-FromRabbit",
+          "messageContent": {
+            "version.$": "$.version",
+            "sessionId.$": "$.currentSessionId",
+            "providerId.$": "$.transporterId",
+            "locale.$": "$.locale",
+            "correlationId.$": "$.correlationId",
+            "requestTimestamp.$": "$.requestTimestamp",
+            "screenType.$": "$.deviceScreen"
+          }
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:TimeoutException",
+            "rabbit:MessageBusRequestResponse:MaxRetriesExceededException",
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "ResultPath": "$.error",
+          "Next": "RecordMetric.FetchSessionDataModel.Failed"
+        }
+      ],
+      "ResultPath": "$.messageBusResponse",
+      "Next": "RecordMetric.FetchSessionDataModel.Success"
+    },
+    "RecordMetric.FetchSessionDataModel.Success": {
+        "Type": "Task",
+        "Comment": "Record metric for successful data download",
+        "Parameters": {
+          "events": [
+            {
+              "eventName": "state_launched",
+              "attributes": {
+                "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+                "STATE_NAME": "FetchSessionDataModel",
+                "WORKFLOW_TYPE": "TransporterMotivation",
+                "SUBTYPE.$": "$.deviceScreen"
+              },
+              "metrics": {
+                "SUCCESS": 1.0
+              }
+            }
+          ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "DataModelResolver"
+      },
+    "RecordMetric.FetchSessionDataModel.Failed": {
+        "Type": "Task",
+        "Comment": "Record metric for successful data download",
+        "Parameters": {
+          "events": [
+            {
+              "eventName": "state_launched",
+              "attributes": {
+                "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+                "STATE_NAME": "FetchSessionDataModel",
+                "WORKFLOW_TYPE": "TransporterMotivation",
+                "SUBTYPE.$": "$.deviceScreen"
+              },
+              "metrics": {
+                "SUCCESS": 0.0
+              }
+            }
+          ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "ExitAfterDownloadingFailed"
+      },
+    "DataModelResolver": {
+      "Comment": "Resolves the fetched message bus response into the data model variable.",
+      "Type": "Pass",
+      "InputPath": "$.messageBusResponse.response",
+      "ResultPath": "$.fetchedSessionDataModel",
+      "Next": "DoesDataModelHaveValidContent"
+    },
+    "DoesDataModelHaveValidContent": {
+      "Comment": "Checking if we've successfully fetched a valid data model for the current session and screen type. The model is valid if it contains screenElements to present and if the version number matches. If either of these are false, we exit",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.fetchedSessionDataModel",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.fetchedSessionDataModel",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.fetchedSessionDataModel.version",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.fetchedSessionDataModel.version",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.fetchedSessionDataModel.version",
+              "StringEqualsPath": "$.version"
+            },
+            {
+              "Variable": "$.fetchedSessionDataModel.screenElements",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.fetchedSessionDataModel.sessionId",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.fetchedSessionDataModel.sessionId",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.fetchedSessionDataModel.sessionId",
+              "StringEqualsPath": "$.currentSessionId"
+            }
+          ],
+          "Next": "RecordMetric.DownloadedValidDataModel.Success"
+        }
+      ],
+      "Default": "RecordMetric.DownloadedValidDataModel.Failure"
+    },
+    "RecordMetric.DownloadedValidDataModel.Success": {
+        "Type": "Task",
+        "Comment": "Record metric for successful data download",
+        "Parameters": {
+            "events": [
+                {
+                    "eventName": "state_launched",
+                    "attributes": {
+                        "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+                        "STATE_NAME": "DoesDataModelHaveValidContent",
+                        "WORKFLOW_TYPE": "TransporterMotivation",
+                        "SUBTYPE.$": "$.deviceScreen"
+                    },
+                    "metrics": {
+                        "SUCCESS": 1.0
+                    }
+                }
+            ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "ImageCachingTask"
+    },
+    "RecordMetric.DownloadedValidDataModel.Failure": {
+        "Type": "Task",
+        "Comment": "Record metric for successful data download",
+        "Parameters": {
+            "events": [
+                {
+                    "eventName": "state_launched",
+                    "attributes": {
+                        "STATE_MACHINE_NAME": "RabbitMotivationalContentDownloaderStateMachineV2",
+                        "STATE_NAME": "DoesDataModelHaveValidContent",
+                        "WORKFLOW_TYPE": "TransporterMotivation",
+                        "SUBTYPE.$": "$.deviceScreen"
+                    },
+                    "metrics": {
+                        "SUCCESS": 0.0
+                    }
+                }
+            ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "SetSessionDataModelAsNull"
+    },
+    "SetSessionDataModelAsNull": {
+      "Comment": "This is a pass state which sets the data model as null. It is used for cases where the downloaded data model doesn't have valid content.",
+      "Type": "Pass",
+      "InputPath": null,
+      "ResultPath": "$.fetchedSessionDataModel",
+      "Next": "StoreSessionDataModel"
+    },
+    "ImageCachingTask": {
+      "Comment": "Isolates URLs from the data model and cached the images on the disk.",
+      "Type": "Task",
+      "Parameters": {
+        "screenElements.$": "$.fetchedSessionDataModel.screenElements",
+        "screenType.$": "$.deviceScreen",
+        "version.$": "$.version"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:transporterMotivation:ImageCachingTask",
+      "Next": "StoreSessionDataModel"
+    },
+    "StoreSessionDataModel": {
+      "Comment": "Save the fetched data model.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "MotivationalContentModel"
+            },
+            "data": [
+              {
+                "id.$": "$.currentSessionIdByScreenType",
+                "screenType.$": "$.deviceScreen",
+                "dataModel.$": "$.fetchedSessionDataModel",
+                "itineraryIdentifier.$": "$.currentItineraryIdentifier"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "ExitAfterDownloadingSuccessfully"
+    },
+    "ExitWithoutDownloading": {
+      "Type": "Pass",
+      "Parameters": {
+          "resultType": "DID_NOT_DOWNLOAD_MOTIVATIONAL_CONTENT",
+          "stateMachineData.$": "$"
+      },
+      "End": true
+    },
+    "ExitAfterDownloadingSuccessfully": {
+      "Type": "Pass",
+      "Parameters": {
+          "resultType": "DID_DOWNLOAD_MOTIVATIONAL_CONTENT",
+          "stateMachineData.$": "$"
+      },
+      "End": true
+    },
+    "ExitAfterDownloadingFailed": {
+      "Type": "Pass",
+      "Parameters": {
+          "resultType": "FAILED_DOWNLOAD_MOTIVATIONAL_CONTENT",
+          "stateMachineData.$": "$"
+      },
+      "End": true
+    }
+  }
+}

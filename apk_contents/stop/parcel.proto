@@ -1,0 +1,77 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.stop;
+
+message Parcel {
+	string id = 1;
+	string barcode = 2;
+	string transporter_id = 3;
+	string driver_assist_label = 4;
+	ParcelType type = 5;
+	ParcelSize size = 6;
+	Container container = 7;
+	string instructions = 8;
+	string amazon_barcode = 9;
+	ParcelState state = 10;
+
+	enum ParcelType {
+		UNKNOWN_PARCEL_TYPE = 0;
+        BOX = 1;
+        ENVELOPE = 2;
+        PLASTIC_BAG = 3;
+        FOLDER = 4;
+        CUSTOM_BOX = 5;
+        PAPER_BAG = 6;
+	}
+
+	enum ParcelSize {
+        UNKNOWN_PARCEL_SIZE = 0;
+        SMALL = 1;
+        MEDIUM = 2;
+        LARGE = 3;
+        EXTRA_LARGE = 4;
+    }
+}
+
+message ParcelState {
+    oneof state {
+        ParcelStatePending pending = 1;
+        ParcelStateReattemptable reattemptable = 2;
+        ParcelStateSuccessful successful = 3;
+        ParcelStateFailed failed = 4;
+    }
+}
+
+message ParcelStatePending {
+    bool is_reattempt = 1;
+}
+
+message ParcelStateReattemptable {
+    bool is_missing = 1;
+}
+
+message ParcelStateSuccessful {}
+
+message ParcelStateFailed {
+    bool is_missing = 1;
+}
+
+message Container {
+    string name = 1;
+    ContainerColor color = 2;
+
+    enum ContainerColor {
+        UNKNOWN_CONTAINER_COLOR = 0;
+        RED = 1;
+        ORANGE = 2;
+        YELLOW = 3;
+        GREEN = 4;
+        PURPLE = 5;
+        BLACK = 6;
+        NAVY = 7;
+        GRAY = 8;
+        WHITE = 9;
+        BROWN = 10;
+        PINK = 11;
+    }
+}

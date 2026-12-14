@@ -1,0 +1,191 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "ScanGenericLabels",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "NativeCustomerReturn",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Comment": "Call support, available on all screens",
+      "Type": "HelpMenu",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "RestartOnResume": false,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+              }
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuTextCustomerTitle",
+          "Priority": 3.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "action": "",
+                "useInAppChat": true
+              }
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuCallCustomerTitle",
+          "Priority": 4.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {
+                "action": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "Predicate": {
+        "Variable": "$.partialPickupGate.shouldUsePartialPickup",
+        "BooleanEquals": false
+      },
+      "States": [
+        "PresentCollectReturnInstructions",
+        "ScanGenericLabels"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "Priority": 2,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "UnifiedPickupCustomerReturnExceptionOptionStateMachine",
+              "Parameters": {
+                "stopType": "CUSTOMER_PICKUP",
+                "shouldUsePartialPickup": false,
+                "addressBundle.$": "$.models.substops[0].addressBundle",
+                "fulfillmentBundles.$": "$.models.fulfillments[?(@.fulfillment.type=='CUSTOMER_PICKUP' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))]",
+                "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                "reasonToDisplayStringMap": {
+                  "DAMAGED.$": "$.strings.reason_damaged",
+                  "UNEXPECTED_ITEM.$": "$.strings.reason_unexpected_item",
+                  "IMPROPERLY_PACKAGED.$": "$.strings.reason_improperly_packaged",
+                  "CUSTOMER_UNAVAILABLE.$": "$.strings.reason_customer_unavailable",
+                  "OUT_OF_LABELS.$": "$.strings.reason_out_of_labels",
+                  "OVERSIZED.$": "$.strings.reason_oversized",
+                  "OVERWEIGHT.$": "$.strings.reason_overweight",
+                  "PICKUP_DECLINED.$": "$.strings.reason_pickup_declined"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "Predicate": {
+        "Variable": "$.partialPickupGate.shouldUsePartialPickup",
+        "BooleanEquals": true
+      },
+      "States": [
+        "PresentCollectReturnInstructions",
+        "ScanGenericLabels"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToPickupTitle",
+          "Priority": 2,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "UnifiedPickupCustomerReturnExceptionOptionStateMachine",
+              "Parameters": {
+                "stopType": "CUSTOMER_PICKUP",
+                "shouldUsePartialPickup": true,
+                "addressBundle.$": "$.models.substops[0].addressBundle",
+                "fulfillmentBundles.$": "$.models.fulfillments[?(@.fulfillment.type=='CUSTOMER_PICKUP' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))]",
+                "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                "reasonToDisplayStringMap": {
+                  "DAMAGED.$": "$.strings.reason_damaged",
+                  "UNEXPECTED_ITEM.$": "$.strings.reason_unexpected_item",
+                  "IMPROPERLY_PACKAGED.$": "$.strings.reason_improperly_packaged",
+                  "CUSTOMER_UNAVAILABLE.$": "$.strings.reason_customer_unavailable",
+                  "OUT_OF_LABELS.$": "$.strings.reason_out_of_labels",
+                  "OVERSIZED.$": "$.strings.reason_oversized",
+                  "OVERWEIGHT.$": "$.strings.reason_overweight",
+                  "PICKUP_DECLINED.$": "$.strings.reason_pickup_declined"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "ScanGenericLabels",
+        "NativeCustomerReturn"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuRestartScanning",
+          "Priority": 2.0,
+          "RestartOnResume": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "UnifiedPickupMarkUnscannedStateMachine",
+              "Parameters": {
+                "packageIds.$": "$.models.fulfillments[*].packageBundle.package.id",
+                "workflowKey.$": "$.workflowKey.key"
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "States": [
+          "ScanGenericLabels",
+          "EvaluatePendingFulfillmentBundles",
+          "CreateSuccessfulFulfillmentUpdates",
+          "UpdateSuccessfulFulfillmentBundles",
+          "MergeFulfillmentUpdates",
+          "ReviewSummary"
+        ]
+      }
+    }
+  ]
+}

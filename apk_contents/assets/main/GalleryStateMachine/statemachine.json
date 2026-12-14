@@ -1,0 +1,161 @@
+{
+    "Comment": "DisplayGalleryStateMachine",
+    "StartAt": "CheckScannableIdsIsNull",
+    "States": {
+        "CheckScannableIdsIsNull": {
+            "Comment": "Checks if scannableIds is null",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.scannableIds",
+                            "IsPresent": false
+                        },
+                        {
+                            "Variable": "$.scannableIds",
+                            "IsNull": true
+                        }
+                    ],
+                    "Next": "CompileScannableIdsToEmptyString"
+                }
+            ],
+            "Default": "CompileScannableIdsToJoinedString"
+        },
+        "CompileScannableIdsToEmptyString": {
+            "Comment": "Compiles scannableIds to empty string when input is null",
+            "Type": "Pass",
+            "Parameters": {
+                "joinedString": ""
+            },
+            "ResultPath": "$.scannableIds",
+            "Next": "RecordGalleryLaunchedMetric"
+        },
+        "CompileScannableIdsToJoinedString": {
+            "Comment": "Compiles scannableIds to joined string",
+            "Type": "Pass",
+            "Parameters": {
+                "joinedString.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)"
+            },
+            "ResultPath": "$.scannableIds",
+            "Next": "RecordGalleryLaunchedMetric"
+        },
+        "RecordGalleryLaunchedMetric": {
+            "Type": "Task",
+            "Comment": "Record Gallery Launched metric",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "user_tapped_ui_element",
+                        "attributes": {
+                            "ADDRESS_ID.$": "$.addressId",
+                            "STOP_ID.$": "$.stopId",
+                            "UI_FEATURE_TYPE": "GALLERY_FEATURE",
+                            "ITEM_TYPE.$": "$.photoAttributeType",
+                            "ACTION_SOURCE.$": "$.galleryLoadedFrom",
+                            "REASON_CODE.$": "$.thumbnailPhotoReasonCode",
+                            "SCANNABLE_ID.$": "$.scannableIds.joinedString"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "CheckGalleryRelaunch"
+        },
+        "CheckGalleryRelaunch": {
+            "Comment": "Checks From Where We Enter Display Gallery State",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.galleryClickResult",
+                    "IsPresent": true,
+                    "Next": "CompileGalleryRelaunchInput"
+                }
+            ],
+            "Default": "CompileGalleryInput"
+        },
+        "CompileGalleryInput": {
+            "Comment": "Compiles inputs for DisplayGallery State When Enter The SM For The First Time",
+            "Type": "Pass",
+            "Parameters": {
+                "photoAttributeType.$": "$.photoAttributeType"
+            },
+            "ResultPath": "$.galleryInput",
+            "Next": "DisplayGallery"
+        },
+        "CompileGalleryRelaunchInput": {
+            "Comment": "Compiles inputs for DisplayGallery State When Go Back From Single Image State",
+            "Type": "Pass",
+            "Parameters": {
+                "photoAttributeType.$": "$.galleryClickResult.photoAttributeType"
+            },
+            "ResultPath": "$.galleryInput",
+            "Next": "DisplayGallery"
+        },
+        "DisplayGallery": {
+            "Comment": "Displays the default Gallery view - horizontal view pager per photo attribute type and vertical recycler for each photoAttributeType",
+            "Resource": "rabbit:gallery:DisplayGalleryTask",
+            "Type": "Task",
+            "Parameters": {
+                "photoAttributeType.$": "$.galleryInput.photoAttributeType",
+                "stopId.$": "$.stopId",
+                "addressId.$": "$.addressId",
+                "galleryModels.$": "$.galleryModels"
+            },
+            "ResultPath": "$.galleryClickResult",
+            "Next": "HandleGalleryClickAction"
+        },
+        "HandleGalleryClickAction": {
+            "Comment": "Handle click action performed on the gallery view",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.galleryClickResult.action",
+                    "StringEquals": "SINGLE_IMAGE",
+                    "Next": "RecordImageClickMetric"
+                }
+            ],
+            "Default": "FinishGalleryStateMachine"
+        },
+        "RecordImageClickMetric": {
+            "Type": "Task",
+            "Comment": "Record user clicked on image metric",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "user_tapped_ui_element",
+                        "attributes": {
+                            "ADDRESS_ID.$": "$.addressId",
+                            "STOP_ID.$": "$.stopId",
+                            "ITEM_TYPE.$": "$.galleryClickResult.photoAttributeType",
+                            "PHOTO_TYPE.$": "$.galleryClickResult.photoModel.label",
+                            "UI_FEATURE_TYPE": "image_gallery_fullscreen_photo",
+                            "DESCRIPTION.$": "States.Format('Rank: {}', $.galleryClickResult.clickedIndex)",
+                            "SCANNABLE_ID.$": "$.scannableIds.joinedString"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "DisplaySingleImage"
+        },
+        "DisplaySingleImage": {
+            "Comment": "Displays a single image from the gallery",
+            "Resource": "rabbit:gallery:DisplaySingleImageTask",
+            "Type": "Task",
+            "Parameters": {
+                "photoAttributeType.$": "$.galleryClickResult.photoAttributeType",
+                "photoModel.$": "$.galleryClickResult.photoModel"
+            },
+            "ResultPath": "$.garbage",
+            "Next": "CheckGalleryRelaunch"
+        },
+        "FinishGalleryStateMachine": {
+            "Comment": "Finish the state machine",
+            "Type": "Pass",
+            "End": true
+        }
+    }
+}

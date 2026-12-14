@@ -1,0 +1,14 @@
+{
+  "module": "compliments",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.activityhub.statemachine.compliments.ComplimentsStateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:Compliments:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.activityhub.statemachine.compliments.ComplimentsStateMachineSynchronizer"
+      }
+    }
+  ]
+}

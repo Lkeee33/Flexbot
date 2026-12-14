@@ -1,0 +1,93 @@
+# Copyright 2023 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# This file contains data structures and interfaces used by the geospatial sdk.
+
+# An event enum corresponding to NavigationDataProvider's CellEventType
+CellEventType = enum {
+    CELL_ADDED;
+    CELL_REMOVED;
+    CELL_ACCESSED;
+    CELL_NOT_FOUND;
+    CELL_CORRUPT;
+    DEFAULT;
+}
+
+# Individual cell events, from the C++ layer to the platform layer
+CellEvent = record {
+    event_type: CellEventType;
+    x: i64;
+    y: i64;
+    z: i64;
+}
+
+# Interface for responding to cell access events from C++ to the platform Layer
+MapDataMonitor = interface +j +o {
+
+    # Handle events related to individual cells
+    # @param the cell event the handle
+    handleEvent(event: CellEvent);
+}
+
+# Interface for updating cell data events from the platform to the C++ Layer
+MapDataManager = interface +c {
+
+    # Create an updater that has a handle to a monitor
+    # @return An updater instance
+    static createMapDataManager(): MapDataManager;
+
+    # Register a map data monitor
+    # @param monitor A monitor that will handle cell events
+    # @param regionId The region id to register the monitor for
+    # @return true, on success, false otherwise
+    registerMapDataMonitor(monitor: MapDataMonitor, regionId: string): bool;
+
+    # Unregister a map data monitor
+    # @param monitor A monitor that has already been registered
+    # @param regionId The region id to register the monitor for
+    # @return true, on success, false otherwise
+    unregisterMapDataMonitor(monitor: MapDataMonitor, regionId: string): bool;
+
+    # Called when a cell is added to a region on disk by the `CellWarehouse`.
+    # @param region Offline region
+    # @param x, y, z The coordinate of the cell
+    # @param url The absolute url of the file on disk
+    addCellInRegion(region: string, x: i32, y: i32, z: i32, url: string);
+
+    # Called when a cell in particular region is removed from disk by the `CellWarehouse`.
+    # @param region Offline region
+    # @param x, y, z The coordinate of the cell
+    removeCellFromRegion(region: string, x: i32, y: i32, z: i32);
+
+    # Tell the C++ layer whether or not all the cells for the region have been added
+    # @param ready Whether or not all the downloaded cell have been added to the region
+    SetNavPackReady(region: string, ready: bool);
+
+    # Whether or not the region has all the cells added in C++ layer
+    IsNavPackReady(region: string): bool;
+
+    # Tell the C++ layer whether or not the region is ready to be used for navigation i.e. mappack has been created
+    # @param ready Whether or not the downloaded region are ready to be used for navigation
+    SetMapPackReady(region: string, ready: bool);
+
+    # Whether or not the region is ready in C++ layer to be used for navigation
+    IsMapPackReady(region: string): bool;
+}
+
+# Interface for monitoring the map pack builder
+MapPackMonitor = interface +j +o {
+
+    conversionComplete(duration: i64);
+
+    clearComplete(status: bool);
+}
+
+# Interface for running the NavPackDataConverter
+MapPackManager = interface +c {
+
+    static createMapPackManager(): MapPackManager;
+
+    registerMapPackMonitor(monitor: MapPackMonitor): bool;
+
+    convert(path: string, name: string): bool;
+
+    clear(path: string, name: string): bool;
+}

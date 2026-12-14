@@ -1,0 +1,20 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.response;
+
+import "stop/stop.proto";
+
+message SubstopResponse {
+	string id = 1;
+	string stop_id = 2;
+	repeated string scannables = 3;
+	string reason_code_value_string = 4;
+	string recipient_name = 5;
+	bool should_auto_complete = 6;
+	int32 total_substops = 7;
+	string pod_image = 8;
+	bool is_completed = 9;
+	bool is_selected_all = 10;
+	int64 time_stamp = 11;
+	com.amazon.jackjack.datamodels.stop.GeoLocation location = 12;
+}

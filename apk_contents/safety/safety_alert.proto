@@ -1,0 +1,7 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.safety;
+
+message SafetyAlert {
+    string alert_type = 1;
+    string risk_level = 2;
+}

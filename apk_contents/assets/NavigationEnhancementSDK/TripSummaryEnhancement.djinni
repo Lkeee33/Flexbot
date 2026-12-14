@@ -1,0 +1,5 @@
+
+TripSummaryEnhancement = record {
+    # Trip summary blurb sent from Enhancement Provider Service (EPS) for this specific `requestId`.
+    tripSummaryText: string;
+}

@@ -1,0 +1,63 @@
+{
+  "Comment": "This state machine is used to update the status of the Route Pause enforcements data store",
+  "Version": "1.0",
+  "StartAt": "GenerateFilterParams",
+  "States": {
+    "GenerateFilterParams": {
+      "Type": "Pass",
+      "Parameters": {
+        "enforcedWaitInput": {
+          "objectList.$": "$.workflowConstructs",
+          "filters": [
+            {
+              "keyId": "type",
+              "objectListValues": ["ENFORCED_WAIT"]
+            }
+          ]
+        }
+      },
+      "ResultPath": "$.filterInput",
+      "Next": "GetEnforcedWaitWorkflowConstructs"
+    },
+    "GetEnforcedWaitWorkflowConstructs": {
+      "Type": "Pass",
+      "Parameters": {
+        "enforcedWait.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterInput.enforcedWaitInput)"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.filteredConstructs",
+      "Next": "ConvertParams"
+    },
+    "ConvertParams": {
+      "Type": "Pass",
+      "Parameters": {
+        "workflowConstructs.$": "$.filteredConstructs.enforcedWait"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "LaunchRoutePauseUpdateStateMachine"
+    },
+    "LaunchRoutePauseUpdateStateMachine": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitRoutePauseFilterEnforcementStateMachine",
+        "stateMachineInput.$": "$"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.garbage",
+      "Catch": [
+          {
+              "ErrorEquals": [ "States.ALL" ],
+              "ResultPath": "$.garbage",
+              "Next": "EndPass"
+          }
+      ],
+      "Next": "EndPass"
+    },
+    "EndPass": {
+      "Comment": "Exit gracefully for failed tasks",
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}
+

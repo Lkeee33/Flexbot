@@ -1,0 +1,76 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "PromptForNetworkConnectivity",
+      "Style": "Modal"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "AcknowledgeOTP",
+      "Style": "Default"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "DoNotProceed",
+      "Style": "Modal"
+    },
+    {
+      "Type": "HelpMenu",
+      "States": ["AcknowledgeOTP"],
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 0.0,
+          "RestartOnResume": false,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachineV2",
+              "Parameters": {
+                "addressId.$": "$.onDemandOtpGenerationRequestData.customerAddressId",
+                "directedId.$": "$.onDemandOtpGenerationRequestData.directedCustomerId",
+                "orderId": "",
+                "scannableId.$": "$.otpData.scannableId",
+                "trId.$": "$.otpData.trIdList",
+                "isSecureDelivery": false
+              }
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuCallCustomerTitle",
+          "Priority": 9.0,
+          "RestartOnResume": false,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {
+                "action": ""
+              }
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuTextCustomerTitle",
+          "Priority": 8.0,
+          "RestartOnResume": false,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "action": "",
+                "useInAppChat.$": "$.helpMenuOptions.useInAppChat"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

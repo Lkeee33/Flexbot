@@ -1,0 +1,491 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": true
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "You have arrived at your {nth} destination",
+                "upcoming": "You will arrive at your {nth} destination"
+            },
+            "left": {
+                "default": "You have arrived at your {nth} destination, on the left",
+                "upcoming": "You will arrive at your {nth} destination, on the left"
+            },
+            "right": {
+                "default": "You have arrived at your {nth} destination, on the right",
+                "upcoming": "You will arrive at your {nth} destination, on the right"
+            },
+            "sharp left": {
+                "default": "You have arrived at your {nth} destination, on the left",
+                "upcoming": "You will arrive at your {nth} destination, on the left"
+            },
+            "sharp right": {
+                "default": "You have arrived at your {nth} destination, on the right",
+                "upcoming": "You will arrive at your {nth} destination, on the right"
+            },
+            "slight left": {
+                "default": "You have arrived at your {nth} destination, on the left",
+                "upcoming": "You will arrive at your {nth} destination, on the left"
+            },
+            "slight right": {
+                "default": "You have arrived at your {nth} destination, on the right",
+                "upcoming": "You will arrive at your {nth} destination, on the right"
+            },
+            "straight": {
+                "default": "You have arrived at your {nth} destination, straight ahead",
+                "upcoming": "You will arrive at your {nth} destination, straight ahead"
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "east",
+                "north": "north",
+                "northeast": "northeast",
+                "northwest": "northwest",
+                "south": "south",
+                "southeast": "southeast",
+                "southwest": "southwest",
+                "west": "west"
+            },
+            "lanes": {
+                "ox": "Keep left",
+                "oxo": "Keep left or right",
+                "xo": "Keep right",
+                "xox": "Keep in the middle"
+            },
+            "modifier": {
+                "left": "left",
+                "right": "right",
+                "sharp left": "sharp left",
+                "sharp right": "sharp right",
+                "slight left": "slight left",
+                "slight right": "slight right",
+                "straight": "straight",
+                "uturn": "U-turn"
+            },
+            "ordinalize": {
+                "1": "1st",
+                "10": "10th",
+                "2": "2nd",
+                "3": "3rd",
+                "4": "4th",
+                "5": "5th",
+                "6": "6th",
+                "7": "7th",
+                "8": "8th",
+                "9": "9th"
+            },
+            "units": {
+                "feet": "feet",
+                "kilometers": "kilometers",
+                "meters": "meters",
+                "miles": "miles"
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "Turn {modifier}",
+                "destination": "Turn {modifier} towards {destination}",
+                "exit": "Turn {modifier} onto {way_name}",
+                "name": "Turn {modifier} to stay on {way_name}"
+            },
+            "sharp left": {
+                "default": "Make a sharp left",
+                "destination": "Make a sharp left towards {destination}",
+                "name": "Make a sharp left to stay on {way_name}"
+            },
+            "sharp right": {
+                "default": "Make a sharp right",
+                "destination": "Make a sharp right towards {destination}",
+                "name": "Make a sharp right to stay on {way_name}"
+            },
+            "slight left": {
+                "default": "Make a slight left",
+                "destination": "Make a slight left towards {destination}",
+                "name": "Make a slight left to stay on {way_name}"
+            },
+            "slight right": {
+                "default": "Make a slight right",
+                "destination": "Make a slight right towards {destination}",
+                "name": "Make a slight right to stay on {way_name}"
+            },
+            "straight": {
+                "default": "Continue straight",
+                "destination": "Continue towards {destination}",
+                "distance": "Continue straight for {distance}",
+                "name": "Continue straight to stay on {way_name}",
+                "namedistance": "Continue on {way_name} for {distance}"
+            },
+            "uturn": {
+                "default": "Make a U-turn",
+                "destination": "Make a U-turn towards {destination}",
+                "name": "Make a U-turn and continue on {way_name}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "Head {direction}",
+                "name": "Head {direction} on {way_name}",
+                "namedistance": "Head {direction} on {way_name} for {distance}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "Turn {modifier}",
+                "destination": "Turn {modifier} towards {destination}",
+                "name": "Turn {modifier} onto {way_name}"
+            },
+            "straight": {
+                "default": "Continue straight",
+                "destination": "Continue straight towards {destination}",
+                "name": "Continue straight onto {way_name}"
+            },
+            "uturn": {
+                "default": "Make a U-turn at the end of the road",
+                "destination": "Make a U-turn towards {destination} at the end of the road",
+                "name": "Make a U-turn onto {way_name} at the end of the road"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "Exit the traffic circle",
+                "destination": "Exit the traffic circle towards {destination}",
+                "name": "Exit the traffic circle onto {way_name}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "Exit the traffic circle",
+                "destination": "Exit the traffic circle towards {destination}",
+                "name": "Exit the traffic circle onto {way_name}"
+            },
+            "exit": {
+                "name": "Take the {exit_number} exit onto {way_name}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "Keep {modifier} at the fork",
+                "destination": "Keep {modifier} at the fork towards {destination}",
+                "name": "Keep {modifier} at the fork onto {way_name}"
+            },
+            "sharp left": {
+                "default": "Take a sharp left at the fork",
+                "destination": "Take a sharp left at the fork towards {destination}",
+                "name": "Take a sharp left at the fork onto {way_name}"
+            },
+            "sharp right": {
+                "default": "Take a sharp right at the fork",
+                "destination": "Take a sharp right at the fork towards {destination}",
+                "name": "Take a sharp right at the fork onto {way_name}"
+            },
+            "slight left": {
+                "default": "Keep left at the fork",
+                "destination": "Keep left at the fork towards {destination}",
+                "name": "Keep left at the fork onto {way_name}"
+            },
+            "slight right": {
+                "default": "Keep right at the fork",
+                "destination": "Keep right at the fork towards {destination}",
+                "name": "Keep right at the fork onto {way_name}"
+            },
+            "uturn": {
+                "default": "Make a U-turn",
+                "destination": "Make a U-turn towards {destination}",
+                "name": "Make a U-turn onto {way_name}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "Merge {modifier}",
+                "destination": "Merge {modifier} towards {destination}",
+                "name": "Merge {modifier} onto {way_name}"
+            },
+            "sharp left": {
+                "default": "Merge left",
+                "destination": "Merge left towards {destination}",
+                "name": "Merge left onto {way_name}"
+            },
+            "sharp right": {
+                "default": "Merge right",
+                "destination": "Merge right towards {destination}",
+                "name": "Merge right onto {way_name}"
+            },
+            "slight left": {
+                "default": "Merge left",
+                "destination": "Merge left towards {destination}",
+                "name": "Merge left onto {way_name}"
+            },
+            "slight right": {
+                "default": "Merge right",
+                "destination": "Merge right towards {destination}",
+                "name": "Merge right onto {way_name}"
+            },
+            "straight": {
+                "default": "Merge",
+                "destination": "Merge towards {destination}",
+                "name": "Merge onto {way_name}"
+            },
+            "uturn": {
+                "default": "Make a U-turn",
+                "destination": "Make a U-turn towards {destination}",
+                "name": "Make a U-turn onto {way_name}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "Take the ferry",
+                "destination": "Take the ferry towards {destination}",
+                "name": "Take the ferry {way_name}"
+            }
+        },
+        "name": {
+            "exit": "Exit {exit}",
+            "exit with street": "{exit} - {street}",
+            "roundabout": "Roundabout",
+            "tunnel": "Tunnel",
+            "unnamed": "Unnamed road"
+        },
+        "new name": {
+            "default": {
+                "default": "Continue {modifier}",
+                "destination": "Continue {modifier} towards {destination}",
+                "name": "Continue {modifier} onto {way_name}"
+            },
+            "sharp left": {
+                "default": "Take a sharp left",
+                "destination": "Take a sharp left towards {destination}",
+                "name": "Take a sharp left onto {way_name}"
+            },
+            "sharp right": {
+                "default": "Take a sharp right",
+                "destination": "Take a sharp right towards {destination}",
+                "name": "Take a sharp right onto {way_name}"
+            },
+            "slight left": {
+                "default": "Continue slightly left",
+                "destination": "Continue slightly left towards {destination}",
+                "name": "Continue slightly left onto {way_name}"
+            },
+            "slight right": {
+                "default": "Continue slightly right",
+                "destination": "Continue slightly right towards {destination}",
+                "name": "Continue slightly right onto {way_name}"
+            },
+            "straight": {
+                "default": "Continue straight",
+                "destination": "Continue towards {destination}",
+                "name": "Continue onto {way_name}"
+            },
+            "uturn": {
+                "default": "Make a U-turn",
+                "destination": "Make a U-turn towards {destination}",
+                "name": "Make a U-turn onto {way_name}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "Continue {modifier}",
+                "destination": "Continue {modifier} towards {destination}",
+                "name": "Continue {modifier} onto {way_name}"
+            },
+            "uturn": {
+                "default": "Make a U-turn",
+                "destination": "Make a U-turn towards {destination}",
+                "name": "Make a U-turn onto {way_name}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "Take the ramp",
+                "destination": "Take the ramp towards {destination}",
+                "exit": "Take exit {exit}",
+                "exit_destination": "Take exit {exit} towards {destination}",
+                "name": "Take the ramp onto {way_name}"
+            },
+            "left": {
+                "default": "Take the ramp on the left",
+                "destination": "Take the ramp on the left towards {destination}",
+                "exit": "Take exit {exit} on the left",
+                "exit_destination": "Take exit {exit} on the left towards {destination}",
+                "name": "Take the ramp on the left onto {way_name}"
+            },
+            "right": {
+                "default": "Take the ramp on the right",
+                "destination": "Take the ramp on the right towards {destination}",
+                "exit": "Take exit {exit} on the right",
+                "exit_destination": "Take exit {exit} on the right towards {destination}",
+                "name": "Take the ramp on the right onto {way_name}"
+            },
+            "sharp left": {
+                "default": "Take the ramp on the left",
+                "destination": "Take the ramp on the left towards {destination}",
+                "exit": "Take exit {exit} on the left",
+                "exit_destination": "Take exit {exit} on the left towards {destination}",
+                "name": "Take the ramp on the left onto {way_name}"
+            },
+            "sharp right": {
+                "default": "Take the ramp on the right",
+                "destination": "Take the ramp on the right towards {destination}",
+                "exit": "Take exit {exit} on the right",
+                "exit_destination": "Take exit {exit} on the right towards {destination}",
+                "name": "Take the ramp on the right onto {way_name}"
+            },
+            "slight left": {
+                "default": "Take the ramp on the left",
+                "destination": "Take the ramp on the left towards {destination}",
+                "exit": "Take exit {exit} on the left",
+                "exit_destination": "Take exit {exit} on the left towards {destination}",
+                "name": "Take the ramp on the left onto {way_name}"
+            },
+            "slight right": {
+                "default": "Take the ramp on the right",
+                "destination": "Take the ramp on the right towards {destination}",
+                "exit": "Take exit {exit} on the right",
+                "exit_destination": "Take exit {exit} on the right towards {destination}",
+                "name": "Take the ramp on the right onto {way_name}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "Take the ramp",
+                "destination": "Take the ramp towards {destination}",
+                "name": "Take the ramp onto {way_name}"
+            },
+            "left": {
+                "default": "Take the ramp on the left",
+                "destination": "Take the ramp on the left towards {destination}",
+                "name": "Take the ramp on the left onto {way_name}"
+            },
+            "right": {
+                "default": "Take the ramp on the right",
+                "destination": "Take the ramp on the right towards {destination}",
+                "name": "Take the ramp on the right onto {way_name}"
+            },
+            "sharp left": {
+                "default": "Take the ramp on the left",
+                "destination": "Take the ramp on the left towards {destination}",
+                "name": "Take the ramp on the left onto {way_name}"
+            },
+            "sharp right": {
+                "default": "Take the ramp on the right",
+                "destination": "Take the ramp on the right towards {destination}",
+                "name": "Take the ramp on the right onto {way_name}"
+            },
+            "slight left": {
+                "default": "Take the ramp on the left",
+                "destination": "Take the ramp on the left towards {destination}",
+                "name": "Take the ramp on the left onto {way_name}"
+            },
+            "slight right": {
+                "default": "Take the ramp on the right",
+                "destination": "Take the ramp on the right towards {destination}",
+                "name": "Take the ramp on the right onto {way_name}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name} ({ref})",
+            "one in distance": "In {distance}, {instruction_one}",
+            "two linked": "{instruction_one}, then {instruction_two}",
+            "two linked by distance": "{instruction_one}, then, in {distance}, {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "Enter the traffic circle",
+                    "destination": "Enter the traffic circle and exit towards {destination}",
+                    "name": "Enter the traffic circle and exit onto {way_name}"
+                },
+                "exit": {
+                    "default": "Enter the traffic circle and take the {exit_number} exit",
+                    "destination": "Enter the traffic circle and take the {exit_number} exit towards {destination}",
+                    "name": "Enter the traffic circle and take the {exit_number} exit onto {way_name}"
+                },
+                "name": {
+                    "default": "Enter {rotary_name}",
+                    "destination": "Enter {rotary_name} and exit towards {destination}",
+                    "name": "Enter {rotary_name} and exit onto {way_name}"
+                },
+                "name_exit": {
+                    "default": "Enter {rotary_name} and take the {exit_number} exit",
+                    "destination": "Enter {rotary_name} and take the {exit_number} exit towards {destination}",
+                    "name": "Enter {rotary_name} and take the {exit_number} exit onto {way_name}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "Enter the traffic circle",
+                    "destination": "Enter the traffic circle and exit towards {destination}",
+                    "name": "Enter the traffic circle and exit onto {way_name}"
+                },
+                "exit": {
+                    "default": "Enter the traffic circle and take the {exit_number} exit",
+                    "destination": "Enter the traffic circle and take the {exit_number} exit towards {destination}",
+                    "name": "Enter the traffic circle and take the {exit_number} exit onto {way_name}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "At the roundabout make a {modifier}",
+                "destination": "At the roundabout make a {modifier} towards {destination}",
+                "name": "At the roundabout make a {modifier} onto {way_name}"
+            },
+            "left": {
+                "default": "At the roundabout turn left",
+                "destination": "At the roundabout turn left towards {destination}",
+                "name": "At the roundabout turn left onto {way_name}"
+            },
+            "right": {
+                "default": "At the roundabout turn right",
+                "destination": "At the roundabout turn right towards {destination}",
+                "name": "At the roundabout turn right onto {way_name}"
+            },
+            "straight": {
+                "default": "At the roundabout continue straight",
+                "destination": "At the roundabout continue straight towards {destination}",
+                "name": "At the roundabout continue straight onto {way_name}"
+            }
+        },
+        "tunnel": {
+            "default": {
+                "name": "Enter tunnel and continue on {way_name}"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "Make a {modifier}",
+                "destination": "Make a {modifier} towards {destination}",
+                "name": "Make a {modifier} onto {way_name}"
+            },
+            "left": {
+                "default": "Turn left",
+                "destination": "Turn left towards {destination}",
+                "name": "Turn left onto {way_name}"
+            },
+            "right": {
+                "default": "Turn right",
+                "destination": "Turn right towards {destination}",
+                "name": "Turn right onto {way_name}"
+            },
+            "straight": {
+                "default": "Go straight",
+                "destination": "Go straight towards {destination}",
+                "name": "Go straight onto {way_name}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}",
+                "left": "Keep left on {way_name}",
+                "right": "Keep right on {way_name}"
+            },
+            "no_lanes": {
+                "default": "Continue straight"
+            }
+        }
+    }
+}

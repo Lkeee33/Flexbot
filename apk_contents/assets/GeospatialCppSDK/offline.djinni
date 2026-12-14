@@ -1,0 +1,86 @@
+@extern "../yaml/LocationCppModel.yaml"
+
+# Represents a city or station-based set of geospatial data
+ElCaminoOfflineRegion = record {
+    bounding_box: LatLngBounds;
+    region_id: string;
+    region_name: list<string>;
+    size: i64;
+    etag: string;
+}
+
+# Exposes information on the geospatial data used to make an offline request
+DatasetInformation = record {
+    # Dataset identifier
+    datasetId: string;
+    
+    # Version of the dataset
+    datasetVersion: string;
+}
+
+# Defines common directories and other constants for offline regions
+offline_region_constants = record +c {
+    const costFunctionSuffix: string = ".cxx";
+    const navPackFileName: string = "navpack";
+
+    const costFunctionDir: string = "navpack/mappack/cost_functions";
+    
+    # GC lib looks for a directory named 'mappack' located in the 'navpack' folder, DO NOT CHANGE
+    const mapPackDir: string = "navpack/mappack";
+    
+    # Nav pack files must be at the root of the navpack dir
+    const navPackDir: string = "navpack";
+    const tilePackDir: string = "tilepack";
+    const stylesheetDir: string = "stylesheet";
+    const offlineDir: string = "offline";
+}
+
+# Contains details on matches between offline regions and a route request
+offline_region_match = record {
+    region: ElCaminoOfflineRegion;
+    contains_source: bool;
+    contains_destination: bool;
+}
+
+offline_region_list_result = record {
+    regions: list<ElCaminoOfflineRegion>;
+    error_code: optional<i32>;
+    error: optional<string>;
+}
+
+region_manager = interface +o +j {
+    # Returns a list of every downloaded offline region on the device
+    list_downloaded_regions(callback: region_manager_callbacks);
+    
+    # Synchronously returns a list of every downloaded offline region on the device
+    list_downloaded_regions_sync(): offline_region_list_result;
+}
+
+region_manager_callbacks = interface +c {
+    on_list_downloaded_regions_success(offline_regions: list<ElCaminoOfflineRegion>);
+    on_list_downloaded_regions_failed(reason: string);
+}
+
+# Indicates the potential errors for an offline data lookup
+OfflineDataLookupError = enum {
+    # No error
+    none;
+
+    # Invalid search parameters
+    invalid_input;
+
+    # No matching offline region
+    no_match;
+
+    # No data present on device
+    no_routing_data;
+}
+
+# Callback used for offline region searches
+recommended_region_callback = interface +j +o {
+    # @param regionMatches: The list of downloaded regions on the device, ordered with the best match first.
+    # @param completeMatch: Whether the first match in regionMatches is usable for the request.
+    # @param errorMessage: Reason for no match.
+    # @param errorCode: Code for reason of no match.
+    on_result(completeMatch:bool, regionMatches: optional<list<offline_region_match>>, errorMessage:optional<string>, errorCode: OfflineDataLookupError);
+}

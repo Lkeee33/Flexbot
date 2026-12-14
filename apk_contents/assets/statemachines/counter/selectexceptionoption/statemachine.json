@@ -1,0 +1,188 @@
+{
+  "StartAt": "GetGeofenceValues",
+  "States": {
+    "GetGeofenceValues": {
+      "Type": "Pass",
+      "Parameters": {
+        "isOutsideGeofence.$": "Rabbit.Task('rabbit:accesspoints:CheckCounterGeofenceTask', $.geocode)"
+      },
+      "ResultPath": "$.geofenceValues",
+      "Next": "CheckGeofenceValues"
+    },
+    "CheckGeofenceValues": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.geofenceValues.isOutsideGeofence",
+          "BooleanEquals": true,
+          "Next": "ListStringResourceNames"
+        }
+      ],
+      "Default": "PrepareEvaluateExceptionOptionsInput"
+    },
+    "ListStringResourceNames": {
+      "Type": "Pass",
+      "Comment": "These strings will only be used for geofence",
+      "Parameters": {
+        "stringResNames": [
+          "problemTitle",
+          "selectReasonGeofenceSubtitle",
+          "selectReasonGeofenceBody",
+          "continueButton"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.stringResNames"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "AddGeofenceProblemResources"
+    },
+    "AddGeofenceProblemResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "title.$": "$.strings.problemTitle",
+        "subtitle.$": "$.strings.selectReasonGeofenceSubtitle",
+        "problemExplanation.$": "$.strings.selectReasonGeofenceBody",
+        "primaryButtonTitle.$": "$.strings.continueButton"
+      },
+      "ResultPath": "$.problemResources",
+      "Next": "OverwriteWithGeofenceOptions"
+    },
+    "OverwriteWithGeofenceOptions": {
+      "Type": "Pass",
+      "InputPath": "$.optionsWithGeofence",
+      "ResultPath": "$.options",
+      "Next": "PrepareEvaluateExceptionOptionsInput"
+    },
+    "PrepareEvaluateExceptionOptionsInput": {
+      "Type": "Pass",
+      "Comment": "Sets target and fulfillments for exception evaluation",
+      "Parameters": {
+        "target": "WORKFLOW",
+        "fulfillments.$": "$.models.fulfillments",
+        "addressBundle.$": "$.models.substops[0].addressBundle",
+        "isOutsideGeofence.$": "$.geofenceValues.isOutsideGeofence"
+      },
+      "ResultPath": "$.evaluateExceptionOptionsInput",
+      "Next": "EvaluateExceptionOptions"
+    },
+    "EvaluateExceptionOptions": {
+      "Type": "Pass",
+      "Comment": "Calls rabbit:common:EvaluateExceptionOptionsFromFulfillments task",
+      "Parameters": {
+        "value.$": "Rabbit.Task('rabbit:common:EvaluateExceptionOptionsFromFulfillments', $.evaluateExceptionOptionsInput)"
+      },
+      "ResultPath": "$.evaluatedOptions",
+      "Next": "ShouldOverwriteExceptionOptions"
+    },
+    "ShouldOverwriteExceptionOptions": {
+      "Type": "Choice",
+      "Comment": "Checks if evaluated options exist",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.evaluatedOptions.value",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.evaluatedOptions.value",
+              "IsNull": false
+            }
+          ],
+          "Next": "OverwriteExceptionOptions"
+        }
+      ],
+      "Default": "PresentExceptionOptions"
+    },
+    "OverwriteExceptionOptions": {
+      "Type": "Pass",
+      "Comment": "Replaces options with evaluated results",
+      "InputPath": "$.evaluatedOptions.value.options",
+      "ResultPath": "$.options",
+      "Next": "PresentExceptionOptions"
+    },
+    "PresentExceptionOptions": {
+      "Type": "Task",
+      "InputPath": "$",
+      "ResultPath": "$.output",
+      "Resource": "rabbit:onroad:SelectSingleOptionTask",
+      "Next": "ShouldContinueToConfirmation"
+    },
+    "ShouldContinueToConfirmation": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.output.action",
+          "StringEquals": "CONTINUE_WITH_SELECTION",
+          "Next": "MapSelectionToReason"
+        },
+        {
+          "Variable": "$.output.action",
+          "StringEquals": "CONTINUE_WITHOUT_SELECTION",
+          "Next": "ContinueWithoutSelection"
+        }
+      ]
+    },
+    "MapSelectionToReason": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.output.option",
+              "StringEquals": "CANT_FIND_LOCATION_OR_ASSOCIATE"
+            },
+            {
+              "Variable": "$.output.option",
+              "StringEquals": "CANT_FIND_LOCATION"
+            },
+            {
+              "Variable": "$.output.option",
+              "StringEquals": "DAMAGED_QR_CODE"
+            }
+          ],
+          "Next": "PassMerchantReason"
+        }
+      ],
+      "Default": "PassSelectionAsReason"
+    },
+    "PassSelectionAsReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "reason.$": "$.output.option"
+      },
+      "ResultPath": "$.selection",
+      "Next": "FormatOutput"
+    },
+    "PassMerchantReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "reason": "MERCHANT_UNAVAILABLE"
+      },
+      "ResultPath": "$.selection",
+      "Next": "FormatOutput"
+    },
+    "FormatOutput": {
+      "Type": "Pass",
+      "Parameters": {
+        "selection.$": "$.output.option",
+        "reason.$": "$.selection.reason",
+        "reasonTitle.$": "$.output.displayText",
+        "restartType": "UNABLE_TO_COMPLETE_STOP"
+      },
+      "End": true
+    },
+    "ContinueWithoutSelection": {
+      "Type": "Fail",
+      "Error": "CONTINUE_WITHOUT_SELECTION",
+      "Cause": "User picked an invalid reason, so the stop will continue without marking any exception reason. We fail in order to resume to the previous state in the main state machine."
+    }
+  }
+}

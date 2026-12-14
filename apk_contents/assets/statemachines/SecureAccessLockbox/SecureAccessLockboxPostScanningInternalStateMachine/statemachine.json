@@ -1,0 +1,192 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "InitializeResultModel"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "FAIL_DELIVERY",
+          "Next": "PassFailedDeliveryResult"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "KEY_RETURN_FAILURE",
+          "Next": "PassContinueResult"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "RETURN_KEY",
+          "Next": "LaunchKeyReturnOnFailureStateMachine"
+        }
+      ],
+      "Default": "GoToPreviousState"
+    },
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {},
+      "ResultPath": "$.results",
+      "Next": "SetStringResources"
+    },
+    "SetStringResources": {
+      "Type": "Pass",
+      "Comment": "this state defines string resources for this state machine since it will not be provided in the input",
+      "Result": {
+        "strings": [
+          "selectReasonNoSecureLocation",
+          "reportProblemTitle",
+          "selectReasonSubtitle",
+          "amazon_lockbox_access_help_problem_cannot_return_key"
+        ]
+      },
+      "ResultPath": "$.resources",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.resources.strings"
+      },
+      "ResultPath": "$.resources",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "CheckLockboxAvailability"
+    },
+    "GoToPreviousState": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "LaunchKeyReturnStateMachine"
+            }
+          ],
+          "Next": "LaunchKeyReturnStateMachine"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "LaunchKeyReturnOnFailureStateMachine"
+            }
+          ],
+          "Next": "LaunchKeyReturnOnFailureStateMachine"
+        }
+      ],
+      "Default": "PresentPackagePlacement"
+    },
+    "CheckLockboxAvailability": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.lockboxDeliveryBundle.lockbox",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.lockboxDeliveryBundle.lockbox",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.models.lockboxUnlocked",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.models.lockboxUnlocked",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "PresentPackagePlacement"
+        }
+      ],
+      "Default": "PassContinueResult"
+    },
+    "PresentPackagePlacement": {
+      "Comment": "Shows a screen instructing where to place packages",
+      "Type": "Task",
+      "Parameters": {
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:secureaccess:PresentLockboxPackagePlacementTask",
+      "Next": "LaunchKeyReturnStateMachine"
+    },
+    "LaunchKeyReturnStateMachine": {
+      "Comment": "Launch the Key Return State Machine for successful delivery",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "SecureAccessLockboxKeyReturnStateMachine",
+        "stateMachineInput": {
+          "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+          "ingressPoint": "PACKAGE_PLACEMENT",
+          "unlockIngressPoint": "KEY_RETURN",
+          "scannableIds.$": "$.models.scannableIds",
+          "helpMenu.$": "$.helpMenu"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.results.keyReturn",
+      "Next": "PassContinueResult"
+    },
+    "LaunchKeyReturnOnFailureStateMachine": {
+      "Comment": "Launch the Key Return State Machine for successful delivery",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "SecureAccessLockboxKeyReturnStateMachine",
+        "stateMachineInput": {
+          "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+          "ingressPoint": "UNABLE_TO_DELIVER",
+          "unlockIngressPoint": "KEY_RETURN_ON_FAILED_DELIVERY",
+          "scannableIds.$": "$.models.scannableIds",
+          "helpMenu.$": "$.helpMenu"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.results.keyReturn",
+      "Next": "PassFailedDeliveryResult"
+    },
+    "PassContinueResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "action": "CONTINUE"
+      },
+      "ResultPath": "$.results.output",
+      "Next": "ExitStateMachine"
+    },
+    "PassFailedDeliveryResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "action": "FAIL_DELIVERY",
+        "failureReason.$": "$.helpMenu"
+      },
+      "ResultPath": "$.results.output",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "OutputPath": "$.results.output",
+      "End": true
+    }
+  }
+}

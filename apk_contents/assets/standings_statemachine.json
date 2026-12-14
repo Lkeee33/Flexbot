@@ -1,0 +1,404 @@
+{
+  "Comment": "Standings-specific state machine for Indigo. Only subscribes to Standings-related Message Bus topics.",
+  "Version": "1.0",
+  "StartAt": "IsGamificationStandingEnabledChoiceState",
+  "States": {
+    "IsGamificationStandingEnabledChoiceState": {
+      "Comment": "Check isGamificationStandingEnabled",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isGamificationStandingEnabled",
+          "BooleanEquals": false,
+          "Next": "ErrorHandler"
+        }
+      ],
+      "Default": "DequeueMessageBusMessages",
+      "ResultPath": "$.garbage"
+    },
+    "DequeueMessageBusMessages": {
+      "Comment": "Dequeue old MessageBus messages before sending the request - only Standings topic",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:DequeueOldMessages",
+      "Parameters": {
+        "topics": [
+          "YourDashboard.LandingPageResponse",
+          "YourDashboard.StandingsDetailsResponse",
+          "RabbitActivityHub.StandingsDocument"
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "MessageBusRequestConfigDocument"
+        }
+      ],
+      "Next": "MessageBusRequestConfigDocument"
+    },
+    "MessageBusRequestConfigDocument": {
+      "Comment": "Request config document (string translations and static content)",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "YourDashboard.LandingPageRequested",
+        "messageContent": {
+          "country.$": "$.countryCode",
+          "version.$": "$.appVersion",
+          "os": "ANDROID",
+          "preferredLocales.$": "$.preferredLocales"
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "IsStandingsDetailsTopicEnabledChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "IsStandingsDetailsTopicEnabledChoiceState": {
+      "Comment": "Choose between new Standings-specific topic or legacy ActivityHub topic",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isStandingsDetailsMessageBusTopicEnabled",
+          "BooleanEquals": true,
+          "Next": "MessageBusRequestStandingsDetails"
+        }
+      ],
+      "Default": "MessageBusRequestActivityHub"
+    },
+    "MessageBusRequestStandingsDetails": {
+      "Comment": "Request Standings data via new Standings-specific Message Bus topic",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "YourDashboard.StandingsDetailsRequest",
+        "messageContent": {
+          "countryCode.$": "$.countryCode",
+          "version.$": "$.appVersion",
+          "os": "ANDROID",
+          "weblabs": {
+            "isStandingsV3Enabled": true,
+            "isStandingsCDFEnabled.$": "$.isStandingsCDFEnabled",
+            "dnrRevampExperimentTreatment": "T3"
+          }
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "FetchStandingsDetailsFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchStandingsDetailsFromQueue": {
+      "Comment": "Receiving Standings document from new Standings-specific topic",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "YourDashboard.StandingsDetailsResponse",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.standingDocumentMessage",
+      "Next": "UnwrapStandingDocument"
+    },
+    "MessageBusRequestActivityHub": {
+      "Comment": "Request only Standings data from Message Bus",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "RabbitActivityHub.ActivityHubRequested",
+        "messageContent": {
+          "countryCode.$": "$.countryCode",
+          "version.$": "$.appVersion",
+          "os": "ANDROID",
+          "weblabs": {
+            "isRewardsEnabled": false,
+            "isGreenDotEnabled": false,
+            "isPromotionsFeatureEnabled": false,
+            "isComplimentsEnabled": false,
+            "isAchievementsEnabled": false,
+            "isChallengesEnabled": false,
+            "isBadgesMigrationEnabled": false,
+            "isRewardsMarketplaceEnabled": false,
+            "isStandingsV3Enabled": true,
+            "isStandingsCDFEnabled.$": "$.isStandingsCDFEnabled",
+            "dnrRevampExperimentTreatment": "T3"
+          }
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "FetchStandingDocumentFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchStandingDocumentFromQueue": {
+      "Comment": "Receiving Standings document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "RabbitActivityHub.StandingsDocument",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.standingDocumentMessage",
+      "Next": "UnwrapStandingDocument"
+    },
+    "UnwrapStandingDocument": {
+      "Comment": "Unwrap standing document from standing message",
+      "Type": "Task",
+      "InputPath": "$.standingDocumentMessage",
+      "ResultPath": "$.DriverStanding",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "FetchConfigsFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchConfigsFromQueue": {
+      "Comment": "Receiving Configs document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "YourDashboard.LandingPageResponse",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.configsDocumentResponse",
+      "Next": "UnwrapConfigsDocument"
+    },
+    "UnwrapConfigsDocument": {
+      "Comment": "Unwrap Configs document from message",
+      "Type": "Task",
+      "InputPath": "$.configsDocumentResponse",
+      "ResultPath": "$.configsDocument",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "SetupConfigsDocument",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "SetupConfigsDocument": {
+      "Comment": "Setup configs document (string translations and static content)",
+      "Type": "Task",
+      "Parameters": {
+        "configsDocument.$": "$.configsDocument"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:ActivityHub:SetupConfigsDocument",
+      "Next": "SetupStandingsDocument",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "SetupStandingsDocument": {
+      "Comment": "Setup Standings document service with only Standings-related data",
+      "Type": "Task",
+      "Parameters": {
+        "isRewardsEnabled": false,
+        "isGreenDotEnabled": false,
+        "isPromotionsFeatureEnabled": false,
+        "isComplimentsEnabled": false,
+        "isAchievementsEnabled": false,
+        "isChallengesEnabled": false,
+        "isBadgesMigrationEnabled": false,
+        "isRewardsMarketplaceEnabled": false,
+        "isRewardsProgressDialEnabled": false,
+        "isShareButtonEnabled": false,
+        "isStandingsRecordKeepingEnabled.$": "$.isStandingsRecordKeepingEnabled",
+        "isIssueCenterEnabled.$": "$.isIssueCenterEnabled",
+        "isStandingsCDFEnabled.$": "$.isStandingsCDFEnabled",
+        "standingsDocument.$": "$.DriverStanding",
+        "countryCode.$": "$.countryCode"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:ActivityHub:SetupDocuments",
+      "Next": "StandingDetailsV3",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "StandingDetailsV3": {
+      "Comment": "Start the Standing Details V3 BRIC - Entry point for Standings feature",
+      "Resource": "rabbit:ActivityHub:StandingDetailsV3",
+      "Type": "Task",
+      "ResultPath": "$.activityHub",
+      "Next": "StandingDetailsV3ChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "StandingDetailsV3ChoiceState": {
+      "Comment": "Choice state to determine navigation from Standing Details V3",
+      "Type": "Choice",
+      "Parameters": {
+        "workflowType.$": "$.activityHub.workflowType"
+      },
+      "ResultPath": "$.garbage",
+      "Choices": [
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "category",
+          "Next": "StandingV3CategoryPage"
+        },
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "standingFAQs",
+          "Next": "FAQs"
+        },
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "performanceInsights",
+          "Next": "PerformanceInsights"
+        }
+      ]
+    },
+    "StandingV3CategoryPage": {
+      "Comment": "Start Standings V3 Category page",
+      "Resource": "rabbit:ActivityHub:StandingV3CategoryPage",
+      "Type": "Task",
+      "Parameters": {
+        "categoryId.$": "$.activityHub.categoryId",
+        "expandedFactorTitleKey.$": "$.activityHub.expandedFactorTitleKey",
+        "severity.$": "$.activityHub.severity"
+      },
+      "ResultPath": "$.garbage",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FAQs": {
+      "Comment": "Task handler for the FAQs page",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:FAQs",
+      "Parameters": {
+        "faqType.$": "$.activityHub.workflowType"
+      },
+      "ResultPath": "$.garbage",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "PerformanceInsights": {
+      "Comment": "Start the Performance Insights BRIC",
+      "Resource": "rabbit:ActivityHub:PerformanceInsightModals",
+      "Type": "Task",
+      "Parameters": {
+        "performanceInsight.$": "$.activityHub.performanceInsight"
+      },
+      "ResultPath": "$.garbage",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "ErrorHandler": {
+      "Comment": "Task handler for BRIC that displays error messages",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:ErrorHandler",
+      "Parameters": {
+        "errorInfo.$": "$.error-info"
+      },
+      "End": true
+    }
+  }
+}

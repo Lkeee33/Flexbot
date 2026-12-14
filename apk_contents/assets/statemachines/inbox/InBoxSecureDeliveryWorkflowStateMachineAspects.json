@@ -1,0 +1,204 @@
+{
+  "Aspects": [
+    {
+      "Comment": "Help Menu Items - Available throughout workflow except Locking/Unlocking states",
+      "Type": "HelpMenu",
+      "States": [
+        "PerformProximityCheck",
+        "PrepareToUnlock",
+        "DeliverPackages",
+        "PrepareToLock",
+        "ConfirmLock",
+        "UnlockFailedRetriable",
+        "UnlockFailedNonRetriable",
+        "LockFailed"
+      ],
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallCustomer",
+          "Priority": 1,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "InBoxCallCustomerStateMachine",
+              "Parameters": {
+              }
+            }
+          ],
+          "RestartOnResume": false
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuTextCustomer",
+          "Priority": 2,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "InBoxTextCustomerStateMachine",
+              "Parameters": {
+              }
+            }
+          ],
+          "RestartOnResume": false
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallSupport",
+          "Priority": 3,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "InBoxCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.models.addressBundles[0]",
+                "orderIds": [],
+                "packages.$": "$.models.packages",
+                "isSecureDelivery": true,
+                "resources": {
+                  "title": "Call Support",
+                  "header": "Request Call from support agent",
+                  "body": "Confirm below that you want to call Support. You will receive a call from support shortly.\n\nPlease note that this call will be recorded for quality and training purposes",
+                  "buttonTitle": "CALL SUPPORT"
+                }
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Delivery Steps Exception",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareToUnlock",
+        "DeliverPackages",
+        "PrepareToLock",
+        "ConfirmLock"
+      ],
+      "Items": [
+        {
+          "Comment": "Unable to deliver in box",
+          "TitleKey": "secureDeliveryHelpMenuUnableToDeliverInBox",
+          "Priority": 4,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "InBoxSwitchToFallbackStateMachine",
+              "Parameters": {
+                "restartType": "SELECTED_FALLBACK_REASON",
+                "title.$": "$.strings.secureDeliveryDeliverTitle",
+                "message.$": "$.strings.secureDeliveryWhatsTheProblem",
+                "primaryButtonTitle.$": "$.strings.secureDeliveryContinueTitle",
+                "reasons": [
+                  {
+                    "code": "USER_CANT_ACCESS_AP",
+                    "title.$": "$.strings.secureDeliveryCantAccessBoxTitle",
+                    "fallbackTitle.$": "$.strings.secureDeliveryCantAccessBoxFallbackTitle",
+                    "fallbackUnlockContent.$": "$.strings.secureDeliveryCantAccessBoxFallbackUnlockContent",
+                    "fallbackLockContent.$": "$.strings.secureDeliveryCantAccessBoxFallbackLockContent",
+                    "image": "secure_box_error"
+                  },
+                  {
+                    "code": "CUSTOMER_ANSWERED",
+                    "title.$": "$.strings.secureDeliveryCustomerAnsweredTitle",
+                    "fallbackTitle.$": "$.strings.secureDeliveryCustomerAnsweredFallbackTitle",
+                    "fallbackUnlockContent.$": "$.strings.secureDeliveryCustomerAnsweredFallbackUnlockContent",
+                    "fallbackLockContent.$": "$.strings.secureDeliveryCustomerAnsweredFallbackLockContent",
+                    "image": "secure_box_customer_answered"
+                  },
+                  {
+                    "code": "AP_SPACE_INSUFFICIENT",
+                    "title.$": "$.strings.secureDeliverySpaceNotSufficientTitle",
+                    "fallbackTitle.$": "$.strings.secureDeliverySpaceNotSufficientFallbackTitle",
+                    "fallbackUnlockContent.$": "$.strings.secureDeliverySpaceNotSufficientFallbackUnlockContent",
+                    "fallbackLockContent.$": "$.strings.secureDeliverySpaceNotSufficientFallbackLockContent",
+                    "image": "secure_box_full"
+                  },
+                  {
+                    "code": "AP_DAMAGED",
+                    "title.$": "$.strings.secureDeliveryAccessPointDamagedTitle",
+                    "fallbackTitle.$": "$.strings.secureDeliveryAccessPointDamagedFallbackTitle",
+                    "fallbackUnlockContent.$": "$.strings.secureDeliveryAccessPointDamagedFallbackUnlockContent",
+                    "fallbackLockContent.$": "$.strings.secureDeliveryAccessPointDamagedFallbackLockContent",
+                    "image": "secure_box_damaged"
+                  },
+                  {
+                    "code": "OTHER",
+                    "title.$": "$.strings.secureDeliveryOtherReasonTitle",
+                    "fallbackTitle.$": "$.strings.secureDeliveryOtherReasonFallbackTitle",
+                    "fallbackUnlockContent.$": "$.strings.secureDeliveryOtherReasonFallbackUnlockContent",
+                    "fallbackLockContent.$": "$.strings.secureDeliveryOtherReasonFallbackLockContent",
+                    "image": "secure_box_error"
+                  }
+                ],
+                "Unlock.$": "$.helpMenu.Unlock",
+                "Lock.$": "$.helpMenu.Lock",
+                "models.$": "$.models",
+                "strings.$": "$.strings"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Perform Proximity Check Exceptions",
+      "Type": "HelpMenu",
+      "States": [
+        "PerformProximityCheck"
+      ],
+      "Items": [
+        {
+          "Comment": "I'm at the location but app isn't connecting to box",
+          "TitleKey": "secureDeliveryHelpMenuBoxNotConnecting",
+          "Priority": 4,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "InBoxSwitchToFallbackStateMachine",
+              "Parameters": {
+                "restartType": "PROXIMITY_CHECK_FAILED",
+                "Unlock.$": "$.helpMenu.Unlock",
+                "Lock.$": "$.helpMenu.Lock",
+                "models.$": "$.models",
+                "strings.$": "$.strings"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Handed to customer action",
+      "Type": "HelpMenu",
+      "States": [
+        "PerformProximityCheck"
+      ],
+      "Items": [
+        {
+          "Comment": "Handed to customer",
+          "TitleKey": "secureDeliveryHelpMenuHandedToCustomer",
+          "Priority": 5,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "InBoxSwitchToFallbackStateMachine",
+              "Parameters": {
+                "restartType": "HANDED_TO_CUSTOMER",
+                "Unlock.$": "$.helpMenu.Unlock",
+                "Lock.$": "$.helpMenu.Lock",
+                "models.$": "$.models",
+                "strings.$": "$.strings"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    }
+  ]
+}

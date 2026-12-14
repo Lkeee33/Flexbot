@@ -1,0 +1,61 @@
+@extern "../yaml/NavigationCppModel.yaml"
+@import "UtteranceEnhancement.djinni"
+@import "TripSummaryEnhancement.djinni"
+
+NavigationEnhancementContext = interface +c {
+    static create(enhancementMessageProvider: EnhancementMessageProvider): NavigationEnhancementContext;
+
+    getEnhancementProvider(): EnhancementProvider;
+    getEnhancementMessageProvider(): EnhancementMessageProvider;
+}
+
+# Sends parsed Enhancement events
+EnhancementProvider = interface +c {
+    addListener(listener: EnhancementListener);
+    removeListener(listener: EnhancementListener);
+}
+
+# Sends raw Enhancement events received from the upstream service
+EnhancementMessageProvider = interface +o +j {
+    addListener(listener: EnhancementMessageListener);
+    removeListener(listener: EnhancementMessageListener);
+}
+
+# Used if you want to act when a particular Enhancement
+# is received.
+# `enhancedResponseId` always refers to the `responseId` of the GCS
+# response that is being augmented by this particular enhancement.
+# Listeners should observe the enhancedResponseId to ensure that they
+# are augmenting the correct response.
+EnhancementListener = interface +o +j +c {
+    onAddHazardCue(
+        enhancedResponseId: string,
+        cue: ECSafetyCue
+    );
+
+    onAddUtterance(
+        enhancedResponseId: string,
+        enhancement: AddUtteranceEnhancement
+    );
+
+    onEditUtterance(
+        enhancedResponseId: string,
+        enhancement: EditUtteranceEnhancement
+    );
+
+    onRemoveUtterance(
+        enhancedResponseId: string,
+        enhancement: RemoveUtteranceEnhancement
+    );
+
+    onTripSummary(
+        enhancedResponseId: string,
+        enhancement: TripSummaryEnhancement
+    );
+}
+
+# Used if you want to listen to the raw enhancement messages
+# when they are received from the service.
+EnhancementMessageListener = interface +c {
+    onMessageReceived(message: string);
+}

@@ -1,0 +1,1066 @@
+{
+  "StartAt": "InitializeStrings",
+  "States": {
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "secureDeliveryAccessNotFeasibleFallbackBody",
+          "secureDeliveryAccessNotFeasibleFallbackHeader",
+          "secureDeliveryAlarmIsTriggeredFallbackTitle",
+          "secureDeliveryAlarmIsTriggeredTitle",
+          "secureDeliveryCantAccessGarageFallbackTitle",
+          "secureDeliveryCantAccessGarageTitle",
+          "secureDeliveryContinueTitle",
+          "secureDeliveryCustomerAnsweredFallbackBody",
+          "secureDeliveryCustomerAnsweredFallbackCheckbox",
+          "secureDeliveryCustomerAnsweredFallbackHeader",
+          "secureDeliveryDeliverTitle",
+          "secureDeliveryGarageAttemptStandardDeliveryAction",
+          "secureDeliveryGarageClosingFallbackSubtext",
+          "secureDeliveryGarageDoorNotOpenFallbackTitle",
+          "secureDeliveryGarageDoorNotOpenTitle",
+          "secureDeliveryGarageFallbackLockContent",
+          "secureDeliveryGarageFallbackUnlockContent",
+          "secureDeliveryGarageFoundUnlockedFallbackContent",
+          "secureDeliveryGarageFoundUnlockedHandedToCustomerAction",
+          "secureDeliveryGarageSwipeToClose",
+          "secureDeliveryHelpMenuCallSupport",
+          "secureDeliveryProblemTitle",
+          "secureDeliveryRequirePINSuccessBody",
+          "secureDeliveryRequirePINSuccessHeader",
+          "secureDeliverySwipeToClose",
+          "secureDeliveryWhatsTheProblem",
+          "secureDeliveryWorriedAboutPetsFallbackTitle",
+          "secureDeliveryWorriedAboutPetsTitle",
+          "secureDeliveryGarageItemWillNotFitTitle",
+          "secureDeliveryGarageItemWillNotFitFallbackTitle",
+          "securePickupGarageFoundUnlockedFallbackContent",
+          "securePickupGarageCancelPickupAction",
+          "fallback_reason_confirmation_cancel_pickup_msg",
+          "securePickupGarageFallbackUnlockContent",
+          "securePickupTitle"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "DetermineResourcesForWorkflow"
+    },
+    "DetermineResourcesForWorkflow": {
+      "Comment": "Set resources for specific workflow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.workflowType",
+          "StringEquals": "SECURE_PICKUP",
+          "Next": "DeterminePickupResources"
+        }
+      ],
+      "Default": "DetermineDeliveryResources"
+    },
+    "DetermineDeliveryResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "failureAction.$": "$.strings.secureDeliveryGarageAttemptStandardDeliveryAction",
+        "fallbackUnlockContent.$": "$.strings.secureDeliveryGarageFallbackUnlockContent",
+        "foundUnlockedFallbackContent.$": "$.strings.secureDeliveryGarageFoundUnlockedFallbackContent",
+        "fallbackLockContent.$": "$.strings.secureDeliveryGarageFallbackLockContent",
+        "beforeAccessUnableToUnlockExceptionCode": "USER_CANT_ACCESS_AP"
+      },
+      "ResultPath": "$.workflowResources",
+      "Next": "OrganizeFallbackResources"
+    },
+    "DeterminePickupResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "title.$": "$.strings.securePickupTitle",
+        "failureAction.$": "$.strings.securePickupGarageCancelPickupAction",
+        "fallbackUnlockContent.$": "$.strings.securePickupGarageFallbackUnlockContent",
+        "foundUnlockedFallbackContent.$": "$.strings.securePickupGarageFoundUnlockedFallbackContent",
+        "fallbackLockContent.$": "$.strings.fallback_reason_confirmation_cancel_pickup_msg",
+        "beforeAccessUnableToUnlockExceptionCode": "UNABLE_TO_UNLOCK"
+      },
+      "ResultPath": "$.workflowResources",
+      "Next": "OrganizeFallbackResources"
+    },
+    "OrganizeFallbackResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "garage": {
+          "unlockedByDriver": {
+            "problemWithDeliver": {
+              "fallbackReasons": [
+                {
+                  "code": "PETS_MAY_ESCAPE",
+                  "title.$": "$.strings.secureDeliveryWorriedAboutPetsTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryWorriedAboutPetsFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.fallbackUnlockContent",
+                  "image": "secure_delivery_garage_error"
+                },
+                {
+                  "code": "ALARM_IN_PROGRESS",
+                  "title.$": "$.strings.secureDeliveryAlarmIsTriggeredTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryAlarmIsTriggeredFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.fallbackUnlockContent",
+                  "image": "secure_delivery_garage_error"
+                },
+                {
+                  "code": "UNABLE_TO_UNLOCK",
+                  "title.$": "$.strings.secureDeliveryGarageDoorNotOpenTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryGarageDoorNotOpenFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.fallbackUnlockContent",
+                  "image": "secure_delivery_garage_error"
+                }
+              ],
+              "primaryAction": {
+                "type": "SWIPE",
+                "message.$": "$.strings.secureDeliverySwipeToClose"
+              }
+            },
+            "problemWithDeliverAmxl": {
+              "fallbackReasons": [
+                {
+                  "code": "AP_SPACE_INSUFFICIENT",
+                  "title.$": "$.strings.secureDeliveryGarageItemWillNotFitTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryGarageItemWillNotFitFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.fallbackUnlockContent"
+                }
+              ]
+            },
+            "handedToCustomer": {
+              "primaryAction": {
+                "type": "SWIPE",
+                "message.$": "$.strings.secureDeliverySwipeToClose"
+              }
+            },
+            "problemWithPickup": {
+              "fallbackReasons": [
+                {
+                  "code": "PETS_MAY_ESCAPE",
+                  "title.$": "$.strings.secureDeliveryWorriedAboutPetsTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryWorriedAboutPetsFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.fallbackUnlockContent",
+                  "image": "secure_delivery_garage_error"
+                },
+                {
+                  "code": "ALARM_IN_PROGRESS",
+                  "title.$": "$.strings.secureDeliveryAlarmIsTriggeredTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryAlarmIsTriggeredFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.fallbackUnlockContent",
+                  "image": "secure_delivery_garage_error"
+                }
+              ],
+              "primaryAction": {
+                "type": "SWIPE",
+                "message.$": "$.strings.secureDeliverySwipeToClose"
+              }
+            },
+            "accessPointWasAccessed": true
+          },
+          "unlockedByCustomer": {
+            "problemWithDeliver": {
+              "fallbackReasons": [
+                {
+                  "code": "PETS_MAY_ESCAPE",
+                  "title.$": "$.strings.secureDeliveryWorriedAboutPetsTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryWorriedAboutPetsFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.foundUnlockedFallbackContent",
+                  "image": "secure_delivery_garage_error"
+                },
+                {
+                  "code": "ALARM_IN_PROGRESS",
+                  "title.$": "$.strings.secureDeliveryAlarmIsTriggeredTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryAlarmIsTriggeredFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.foundUnlockedFallbackContent",
+                  "image": "secure_delivery_garage_error"
+                }
+              ],
+              "primaryAction": {
+                "type": "TAP",
+                "message.$": "$.workflowResources.failureAction"
+              }
+            },
+            "problemWithDeliverAmxl": {
+              "fallbackReasons": [
+                {
+                  "code": "AP_SPACE_INSUFFICIENT",
+                  "title.$": "$.strings.secureDeliveryGarageItemWillNotFitTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryGarageItemWillNotFitFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.foundUnlockedFallbackContent"
+                }
+              ]
+            },
+            "handedToCustomer": {
+              "primaryAction": {
+                "type": "TAP",
+                "message.$": "$.strings.secureDeliveryGarageFoundUnlockedHandedToCustomerAction"
+              }
+            },
+            "accessPointWasAccessed": true
+          },
+          "beforeAccess": {
+            "problemWithDeliver": {
+              "fallbackReasons": [
+                {
+                  "code.$": "$.workflowResources.beforeAccessUnableToUnlockExceptionCode",
+                  "title.$": "$.strings.secureDeliveryCantAccessGarageTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryCantAccessGarageFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.fallbackLockContent",
+                  "image": "secure_delivery_garage_error"
+                },
+                {
+                  "code": "PETS_MAY_ESCAPE",
+                  "title.$": "$.strings.secureDeliveryWorriedAboutPetsTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryWorriedAboutPetsFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.fallbackLockContent",
+                  "image": "secure_delivery_garage_error"
+                },
+                {
+                  "code": "ALARM_IN_PROGRESS",
+                  "title.$": "$.strings.secureDeliveryAlarmIsTriggeredTitle",
+                  "fallbackTitle.$": "$.strings.secureDeliveryAlarmIsTriggeredFallbackTitle",
+                  "fallbackContent.$": "$.workflowResources.fallbackLockContent",
+                  "image": "secure_delivery_garage_error"
+                }
+              ],
+              "primaryAction": {
+                "type": "TAP",
+                "message.$": "$.workflowResources.failureAction"
+              }
+            },
+            "handedToCustomer": {
+              "primaryAction": {
+                "type": "TAP",
+                "message.$": "$.strings.secureDeliveryContinueTitle"
+              }
+            },
+            "accessNotFeasible": {
+              "primaryAction": {
+                "type": "TAP",
+                "message.$": "$.strings.secureDeliveryContinueTitle"
+              }
+            },
+            "accessPointWasAccessed": false
+          }
+        }
+      },
+      "ResultPath": "$.fallbackResources",
+      "Next": "WhichRevampedGaragePostOpenReasons"
+    },
+    "WhichRevampedGaragePostOpenReasons": {
+      "Comment": "The revamped garage flow extends the post-open delivery reasons; every other launcher keeps the shared list",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.isRevampedGarageDeliveryFlow",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.isRevampedGarageDeliveryFlow",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "SetRevampedGaragePostOpenReasons"
+        }
+      ],
+      "Default": "WhichAccessType"
+    },
+    "SetRevampedGaragePostOpenReasons": {
+      "Comment": "Revamp post-open problem-with-delivery list: the shared pet/alarm/garage-door-not-open reasons plus the cant-access reason and the garage swipe-to-close label. Writing the problemWithDeliver leaf directly (rather than merging onto the parent unlockedByDriver node) preserves the untouched siblings automatically, so the manual re-listing and its drop-a-key risk go away. The pet/alarm/door-not-open reasons are copied from OrganizeFallbackResources and must be kept in sync with it.",
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReasons": [
+          {
+            "code": "PETS_MAY_ESCAPE",
+            "title.$": "$.strings.secureDeliveryWorriedAboutPetsTitle",
+            "fallbackTitle.$": "$.strings.secureDeliveryWorriedAboutPetsFallbackTitle",
+            "fallbackContent.$": "$.workflowResources.fallbackUnlockContent",
+            "image": "secure_delivery_garage_error"
+          },
+          {
+            "code": "ALARM_IN_PROGRESS",
+            "title.$": "$.strings.secureDeliveryAlarmIsTriggeredTitle",
+            "fallbackTitle.$": "$.strings.secureDeliveryAlarmIsTriggeredFallbackTitle",
+            "fallbackContent.$": "$.workflowResources.fallbackUnlockContent",
+            "image": "secure_delivery_garage_error"
+          },
+          {
+            "code": "UNABLE_TO_UNLOCK",
+            "title.$": "$.strings.secureDeliveryGarageDoorNotOpenTitle",
+            "fallbackTitle.$": "$.strings.secureDeliveryGarageDoorNotOpenFallbackTitle",
+            "fallbackContent.$": "$.workflowResources.fallbackUnlockContent",
+            "image": "secure_delivery_garage_error"
+          },
+          {
+            "code": "USER_CANT_ACCESS_AP",
+            "title.$": "$.strings.secureDeliveryCantAccessGarageTitle",
+            "fallbackTitle.$": "$.strings.secureDeliveryCantAccessGarageFallbackTitle",
+            "fallbackContent.$": "$.strings.secureDeliveryGarageClosingFallbackSubtext",
+            "image": "secure_delivery_garage_prepare_close"
+          }
+        ],
+        "primaryAction": {
+          "type": "SWIPE",
+          "message.$": "$.strings.secureDeliveryGarageSwipeToClose"
+        }
+      },
+      "ResultPath": "$.fallbackResources.garage.unlockedByDriver.problemWithDeliver",
+      "Next": "WhichAccessType"
+    },
+    "WhichAccessType": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.accessType",
+          "StringEquals": "GARAGE",
+          "Next": "PullGarageResources"
+        }
+      ],
+      "Default": "WhichAccessTypeFailed"
+    },
+    "PullGarageResources": {
+      "Type": "Pass",
+      "InputPath": "$.fallbackResources.garage",
+      "ResultPath": "$.fallbackResources",
+      "Next": "GetAmxlGarageEligibility"
+    },
+    "GetAmxlGarageEligibility": {
+      "Type": "Pass",
+      "Parameters": {
+        "isEligible.$": "States.ArrayContains($.itineraryModels.actionableFulfillments[*].packageBundle.package.tags[*], 'SpecialHandlingHB')"
+      },
+      "ResultPath": "$.amxl",
+      "Next": "WhichAccessPointStatus"
+    },
+    "WhichAccessPointStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.amxl.isEligible",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.accessPointFoundUnlocked",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "PullUnlockedByCustomerAmxlResources"
+        },
+        {
+          "Variable": "$.accessPointFoundUnlocked",
+          "BooleanEquals": true,
+          "Next": "PullUnlockedByCustomerResources"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_PICKUP"
+            },
+            {
+              "Variable": "$.action",
+              "StringEquals": "UNLOCK"
+            },
+            {
+              "Variable": "$.status",
+              "StringEquals": "SUCCESS"
+            }
+          ],
+          "Next": "PullUnlockedByDriverPickupResources"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.amxl.isEligible",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.action",
+              "StringEquals": "UNLOCK"
+            },
+            {
+              "Variable": "$.status",
+              "StringEquals": "SUCCESS"
+            }
+          ],
+          "Next": "PullUnlockedByDriverAmxlResources"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.action",
+              "StringEquals": "UNLOCK"
+            },
+            {
+              "Variable": "$.status",
+              "StringEquals": "SUCCESS"
+            }
+          ],
+          "Next": "PullUnlockedByDriverResources"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.isRevampedGarageDeliveryFlow",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.isRevampedGarageDeliveryFlow",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.unlockRequested",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.unlockRequested",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "PullUnlockedByDriverResources"
+        }
+      ],
+      "Default": "PullBeforeAccessResources"
+    },
+    "PullUnlockedByCustomerAmxlResources": {
+      "Type": "Pass",
+      "InputPath": "$.fallbackResources.unlockedByCustomer",
+      "ResultPath": "$.fallbackResources",
+      "Next": "MergeFallbackReasonsWithAmxl"
+    },
+    "PullUnlockedByDriverAmxlResources": {
+      "Type": "Pass",
+      "InputPath": "$.fallbackResources.unlockedByDriver",
+      "ResultPath": "$.fallbackResources",
+      "Next": "MergeFallbackReasonsWithAmxl"
+    },
+    "MergeFallbackReasonsWithAmxl": {
+      "Type": "Pass",
+      "Parameters": {
+        "problemWithDeliver.$": "States.JsonDeepMergeWithArrayConcatenate($.fallbackResources.problemWithDeliver, $.fallbackResources.problemWithDeliverAmxl)",
+        "handedToCustomer.$": "$.fallbackResources.handedToCustomer",
+        "accessPointWasAccessed.$": "$.fallbackResources.accessPointWasAccessed"
+      },
+      "ResultPath": "$.fallbackResources",
+      "Next": "WhichFallBackType"
+    },
+    "PullUnlockedByDriverResources": {
+      "Type": "Pass",
+      "InputPath": "$.fallbackResources.unlockedByDriver",
+      "ResultPath": "$.fallbackResources",
+      "Next": "WhichFallBackType"
+    },
+    "PullUnlockedByDriverPickupResources": {
+      "Type": "Pass",
+      "Comment": "Fallback reasons for secure pickup on close garage screen. Excludes garage didn't open fallback reason",
+      "Parameters": {
+        "problemWithDeliver.$": "$.fallbackResources.unlockedByDriver.problemWithPickup",
+        "handedToCustomer.$": "$.fallbackResources.unlockedByDriver.handedToCustomer",
+        "accessPointWasAccessed.$": "$.fallbackResources.unlockedByDriver.accessPointWasAccessed"
+      },
+      "ResultPath": "$.fallbackResources",
+      "Next": "WhichFallBackType"
+    },
+    "PullUnlockedByCustomerResources": {
+      "Type": "Pass",
+      "InputPath": "$.fallbackResources.unlockedByCustomer",
+      "ResultPath": "$.fallbackResources",
+      "Next": "WhichFallBackType"
+    },
+    "PullBeforeAccessResources": {
+      "Type": "Pass",
+      "InputPath": "$.fallbackResources.beforeAccess",
+      "ResultPath": "$.fallbackResources",
+      "Next": "WhichFallBackType"
+    },
+    "WhichFallBackType": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fallBackType",
+          "StringEquals": "PROBLEM_WITH_DELIVER",
+          "Next": "DidPreSelectFallbackReason"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.deliveryFlow",
+              "StringEquals": "SECURE_DELIVERY_FULFILLMENT"
+            },
+            {
+              "Variable": "$.fallBackType",
+              "StringEquals": "HANDED_TO_CUSTOMER"
+            }
+          ],
+          "Next": "GetRequirePINValidationSReConValue"
+        },
+        {
+          "Variable": "$.fallBackType",
+          "StringEquals": "HANDED_TO_CUSTOMER",
+          "Next": "LegacyHandedToCustomer"
+        },
+        {
+          "Variable": "$.fallBackType",
+          "StringEquals": "ACCESS_NOT_FEASIBLE",
+          "Next": "AccessNotFeasible"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_PICKUP"
+            },
+            {
+              "Variable": "$.fallBackType",
+              "StringEquals": "PICKED_UP_FROM_CUSTOMER"
+            }
+          ],
+          "Next": "RecordPickedUpFromCustomerHelpMenuTap"
+        }
+      ],
+      "Default": "WhichFallBackTypeFailed"
+    },
+    "DidPreSelectFallbackReason": {
+      "Type": "Choice",
+      "Comment": "Check if state machine was started with a pre selected fallback reason. If so then skip SelectFallbackReasons",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.preSelectedFallbackReasonCode",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.preSelectedFallbackReasonCode",
+              "IsNull": false
+            }
+          ],
+          "Next": "PreparePreSelectedFallbackReason"
+        }
+      ],
+      "Default": "SelectFallbackReasons"
+    },
+    "PreparePreSelectedFallbackReason": {
+      "Type": "Task",
+      "Parameters": {
+        "fallbackReasons.$": "$.fallbackResources.problemWithDeliver.fallbackReasons",
+        "code.$": "$.preSelectedFallbackReasonCode"
+      },
+      "Resource": "rabbit:securedelivery:GetFallbackReasonByCodeTask",
+      "ResultPath": "$.fallbackReasonSelected",
+      "Next": "WhichFallbackReason"
+    },
+    "SelectFallbackReasons": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryProblemTitle",
+        "message.$": "$.strings.secureDeliveryWhatsTheProblem",
+        "reasons.$": "$.fallbackResources.problemWithDeliver.fallbackReasons",
+        "primaryButtonTitle.$": "$.strings.secureDeliveryContinueTitle"
+      },
+      "ResultPath": "$.fallbackReasonSelected",
+      "Resource": "rabbit:securedelivery:SelectFallbackReason",
+      "Next": "WhichFallbackReason"
+    },
+    "WhichFallbackReason": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.fallbackReasonSelected.fallbackReason.code",
+              "StringEquals": "PETS_MAY_ESCAPE"
+            },
+            {
+              "Variable": "$.fallbackReasonSelected.fallbackReason.code",
+              "StringEquals": "ALARM_IN_PROGRESS"
+            },
+            {
+              "Variable": "$.fallbackReasonSelected.fallbackReason.code",
+              "StringEquals": "USER_CANT_ACCESS_AP"
+            },
+            {
+              "Variable": "$.fallbackReasonSelected.fallbackReason.code",
+              "StringEquals": "AP_SPACE_INSUFFICIENT"
+            },
+            {
+              "And": [
+                {
+                  "Variable": "$.workflowType",
+                  "StringEquals": "SECURE_PICKUP"
+                },
+                {
+                  "Variable": "$.fallbackReasonSelected.fallbackReason.code",
+                  "StringEquals": "UNABLE_TO_UNLOCK"
+                }
+              ]
+            }
+          ],
+          "Next": "CheckFallbackMedia"
+        },
+        {
+          "Variable": "$.fallbackReasonSelected.fallbackReason.code",
+          "StringEquals": "UNABLE_TO_UNLOCK",
+          "Next": "SetAccessPointNotOpenResources"
+        }
+      ],
+      "Default": "WhichFallbackReasonFailed"
+    },
+    "CheckFallbackMedia": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fallbackReasonSelected.fallbackReason.image",
+          "IsPresent": true,
+          "Next": "PrepareFallbackMedia"
+        }
+      ],
+      "Default": "SwitchToFallback"
+    },
+    "PrepareFallbackMedia": {
+      "Type": "Pass",
+      "Comment": "Construct the media object",
+      "Parameters": {
+        "type": "STATIC_IMAGE",
+        "location": "LOCAL",
+        "resourceIdentifier.$": "$.fallbackReasonSelected.fallbackReason.image"
+      },
+      "ResultPath": "$.fallbackMedia",
+      "Next": "SwitchToFallback"
+    },
+    "SwitchToFallback": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryProblemTitle",
+        "media.$": "$.fallbackMedia",
+        "header.$": "$.fallbackReasonSelected.fallbackReason.fallbackTitle",
+        "body.$": "$.fallbackReasonSelected.fallbackReason.fallbackContent",
+        "primaryAction.$": "$.fallbackResources.problemWithDeliver.primaryAction",
+        "waitForGarageUnlock.$": "$.waitForGarageUnlock",
+        "waitingBanner.$": "$.waitingBanner",
+        "disableBackAction": false
+      },
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "ResultPath": "$.switchToFallback",
+      "Next": "ShouldDeferGarageClose"
+    },
+    "GetRequirePINValidationSReConValue": {
+      "Type": "Pass",
+      "Comment": "Get secure delivery fulfillment RequirePINValidation SReCon value",
+      "Parameters": {
+        "requirePINValidation.$": "Rabbit.Task('rabbit:common:GetSReConValueTask', States.StringToJson('{\"srecon\":\"SECURE_DELIVERY_REQUIRE_PIN_VALIDATION\"}'))"
+      },
+      "ResultPath": "$.sreconvalues",
+      "Next": "CheckRequirePINValidationEnabled"
+    },
+    "CheckRequirePINValidationEnabled": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.sreconvalues.requirePINValidation",
+          "BooleanEquals": true,
+          "Next": "ShouldLaunchRequirePINValidation"
+        }
+      ],
+      "Default": "LegacyHandedToCustomer"
+    },
+    "ShouldLaunchRequirePINValidation": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fallbackResources.accessPointWasAccessed",
+          "BooleanEquals": false,
+          "Next": "GetPhoneNumberObfuscationWeblabTreatment"
+        }
+      ],
+      "Default": "RefactoredHandedToCustomer"
+    },
+    "GetPhoneNumberObfuscationWeblabTreatment": {
+      "Type": "Pass",
+      "Comment": "Get secure delivery PhoneNumberObfuscation treatment value",
+      "Parameters": {
+        "phoneNumberObfuscation.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"SECURE_DELIVERY_PHONE_NUMBER_OBFUSCATION\"}'))"
+      },
+      "ResultPath": "$.treatments",
+      "Next": "RecordPhoneNumberObfuscationWeblab"
+    },
+    "RecordPhoneNumberObfuscationWeblab": {
+      "Type": "Task",
+      "Parameters": {
+        "eventName": "app_set_config",
+        "attributes": {
+          "config_key": "PHONE_NUMBER_OBFUSCATION",
+          "config_value.$": "$.treatments.phoneNumberObfuscation"
+        },
+        "commonAttributes.$": "$.models.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Next": "CheckPhoneNumberObfuscation"
+    },
+    "CheckPhoneNumberObfuscation": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.treatments.phoneNumberObfuscation",
+          "StringEquals": "T1",
+          "Next": "SetPhoneNumberObfuscationT1"
+        },
+        {
+          "Variable": "$.treatments.phoneNumberObfuscation",
+          "StringEquals": "T2",
+          "Next": "SetPhoneNumberObfuscationT2"
+        }
+      ],
+      "Default": "SetPhoneNumberObfuscationC"
+    },
+    "SetPhoneNumberObfuscationC": {
+      "Comment": "The hint is set as (•••) ••• - 67",
+      "Type": "Pass",
+      "Parameters": {
+        "hintPosition": "67"
+      },
+      "ResultPath": "$.phoneNumberObfuscation",
+      "Next": "LaunchRequirePINValidation"
+    },
+    "SetPhoneNumberObfuscationT1": {
+      "Comment": "The hint is set as (0••) 3•• - 6•",
+      "Type": "Pass",
+      "Parameters": {
+        "hintPosition": "036"
+      },
+      "ResultPath": "$.phoneNumberObfuscation",
+      "Next": "LaunchRequirePINValidation"
+    },
+    "SetPhoneNumberObfuscationT2": {
+      "Comment": "The hint is set as (0••) 3•• - ••",
+      "Type": "Pass",
+      "Parameters": {
+        "hintPosition": "03"
+      },
+      "ResultPath": "$.phoneNumberObfuscation",
+      "Next": "LaunchRequirePINValidation"
+    },
+    "LaunchRequirePINValidation": {
+      "Type": "Task",
+      "Comment": "Opens the screen to validate PIN while the state machine is not complete",
+      "Parameters": {
+        "stateMachineName": "RequirePINValidationStateMachine",
+        "stateMachineInput": {
+          "workflowTitle.$": "$.workflowResources.title",
+          "modelBundles.$": "$.itineraryModels",
+          "maskedPIN.$": "$.itineraryModels.substops[0].addressBundle.address.phoneNumber",
+          "PINType": "PHONE_NUMBER",
+          "PINAttributes": {
+            "country.$": "$.itineraryModels.substops[0].addressBundle.address.country",
+            "requester": "SECURE_DELIVERY",
+            "hintPosition.$": "$.phoneNumberObfuscation.hintPosition"
+          },
+          "maxAttemptCount": 3,
+          "commonAttributes.$": "$.models.metricValues.commonAttributes",
+          "checkPointsTable": "secureDeliveryCheckpoints"
+        }
+      },
+      "ResultPath": "$.requirePINValidation",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "SetFallbackReason"
+    },
+    "SetFallbackReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason": {
+          "code.$": "$.requirePINValidation.result"
+        }
+      },
+      "ResultPath": "$.fallbackReasonSelected",
+      "Next": "CheckPINValidationResults"
+    },
+    "CheckPINValidationResults": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.requirePINValidation.result",
+          "StringEquals": "PIN_VALIDATION_SUCCEEDED",
+          "Next": "ConvertPINSuccessToFallbackReason"
+        }
+      ],
+      "Default": "SetSecureDeliveryLockResult"
+    },
+    "ConvertPINSuccessToFallbackReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason": {
+          "code": "CUSTOMER_ANSWERED_AFTER_VALIDATION"
+        }
+      },
+      "ResultPath": "$.fallbackReasonSelected",
+      "Next": "SetSecureDeliveryLockResult"
+    },
+    "RefactoredHandedToCustomer": {
+      "Type": "Pass",
+      "Parameters": {
+        "checkBoxContent": null,
+        "header.$": "$.strings.secureDeliveryRequirePINSuccessHeader",
+        "body.$": "$.strings.secureDeliveryRequirePINSuccessBody"
+      },
+      "ResultPath": "$.handedToCustomer",
+      "Next": "HandedToCustomer"
+    },
+    "LegacyHandedToCustomer": {
+      "Type": "Pass",
+      "Parameters": {
+        "checkBoxContent.$": "$.strings.secureDeliveryCustomerAnsweredFallbackCheckbox",
+        "header.$": "$.strings.secureDeliveryCustomerAnsweredFallbackHeader",
+        "body.$": "$.strings.secureDeliveryCustomerAnsweredFallbackBody"
+      },
+      "ResultPath": "$.handedToCustomer",
+      "Next": "HandedToCustomer"
+    },
+    "HandedToCustomer": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "media": {
+          "type": "STATIC_IMAGE",
+          "location": "LOCAL",
+          "resourceIdentifier": "secure_delivery_customer_answered"
+        },
+        "header.$": "$.handedToCustomer.header",
+        "body.$": "$.handedToCustomer.body",
+        "checkBoxContent.$": "$.handedToCustomer.checkBoxContent",
+        "primaryAction.$": "$.fallbackResources.handedToCustomer.primaryAction",
+        "waitForGarageUnlock.$": "$.waitForGarageUnlock",
+        "waitingBanner.$": "$.waitingBanner",
+        "disableBackAction": false
+      },
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "ResultPath": "$.garbage",
+      "Next": "SetHandedToCustomerFallbackReason"
+    },
+    "SetHandedToCustomerFallbackReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason": {
+          "code": "CUSTOMER_ANSWERED"
+        }
+      },
+      "ResultPath": "$.fallbackReasonSelected",
+      "Next": "ShouldDeferGarageClose"
+    },
+    "ShouldDeferGarageClose": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.isRevampedGarageDeliveryFlow",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.isRevampedGarageDeliveryFlow",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.unlockRequested",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.unlockRequested",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "SetSecureDeliveryLockResult"
+        }
+      ],
+      "Default": "WasAccessPointAccessed"
+    },
+    "AccessNotFeasible": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "media": {
+          "type": "STATIC_IMAGE",
+          "location": "LOCAL",
+          "resourceIdentifier": "secure_delivery_access_not_feasible"
+        },
+        "header.$": "$.strings.secureDeliveryAccessNotFeasibleFallbackHeader",
+        "body.$": "$.strings.secureDeliveryAccessNotFeasibleFallbackBody",
+        "primaryAction.$": "$.fallbackResources.accessNotFeasible.primaryAction",
+        "disableBackAction": false
+      },
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "ResultPath": "$.garbage",
+      "Next": "SetAccessNotFeasibleFallbackReason"
+    },
+    "SetAccessNotFeasibleFallbackReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason": {
+          "code": "ACCESS_NOT_FEASIBLE"
+        }
+      },
+      "ResultPath": "$.fallbackReasonSelected",
+      "Next": "WasAccessPointAccessed"
+    },
+    "RecordPickedUpFromCustomerHelpMenuTap": {
+      "Type": "Task",
+      "Parameters": {
+        "eventName": "user_interactedwith_feature",
+        "attributes": {
+          "description": "picked_up_from_customer",
+          "status": "help-menu-tapped"
+        },
+        "commonAttributes.$": "$.models.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Next": "SetPickedUpFromCustomerFallbackReason"
+    },
+    "SetPickedUpFromCustomerFallbackReason": {
+      "Type": "Pass",
+      "Comment": "Bypasses WasAccessPointAccessed: the garage close is deferred to the main state machine after the doorstep scan",
+      "Parameters": {
+        "fallbackReason": {
+          "code": "PICKED_UP_FROM_CUSTOMER"
+        }
+      },
+      "ResultPath": "$.fallbackReasonSelected",
+      "Next": "SetSecureDeliveryLockResult"
+    },
+    "WasAccessPointAccessed": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fallbackResources.accessPointWasAccessed",
+          "BooleanEquals": true,
+          "Next": "WhichLockResourceType"
+        }
+      ],
+      "Default": "SetSecureDeliveryLockResult"
+    },
+    "SetSecureDeliveryLockResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "action": "",
+        "status": ""
+      },
+      "ResultPath": "$.secureDeliveryLockResult",
+      "Next": "ForwardResult"
+    },
+    "WhichLockResourceType": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.accessPointFoundUnlocked",
+          "BooleanEquals": true,
+          "Next": "SetUnattendedEndAccessResources"
+        }
+      ],
+      "Default": "SetEndAccessResources"
+    },
+    "SetUnattendedEndAccessResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "resourceType": "ACCESS_POINT_FOUND_OPEN",
+        "action": "END_ACCESS"
+      },
+      "ResultPath": "$.resources",
+      "Next": "RecordMetricsForFallbackClosure"
+    },
+    "SetEndAccessResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "resourceType": "LOCK",
+        "action": "END_ACCESS"
+      },
+      "ResultPath": "$.resources",
+      "Next": "RecordMetricsForFallbackClosure"
+    },
+    "RecordMetricsForFallbackClosure": {
+      "Comment": "Records that switching to fallback requested a garage close, before the lock state machine runs it",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_completed_secure_delivery_step",
+        "attributes": {
+          "secure_delivery_step": "3",
+          "code": "fallback-closure"
+        },
+        "commonAttributes.$": "$.models.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "LaunchSecureDeliveryLock"
+    },
+    "SetAccessPointNotOpenResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "resourceType": "ACCESS_POINT_NOT_OPEN",
+        "action": "UNLOCK"
+      },
+      "ResultPath": "$.resources",
+      "Next": "LaunchSecureDeliveryLock"
+    },
+    "LaunchSecureDeliveryLock": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "SecureDeliveryLockStateMachine",
+        "stateMachineInput": {
+          "accessType.$": "$.accessType",
+          "resourceType.$": "$.resources.resourceType",
+          "action.$": "$.resources.action",
+          "models.$": "$.models",
+          "itineraryModels.$": "$.itineraryModels",
+          "workflowType.$": "$.workflowType"
+        }
+      },
+      "ResultPath": "$.secureDeliveryLockResult",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason": {
+          "code.$": "$.fallbackReasonSelected.fallbackReason.code",
+          "failureReason": "HELP_MENU"
+        },
+        "secureDeliveryLock": {
+          "action.$": "$.secureDeliveryLockResult.action",
+          "status.$": "$.secureDeliveryLockResult.status",
+          "error.$": "$.secureDeliveryLockResult.error"
+        }
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "WhichAccessTypeFailed": {
+      "Type": "Fail",
+      "Error": "WhichAccessTypeInvalidChoice",
+      "Cause": "WhichAccessType State did not receive a valid choice for $.accessType"
+    },
+    "WhichFallBackTypeFailed": {
+      "Type": "Fail",
+      "Error": "WhichFallBackTypeInvalidChoice",
+      "Cause": "WhichFallBackType State did not receive a valid choice for $.fallBackType"
+    },
+    "WhichFallbackReasonFailed": {
+      "Type": "Fail",
+      "Error": "WhichFallbackReasonInvalidChoice",
+      "Cause": "WhichFallbackReason State did not receive a valid choice for $.fallbackReasonSelected.fallbackReason.code"
+    }
+  }
+}

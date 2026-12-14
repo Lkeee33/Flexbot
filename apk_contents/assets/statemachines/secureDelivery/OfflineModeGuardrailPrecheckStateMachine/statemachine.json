@@ -1,0 +1,247 @@
+{
+  "Comment": "This state machine checks whether Offline Mode guardrail dialog must be displayed or not before the execution of a specific state or state machine (by pausing them and resume once device reaches network connectivity)",
+  "StartAt": "GetWeblabTreatment",
+  "States": {
+    "GetWeblabTreatment": {
+      "Type": "Pass",
+      "Comment": "Get Offline Mode Guardrail Weblab treatment value",
+      "Parameters": {
+        "offlineModeGuardrail.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"RABBIT_OFFLINE_MODE_GUARDRAIL_ANDROID\"}'))"
+      },
+      "ResultPath": "$.treatments",
+      "Next": "CheckOfflineModeGuardrailFeatureEnabled"
+    },
+    "CheckOfflineModeGuardrailFeatureEnabled": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.treatments.offlineModeGuardrail",
+          "StringEquals": "T1",
+          "Next": "EnableOfflineModeGuardrailFeature"
+        }
+      ],
+      "Default": "EndPass"
+    },
+    "EnableOfflineModeGuardrailFeature": {
+      "Comment": "Enables Offline Mode Guardrail feature.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "offlineModeGuardrailFeatureEnabled"
+            },
+            "data": [
+              {
+                "id": "OFFLINE_MODE_GUARDRAIL_FEATURE_STATE",
+                "enabled": true
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "GetCurrentConnectivityState"
+    },
+    "GetCurrentConnectivityState": {
+      "Type": "Pass",
+      "Comment": "Get whether device is online or not",
+      "Parameters": {
+        "isDeviceOffline.$": "Rabbit.Task('rabbit:securedelivery:GetCurrentDeviceConnectivityStateTask', States.StringToJson('{}'))"
+      },
+      "ResultPath": "$.guardrailStatus",
+      "Next": "CheckCurrentConnectivityState"
+    },
+    "CheckCurrentConnectivityState": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.guardrailStatus.isDeviceOffline",
+          "BooleanEquals": true,
+          "Next": "SetOfflineModeGuardrailEnabled"
+        }
+      ],
+      "Default": "EndPass"
+    },
+    "SetOfflineModeGuardrailEnabled": {
+      "Comment": "Set guardrail enabled as device is offline.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "offlineModeState"
+            },
+            "data": [
+              {
+                "id": "OFFLINE_MODE_STATE",
+                "enabled": true
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "OfflineModeGuardrailParallel"
+    },
+    "OfflineModeGuardrailParallel": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "ObserveDeviceConnectivity",
+          "States": {
+            "ObserveDeviceConnectivity": {
+              "Comment": "It subscribes to device connectivity status changes.",
+              "Type": "Task",
+              "Parameters": {
+                "featureEnabled.$": "$$.extension.datastore.SelectOfflineModeGuardrailFeatureEnabled"
+              },
+              "Resource": "rabbit:securedelivery:ObserveDeviceConnectivityTask",
+              "ResultPath": "$.offlineModeGuardrailEnabled",
+              "Next": "SetOfflineModeGuardrailState"
+            },
+            "SetOfflineModeGuardrailState": {
+              "Comment": "Save Offline Mode Guardrail state to storage.",
+              "Type": "Task",
+              "Parameters": {
+                "records": [
+                  {
+                    "metadata": {
+                      "table": "offlineModeState"
+                    },
+                    "data": [
+                      {
+                        "id": "OFFLINE_MODE_STATE",
+                        "enabled.$": "$.offlineModeGuardrailEnabled.isGuardrailEnabled"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "Resource": "rabbit:Upsert",
+              "ResultPath": "$.garbage",
+              "Next": "GetDeviceConnectivityState"
+            },
+            "GetDeviceConnectivityState": {
+              "Type": "Pass",
+              "Comment": "Get whether device is offline or not.",
+              "Parameters": {
+                "isDeviceOffline.$": "Rabbit.Task('rabbit:securedelivery:GetCurrentDeviceConnectivityStateTask', States.StringToJson('{}'))"
+              },
+              "ResultPath": "$.guardrailStatus",
+              "Next": "CheckDeviceConnectivityState"
+            },
+            "CheckDeviceConnectivityState": {
+              "Type": "Choice",
+              "Comment": "If device is still without connectivity, continue observing changes.",
+              "Choices": [
+                {
+                  "Variable": "$.guardrailStatus.isDeviceOffline",
+                  "BooleanEquals": true,
+                  "Next": "CheckOfflineModeGuardrailFeatureEnabled"
+                }
+              ],
+              "Default": "EndParallelBranchPass"
+            },
+            "CheckOfflineModeGuardrailFeatureEnabled": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.offlineModeGuardrailEnabled.isFeatureEnabled",
+                  "BooleanEquals": true,
+                  "Next": "ObserveDeviceConnectivity"
+                }
+              ],
+              "Default": "EndParallelBranchPass"
+            },
+            "EndParallelBranchPass": {
+              "Comment": "Early exit state if no more work is needed.",
+              "Type": "Pass",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "OfflineModeGuardrailDialog",
+          "States": {
+            "OfflineModeGuardrailDialog": {
+              "Comment": "It reacts to updates to device connectivity status. It shows guardrail dialog when device is offline, or hide it in case it reaches connectivity or the feature gets disabled.",
+              "Type": "Task",
+              "Parameters": {
+                "content.$": "$$.extension.datastore.SelectOfflineModeGuardrailState",
+                "title.$": "$.guardrailPopupTitleString",
+                "body.$": "$.guardrailPopupBodyString",
+                "button.$": "$.guardrailPopupPrimaryButtonString",
+                "secondaryButton.$": "$.guardrailPopupSecondaryButtonString",
+                "featureEnabled.$": "$$.extension.datastore.SelectOfflineModeGuardrailFeatureEnabled",
+                "workflowType.$": "$.workflowType",
+                "stopId.$": "$.stopId",
+                "trIds.$": "$.trIds",
+                "continuousMode": false
+              },
+              "Resource": "rabbit:securedelivery:OfflineModeGuardrailDialogTask",
+              "ResultPath": "$.offlineModeGuardrailDialog",
+              "Next": "CheckOfflineModeGuardrailDialogResult"
+            },
+            "CheckOfflineModeGuardrailDialogResult": {
+              "Type": "Choice",
+              "Comment": "If device is still offline, continue observing changes.",
+              "Choices": [
+                {
+                  "Variable": "$.offlineModeGuardrailDialog.isDialogClosed",
+                  "BooleanEquals": true,
+                  "Next": "SetFeatureDisabled"
+                }
+              ],
+              "Default": "EndParallelBranchPass"
+            },
+            "SetFeatureDisabled": {
+              "Comment": "Feature must be disabled, as the transporter has closed the dialog.",
+              "Type": "Task",
+              "Parameters": {
+                "records": [
+                  {
+                    "metadata": {
+                      "table": "offlineModeGuardrailFeatureEnabled"
+                    },
+                    "data": [
+                      {
+                        "id": "OFFLINE_MODE_GUARDRAIL_FEATURE_STATE",
+                        "enabled": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              "Resource": "rabbit:Upsert",
+              "ResultPath": "$.garbage",
+              "End": true
+            },
+            "EndParallelBranchPass": {
+              "Comment": "Early exit state if no more work is needed.",
+              "Type": "Pass",
+              "End": true
+            }
+          }
+        }
+      ],
+      "ResultPath": "$.parallelStateResult",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "featureTurnedOff.$": "$.parallelStateResult[1].offlineModeGuardrailDialog.isDialogClosed"
+      },
+      "OutputPath": "$",
+      "End": true
+    },
+    "EndPass": {
+      "Comment": "Early exit state if no more work is needed.",
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

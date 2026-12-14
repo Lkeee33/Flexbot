@@ -1,0 +1,119 @@
+{
+    "Aspects": [
+      {
+        "Type": "PresentationStyle",
+        "State": "ReviewAllPhotos",
+        "Style": "PopWhenRevisiting"
+      },
+      {
+        "Type": "Extension",
+        "Resource": "rabbit:platform:Metrics",
+        "Extension": {
+          "integrationPoint": "AfterSuccess",
+          "states": ["GetLocalizeStrings"]
+        },
+        "Parameters": {
+          "Metrics": [
+            {
+              "Type": "String",
+              "EventScope": "StateMachine",
+              "Name": "WORKFLOW_TYPE",
+              "Parameters": {
+                "value.$": "$.workflowType"
+              }
+            }
+          ]
+        }
+      },
+      { 
+        "Type": "Extension",
+        "Resource": "rabbit:platform:Metrics",
+        "Extension": {
+          "integrationPoint": "AfterError",
+          "states": ["GetLocalizeStrings"]
+        },
+        "Parameters": {
+          "Metrics": [
+            {
+              "Type": "String",
+              "EventScope": "StateMachine",
+              "Name": "WORKFLOW_TYPE",
+              "Parameters": {
+                "value.$": "$.workflowType"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "Type": "Extension",
+        "Resource": "rabbit:platform:Metrics",
+        "Extension": {
+          "integrationPoint": "AfterSuccess",
+          "states": ["ReviewAllPhotos"]
+        },
+        "Parameters": {
+          "Metrics": [
+            {
+              "Type": "String",
+              "EventScope": "State",
+              "Name": "WORKFLOW_TYPE",
+              "Parameters": {
+                "value.$": "$.workflowType"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "Type": "Extension",
+        "Resource": "rabbit:platform:EnableMetrics",
+        "Extension": {
+          "States": [
+            "ReviewAllPhotos"
+          ]
+        }
+      },
+      {
+        "Type": "HelpMenu",
+        "States": [
+          "ReviewAllPhotos",
+          "ReviewOnePhoto"
+        ],
+        "Items": [
+          {
+            "TitleKey": "helpMenuCallCustomerTitle",
+            "Priority": 5.0,
+            "RestartOnResume": false,
+            "Resources": [
+              {
+                "ResourceType": "StateMachine",
+                "UID": "RabbitCallCustomerStateMachine",
+                "Parameters": {
+                  "action": ""
+                }
+              }
+            ]
+          },
+          {
+            "TitleKey": "helpMenuCallSupportTitle",
+            "Priority": 0.0,
+            "RestartOnResume": false,
+            "Resources": [
+              {
+                "ResourceType": "StateMachine",
+                "UID": "RabbitCallSupportStateMachineV2",
+                "Parameters": {
+                  "addressId.$": "$.addressId",
+                  "orderId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.orderId)",
+                  "scannableId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                  "trId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.contractIds)",
+                  "isSecureDelivery": false
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+}

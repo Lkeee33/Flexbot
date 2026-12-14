@@ -1,0 +1,73 @@
+{
+    "Aspects": [
+        {
+            "Type": "Extension",
+            "Resource": "rabbit:platform:Metrics",
+            "Extension": {
+              "integrationPoint": "AfterSuccess",
+              "states": ["InitializeInputFulfillments"]
+            },
+            "Parameters": {
+              "Metrics": [
+                {
+                  "Type": "String",
+                  "EventScope": "StateMachine",
+                  "Name": "WORKFLOW_TYPE",
+                  "Parameters": {
+                    "value.$": "$.workflowType"
+                  }
+                }
+              ]
+            }
+        },
+        {
+            "Type": "Extension",
+            "Resource": "rabbit:platform:Metrics",
+            "Extension": {
+              "integrationPoint": "AfterError",
+              "states": ["InitializeInputFulfillments"]
+            },
+            "Parameters": {
+              "Metrics": [
+                {
+                  "Type": "String",
+                  "EventScope": "StateMachine",
+                  "Name": "WORKFLOW_TYPE",
+                  "Parameters": {
+                    "value.$": "$.workflowType"
+                  }
+                }
+              ]
+            }
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "LaunchTamperProofVerificationTask"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuProblemWithPackageTitle",
+                    "Priority": 2.0,
+                    "RestartOnResume": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitReturnPackagesStateMachineV3",
+                            "Parameters": {
+                                "stopType": "DELIVERY",
+                                "addressBundle.$": "$.addressBundle",
+                                "substopBundles.$": "Rabbit.Task('rabbit:onroad:SubstopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                                "reasonToDisplayStringMap": {
+                                    "BAG_ID_MISMATCH.$": "$.strings.return_reason_main_text_bag_id_mismatch"
+                                },
+                                "workflowConstructs": []
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

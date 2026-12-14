@@ -1,0 +1,542 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.Lifecycle",
+              "StringEquals": "Restart"
+            },
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "IsPresent": true
+            }
+          ],
+          "Next": "ForwardHelpMenuResult"
+        }
+      ],
+      "Default": "InitializeStrings"
+    },
+    "ForwardHelpMenuResult": {
+      "Comment": "Reachable only on Restart: the help item's Output writes $.helpMenu before the restart can happen",
+      "Type": "Pass",
+      "Parameters": {
+        "action": "",
+        "status": "",
+        "fallbackReason.$": "$.helpMenu.fallbackReason"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "InitializeStrings": {
+      "Comment": "Initialize strings used in secure delivery lock state machine",
+      "Type": "Pass",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "secureDeliveryCouldNotCloseGarageDoor",
+          "secureDeliveryDeliverTitle",
+          "securePickupTitle",
+          "secureDeliveryGarageAttemptStandardDeliveryAction",
+          "secureDeliveryGarageAttemptStandardDeliveryMessage",
+          "secureDeliveryGarageDeliveryPreferenceChangedMessage",
+          "secureDeliveryGarageDoorNotClose",
+          "secureDeliveryGarageDoorNotCloseExceptionInstruction",
+          "secureDeliveryGarageDoorNotOpenFallbackTitle",
+          "secureDeliveryGarageFallbackLockContent",
+          "secureDeliveryGarageFoundPrimaryAction",
+          "secureDeliveryGarageOpenActionMessage",
+          "secureDeliveryGarageOpenActionSubMessage",
+          "secureDeliveryGarageLockActionMessage",
+          "secureDeliveryGarageLockActionSubMessage",
+          "secureDeliveryGarageLockStepInstructions",
+          "secureDeliveryGarageRetryLockActionMessage",
+          "secureDeliveryGarageRetryOpenActionMessage",
+          "secureDeliveryGarageRetryUnlockActionMessage",
+          "secureDeliveryGarageUnlockActionFailed",
+          "secureDeliveryGarageUnlockActionMessage",
+          "secureDeliveryGarageUnlockActionSubMessage",
+          "secureDeliveryGarageUnlockAutoOpenConnectingGarage",
+          "secureDeliveryGarageUnlockAutoOpenConnectedGarage",
+          "secureDeliveryGarageUnlockAutoOpenConnectingRetryGarage",
+          "secureDeliveryGarageUnlockAutoOpenStepStandInstructionBody",
+          "secureDeliveryGarageUnlockAutoOpenStepStandInstructionBodyV2",
+          "secureDeliveryHelpMenuCallCustomer",
+          "secureDeliveryHelpMenuCallSupport",
+          "secureDeliveryHelpMenuTextCustomer",
+          "secureDeliveryHelpMenuWatchGarageVideo",
+          "secureDeliveryProblemTitle",
+          "secureDeliveryHelpMenuCallSupportButtonTitle",
+          "secureDeliveryVideoRecordingWarning",
+          "securePickupVideoRecordingWarning",
+          "secureDeliveryGarageUnlockStepMessage",
+          "fallback_reason_confirmation_cancel_pickup_msg",
+          "securePickupGarageCancelPickupAction",
+          "secureDeliveryGarageClosingStatus",
+          "secureDeliveryGarageClosingSubtext",
+          "secureDeliveryGarageClosingFallbackSubtext",
+          "secureDeliveryGarageClosedStatus"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Comment": "Localize strings used in secure delivery lock state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "DetermineResourcesForWorkflow"
+    },
+    "DetermineResourcesForWorkflow": {
+      "Comment": "Set resources for specific workflow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.workflowType",
+          "StringEquals": "SECURE_PICKUP",
+          "Next": "DeterminePickupResources"
+        }
+      ],
+      "Default": "DetermineDeliveryResources"
+    },
+    "DetermineDeliveryResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "failureAction.$": "$.strings.secureDeliveryGarageAttemptStandardDeliveryAction",
+        "fallbackBody.$": "$.strings.secureDeliveryGarageFallbackLockContent",
+        "garageOpenMedia": "secure_delivery_garage_prepare_open",
+        "videoRecordingWarning.$": "$.strings.secureDeliveryVideoRecordingWarning"
+      },
+      "ResultPath": "$.workflowResources",
+      "Next": "OrganizeResources"
+    },
+    "DeterminePickupResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "title.$": "$.strings.securePickupTitle",
+        "failureAction.$": "$.strings.securePickupGarageCancelPickupAction",
+        "fallbackBody.$": "$.strings.fallback_reason_confirmation_cancel_pickup_msg",
+        "garageOpenMedia": "secure_pickup_garage_prepare_open",
+        "videoRecordingWarning.$": "$.strings.securePickupVideoRecordingWarning"
+      },
+      "ResultPath": "$.workflowResources",
+      "Next": "OrganizeResources"
+    },
+    "OrganizeResources": {
+      "Comment": "Organize strings and assets used in secure delivery lock state machine",
+      "Type": "Pass",
+      "Parameters": {
+        "garage": {
+          "unlock": {
+            "initActionData": {
+              "lockActionMedia": {
+                "type": "STATIC_IMAGE",
+                "location": "LOCAL",
+                "resourceIdentifier.$": "$.workflowResources.garageOpenMedia"
+              },
+              "lockActionMessage.$": "$.strings.secureDeliveryGarageUnlockActionMessage",
+              "lockActionSubMessage.$": "$.strings.secureDeliveryGarageUnlockActionSubMessage",
+              "lockActionInstructionsEnabled": true,
+              "lockActionInProgressMessage.$": "$.strings.secureDeliveryGarageUnlockAutoOpenConnectingGarage",
+              "lockActionCompletedMessage.$": "$.strings.secureDeliveryGarageUnlockAutoOpenConnectedGarage",
+              "lockActionInstructions": [
+                {
+                  "message.$": "$.strings.secureDeliveryGarageUnlockStepMessage",
+                  "subMessage.$": "$.strings.secureDeliveryGarageUnlockAutoOpenStepStandInstructionBody"
+                },
+                {
+                  "message.$": "$.strings.secureDeliveryGarageUnlockActionMessage",
+                  "subMessage.$": "$.strings.secureDeliveryGarageUnlockActionSubMessage"
+                }
+              ]
+            },
+            "retryActionData": {
+              "lockActionMessage.$": "$.strings.secureDeliveryGarageRetryUnlockActionMessage",
+              "lockActionInProgressMessage.$": "$.strings.secureDeliveryGarageUnlockAutoOpenConnectingRetryGarage",
+              "retryNote": {
+                "icon": "secure_delivery_retry_error_icon",
+                "message.$": "$.strings.secureDeliveryGarageUnlockActionFailed"
+              }
+            },
+            "actionFailed": {
+              "title.$": "$.strings.secureDeliveryProblemTitle",
+              "header.$": "$.strings.secureDeliveryGarageUnlockActionFailed",
+              "body.$": "$.workflowResources.fallbackBody",
+              "media": {
+                "type": "STATIC_IMAGE",
+                "location": "LOCAL",
+                "resourceIdentifier": "secure_delivery_garage_error"
+              },
+              "primaryAction": {
+                "type": "TAP",
+                "message.$": "$.workflowResources.failureAction"
+              }
+            },
+            "actionFailedNoRetry": {
+              "title.$": "$.workflowResources.title",
+              "header.$": "$.strings.secureDeliveryGarageDeliveryPreferenceChangedMessage",
+              "body.$": "$.strings.secureDeliveryGarageAttemptStandardDeliveryMessage",
+              "media": {
+                "type": "STATIC_IMAGE",
+                "location": "LOCAL",
+                "resourceIdentifier": "secure_delivery_garage_error"
+              },
+              "primaryAction": {
+                "type": "TAP",
+                "message.$": "$.workflowResources.failureAction"
+              }
+            }
+          },
+          "accessPointNotOpen": {
+            "initActionData": {
+              "lockActionMedia.$": "$.models.accessPointData.accessPointMedia",
+              "lockActionMessage.$": "$.strings.secureDeliveryGarageOpenActionMessage",
+              "lockActionSubMessage.$": "$.strings.secureDeliveryGarageOpenActionSubMessage",
+              "lockActionInstructionsEnabled": false
+            },
+            "actionFailed": {
+              "title.$": "$.strings.secureDeliveryProblemTitle",
+              "header.$": "$.strings.secureDeliveryGarageDoorNotOpenFallbackTitle",
+              "body.$": "$.workflowResources.fallbackBody",
+              "media": {
+                "type": "STATIC_IMAGE",
+                "location": "LOCAL",
+                "resourceIdentifier": "secure_delivery_garage_error"
+              },
+              "primaryAction": {
+                "type": "TAP",
+                "message.$": "$.workflowResources.failureAction"
+              }
+            }
+          },
+          "lock": {
+            "initActionData": {
+              "lockActionMedia.$": "$.models.accessPointData.accessPointMedia",
+              "lockActionMessage.$": "$.strings.secureDeliveryGarageLockActionMessage",
+              "lockActionSubMessage.$": "$.strings.secureDeliveryGarageLockActionSubMessage",
+              "lockActionInstructionsEnabled": false
+            },
+            "retryActionData": {
+              "lockActionMessage.$": "$.strings.secureDeliveryGarageRetryLockActionMessage",
+              "retryNote": {
+                "icon": "secure_delivery_retry_error_icon",
+                "message.$": "$.strings.secureDeliveryCouldNotCloseGarageDoor"
+              }
+            },
+            "actionFailed": {
+              "title.$": "$.strings.secureDeliveryProblemTitle",
+              "media": {
+                "type": "STATIC_IMAGE",
+                "location": "LOCAL",
+                "resourceIdentifier": "secure_delivery_garage_cant_close"
+              },
+              "header.$": "$.strings.secureDeliveryGarageDoorNotClose",
+              "body.$": "$.strings.secureDeliveryGarageDoorNotCloseExceptionInstruction",
+              "primaryAction": {
+                "type": "TAP",
+                "message.$": "$.strings.secureDeliveryHelpMenuCallSupportButtonTitle"
+              }
+            }
+          }
+        }
+      },
+      "ResultPath": "$.resources",
+      "Next": "InitActionTimeouts"
+    },
+    "InitActionTimeouts": {
+      "Type": "Pass",
+      "Parameters": {
+        "UNLOCK": 40,
+        "LOCK": 60,
+        "END_ACCESS": 60
+      },
+      "ResultPath": "$.actionTimeouts",
+      "Next": "WhichAccessType"
+    },
+    "WhichAccessType": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.accessType",
+          "StringEquals": "GARAGE",
+          "Next": "UpdateGarageTimeouts"
+        }
+      ],
+      "Default": "WhichAccessTypeFailed"
+    },
+    "UpdateGarageTimeouts": {
+      "Type": "Pass",
+      "Parameters": {
+        "UNLOCK": 57,
+        "LOCK": 70,
+        "END_ACCESS": 70
+      },
+      "ResultPath": "$.actionTimeouts",
+      "Next": "PullGarageResources"
+    },
+    "PullGarageResources": {
+      "Type": "Pass",
+      "InputPath": "$.resources.garage",
+      "ResultPath": "$.resources",
+      "Next": "WhichResourceType"
+    },
+    "WhichResourceType": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.resourceType",
+          "StringEquals": "UNLOCK",
+          "Next": "SetUnlockResources"
+        },
+        {
+          "Variable": "$.resourceType",
+          "StringEquals": "LOCK",
+          "Next": "SetLockResources"
+        },
+        {
+          "Variable": "$.resourceType",
+          "StringEquals": "ACCESS_POINT_FOUND_OPEN",
+          "Next": "ExecuteUnattendedAction"
+        },
+        {
+          "Variable": "$.resourceType",
+          "StringEquals": "ACCESS_POINT_NOT_OPEN",
+          "Next": "SetAccessPointNotOpenResources"
+        }
+      ],
+      "Default": "WhichResourceTypeFailed"
+    },
+    "SetUnlockResources": {
+      "Type": "Pass",
+      "InputPath": "$.resources.unlock",
+      "ResultPath": "$.resources",
+      "Next": "InitActionData"
+    },
+    "SetLockResources": {
+      "Type": "Pass",
+      "InputPath": "$.resources.lock",
+      "ResultPath": "$.resources",
+      "Next": "InitActionData"
+    },
+    "SetAccessPointNotOpenResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "initActionData.$": "$.resources.accessPointNotOpen.initActionData",
+        "retryActionData.$": "$.resources.unlock.retryActionData",
+        "actionFailed.$": "$.resources.accessPointNotOpen.actionFailed",
+        "actionFailedNoRetry.$": "$.resources.unlock.actionFailedNoRetry"
+      },
+      "ResultPath": "$.resources",
+      "Next": "InitActionData"
+    },
+    "InitActionData": {
+      "Comment": "Builds the screen data for the first attempt. The task picks the values for the flow in use: standard, quick garage closure, or the new garage flow (manual or auto open)",
+      "Type": "Task",
+      "Parameters": {
+        "isRetry": false,
+        "input.$": "$"
+      },
+      "ResultPath": "$.actionData",
+      "Resource": "rabbit:securedelivery:BuildLockActionDataTask",
+      "Next": "ExecuteAction"
+    },
+    "ExecuteAction": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.workflowResources.title",
+        "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+        "secureDeliveryType.$": "$.models.deliveryData.secureDeliveryType",
+        "supportsOfflineMode.$": "$.models.accessPointData.supportsOfflineMode",
+        "banner": {
+          "icon": "secure_delivery_recording_icon",
+          "message.$": "$.workflowResources.videoRecordingWarning"
+        },
+        "retryNote.$": "$.actionData.retryNote",
+        "action.$": "$.action",
+        "actionTimeouts.$": "$.actionTimeouts",
+        "media.$": "$.actionData.lockActionMedia",
+        "successImage": "secure_delivery_success_checkmark",
+        "lockActionMessage.$": "$.actionData.lockActionMessage",
+        "lockActionSubMessage.$": "$.actionData.lockActionSubMessage",
+        "lockActionInstructions.$": "$.actionData.lockActionInstructions",
+        "lockActionInProgressMessage.$": "$.actionData.lockActionInProgressMessage",
+        "lockActionCompletedMessage.$": "$.actionData.lockActionCompletedMessage",
+        "lockActionInstructionsEnabled.$": "$.actionData.lockActionInstructionsEnabled",
+        "attemptCount.$": "$.actionData.attemptCount",
+        "accessPointId.$": "$.models.accessPointData.accessPointId",
+        "autoTransitionDelay.$": "$.actionData.autoTransitionDelay",
+        "optimizedGarageClosureEnabled.$": "$.actionData.optimizedGarageClosureEnabled",
+        "isRevampedGarageDeliveryFlow.$": "$.actionData.isRevampedGarageDeliveryFlow",
+        "garageConfirmationRequired.$": "$.actionData.garageConfirmationRequired",
+        "garageFoundCtaLabel.$": "$.actionData.garageFoundCtaLabel",
+        "placementStep1Message.$": "$.actionData.placementStep1Message",
+        "placementStep1SubMessage1.$": "$.actionData.placementStep1SubMessage1",
+        "placementStep1SubMessage2.$": "$.actionData.placementStep1SubMessage2",
+        "placementStep2Message.$": "$.actionData.placementStep2Message",
+        "placementStep2SubMessage.$": "$.actionData.placementStep2SubMessage",
+        "placementSwipeLabel.$": "$.actionData.placementSwipeLabel",
+        "placementMedia.$": "$.actionData.placementMedia",
+        "accessPointMedia.$": "$.actionData.accessPointMedia",
+        "customerAddress.$": "$.actionData.customerAddress",
+        "garageLocationInstruction.$": "$.actionData.garageLocationInstruction",
+        "stepBody.$": "$.actionData.stepBody",
+        "stopId.$": "$.actionData.stopId",
+        "garageConfirmedOnRetry.$": "$.actionData.garageConfirmedOnRetry",
+        "lockActionRunId.$": "$.actionData.lockActionRunId",
+        "commonAttributes.$": "$.actionData.commonAttributes"
+      },
+      "ResultPath": "$.executeAction",
+      "Resource": "rabbit:securedelivery:PerformDeliveryLockActionTask",
+      "Next": "DidActionSucceed"
+    },
+    "DidActionSucceed": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.executeAction.status",
+          "StringEquals": "SUCCESS",
+          "Next": "ForwardResult"
+        },
+        {
+          "Variable": "$.executeAction.error.isRetriable",
+          "BooleanEquals": false,
+          "Next": "SetActionFailedNonRetriable"
+        },
+        {
+          "Variable": "$.executeAction.error.attemptCount",
+          "NumericLessThan": 2,
+          "Next": "SetRetryActionData"
+        },
+        {
+          "Comment": "T1: retries exhausted - skip ActionFailed to avoid double Call Support screen. ForwardResult passes the FAIL status to parent, which handles the failure UI.",
+          "Variable": "$.actionData.optimizedGarageClosureEnabled",
+          "BooleanEquals": true,
+          "Next": "ForwardResult"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "END_ACCESS",
+          "Next": "ForwardResult"
+        }
+      ],
+      "Default": "ActionFailed"
+    },
+    "SetRetryActionData": {
+      "Comment": "Builds the screen data for a retry. If the driver already tapped 'I've found the garage' before the failure, the tap is remembered so the retry does not ask again",
+      "Type": "Task",
+      "Parameters": {
+        "isRetry": true,
+        "input.$": "$"
+      },
+      "ResultPath": "$.actionData",
+      "Resource": "rabbit:securedelivery:BuildLockActionDataTask",
+      "Next": "ExecuteAction"
+    },
+    "SetActionFailedNonRetriable": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "UNLOCK",
+          "Next": "UnlockActionFailedNonRetriable"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "END_ACCESS",
+          "Next": "ForwardResult"
+        }
+      ],
+      "Default": "ActionFailed"
+    },
+    "UnlockActionFailedNonRetriable": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.actionFailedNoRetry.title",
+        "media.$": "$.resources.actionFailedNoRetry.media",
+        "header.$": "$.resources.actionFailedNoRetry.header",
+        "body.$": "$.resources.actionFailedNoRetry.body",
+        "primaryAction.$": "$.resources.actionFailedNoRetry.primaryAction",
+        "disableBackAction": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "Next": "ForwardResult"
+    },
+    "ActionFailed": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.actionFailed.title",
+        "media.$": "$.resources.actionFailed.media",
+        "header.$": "$.resources.actionFailed.header",
+        "body.$": "$.resources.actionFailed.body",
+        "primaryAction.$": "$.resources.actionFailed.primaryAction",
+        "disableBackAction": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "Next": "ForwardResult"
+    },
+    "ExecuteUnattendedAction": {
+      "Comment": "Executes $.action in an unattended way, meaning the driver does not notice it nor has to wait for its completion",
+      "Type": "Task",
+      "Parameters": {
+        "action.$": "$.action",
+        "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+        "accessPointId.$": "$.models.accessPointData.accessPointId",
+        "secureDeliveryType.$": "$.models.deliveryData.secureDeliveryType",
+        "supportsOfflineMode.$": "$.models.accessPointData.supportsOfflineMode",
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+        "secretKey.$": "$.models.accessPointData.secretKey",
+        "deviceMediaKey.$": "$.models.accessPointData.deviceMediaKey"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:PerformUnattendedLockActionTask",
+      "Next": "SetSuccessResult"
+    },
+    "SetSuccessResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "status": "SUCCESS",
+        "initialAccessPointState": "UNLOCKED"
+      },
+      "ResultPath": "$.executeAction",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "action.$": "$.action",
+        "status.$": "$.executeAction.status",
+        "initialAccessPointState.$": "$.executeAction.initialAccessPointState",
+        "error.$": "$.executeAction.error"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "WhichAccessTypeFailed": {
+      "Comment": "WhichAccessType State did not receive a valid choice for $.accessType",
+      "Type": "Fail",
+      "Error": "WhichAccessTypeInvalidChoice",
+      "Cause": "WhichAccessType State did not receive a valid choice for $.accessType"
+    },
+    "WhichResourceTypeFailed": {
+      "Comment": "WhichResourceType State did not receive a valid choice for $.resourceType",
+      "Type": "Fail",
+      "Error": "WhichResourceTypeInvalidChoice",
+      "Cause": "WhichResourceType State did not receive a valid choice for $.resourceType"
+    }
+  }
+}

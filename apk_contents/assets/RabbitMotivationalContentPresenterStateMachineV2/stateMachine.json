@@ -1,0 +1,249 @@
+{
+  "StartAt": "RetrieveDataModelForCurrentSession",
+  "States": {
+    "RetrieveDataModelForCurrentSession": {
+      "Comment": "Retrieves the data model for the current session which matches the screen type. If a corresponding row exists, it indicates the information has already been fetched. If the table is unavailable, it proceeds to initiate a message bus request to fetch the data model.",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "MotivationalContentModel",
+            "predicates": [
+              {
+                "operands.$": "States.Array('id', $.currentSessionIdByScreenType)",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ]
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.storedSessionDataModel",
+      "Next": "DoesDataModelExistForCurrentSession",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "no such table: MotivationalContentModel (code: 1)"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "ExitWithoutPresenting"
+        }
+      ]
+    },
+    "DoesDataModelExistForCurrentSession": {
+      "Comment": "Checks if the data fetched for the currentSessionId and deviceScreen isn't empty. If it is empty, we exit the state machine.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.storedSessionDataModel.records",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "RecordMetric.Retrieval.Success"
+        }
+      ],
+      "Default": "RecordMetric.Retrieval.Failure"
+    },
+    "RecordMetric.Retrieval.Success": {
+        "Type": "Task",
+        "Comment": "Record metric for when there is data to be presented",
+        "Parameters": {
+          "events": [
+            {
+              "eventName": "state_launched",
+              "attributes": {
+                "STATE_MACHINE_NAME": "RabbitMotivationalContentPresenterStateMachineV2",
+                "STATE_NAME": "DoesDataModelExistForCurrentSession",
+                "WORKFLOW_TYPE": "TransporterMotivation",
+                "SUBTYPE.$": "$.deviceScreen"
+              },
+              "metrics": {
+                "SUCCESS": 1.0
+              }
+            }
+          ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "PresentMotivationalContentScreen"
+      },
+    "RecordMetric.Retrieval.Failure": {
+        "Type": "Task",
+        "Comment": "Record metric for when there is no data to be presented",
+        "Parameters": {
+          "events": [
+            {
+              "eventName": "state_launched",
+              "attributes": {
+                "STATE_MACHINE_NAME": "RabbitMotivationalContentPresenterStateMachineV2",
+                "STATE_NAME": "DoesDataModelExistForCurrentSession",
+                "WORKFLOW_TYPE": "TransporterMotivation",
+                "SUBTYPE.$": "$.deviceScreen"
+              },
+              "metrics": {
+                "SUCCESS": 0.0
+              }
+            }
+          ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "ExitWithoutPresenting"
+      },
+    "PresentMotivationalContentScreen": {
+      "Comment": "Screen where the transporter is shown the motivational content screen.",
+      "Type": "Task",
+      "Parameters": {
+        "version.$": "$.storedSessionDataModel.records[0].data[0].dataModel.version",
+        "screenElements.$": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+        "transporterFirstName.$": "$.transporterFirstName",
+        "backgroundColorHex.$": "$.storedSessionDataModel.records[0].data[0].dataModel.backgroundColorHex",
+        "screenType.$": "$.deviceScreen"
+      },
+      "ResultPath": "$.presenterOutput",
+      "Resource": "rabbit:transporterMotivation:DynamicContent",
+      "Next": "RecordMetric.PresentationCompleted"
+    },
+    "RecordMetric.PresentationCompleted": {
+        "Type": "Task",
+        "Comment": "Record metric after the screen is dismissed",
+        "Parameters": {
+          "events": [
+            {
+              "eventName": "state_launched",
+              "attributes": {
+                "STATE_MACHINE_NAME": "RabbitMotivationalContentPresenterStateMachineV2",
+                "STATE_NAME": "PresentMotivationalContentScreen",
+                "WORKFLOW_TYPE": "TransporterMotivation",
+                "SUBTYPE.$": "$.deviceScreen"
+              },
+              "metrics": {
+                "SUCCESS": 1.0
+              }
+            }
+          ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "CleanUpCachedImagesTask"
+      },
+    "CleanUpCachedImagesTask": {
+      "Comment": "Deletes cached images.",
+      "Type": "Task",
+      "Parameters": {
+        "screenElements.$": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+        "screenType.$": "$.deviceScreen"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:transporterMotivation:ImageCacheCleanupTask",
+      "Next": "CreateEmptyDataModel"
+    },
+    "CreateEmptyDataModel": {
+      "Comment": "Empties the screen elements array.",
+      "Type": "Pass",
+      "Parameters": {
+        "version": "1.2",
+        "screenElements": [],
+        "shouldReDownloadOnItineraryRefresh": false
+      },
+      "ResultPath": "$.emptyDataModel",
+      "Next": "AssignEmptyDataModelForCurrentSession"
+    },
+    "AssignEmptyDataModelForCurrentSession": {
+      "Comment": "Assign the empty data model for the current session so that we can make sure that the screen isn't presented again for the same session ID",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "MotivationalContentModel"
+            },
+            "data": [
+              {
+                "id.$": "$.currentSessionIdByScreenType",
+                "dataModel.$": "$.emptyDataModel",
+                "screenType.$": "$.deviceScreen"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "SendAcknowledgement"
+    },
+    "SendAcknowledgement": {
+      "Comment": "This task publishes a message to the backend to indicate that a specific transporter motivation screen was presented.",
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "Parameters": {
+        "topic": "CardDisplayAcknowledgement-FromRabbit",
+        "timeoutMs": 30000,
+        "maxRetries": 2,
+        "messageContent": {
+          "sessionId.$": "$.currentSessionId",
+          "screenType.$": "$.deviceScreen",
+          "contentTypes.$": "$.presenterOutput.presentedContentTypes"
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:TimeoutException",
+            "rabbit:MessageBusRequestResponse:MaxRetriesExceededException",
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ExitState"
+        }
+      ],
+      "ResultPath": "$.garbage",
+      "Next": "ExitAfterPresenting"
+    },
+    "ExitWithoutPresenting": {
+      "Type": "Pass",
+      "Output": "DID_NOT_PRESENT",
+      "End": true
+    },
+    "ExitAfterPresenting": {
+      "Type": "Pass",
+      "Output": "DID_PRESENT_MOTIVATIONAL_CONTENT_SCREEN",
+      "End": true
+    }
+  }
+}

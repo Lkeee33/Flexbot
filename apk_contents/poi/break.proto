@@ -1,0 +1,55 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.poi;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+message Break {
+    google.protobuf.Timestamp start_time = 1;
+    BreakType type = 2;
+    bool mandatory = 3; // Whether the break is mandatory
+    google.protobuf.Duration mandatoryMinimumDuration = 4; // Full duration of break at start
+}
+
+enum BreakType {
+    UNKNOWN_BREAK_TYPE = 0;
+    MEAL = 1;
+    REST = 2;
+    HEAT = 3;
+}
+
+// Represents the details of a break reminder.
+message BreakReminderDetails {
+    // The break type that the reminder can initiate.
+    BreakType reminder_break_type = 1;
+
+    enum EnforcementLevel {
+        UNKNOWN = 0;
+        SOFT = 1;
+        HARD = 2;
+    }
+
+    // The enforcement level of the break reminder.
+    EnforcementLevel reminder_enforcement_level = 2;
+    // Full duration of reminder at start.
+    google.protobuf.Duration reminder_duration = 3;
+}
+
+/**
+ * Modeled from:
+ * https://code.amazon.com/packages/RabbitBreaks-Kotlin/blobs/heads/mainline/--/src/main/kotlin/com/amazon/rabbit/breaks/data/BreaksReminderType.kt#L57
+ * Value descriptions:
+ * SOFT: Will show Toast reminder
+ * HARD_MEAL_BREAK: Will show dialog reminder with only meal button
+ * HARD_MEAL_OR_REST_BREAK: Will show dialog reminder with both meal and rest buttons
+ * FULL: Will show a full screen reminder
+ * NONE: Will not show any reminder
+ */
+enum BreaksEnforcedOptionalReminderType {
+    UNKNOWN_BREAK_REMINDER_TYPE = 0;
+    SOFT = 1;
+    HARD_MEAL_BREAK = 2;
+    HARD_MEAL_OR_REST_BREAK = 3;
+    NONE = 4;
+    FULL = 5;
+}

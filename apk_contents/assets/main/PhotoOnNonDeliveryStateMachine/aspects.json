@@ -1,0 +1,9 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "ShowPhotoCaptureFTUX",
+      "Style": "Modal"
+    }
+  ]
+}

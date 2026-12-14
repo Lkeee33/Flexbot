@@ -1,0 +1,8 @@
+{
+  "Aspects": [
+    {
+      "Type": "Id",
+      "UID": "$.photoId"
+    }
+  ]
+}

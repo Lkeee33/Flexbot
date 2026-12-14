@@ -1,0 +1,46 @@
+@import "http.djinni"
+@import "timer.djinni"
+@import "uuid.djinni"
+@import "task.djinni"
+@import "auth.djinni"
+@import "message_bus.djinni"
+@import "navconfigmanager.djinni"
+@import "network.djinni"
+@import "environment.djinni"
+
+# Contains long-lived CorePlatform context and references to runtime dependencies
+CorePlatformContext = interface +c {
+    # Create a new CorePlatform context
+    static createCorePlatformContext(
+        http: http,
+        timer: timer,
+        uuid: UUID,
+        taskScheduler: task_scheduler,
+        authProvider: auth_provider,
+        messageBusAdapter: message_bus_adapter,
+        navConfigManager: NavConfigManager,
+        networkChangeListenersHolder: network_change_listeners_holder,
+        featureTreatmentProvider: FeatureTreatmentProvider,
+        remoteConfigProvider: MapsRemoteConfigProvider,
+        cacheDirectory: string,
+        externalDirectory: string,
+        targetEnvironment: TargetEnvironment
+    ): CorePlatformContext;
+
+    const getHttpClient(): http;
+    const getTimer(): timer;
+    const getUUIDGenerator(): UUID;
+    const getTaskScheduler(): task_scheduler;
+    const getAuthProvider(): auth_provider;
+    const getMessageBusAdapter(): message_bus_adapter;
+    const getNavConfigManager(): NavConfigManager;
+    const getNetworkChangeListenersHolder(): network_change_listeners_holder;
+    const getFeatureTreatmentProvider(): FeatureTreatmentProvider;
+    const getRemoteConfigProvider(): MapsRemoteConfigProvider;
+    const getCacheDirectory(): string;
+    const getExternalDirectory(): string;
+    const getEnvironment(): TargetEnvironment;
+
+    setAuthProvider(authProvider: auth_provider);
+    setEnvironment(targetEnvironment: TargetEnvironment);
+}

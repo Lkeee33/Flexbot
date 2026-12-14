@@ -1,0 +1,109 @@
+# Represents a latitude/longitude pair in the WGS 84 reference frame
+Coordinate = record {
+    longitude: f64;
+    latitude: f64;
+} deriving (eq)
+
+# Represents a bounding box in the WGS 84 reference frame
+LatLngBounds = record {
+    north_east: Coordinate;
+    south_west: Coordinate;
+} deriving (eq)
+
+# Represents a user's location and related properties
+GPSLocation = record {
+    longitude: f64;
+    latitude: f64;
+    altitude: f32;
+    timestamp: date;
+    horizontalAccuracy: f32;
+    verticalAccuracy: f32;
+    speed: optional<f32>;
+    speedAccuracy: optional<f32>;
+    course: optional<f32>;
+    courseAccuracy: optional<f32>;
+    isMocked: optional<bool>;
+    provider: optional<string>;
+} deriving (eq)
+
+# Represents a compass heading reading
+Heading = record {
+    # The magnetic heading reading in degrees (0-360).
+    magneticHeading: f32;
+    
+    # Heading in degrees with respect to True North.  Not available on all devices.
+    trueHeading: optional<f32>;
+    
+    # The estimated accuracy of the heading values.
+    headingAccuracy: optional<f32>;
+} deriving(eq)
+
+ECCompositeGraphLocation = record {
+    # Destination location that was used to determine candidate graphLocations.
+    referenceLocation: Coordinate;
+    # List of candidate graph locations on the road network
+    graphLocations: list<ECGraphLocation>;
+} deriving(eq)
+
+ECGraphLocation = record {
+    # segment Id for the arrival SideOfStreet candidate
+    arcId: i64;
+    # Offset on the segment
+    arcOffset: f64;
+    # Represents if the destination and SOS segment are on SAME, OPPOSING or AMBIGUOUS side, additional values in future
+    sideOfStreet: optional<string>;
+    # if uTurn is restricted on the segment
+    uTurnAlongArcRestricted: optional<bool>;
+} deriving(eq)
+
+# Indicates the side of road for a NetworkLocation
+ECSideOfRoad = enum {
+    UNKNOWN;
+    CENTER;
+    LEFT;
+    RIGHT;
+}
+
+# A static location for snapping to the road network, such as a building, or another location that does not move.
+ECStaticLocation = record {
+
+    # The target point. The location of this point with respect to the segment's shape is used to determine the side of the road. Also, this point is used to determine the road entry location when pointOnRoad is not supplied.
+    targetPoint: Coordinate;
+    
+    # The direction to the target point from the road, as a compass azimuth, [0 .. 360], if known. This is used for determining the side of road.
+    direction: optional<f64>;
+
+    # A separate 'road entry' point. If supplied, then this point is used for determining the segment and offset, but never the side of street.
+    pointOnRoad: optional<Coordinate>;
+}
+
+# Represents a location on the road network.  Analagous to the Guide NetworkLocation class.
+ECRoadNetworkLocation = record {
+
+    # The confidence in this location, based on the comparative analysis of top candidates.
+    confidenceLevel: f64;
+
+    # An offset along the segment, [0 .. 1].
+    normalizedOffset: f64;
+
+    # The RSM segment id.
+    segmentId: i64;
+
+    # The opposite RSM segment id, if exists.
+    oppositeSegmentId: i64;
+
+    # The inverse score of this location. The lower the score, the better the match. The score is computed in units that can be thought of as the distance between the snapped point and the point on the segment in meters, but other factors, such as location history and the match between vehicle speed and the speed limit on the segment, can increase the penalty.
+    penalty: f64;
+
+    # The interpolated point on the segment, for convenience.
+    pointOnSegment: Coordinate;
+
+    # The heading of the segment, in degrees.
+    segmentDirection: f64;
+
+    # The side of road the snapped point is on
+    side: optional<ECSideOfRoad>;
+
+    # The distance in meters between the snap point and the projected point on the segment. In some cases this coincides with the penalty.
+    snapDistance: f64;
+}

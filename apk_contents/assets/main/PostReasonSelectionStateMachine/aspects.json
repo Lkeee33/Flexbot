@@ -1,0 +1,81 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "CaptureRecipientName",
+            "Style": "Default"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "CaptureRecipientName",
+            "Style": "PopWhenRevisiting"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "CaptureDoorNumber",
+            "Style": "Default"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "CaptureDoorNumber",
+            "Style": "PopWhenRevisiting"
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "CaptureDeliveryBoxInfo"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 4,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachineV2",
+                            "Parameters": {
+                                "orderId.$": "$.orderId",
+                                "trId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.contractIds)",
+                                "scannableId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                                "isSecureDelivery": false
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuCallCustomerTitle",
+                    "Priority": 6,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallCustomerStateMachine",
+                            "Parameters": {
+                                "action": ""
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuTextCustomerTitle",
+                    "Priority": 5,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitTextCustomerStateMachine",
+                            "Parameters": {
+                                "action": "",
+                                "useInAppChat.$": "$.featureFlags.useInAppChat"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

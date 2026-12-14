@@ -1,0 +1,30 @@
+{
+  "module": "com.amazon.rabbit.android.accessinformation",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.accessinformation.StateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "secureaccess:common:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.android.accessinformation.statemachine.SecureAccessStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accessinformation.SecureAccessSubstopRecordSetFormatter",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "secureaccess:common:SubstopRecordSetFormatter",
+        "class": "com.amazon.rabbit.android.accessinformation.statemachine.SecureAccessSubstopRecordSetFormatter"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accessinformation.ViewAccessInformationTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "secureaccess:common:ViewAccessInformation",
+        "builder": "com.amazon.rabbit.android.accessinformation.ftux.navi.viewaccessinformation.ViewAccessInformationTaskHandlerBuilder"
+      }
+    }
+  ]
+}

@@ -1,0 +1,655 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "Comment": "This State Machine performs the start verification based on phone number/otp/pin verification",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "Check if we are restarting after a help menu interaction",
+      "Choices": [{
+        "Variable": "$.Lifecycle",
+        "StringEquals": "Restart",
+        "Next": "HandleHelpMenuRestart"
+      }],
+      "Default": "InitializeStrings"
+    },
+    "HandleHelpMenuRestart": {
+      "Comment": "Handle help menu restart scenarios",
+      "Type": "Choice",
+      "Choices": [{
+        "Variable": "$.helpMenu.restartType",
+        "StringEquals": "CANCEL_EXCHANGE",
+        "Next": "CompileCancelExchangeResult"
+      },
+      {
+        "Variable": "$.helpMenu.restartType",
+        "StringEquals": "PHONE_NUMBER_NOT_AVAILABLE",
+        "Next": "RecordPnvNotAvailableMetric"
+      },
+      {
+        "Or": [{
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "WRITE_FULFILLMENT_UPDATES"
+        }, {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "PACKAGE_UPDATE"
+        }],
+        "Next": "FilterHelpMenuData"
+      }],
+      "Default": "UnrecognizedHelpMenuRestart"
+    },
+    "FilterHelpMenuData": {
+      "Comment": "Filter help menu output",
+      "Type": "Pass",
+      "Parameters": {
+        "reason.$": "$.helpMenu.updatedFulfillments[*].reason"
+      },
+      "ResultPath": "$.filteredData",
+      "Next": "GetExceptionReasonCode"
+    },
+    "GetExceptionReasonCode": {
+      "Comment": "Get the exception reason code selected from help menu output",
+      "Type": "Pass",
+      "InputPath": "$.filteredData.reason[0]",
+      "ResultPath": "$.reasonCode",
+      "Next": "CompileHelpMenuRestartResult"
+    },
+    "CompileHelpMenuRestartResult": {
+      "Type": "Pass",
+      "Comment": "Set selected reason code and share results from exception machines",
+      "Parameters": {
+        "helpMenuResult.$": "$.helpMenu",
+        "action": "HELP_MENU_RESTART",
+        "subWorkflowType": "START_PIN_VERIFICATION",
+        "reasonCode.$": "$.reasonCode"
+      },
+      "ResultPath": "$.subworkflowResult",
+      "Next": "ShouldShowDoNotDeliverScreen"
+    },
+    "ShouldShowDoNotDeliverScreen": {
+      "Type": "Choice",
+      "Comment": "Skip the do not deliver screen after exception for standard delivery",
+      "Choices": [{
+        "Variable": "$.workflowType",
+        "StringEquals": "STANDARD_DELIVERY",
+        "Next": "RecordHelpMenuFailureMetric"
+      }],
+      "Default": "ShowHelpMenuRestartFailureResult"
+    },
+    "ShowHelpMenuRestartFailureResult": {
+      "Type": "Task",
+      "Comment": "Display failure UI for help menu restart without recording PIN verification failed metric",
+      "Parameters": {
+        "title.$": "$.resources.verificationFailure.title",
+        "media.$": "$.resources.verificationFailure.media",
+        "header.$": "$.resources.verificationFailure.header",
+        "body.$": "$.resources.verificationFailure.body",
+        "primaryAction.$": "$.resources.verificationFailure.primaryAction",
+        "banner.$": "$.resources.verificationFailure.banner",
+        "disableBackAction": true
+      },
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "ResultPath": "$.garbage",
+      "Next": "RecordHelpMenuFailureMetric"
+    },
+    "RecordHelpMenuFailureMetric": {
+      "Type": "Task",
+      "Comment": "Record help menu failure metric for given workflow",
+      "Parameters": {
+        "events": [{
+          "eventName": "user_completed_workflow",
+          "attributes": {
+            "STOP_ID.$": "$.stopId",
+            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.fulfillments[*].packageBundle.package.scannableId)",
+            "WORKFLOW_TYPE.$": "$.workflowType",
+            "STATE_MACHINE_NAME": "StartPINVerificationStateMachine",
+            "STATUS": "HELP_MENU_FAILURE"
+          },
+          "metrics": {
+            "SUCCESS": 0.0
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitStateMachine"
+    },
+    "UnrecognizedHelpMenuRestart": {
+      "Type": "Fail",
+      "Comment": "Fail state for unknown help menu restart types",
+      "Error": "UNRECOGNIZED_HELP_MENU_RESTART",
+      "Cause": "Received an unknown help menu restart type."
+    },
+    "RecordPnvNotAvailableMetric": {
+      "Type": "Task",
+      "Comment": "Record metric for driver specifically pressing PNV not available option",
+      "Parameters": {
+        "events": [{
+          "eventName": "user_tapped_ui_element",
+          "attributes": {
+            "STOP_ID.$": "$.stopId",
+            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.fulfillments[*].packageBundle.package.scannableId)",
+            "WORKFLOW_TYPE.$": "$.workflowType",
+            "STATE_MACHINE_NAME": "StartPINVerificationStateMachine",
+            "UI_ELEMENT": "PNV_NOT_AVAILABLE_OPTION"
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ShouldSetPNVNotAvailableCheckpoint"
+    },
+    "ShouldSetPNVNotAvailableCheckpoint": {
+      "Type": "Choice",
+      "Comment": "Check if we should write checkpoint after user selected PNV not available option",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.skipCheckpoints", "IsPresent": true },
+            { "Variable": "$.skipCheckpoints", "BooleanEquals": true }
+          ],
+          "Next": "ShowStartPINVerificationFailureResult"
+        }
+      ],
+      "Default": "SetPNVNotAvailableFailedCheckpoint"
+    },
+    "SetPNVNotAvailableFailedCheckpoint": {
+      "Comment": "Write checkpoint after user selected PNV not available option",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "workflowType.$": "$.workflowType",
+        "status": false
+      },
+      "Resource": "rabbit:common:StartPINVerificationResultStorageTask",
+      "ResultPath": "$.subworkflowResult",
+      "Next": "ShowStartPINVerificationFailureResult"
+    },
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Comment": "Listing string resource keys to be localized. Trying to re-use the same resources as the same in RequirePINValidationStateMachine.",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "deliveryTitle",
+          "secureDeliveryDefaultRecipientName",
+          "secureDeliveryRequirePINHeader",
+          "startPINVerificationBody",
+          "startPINVerificationHelpHeader",
+          "startPINVerificationHelpContent",
+          "secureDeliveryRequirePINButton",
+          "startPINVerificationSuccessAlert",
+          "do_not_deliver_packages_header",
+          "startPINVerificationFailedBody",
+          "button_text_acknowledge",
+          "reason_address_not_found",
+          "reason_too_late",
+          "reason_failed_to_contact",
+          "reason_customer_unavailable",
+          "reason_business_closed",
+          "reason_missing",
+          "reason_damaged",
+          "reason_not_wanted",
+          "reason_incorrect_items",
+          "reason_product_damage"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Comment": "Localize strings used in this state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "OrganizeStartPINVerificationResources"
+    },
+    "OrganizeStartPINVerificationResources": {
+      "Type": "Pass",
+      "Comment": "Structure UI resources for PIN verification, success, and failure screens",
+      "Parameters": {
+        "startPINVerification": {
+          "title.$": "$.strings.deliveryTitle",
+          "header.$": "$.strings.secureDeliveryRequirePINHeader",
+          "body.$": "$.strings.startPINVerificationBody",
+          "helpHeader.$": "$.strings.startPINVerificationHelpHeader",
+          "helpContent.$": "$.strings.startPINVerificationHelpContent",
+          "failedAttempt": "secureDeliveryRequirePINErrorMessage",
+          "primaryButtonText.$": "$.strings.secureDeliveryRequirePINButton"
+        },
+        "verificationFailure": {
+          "title.$": "$.strings.deliveryTitle",
+          "media": {
+            "type": "STATIC_IMAGE",
+            "location": "LOCAL",
+            "resourceIdentifier": "rds_alert_warning"
+          },
+          "header.$": "$.strings.do_not_deliver_packages_header",
+          "body.$": "$.strings.startPINVerificationFailedBody",
+          "primaryAction": {
+            "type": "TAP",
+            "message.$": "$.strings.button_text_acknowledge"
+          },
+          "banner": null
+        }
+      },
+      "ResultPath": "$.resources",
+      "Next": "ShouldUseCheckpoints"
+    },
+    "ShouldUseCheckpoints": {
+      "Type": "Choice",
+      "Comment": "Skip checkpoint persistence only when skipCheckpoints is explicitly true",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.skipCheckpoints", "IsPresent": true },
+            { "Variable": "$.skipCheckpoints", "BooleanEquals": true }
+          ],
+          "Next": "ChooseRecipientName"
+        }
+      ],
+      "Default": "GetStartPINVerificationCheckpoint"
+    },
+    "GetStartPINVerificationCheckpoint": {
+      "Comment": "Store start PIN verification failed checkpoint in storage.",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:common:StartPINVerificationResultStorageTask",
+      "ResultPath": "$.subworkflowResult",
+      "Next": "ResumeFromCheckpoint"
+    },
+    "ResumeFromCheckpoint": {
+      "Comment": "Check if result is present and not null before evaluating status.",
+      "Type": "Choice",
+      "Choices": [{
+        "And": [{
+          "Variable": "$.subworkflowResult.result",
+          "IsPresent": true
+        }, {
+          "Variable": "$.subworkflowResult.result",
+          "IsNull": false
+        }],
+        "Next": "EvaluateCheckpointResult"
+      }],
+      "Default": "CompileEmptyResult"
+    },
+    "EvaluateCheckpointResult": {
+      "Comment": "Route based on checkpoint status.",
+      "Type": "Choice",
+      "Choices": [{
+        "Variable": "$.subworkflowResult.result",
+        "StringEquals": "PIN_VALIDATION_PENDING",
+        "Next": "ChooseRecipientName"
+      }, {
+        "Variable": "$.subworkflowResult.result",
+        "StringEquals": "PIN_VALIDATION_SUCCEEDED",
+        "Next": "RecordPINVerificationSucceededMetric"
+      }, {
+        "Variable": "$.subworkflowResult.result",
+        "StringEquals": "PIN_VALIDATION_FAILED",
+        "Next": "ShowStartPINVerificationFailureResult"
+      }],
+      "Default": "CompileEmptyResult"
+    },
+    "ChooseRecipientName": {
+      "Comment": "Address Name is nullable in Fulfillment data model",
+      "Type": "Choice",
+      "Choices": [{
+        "And": [{
+          "Variable": "$.addressBundle.address.name",
+          "IsPresent": true
+        }, {
+          "Variable": "$.addressBundle.address.name",
+          "IsNull": false
+        }, {
+          "Not": {
+            "Variable": "$.addressBundle.address.name",
+            "StringEquals": ""
+          }
+        }],
+        "Next": "SetRecipientName"
+      }],
+      "Default": "SetDefaultRecipientName"
+    },
+    "SetDefaultRecipientName": {
+      "Type": "Pass",
+      "Comment": "Use default recipient name when address name is not available",
+      "Parameters": {
+        "name.$": "$.strings.secureDeliveryDefaultRecipientName"
+      },
+      "ResultPath": "$.recipient",
+      "Next": "GetStartPINVerificationProperties"
+    },
+    "SetRecipientName": {
+      "Type": "Pass",
+      "Comment": "Use recipient name from address bundle",
+      "Parameters": {
+        "name.$": "$.addressBundle.address.name"
+      },
+      "ResultPath": "$.recipient",
+      "Next": "GetStartPINVerificationProperties"
+    },
+    "GetStartPINVerificationProperties": {
+      "Comment": "Get StartPINVerification properties.",
+      "Type": "Task",
+      "Parameters": {
+        "requester.$": "$.fulfillments[0].fulfillment.type",
+        "country.$": "$.addressBundle.address.country",
+        "lastKDigitsToVerify.$": "$.lastKDigitsToVerify",
+        "hintPosition.$": "$.hintPosition"
+      },
+      "Resource": "rabbit:securedelivery:GetStartPINVerificationPropertiesTask",
+      "ResultPath": "$.startPINVerificationProperties",
+      "Next": "EvaluatePINType"
+    },
+    "EvaluatePINType": {
+      "Type": "Choice",
+      "Comment": "Validate PIN type is PHONE_NUMBER, exit with empty result for other types",
+      "Choices": [{
+        "And": [
+          {
+            "Variable": "$.startPINVerificationProperties",
+            "IsPresent": true
+          },
+          {
+            "Variable": "$.startPINVerificationProperties",
+            "IsNull": false
+          },
+          {
+            "Variable": "$.startPINVerificationProperties.PINType",
+            "IsPresent": true
+          },
+          {
+            "Variable": "$.startPINVerificationProperties.PINType",
+            "StringEquals": "PHONE_NUMBER"
+          }
+        ],
+        "Next": "ShouldShowGuidance"
+      }],
+      "Default": "CompileEmptyResult"
+    },
+    "ShouldShowGuidance": {
+      "Type": "Choice",
+      "Comment": "Skip guidance carousel only when skipGuidance is explicitly true",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.skipGuidance", "IsPresent": true },
+            { "Variable": "$.skipGuidance", "BooleanEquals": true }
+          ],
+          "Next": "MaskPIN"
+        }
+      ],
+      "Default": "LaunchStartPINVerificationGuidanceStateMachine"
+    },
+    "CompileCancelExchangeResult": {
+      "Type": "Pass",
+      "Comment": "Cancel exchange from help menu - exits with dedicated result for caller to handle",
+      "Parameters": {
+        "result": "PIN_VALIDATION_CANCELLED"
+      },
+      "ResultPath": "$.subworkflowResult",
+      "Next": "RecordPINVerificationCancelledMetric"
+    },
+    "RecordPINVerificationCancelledMetric": {
+      "Type": "Task",
+      "Comment": "Record PIN verification cancelled metric for given workflow",
+      "Parameters": {
+        "events": [{
+          "eventName": "user_completed_workflow",
+          "attributes": {
+            "STOP_ID.$": "$.stopId",
+            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.fulfillments[*].packageBundle.package.scannableId)",
+            "WORKFLOW_TYPE.$": "$.workflowType",
+            "STATE_MACHINE_NAME": "StartPINVerificationStateMachine",
+            "STATUS": "PIN_VERIFICATION_CANCELLED"
+          },
+          "metrics": {
+            "SUCCESS": 0.0
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitStateMachine"
+    },
+    "CompileEmptyResult": {
+      "Type": "Pass",
+      "Comment": "Initialize a empty result for the workflow",
+      "Parameters": {
+        "result": "PIN_VALIDATION_SKIPPED"
+      },
+      "ResultPath": "$.subworkflowResult",
+      "Next": "ExitStateMachine"
+    },
+    "LaunchStartPINVerificationGuidanceStateMachine": {
+      "Type": "Task",
+      "Comment": "This state machine will present StartPINVerification guidance to Rabbit",
+      "Parameters": {
+        "stateMachineName": "StartPINVerificationGuidanceStateMachine",
+        "stateMachineInput": {
+          "maxStartPINVerificationNaviDisplayCount.$": "$.featureFlags.maxStartPINVerificationNaviDisplayCount"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "MaskPIN"
+    },
+    "MaskPIN": {
+      "Type": "Task",
+      "Comment": "Formats PIN/Phone number based on country and masks it",
+      "Parameters": {
+        "maskedPIN.$": "$.addressBundle.address.phoneNumber",
+        "PINType.$": "$.startPINVerificationProperties.PINType",
+        "PINAttributes.$": "$.startPINVerificationProperties.PINAttributes"
+      },
+      "Resource": "rabbit:common:ParseMaskedPINTask",
+      "ResultPath": "$.maskedResult",
+      "Next": "EvaluateMaskedResult"
+    },
+    "EvaluateMaskedResult": {
+      "Type": "Choice",
+      "Comment": "Evaluate if Masked Result is empty or null",
+      "Choices": [{
+        "And": [
+          {
+            "Variable": "$.maskedResult",
+            "IsPresent": true
+          },
+          {
+            "Variable": "$.maskedResult",
+            "IsNull": false
+          }
+        ],
+        "Next": "BuildMetricAttributeMap"
+      }],
+      "Default": "RecordPINVerificationSkippedMetric"
+    },
+    "RecordPINVerificationSkippedMetric": {
+      "Type": "Task",
+      "Comment": "Record PIN verification skipped metric for given workflow",
+      "Parameters": {
+        "events": [{
+          "eventName": "user_completed_workflow",
+          "attributes": {
+            "STOP_ID.$": "$.stopId",
+            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.fulfillments[*].packageBundle.package.scannableId)",
+            "WORKFLOW_TYPE.$": "$.workflowType",
+            "STATE_MACHINE_NAME": "StartPINVerificationStateMachine",
+            "STATUS": "PIN_VERIFICATION_SKIPPED"
+          },
+          "metrics": {
+            "SUCCESS": 0.0
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CompileEmptyResult"
+    },
+    "BuildMetricAttributeMap": {
+      "Type": "Pass",
+      "Comment": "Create metric attributes map for PNV task",
+      "Parameters": {
+        "scannable_id.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.fulfillments[*].packageBundle.package.scannableId)",
+        "workflow_type.$": "$.workflowType",
+        "stop_id.$": "$.stopId"
+      },
+      "ResultPath": "$.metricAttributes",
+      "Next": "StartPINVerification"
+    },
+    "StartPINVerification": {
+      "Type": "Task",
+      "Comment": "Let driver enter the PIN and app verifies the PIN ",
+      "Parameters": {
+        "title.$": "$.resources.startPINVerification.title",
+        "header.$": "$.resources.startPINVerification.header",
+        "body.$": "$.resources.startPINVerification.body",
+        "failReminder.$": "$.resources.startPINVerification.failedAttempt",
+        "helpHeader.$": "$.resources.startPINVerification.helpHeader",
+        "helpBody.$": "$.resources.startPINVerification.helpContent",
+        "PINType.$": "$.startPINVerificationProperties.PINType",
+        "PINAttributes.$": "$.startPINVerificationProperties.PINAttributes",
+        "recipientName.$": "$.recipient.name",
+        "expectedPIN.$": "$.maskedResult.expectedPIN",
+        "hint.$": "$.maskedResult.hint",
+        "phoneDigitCount.$": "$.maskedResult.phoneDigitCount",
+        "maxAttemptCount.$": "$.startPINVerificationProperties.maxAttemptCount",
+        "primaryButtonText.$": "$.resources.startPINVerification.primaryButtonText",
+        "stopId.$": "$.stopId",
+        "successAlert.$": "$.strings.startPINVerificationSuccessAlert",
+        "metricAttributes.$": "$.metricAttributes"
+      },
+      "Resource": "rabbit:common:RequirePINValidationTask",
+      "ResultPath": "$.startPINVerificationResult",
+      "Next": "ShouldWriteCheckpoint"
+    },
+    "ShouldWriteCheckpoint": {
+      "Type": "Choice",
+      "Comment": "Skip writing checkpoint only when skipCheckpoints is explicitly true",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.skipCheckpoints", "IsPresent": true },
+            { "Variable": "$.skipCheckpoints", "BooleanEquals": true }
+          ],
+          "Next": "EvaluateDirectResult"
+        }
+      ],
+      "Default": "SetStartPINVerificationCheckpoint"
+    },
+    "EvaluateDirectResult": {
+      "Type": "Choice",
+      "Comment": "Route based on PIN verification result without checkpoints",
+      "Choices": [
+        {
+          "Variable": "$.startPINVerificationResult",
+          "BooleanEquals": true,
+          "Next": "CompileSuccessResult"
+        }
+      ],
+      "Default": "ShowStartPINVerificationFailureResult"
+    },
+    "CompileSuccessResult": {
+      "Type": "Pass",
+      "Comment": "Set success result for non-checkpoint flow",
+      "Parameters": {
+        "result": "PIN_VALIDATION_SUCCEEDED"
+      },
+      "ResultPath": "$.subworkflowResult",
+      "Next": "RecordPINVerificationSucceededMetric"
+    },
+    "SetStartPINVerificationCheckpoint": {
+      "Comment": "Store start PIN verification succeeded checkpoint in storage.",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "workflowType.$": "$.workflowType",
+        "status.$": "$.startPINVerificationResult"
+      },
+      "Resource": "rabbit:common:StartPINVerificationResultStorageTask",
+      "ResultPath": "$.subworkflowResult",
+      "Next": "ResumeFromCheckpoint"
+    },
+    "ShowStartPINVerificationFailureResult": {
+      "Type": "Task",
+      "Comment": "Display failure UI with warning banner and do not deliver message",
+      "Parameters": {
+        "title.$": "$.resources.verificationFailure.title",
+        "media.$": "$.resources.verificationFailure.media",
+        "header.$": "$.resources.verificationFailure.header",
+        "body.$": "$.resources.verificationFailure.body",
+        "primaryAction.$": "$.resources.verificationFailure.primaryAction",
+        "banner.$": "$.resources.verificationFailure.banner",
+        "disableBackAction": true
+      },
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "ResultPath": "$.garbage",
+      "Next": "RecordPINVerificationFailedMetric"
+    },
+    "RecordPINVerificationFailedMetric": {
+      "Type": "Task",
+      "Comment": "Record PIN verification failed metric for given workflow",
+      "Parameters": {
+        "events": [{
+          "eventName": "user_completed_workflow",
+          "attributes": {
+            "STOP_ID.$": "$.stopId",
+            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.fulfillments[*].packageBundle.package.scannableId)",
+            "WORKFLOW_TYPE.$": "$.workflowType",
+            "STATE_MACHINE_NAME": "StartPINVerificationStateMachine",
+            "STATUS": "PIN_VERIFICATION_FAILED"
+          },
+          "metrics": {
+            "SUCCESS": 0.0
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CompileFailureResult"
+    },
+    "CompileFailureResult": {
+      "Type": "Pass",
+      "Comment": "Set failure result so ExitStateMachine returns a valid output.",
+      "Parameters": {
+        "result": "PIN_VALIDATION_FAILED",
+        "reasonCode": "OTP_NOT_AVAILABLE"
+      },
+      "ResultPath": "$.subworkflowResult",
+      "Next": "ExitStateMachine"
+    },
+    "RecordPINVerificationSucceededMetric": {
+      "Type": "Task",
+      "Comment": "Record PIN verification succeeded metric for given workflow",
+      "Parameters": {
+        "events": [{
+          "eventName": "user_completed_workflow",
+          "attributes": {
+            "STOP_ID.$": "$.stopId",
+            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.fulfillments[*].packageBundle.package.scannableId)",
+            "WORKFLOW_TYPE.$": "$.workflowType",
+            "STATE_MACHINE_NAME": "StartPINVerificationStateMachine",
+            "STATUS": "PIN_VERIFICATION_SUCCEEDED"
+          },
+          "metrics": {
+            "SUCCESS": 1.0
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Succeed",
+      "Comment": "Terminal success state returning subworkflow result to caller",
+      "InputPath": "$.subworkflowResult",
+      "End": true
+    }
+  }
+}

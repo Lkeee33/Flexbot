@@ -1,0 +1,46 @@
+{
+  "Comment": "State Machine that is invoked from the StopExecutionRefreshItineraryStateMachine via an aspect",
+  "StartAt": "GetArrayLength",
+  "States": {
+    "GetArrayLength": {
+      "Type": "Pass",
+      "Parameters": {
+        "workflowConstructs.$": "$.workflowConstructs",
+        "length.$": "States.ArrayLength($.workflowConstructs)"
+      },
+      "Next": "ShouldProcess"
+    },
+    "ShouldProcess": {
+      "Comment": "Decides how processDiffs should be called depending on if there are valid constructs",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.length",
+          "NumericEquals": 0,
+          "Next": "ProcessDiffsWithNoData"
+        }
+      ],
+      "Default": "ProcessDiffsWithData"
+    },
+    "ProcessDiffsWithData": {
+      "Comment": "Returns the list of enforcement ids to be deleted and a list of enforcements to be upserted",
+      "Resource": "rabbit:routepause:ProcessEnforcementDiffs",
+      "Type": "Task",
+      "Parameters": {
+        "upstreamEnrichmentUpdates.$": "States.StringToJson($.workflowConstructs[0].data.enrichmentData)"
+      },
+      "ResultPath": "$.results",
+      "End": true
+    },
+    "ProcessDiffsWithNoData": {
+      "Comment": "Returns the list of enforcement ids to be deleted and a list of enforcements to be upserted",
+      "Resource": "rabbit:routepause:ProcessEnforcementDiffs",
+      "Type": "Task",
+      "Parameters": {
+        "upstreamEnrichmentUpdates.$": []
+      },
+      "ResultPath": "$.results",
+      "End": true
+    }
+  }
+}

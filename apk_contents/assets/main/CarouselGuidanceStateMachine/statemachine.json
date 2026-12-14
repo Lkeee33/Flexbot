@@ -1,0 +1,140 @@
+{
+  "Comment": "This state machine is capable of showing any carousel guidance stored in Navi. Simply pass in the guidance's documentId using the carouselGuidanceDocumentId variable.",
+  "StartAt": "RetrieveCarouselGuidanceDocument",
+  "States": {
+    "RetrieveCarouselGuidanceDocument": {
+      "Type": "Task",
+      "Comment": "Fetch RISe document for carousel guidance",
+      "Parameters": {
+        "documents": [
+          {
+            "id.$": "$.carouselGuidanceDocumentId"
+          }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidances",
+      "Resource": "rabbit:RiseQuery",
+      "Next": "SetGuidanceContentSelectorInput"
+    },
+    "SetGuidanceContentSelectorInput": {
+      "Type": "Pass",
+      "Parameters": {
+        "guidances.$": "$.eligibleGuidances",
+        "documentId.$": "$.carouselGuidanceDocumentId"
+      },
+      "ResultPath": "$.guidanceContentSelectorInput",
+      "Next": "PrepareToRetrievePendingGuidance"
+    },
+    "PrepareToRetrievePendingGuidance": {
+      "Type": "Pass",
+      "Parameters": {
+        "guidances": [
+          {
+            "documentId.$": "$.carouselGuidanceDocumentId",
+            "guidanceContent.$": "Rabbit.Task('rabbit:onroad:GuidanceContentSelectorIntrinsic', $.guidanceContentSelectorInput)"
+          }
+        ]
+      },
+      "ResultPath": "$.guidancesWrapper",
+      "Next": "RetrievePendingGuidance"
+    },
+    "RetrievePendingGuidance": {
+      "Type": "Task",
+      "Comment": "Retrieves the status for the eligible carousel guidance to see if we have already processed it",
+      "InputPath": "$.guidancesWrapper",
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Next": "ShouldProcessGuidance"
+    },
+    "ShouldProcessGuidance": {
+      "Type": "Choice",
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Choices": [
+        {
+          "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+          "NumericGreaterThan": 0,
+          "Next": "ShowCarouselGuidance"
+        }
+      ],
+      "Default": "GuidanceWasNotShown"
+    },
+    "ShowCarouselGuidance": {
+      "Type": "Task",
+      "Comment": "Show a carousel guidance to the user",
+      "Parameters": {
+        "carouselGuidance.$": "$.guidancesWrapper.guidances[0].guidanceContent"
+      },
+      "ResultPath": "$.showGuidanceResult",
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "Next": "UpdateGuidanceStatus"
+    },
+    "UpdateGuidanceStatus": {
+      "Type": "Task",
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again.",
+      "Parameters": {
+        "guidances": [
+          {
+            "documentId.$": "$.carouselGuidanceDocumentId",
+            "guidanceContent.$": "$.guidancesWrapper.guidances[0].guidanceContent",
+            "guidanceStatus.$": "$.showGuidanceResult.status"
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "Next": "ShouldUpdateRise"
+    },
+    "ShouldUpdateRise": {
+      "Type": "Choice",
+      "Comment": "Decide if a RISe event is neccessary for the shown guidance.",
+      "Choices": [
+        {
+          "Variable": "$.showGuidanceResult.status",
+          "StringEquals": "COMPLETED",
+          "Next": "SendRiseEvent"
+        }
+      ],
+      "Default": "GuidanceWasNotShown"
+    },
+    "SendRiseEvent": {
+      "Type": "Task",
+      "Comment": "Send RISe event for guidance suggestion. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Parameters": {
+        "documentId.$": "$.carouselGuidanceDocumentId",
+        "eventContent": {
+          "appLanguage.$": "Rabbit.Task('rabbit:onroad:DriverLanguageIntrinsic', States.StringToJson('{}'))",
+          "guidanceId.$": "$.guidancesWrapper.guidances[0].guidanceContent.guidanceId",
+          "suggestionId.$": "$.guidancesWrapper.guidances[0].guidanceContent.suggestionId",
+          "experimentId.$": "$.guidancesWrapper.guidances[0].guidanceContent.experimentId",
+          "status.$": "$.showGuidanceResult.status"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForGuidanceResult",
+      "Resource": "rabbit:RiseEvent",
+      "Next": "GuidanceWasShown"
+    },
+    "GuidanceWasShown": {
+      "Type": "Pass",
+      "Parameters": {
+        "wasGuidanceShown": true
+      },
+      "ResultPath": "$.carouselGuidanceStateMachineResult",
+      "Next": "DefaultSuccessState"
+    },
+    "GuidanceWasNotShown": {
+      "Type": "Pass",
+      "Parameters": {
+        "wasGuidanceShown": false
+      },
+      "ResultPath": "$.carouselGuidanceStateMachineResult",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "OutputPath": "$.carouselGuidanceStateMachineResult"
+    }
+  }
+}

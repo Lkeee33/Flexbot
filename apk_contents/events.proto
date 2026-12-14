@@ -1,0 +1,246 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.events;
+
+import "google/protobuf/timestamp.proto";
+import "itinerary/itinerary.proto";
+import "feature/feature.proto";
+import "poi/poi.proto";
+import "poi/break.proto";
+import "peripherals/peripherals.proto";
+
+message Event {
+
+    oneof event {
+        /**
+         * Rabbit -> Bunny (1 ~ 1000)
+         */
+        RabbitNavigationStarted rabbit_navigation_started = 1;
+        RabbitNavigationStopped rabbit_navigation_stopped = 2;
+        RabbitItinerary rabbit_itinerary = 3 [deprecated = true];
+        RabbitItineraryStop rabbit_stop = 4;
+        RabbitDriverProfile rabbit_driver_profile = 5;
+        RabbitDriverProximity rabbit_driver_proximity = 6;
+        RabbitActivateStop rabbit_activate_stop = 7;
+        RabbitConnectionProfile rabbit_connection_profile = 8;
+        RabbitFeatures rabbit_features = 9;
+        RabbitNavigationPoiStarted rabbit_navigation_poi_started = 10;
+        RabbitNavigationPoiStopped rabbit_navigation_poi_stopped = 11;
+        RabbitArrivedAtPoi rabbit_arrived_at_poi = 12;
+        RabbitPoiSelected rabbit_poi_selected = 13;
+        RabbitBreaksReminderType rabbit_breaks_reminder_type = 14;
+        RabbitIsBreakInProgress rabbit_is_break_in_progress = 15;
+        RemoteStatus remote_status = 16;
+        RabbitTransporterSession rabbit_transporter_session = 17;
+
+        /**
+         * Bunny -> Rabbit (1001 ~ 2000)
+         */
+        BunnyNavigationStarted bunny_navigation_started = 1001;
+        BunnyNavigationStopped bunny_navigation_stopped = 1002;
+        BunnyVehicleParkedAtStop bunny_vehicle_parked_at_stop = 1003;
+        BunnyVehicleInMotion bunny_vehicle_in_motion = 1004;
+        BunnyVehicleStopped bunny_vehicle_stopped = 1005;
+        BunnyVehicleSpeed bunny_vehicle_speed = 1006;
+        BunnyVehicleIgnition bunny_vehicle_ignition = 1007;
+        BunnyVehicleParkingBrakeOn bunny_vehicle_parking_brake_on = 1008;
+        BunnyActivateStop bunny_activate_stop = 1010;
+        BunnyRequestDisassociate bunny_request_disassociate = 1011;
+        BunnyVehicleGearPosition bunny_vehicle_gear_position = 1012;
+        BunnyNavigationPoiStarted bunny_navigation_poi_started = 1013;
+        BunnyNavigationPoiStopped bunny_navigation_poi_stopped = 1014;
+        BunnyArrivedAtPoi bunny_arrived_at_poi = 1015;
+        BunnyPoiSelected bunny_poi_selected = 1016;
+
+        /**
+         * Common for Rabbit & Bunny
+         */
+        HeartBeat heartbeat = 2001;
+        RPCMessage rpc_message = 2002;
+    }
+
+    /**
+     * Rabbit -> Bunny
+     */
+    message RabbitNavigationStarted {
+        string stop_key = 1;
+    }
+    message RabbitNavigationStopped { }
+    message RabbitItinerary {
+        option deprecated = true;
+        com.amazon.bunny.datamodels.itinerary.Itinerary itinerary = 1;
+    }
+    message RabbitItineraryStop {
+        com.amazon.bunny.datamodels.itinerary.Stop stop = 1;
+    }
+    message RabbitDriverProfile {
+        string account_id = 1;
+        string last_executed_cbl_code = 2;
+        /**
+        * Session id received from  Rabbit TSMS session
+          - Deprecated use RabbitTransporterSession message instead.
+        */
+        string rabbit_driver_session_id = 3 [deprecated = true];
+    }
+
+    message RabbitTransporterSession {
+        /**
+        * Session id received from  Rabbit TSMS session.
+        */
+        string rabbit_tsms_session_id = 1;
+    }
+
+    message RabbitDriverProximity {
+        Distance distance = 1;
+        enum Distance {
+            UNKNOWN_DISTANCE = 0;
+            FAR = 1;
+            NEAR = 2;
+        }
+    }
+    message RabbitActivateStop {
+        string stop_key = 1;
+        int64 last_action_time = 2;
+        Reason reason = 3;
+        enum Reason {
+            UNKNOWN = 0;
+            DEFAULT = 1;
+            RABBIT_COMPLETED_PREVIOUS_STOP = 2;
+        }
+    }
+    message RabbitConnectionProfile {
+        string rabbit_app_version = 1;
+        string rabbit_app_flavor = 2;
+        string phone_make = 3;
+        string phone_model = 4;
+        string phone_os = 5;
+        string driver_type = 6;
+        string transporter_id = 7;
+        string driver_email = 8;
+        string driver_phone_no = 9;
+        string service_area_code = 10;
+        string driver_name = 11;
+        string rabbit_flavor = 12;
+        string app_lifecycle_id = 13;
+        string phone_carrier = 14;
+        bool device_power_save_mode_enabled = 15;
+        string transporter_country = 16;
+        /**
+         * String representing an Android Locale which implements IETF BCP 47 which is composed
+         * of RFC 4647 "Matching of Language Tags" and RFC 5646 "Tags for Identifying Languages".
+         * Some valid examples being "en", "en-US", "es-US", and "pl-PL".
+         */
+        string locale = 17;
+        /**
+         * String representing the vehicle service tier defined by KITT service.
+         * This is used in route request for commercial restriction, and potential other use cases.
+         */
+        string vehicle_service_tier = 18;
+        /**
+        * Session id received from  Rabbit TSMS session.
+        */
+        string rabbit_driver_session_id = 19 [deprecated = true];
+    }
+
+    message RabbitFeatures {
+        repeated com.amazon.bunny.datamodels.feature.Feature features = 1;
+        // True if the features contains only updated features.
+        // False if the features contains all the features.
+        bool updated_features_only = 2;
+    }
+
+    message RabbitNavigationPoiStarted {
+        com.amazon.bunny.datamodels.poi.PointOfInterest poi = 1;
+    }
+    message RabbitNavigationPoiStopped {
+        com.amazon.bunny.datamodels.poi.PointOfInterest poi = 1;
+    }
+    message RabbitArrivedAtPoi {
+        com.amazon.bunny.datamodels.poi.PointOfInterest poi = 1;
+    }
+    message RabbitPoiSelected {
+        com.amazon.bunny.datamodels.poi.PointOfInterest poi = 1;
+        google.protobuf.Timestamp last_action_time = 2;
+    }
+    message RabbitBreaksReminderType {
+        com.amazon.bunny.datamodels.poi.BreaksEnforcedOptionalReminderType breaksEnforcedOptionalReminderType = 1;
+        com.amazon.bunny.datamodels.poi.BreakReminderDetails break_reminder_details = 2;
+    }
+
+    message RabbitIsBreakInProgress {
+        bool is_break_in_progress = 1;
+        com.amazon.bunny.datamodels.poi.Break break = 2;
+    }
+
+    message RemoteStatus {
+        repeated com.amazon.bunny.datamodels.peripherals.Peripheral connectedPeripherals = 1;
+    }
+    
+    /**
+     * Bunny -> Rabbit
+     */
+    message BunnyNavigationStarted {
+        string stop_key = 1;
+    }
+    message BunnyNavigationStopped { }
+    message BunnyVehicleParkedAtStop {
+        GeoPosition geo_position = 1;
+        message GeoPosition {
+            double lat = 1;
+            double lng = 2;
+            double bearing = 3;
+            double accuracy = 4;
+        }
+        string stop_key = 2;
+        bytes park_image = 3;
+        string fleet_edge_data = 4;
+    }
+    message BunnyVehicleInMotion { }
+    message BunnyVehicleStopped { }
+    message BunnyVehicleSpeed {
+        double speed = 1;
+    }
+    message BunnyVehicleIgnition {
+        string state = 1;
+    }
+    message BunnyVehicleParkingBrakeOn {
+        bool brake_on = 1;
+    }
+    message BunnyActivateStop {
+        string stop_key = 1;
+        bool retry_stop = 2;
+    }
+    message BunnyRequestDisassociate { }
+    message BunnyVehicleGearPosition {
+        GearPosition gear_position = 1;
+        enum GearPosition {
+            UNKNOWN = 0;
+            PARK = 1;
+            REVERSE = 2;
+            NEUTRAL = 3;
+            DRIVE = 4;
+        }
+    }
+
+    message BunnyNavigationPoiStarted {
+        com.amazon.bunny.datamodels.poi.PointOfInterest poi = 1;
+    }
+    message BunnyNavigationPoiStopped {
+        com.amazon.bunny.datamodels.poi.PointOfInterest poi = 1;
+    }
+    message BunnyArrivedAtPoi {
+        com.amazon.bunny.datamodels.poi.PointOfInterest poi = 1;
+    }
+    message BunnyPoiSelected {
+        com.amazon.bunny.datamodels.poi.PointOfInterest poi = 1;
+        google.protobuf.Timestamp last_action_time = 2;
+    }
+
+    /**
+     * Common for Rabbit & Bunny
+     */
+    message HeartBeat { }
+
+    message RPCMessage {
+        bytes data = 1;
+    }
+}

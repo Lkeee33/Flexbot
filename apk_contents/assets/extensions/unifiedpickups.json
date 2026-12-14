@@ -1,0 +1,109 @@
+{
+  "module" : "com.amazon.rabbit.unifiedpickups",
+  "extensions" : [
+    {
+      "id": "com.amazon.unifiedpickups.synchronizer.UnifiedPickupsDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:unifiedpickups:UnifiedPickupsDataSynchronizer",
+        "source": "com.amazon.rabbit.unifiedpickups.synchronizer.UnifiedPickupsDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.unifiedpickups.fulfillmenttypedatahandler.CustomerPickupFulfillmentDataHandler",
+      "extensionPointId": "com.amazon.rabbit.android.onroad.core.FulfillmentTypeDataHandler",
+      "config": {
+        "handler": "com.amazon.rabbit.unifiedpickups.fulfillmenttypedatahandler.CustomerPickupFulfillmentDataHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.GetPendingLabelOnPickupCReturnStopsCountTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:GetPendingLabelOnPickupCReturnStopsCount",
+        "class": "com.amazon.rabbit.unifiedpickups.tasks.GetPendingLabelOnPickupCReturnStopsCountTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.GetPendingLabelOnPickupCReturnTrCountTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:GetPendingLabelOnPickupCReturnTrCount",
+        "class": "com.amazon.rabbit.unifiedpickups.tasks.GetPendingLabelOnPickupCReturnTrCountTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.NumberInstructionsTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:NumberInstructions",
+        "class": "com.amazon.rabbit.unifiedpickups.tasks.NumberInstructionsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.SetAMXLInstructionsTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:SetAMXLInstructions",
+        "class": "com.amazon.rabbit.unifiedpickups.tasks.SetAMXLInstructionsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.EvaluateValidWorkflowConstructsTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:EvaluateValidWorkflowConstructs",
+        "class": "com.amazon.rabbit.unifiedpickups.tasks.EvaluateValidWorkflowConstructsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.SetInstructionsBodyTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:SetInstructionsBody",
+        "class": "com.amazon.rabbit.unifiedpickups.tasks.SetInstructionsBodyTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.SetCancelPickupInstructionTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:SetCancelPickupInstructionResources",
+        "class": "com.amazon.rabbit.unifiedpickups.tasks.SetCancelPickupInstructionTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.ShouldSkipReviewSummaryTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:ShouldSkipReviewSummary",
+        "class": "com.amazon.rabbit.unifiedpickups.tasks.ShouldSkipReviewSummaryTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.ShouldUsePartialPickupTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:ShouldUsePartialPickup",
+        "class": "com.amazon.rabbit.unifiedpickups.tasks.ShouldUsePartialPickupTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.UnifiedPickupsCustomerReturnTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:CustomerReturnTask",
+        "builder": "com.amazon.rabbit.unifiedpickups.tasks.UnifiedPickupsCustomerReturnTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedpickups.tasks.UploadCapturedPhotosTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:unifiedpickups:UploadCapturedPhotos",
+        "class": "com.amazon.rabbit.unifiedpickups.tasks.UploadCapturedPhotosTask"
+      }
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "StartAt": "CheckIdAvailable",
+  "States": {
+    "CheckIdAvailable": {
+      "Comment": "Check if id scan was successful",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.hasId",
+          "BooleanEquals": false,
+          "Next": "MissingId"
+        }
+      ],
+      "Default": "ScanId"
+    },
+    "ScanId": {
+      "Comment": "Scan recipient id",
+      "Type": "Task",
+      "Resource": "rabbit:avd:ScanIdTask",
+      "ResultPath": "$.recipientInfo",
+      "Next": "CheckScanResult"
+    },
+    "CheckScanResult": {
+      "Comment": "Check if id scan was successful",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.recipientInfo.dob",
+              "IsNull": true
+            },
+            {
+              "Variable": "$.recipientInfo.dob",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.recipientInfo.idNumber",
+              "IsNull": true
+            },
+            {
+              "Variable": "$.recipientInfo.idNumber",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.recipientInfo.name",
+              "IsNull": true
+            },
+            {
+              "Variable": "$.recipientInfo.name",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.recipientInfo.isIdExpired",
+              "IsNull": true
+            },
+            {
+              "Variable": "$.recipientInfo.isIdExpired",
+              "IsPresent": false
+            }
+          ],
+          "Next": "ManualEntry"
+        }
+      ],
+      "Default": "IsIdValid"
+    },
+    "ScanSuccessful": {
+      "Type": "Pass",
+      "Result": {
+        "result": "Success"
+      },
+      "ResultPath": "$.output",
+      "Next": "AVDDataCleanup"
+    },
+    "IdExpired": {
+      "Type": "Pass",
+      "Result": {
+        "result": "ExpiredId"
+      },
+      "ResultPath": "$.output",
+      "Next": "DoNotDeliver"
+    },
+    "Underage": {
+      "Type": "Pass",
+      "Result": {
+        "result": "InvalidAge"
+      },
+      "ResultPath": "$.output",
+      "Next": "DoNotDeliver"
+    },
+    "MissingId": {
+      "Type": "Pass",
+      "Result": {
+        "result": "InvalidId"
+      },
+      "ResultPath": "$.output",
+      "Next": "DoNotDeliver"
+    },
+    "IsIdValid": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.recipientInfo.isIdExpired",
+          "BooleanEquals": true,
+          "Next": "IdExpired"
+        },
+        {
+          "Variable": "$.recipientInfo.yearsAboveRequiredAge",
+          "NumericLessThan": 0,
+          "Next": "Underage"
+        }
+      ],
+      "Default": "ScanSuccessful"
+    },
+    "ManualEntry": {
+      "Comment": "Enter any missing recipient information",
+      "Type": "Task",
+      "Resource": "rabbit:avd:ManualEntryTask",
+      "ResultPath": "$.recipientInfo",
+      "Next": "IsIdValid"
+    },
+    "DoNotDeliver": {
+      "Type": "Task",
+      "Resource": "rabbit:avd:DoNotDeliverTask",
+      "InputPath": "$.output.result",
+      "ResultPath": "$.garbage",
+      "Next": "CheckAVDResultAvailable"
+    },
+    "CheckAVDResultAvailable": {
+      "Comment": "Check if recipient info is available",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.recipientInfo",
+          "IsPresent": false,
+          "Next": "DefaultSuccessState"
+        }
+      ],
+      "Default": "AVDDataCleanup"
+    },
+    "AVDDataCleanup": {
+      "Comment": "Write data to viewmodel and erase the data",
+      "Type": "Task",
+      "Resource": "rabbit:avd:AVDDataCleanup",
+      "InputPath": "$.recipientInfo",
+      "ResultPath": "$.recipientInfo",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    }
+  }
+}

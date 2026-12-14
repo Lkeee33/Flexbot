@@ -1,0 +1,15 @@
+{
+    "StartAt": "LaunchMaps",
+    "States": {
+        "LaunchMaps": {
+            "Type": "Task",
+            "Comment": "Show Last Hundred Yards Staging Maps Screen",
+            "Parameters": {
+                "stopId.$": "$.stopId",
+                "isModalStyle": true
+            },
+            "Resource": "rabbit:lasthundredyards:StagingTask",
+            "End": true
+        }
+    }
+}

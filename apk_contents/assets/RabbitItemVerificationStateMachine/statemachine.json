@@ -1,0 +1,1044 @@
+{
+  "Comment": "This State Machine defines Target/Question Verification Workflow State Machine",
+  "StartAt": "SpanStart_ItemVerificationWorkflow",
+  "States": {
+    "SpanStart_ItemVerificationWorkflow": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "ItemVerificationWorkflow"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanStartTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.spanError",
+          "Next": "SpanTimeStart_ItemVerificationWorkflow"
+        }
+      ],
+      "Next": "SpanTimeStart_ItemVerificationWorkflow"
+    },
+    "SpanTimeStart_ItemVerificationWorkflow": {
+      "Type": "Pass",
+      "Parameters": {
+        "miliseconds.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')",
+        "success": true
+      },
+      "ResultPath": "$.itemVerificationWorkflowSpan",
+      "Next": "CheckSource"
+    },
+    "CheckSource": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.source",
+          "IsPresent": false,
+          "Next": "SetSourceToUnknown"
+        },
+        {
+          "Variable": "$.source",
+          "StringEquals": "",
+          "Next": "SetSourceToUnknown"
+        }
+      ],
+      "Default": "InitializeRequiredParameters"
+    },
+    "SetSourceToUnknown": {
+      "Type": "Pass",
+      "Result": "UNKNOWN",
+      "ResultPath": "$.source",
+      "Next": "InitializeRequiredParameters"
+    },
+    "InitializeRequiredParameters": {
+      "Comment": "Initialize required parameters to perform question verification. Currently Contract ID is the same as TR ID. It's named as Contract ID because that's what Contracts team was calling it as part of TBAR",
+      "Type": "Pass",
+      "Parameters": {
+        "contractIds.$": "$.fulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+        "scannableIds.$": "$.fulfillments[*].packageBundle.package.scannableId",
+        "substopKeys.$": "$.fulfillments[*].fulfillment.substopId",
+        "orderId.$": "$.fulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data.orderId"
+      },
+      "ResultPath": "$.requiredParameters",
+      "Next": "FetchTargetsWithQuestions"
+    },
+    "FetchTargetsWithQuestions": {
+      "Comment": "Fetch verification questions from workflow constructs",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "fulfillments.$": "$.fulfillments",
+        "fulfillmentUpdates.$": "$.fulfillmentUpdates",
+        "questionWorkflowConstructs.$": "$.questionWorkflowConstructs"
+      },
+      "Resource": "rabbit:questionverification:FetchVerificationQuestionsTask",
+      "ResultPath": "$.packageQuestions",
+      "Next": "ClearQuestionWCs"
+    },
+    "ClearQuestionWCs": {
+      "Comment": "Removes question WCs from input - to reduce input($) size",
+      "Type": "Pass",
+      "Parameters": {},
+      "ResultPath": "$.questionWorkflowConstructs",
+      "Next": "GetPhotoCaptureRateMetricsWeblabTreatment"
+    },
+    "GetPhotoCaptureRateMetricsWeblabTreatment": {
+      "Comment": "Read the OBD_METRICS_FIXES_PHOTO_CAPTURE_RATE treatment gating the item-verification-started metric. Read outside the package loop, so once per session. IsPackageVerified requires T1 AND workflowType OPEN_BOX_DELIVERY, in that order; on C, on another treatment, or on a non-OBD workflow nothing is emitted. See README.",
+      "Type": "Pass",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"OBD_METRICS_FIXES_PHOTO_CAPTURE_RATE\"}'))"
+      },
+      "ResultPath": "$.photoCaptureRateMetricsWeblab",
+      "Next": "HasMorePackageToVerify"
+    },
+    "HasMorePackageToVerify": {
+      "Comment": "Check if there are any more package which need to be verified",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.packageQuestions.length()",
+          "NumericGreaterThan": 0,
+          "Next": "IsPackageVerified"
+        }
+      ],
+      "Default": "RetrieveVerifiedQuestionsResult"
+    },
+    "IsPackageVerified": {
+      "Comment": "Check if the package has been verified",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.packageQuestions[0].isPackageVerified",
+          "BooleanEquals": true,
+          "Next": "GetRemainingPackages"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.photoCaptureRateMetricsWeblab.treatment",
+              "StringEquals": "T1"
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "OPEN_BOX_DELIVERY"
+            }
+          ],
+          "Next": "RecordPackageVerificationMetric"
+        }
+      ],
+      "Default": "RetrievingTargetsFromPackage"
+    },
+    "RecordPackageVerificationMetric": {
+      "Comment": "Emit the item-verification-started metric, one row per package about to be verified. Gated to OPEN_BOX_DELIVERY, so C-Returns never reaches here and the obd_ UI_FEATURE_TYPE is accurate. Catch must route to RetrievingTargetsFromPackage: JoinToStringTask and RecordMetricsTask can throw, and this is the critical path of every OBD item-verification session. See README.",
+      "Type": "Task",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_interactedwith_feature",
+            "attributes": {
+              "UI_FEATURE_TYPE": "obd_itemverification_started",
+              "STOP_ID.$": "$.stopId",
+              "SCANNABLE_ID.$": "$.packageQuestions[0].scannableId",
+              "TRANSPORT_REQUEST_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.requiredParameters.contractIds)",
+              "WORKFLOW_TYPE.$": "$.workflowType",
+              "SOURCE_ACTIVITY.$": "$.source"
+            },
+            "metrics": {
+              "SUCCESS": 1
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "RetrievingTargetsFromPackage",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "RetrievingTargetsFromPackage"
+        }
+      ]
+    },
+    "RetrievingTargetsFromPackage": {
+      "Comment": "Retrieving targets to be verified from package",
+      "Type": "Pass",
+      "InputPath": "$.packageQuestions[0].questionsInformations",
+      "ResultPath": "$.remainingTargets",
+      "Next": "HasMoreTargetsToVerify"
+    },
+    "HasMoreTargetsToVerify": {
+      "Comment": "Check if there are any more targets which need to be verified",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.remainingTargets.length()",
+          "NumericGreaterThan": 0,
+          "Next": "InitializeCurrentVerification"
+        }
+      ],
+      "Default": "GetRemainingPackages"
+    },
+    "InitializeCurrentVerification": {
+      "Comment": "Initialize current question verification's context including current question, etc.",
+      "Type": "Pass",
+      "Parameters": {
+        "verificationTitle.$": "$.remainingTargets[0].verificationTitle",
+        "currentQuestion": null,
+        "nextQuestionInfo": {}
+      },
+      "ResultPath": "$.currentVerificationContext",
+      "Next": "InitializePreviousQuestionContext"
+    },
+    "InitializePreviousQuestionContext": {
+      "Comment": "Initialize previous question info for all the verified questions",
+      "Type": "Pass",
+      "Parameters": {
+        "targetId.$": "$.remainingTargets[0].targetId",
+        "prevQuestionMap": {}
+      },
+      "ResultPath": "$.previousQuestionContext",
+      "Next": "GetRPCWorkflowType"
+    },
+    "GetRPCWorkflowType": {
+      "Comment": "Get RPCWorkflow type based on the given workflow type.",
+      "Type": "Task",
+      "InputPath": "$.workflowType",
+      "Resource": "rabbit:questionverification:GetRPCWorkflowTypeTask",
+      "ResultPath": "$.rpcWorkflowType",
+      "Next": "GetImageType"
+    },
+    "GetImageType": {
+      "Comment": "Get ImageType based on the given workflow type.",
+      "Type": "Task",
+      "InputPath": "$.workflowType",
+      "Resource": "rabbit:questionverification:GetImageTypeTask",
+      "ResultPath": "$.imageType",
+      "Next": "CheckEnableUnableToTakePhoto"
+    },
+    "CheckEnableUnableToTakePhoto": {
+      "Type": "Choice",
+      "Comment": "Check if enableUnableToTakePhoto parameter exists in input, if not set default to true",
+      "Choices": [
+        {
+          "Variable": "$.enableUnableToTakePhoto",
+          "IsPresent": true,
+          "Next": "DetermineNextQuestion"
+        }
+      ],
+      "Default": "SetDefaultEnableUnableToTakePhoto"
+    },
+    "SetDefaultEnableUnableToTakePhoto": {
+      "Type": "Pass",
+      "Comment": "Set default value for enableUnableToTakePhoto to true when not provided in input",
+      "Result": true,
+      "ResultPath": "$.enableUnableToTakePhoto",
+      "Next": "DetermineNextQuestion"
+    },
+    "DetermineNextQuestion": {
+      "Comment": "Get the next available question to start the question verification flow",
+      "Type": "Task",
+      "Parameters": {
+        "decisionTree.$": "$.remainingTargets[0].decisionTree",
+        "currentQuestion.$": "$.currentVerificationContext.currentQuestion"
+      },
+      "ResultPath": "$.currentVerificationContext.nextQuestionInfo",
+      "Resource": "rabbit:questionverification:DetermineNextQuestionTask",
+      "Next": "HasValidNextQuestion"
+    },
+    "HasValidNextQuestion": {
+      "Comment": "Check if the next question info is valid",
+      "Type": "Choice",
+      "InputPath": "$.currentVerificationContext.nextQuestionInfo",
+      "Choices": [
+        {
+          "Variable": "$.nextQuestionId",
+          "StringEquals": "",
+          "Next": "CheckIfVerificationFailed"
+        }
+      ],
+      "Default": "HasMoreQuestionsToVerify"
+    },
+    "DetermineQuestionTypes": {
+      "Type": "Choice",
+      "Comment": "Invoke different question verification flow depending on different question types",
+      "Choices": [
+        {
+          "Variable": "$.currentVerificationContext.currentQuestion.metaData.type",
+          "StringEquals": "TEXT",
+          "Next": "TextQuestionVerification"
+        },
+        {
+          "Variable": "$.currentVerificationContext.currentQuestion.metaData.type",
+          "StringEquals": "MULTI",
+          "Next": "MultiOptionQuestionVerification"
+        },
+        {
+          "Variable": "$.currentVerificationContext.currentQuestion.metaData.type",
+          "StringEquals": "MEDIA",
+          "Next": "PhotoQuestionVerification"
+        }
+      ],
+      "Default": "RecordUnknownQuestionTypeMetric"
+    },
+    "TextQuestionVerification": {
+      "Type": "Task",
+      "Comment": "Display text verification question for user to answer.",
+      "Parameters": {
+        "question.$": "$.currentVerificationContext.currentQuestion",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:questionverification:TextQuestionTask",
+      "ResultPath": "$.currentVerificationResult",
+      "Next": "UpdateCurrentQuestionResult"
+    },
+    "MultiOptionQuestionVerification": {
+      "Type": "Task",
+      "Comment": "Display multiple option verification question for user to answer.",
+      "Parameters": {
+        "question.$": "$.currentVerificationContext.currentQuestion",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:questionverification:MultiOptionQuestionTask",
+      "ResultPath": "$.currentVerificationResult",
+      "Next": "UpdateCurrentQuestionResult"
+    },
+    "PhotoQuestionVerification": {
+      "Type": "Task",
+      "Comment": "Launch Photo Capturing State Machine to display photo verification question.",
+      "Parameters": {
+        "stateMachineName": "RabbitPhotoVerificationStateMachine",
+        "stateMachineInput": {
+          "question.$": "$.currentVerificationContext.currentQuestion",
+          "transporterId.$": "$.transporterId",
+          "stopId.$": "$.stopId",
+          "placeId.$": "$.placeId[0]",
+          "addressId.$": "$.addressId[0]",
+          "contractIds.$": "$.requiredParameters.contractIds",
+          "scannableIds.$": "$.requiredParameters.scannableIds",
+          "substopKeys.$": "$.requiredParameters.substopKeys",
+          "orderId.$": "$.requiredParameters.orderId",
+          "programType.$": "$.programType",
+          "rpcWorkflowType.$": "$.rpcWorkflowType",
+          "imageType.$": "$.imageType",
+          "workflowType.$": "$.workflowType",
+          "enableUnableToTakePhoto.$": "$.enableUnableToTakePhoto"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.currentVerificationResult",
+      "Next": "UpdateCurrentQuestionResult"
+    },
+    "RecordUnknownQuestionTypeMetric": {
+      "Comment": "Records metric for cases when the question type fetched is unknown",
+      "Type": "Task",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "app_has_invalid_data",
+            "attributes": {
+              "DOCUMENT_ID.$": "currentVerificationContext.currentQuestion.id",
+              "DESCRIPTION.$": "$.currentVerificationContext.currentQuestion.body.description",
+              "SCANNABLE_ID.$": "$.requiredParameters.scannableIds",
+              "STOP_ID.$": "$.stopId",
+              "WORKFLOW_TYPE.$": "$.workflowType",
+              "ERROR_TYPE": "question_type_unknown",
+              "SOURCE_ACTIVITY.$": "$.source"
+            },
+            "metrics": {
+              "SUCCESS": 0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "DetermineNextQuestion"
+    },
+    "UpdateCurrentQuestionResult": {
+      "Comment": "Update current question's result with the verification result",
+      "Type": "Pass",
+      "Parameters": {
+        "id.$": "$.currentVerificationContext.currentQuestion.id",
+        "metaData.$": "$.currentVerificationContext.currentQuestion.metaData",
+        "body.$": "$.currentVerificationContext.currentQuestion.body",
+        "actions.$": "$.currentVerificationContext.currentQuestion.actions",
+        "verificationResult.$": "$.currentVerificationResult.questionVerificationResult"
+      },
+      "ResultPath": "$.currentVerificationContext.currentQuestion",
+      "Next": "DetermineUserAction"
+    },
+    "DetermineUserAction": {
+      "Type": "Choice",
+      "Comment": "Check user action to determine moving forward or going back to the last verified question",
+      "Choices": [
+        {
+          "Variable": "$.currentVerificationResult.userAction",
+          "StringEquals": "ANSWER_ENTERED",
+          "Next": "CreateVerifiedQuestionRecord"
+        },
+        {
+          "Variable": "$.currentVerificationResult.userAction",
+          "StringEquals": "BACK_PRESSED",
+          "Next": "DeterminePreviousQuestion"
+        }
+      ],
+      "Default": "CreateVerifiedQuestionRecord"
+    },
+    "CreateVerifiedQuestionRecord": {
+      "Type": "Pass",
+      "Comment": "Create one question's verification result record",
+      "Parameters": {
+        "id.$": "States.Format('{}-{}', $.remainingTargets[0].targetId, $.currentVerificationContext.currentQuestion.id)",
+        "stopId.$": "$.stopId",
+        "targetId.$": "$.remainingTargets[0].targetId",
+        "questionId.$": "$.currentVerificationContext.currentQuestion.id",
+        "verificationResult.$": "$.currentVerificationResult.questionVerificationResult"
+      },
+      "ResultPath": "$.verifiedQuestionRecord",
+      "Next": "InitializeMetric"
+    },
+    "InitializeMetric": {
+      "Type": "Pass",
+      "Parameters": {
+        "eventName": "user_tapped_ui_element",
+        "attributes": {
+          "DOCUMENT_ID.$": "$.currentVerificationContext.currentQuestion.id",
+          "DESCRIPTION.$": "$.currentVerificationContext.currentQuestion.body.description",
+          "REASON_CODE.$": "$.currentVerificationResult.questionVerificationResult.primaryResult",
+          "OPERATIONAL_STATUS.$": "$.currentVerificationResult.questionVerificationResult.status",
+          "ITEM_TYPE.$": "$.currentVerificationContext.currentQuestion.metaData.type",
+          "STOP_ID.$": "$.stopId",
+          "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.requiredParameters.scannableIds)",
+          "WORKFLOW_TYPE.$": "$.workflowType",
+          "LATITUDE.$": "$.doorstepGeocode.latitude",
+          "LONGITUDE.$": "$.doorstepGeocode.longitude",
+          "SOURCE_ACTIVITY.$": "$.source"
+        }
+      },
+      "ResultPath": "$.metricDetails",
+      "Next": "EmitVerifiedQuestionRecordMetric"
+    },
+    "EmitVerifiedQuestionRecordMetric": {
+      "Type": "Choice",
+      "Comment": "Record success or failure metric based on QuestionVerificationStatus",
+      "Choices": [
+        {
+          "Variable": "$.currentVerificationResult.questionVerificationResult.status",
+          "StringEquals": "SUCCESS",
+          "Next": "RecordSuccessMetric"
+        },
+        {
+          "Variable": "$.currentVerificationResult.questionVerificationResult.status",
+          "StringEquals": "FAILURE",
+          "Next": "RecordFailureMetric"
+        },
+        {
+          "Variable": "$.currentVerificationResult.questionVerificationResult.status",
+          "StringEquals": "SKIPPED",
+          "Next": "RecordFailureMetric"
+        }
+      ],
+      "Default": "SaveVerifiedQuestionRecord"
+    },
+    "RecordSuccessMetric": {
+      "Type": "Task",
+      "Comment": "Record user_tapped_ui_element metric with description questionDescription",
+      "Parameters": {
+        "events": [
+          {
+            "eventName.$": "$.metricDetails.eventName",
+            "attributes.$": "$.metricDetails.attributes",
+            "metrics": {
+              "SUCCESS": 1
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "SaveVerifiedQuestionRecord"
+    },
+    "RecordFailureMetric": {
+      "Type": "Task",
+      "Comment": "Record user_tapped_ui_element metric with description questionDescription",
+      "Parameters": {
+        "events": [
+          {
+            "eventName.$": "$.metricDetails.eventName",
+            "attributes.$": "$.metricDetails.attributes",
+            "metrics": {
+              "SUCCESS": 0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "SaveVerifiedQuestionRecord"
+    },
+    "SaveVerifiedQuestionRecord": {
+      "Type": "Task",
+      "Comment": "Save one question's verification result record into database",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "verifiedQuestion"
+            },
+            "data.$": "States.Array($.verifiedQuestionRecord)"
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.dummy",
+      "Next": "DetermineNextQuestion",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "DetermineNextQuestion"
+        }
+      ]
+    },
+    "DeterminePreviousQuestion": {
+      "Comment": "Determine the previous question information which was verified last time",
+      "Type": "Task",
+      "Parameters": {
+        "decisionTree.$": "$.remainingTargets[0].decisionTree",
+        "prevQuestionMap.$": "$.previousQuestionContext.prevQuestionMap",
+        "currentQuestion.$": "$.currentVerificationContext.currentQuestion"
+      },
+      "ResultPath": "$.currentVerificationContext.nextQuestionInfo",
+      "Resource": "rabbit:questionverification:DeterminePrevQuestionTask",
+      "Next": "HasValidPreviousQuestion"
+    },
+    "HasValidPreviousQuestion": {
+      "Comment": "Check if the previous question info is valid",
+      "Type": "Choice",
+      "InputPath": "$.currentVerificationContext.nextQuestionInfo",
+      "Choices": [
+        {
+          "Variable": "$.nextQuestionId",
+          "StringEquals": "",
+          "Next": "CheckIfVerificationFailed"
+        }
+      ],
+      "Default": "RetrievePreviousQuestionVerificationRecords"
+    },
+    "RetrievePreviousQuestionVerificationRecords": {
+      "Type": "Task",
+      "Comment": "Retrieve the previous question verification records from the verifiedQuestion tables",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "verifiedQuestion",
+            "predicates": [
+              {
+                "operands.$": "States.Array('targetId', $.remainingTargets[0].targetId))",
+                "type": "eq"
+              },
+              {
+                "operands.$": "States.Array('questionId', $.currentVerificationContext.nextQuestionInfo.nextQuestionId)",
+                "type": "eq"
+              }
+            ],
+            "type": "and"
+          }
+        ]
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.previousQuestionRecords",
+      "Next": "SimplifyPreviousQuestionVerificationRecords",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "SimplifyPreviousQuestionVerificationRecords"
+        }
+      ]
+    },
+    "SimplifyPreviousQuestionVerificationRecords": {
+      "Comment": "Simplify the previous question verification result records",
+      "Type": "Pass",
+      "InputPath": "$.previousQuestionRecords.records[0].data",
+      "ResultPath": "$.simplePreviousQuestionRecords",
+      "Next": "ShouldDeletePreviousQuestionVerificationRecords"
+    },
+    "ShouldDeletePreviousQuestionVerificationRecords": {
+      "Comment": "Check if the previous question verification result records exist, to decide if delete the previous question verification records or not",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.simplePreviousQuestionRecords.length()",
+          "NumericGreaterThan": 0,
+          "Next": "ShouldDeletePhotosFromCache"
+        }
+      ],
+      "Default": "NavigateNextQuestion"
+    },
+    "ShouldDeletePhotosFromCache": {
+      "Comment": "Check the question type of previous question verification records",
+      "Type": "Choice",
+      "InputPath": "$.simplePreviousQuestionRecords[0]",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.verificationResult.associatedResults.PHOTO_ID",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.verificationResult.associatedResults.PHOTO_META_DATA_ID",
+              "IsPresent": true
+            }
+          ],
+          "Next": "DeletePreviousPhotoFromCache"
+        }
+      ],
+      "Default": "DeletePreviousQuestionVerificationRecords"
+    },
+    "DeletePreviousPhotoFromCache": {
+      "Comment": "Delete the previous taken photo from persistence store",
+      "Type": "Task",
+      "Parameters": {
+        "photoId.$": "$.simplePreviousQuestionRecords[0].verificationResult.associatedResults.PHOTO_ID",
+        "photoMetaDataId.$": "$.simplePreviousQuestionRecords[0].verificationResult.associatedResults.PHOTO_META_DATA_ID",
+        "cacheType.$": "$.rpcWorkflowType"
+      },
+      "Resource": "rabbit:reusablephotocomponent:DeletePhotoTask",
+      "ResultPath": "$.deleteResult",
+      "Next": "DeletePreviousQuestionVerificationRecords"
+    },
+    "DeletePreviousQuestionVerificationRecords": {
+      "Comment": "Delete the previous question verification records from the verifiedQuestion tables",
+      "Type": "Task",
+      "Parameters": {
+        "records": [{
+          "metadata": {
+            "table": "verifiedQuestion"
+          },
+          "ids.$": "$.simplePreviousQuestionRecords[*].id"
+        }]
+      },
+      "Resource": "rabbit:Delete",
+      "ResultPath": "$.garbage",
+      "Next": "NavigateNextQuestion",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "NavigateNextQuestion"
+        }
+      ]
+    },
+    "UpdatePreviousQuestionMap": {
+      "Comment": "Update prevQuestionMap with mapping between next question id and current question id",
+      "Type": "Task",
+      "Parameters": {
+        "prevQuestionMap.$": "$.previousQuestionContext.prevQuestionMap",
+        "currentQuestion.$": "$.currentVerificationContext.currentQuestion",
+        "nextQuestionId.$": "$.currentVerificationContext.nextQuestionInfo.nextQuestionId"
+      },
+      "ResultPath": "$.previousQuestionContext.prevQuestionMap",
+      "Resource": "rabbit:questionverification:UpdatePrevQuestionMapTask",
+      "Next": "NavigateNextQuestion"
+    },
+    "NavigateNextQuestion": {
+      "Comment": "Navigate to the next question in the remaining questions.",
+      "Type": "Pass",
+      "Parameters": {
+        "currentQuestion.$": "$.remainingTargets[0].questions[?(@.id==$.currentVerificationContext.nextQuestionInfo.nextQuestionId)]"
+      },
+      "ResultPath": "$.currentVerificationContext",
+      "Next": "GetNextQuestion"
+    },
+    "GetNextQuestion": {
+      "Comment": "Get the next question in the remaining questions",
+      "Type": "Pass",
+      "Parameters": {
+        "currentQuestion.$": "$.currentVerificationContext.currentQuestion[0]"
+      },
+      "ResultPath": "$.currentVerificationContext",
+      "Next": "DetermineQuestionTypes"
+    },
+    "HasMoreQuestionsToVerify": {
+      "Comment": "Check if there are more questions which need to be verified",
+      "Type": "Choice",
+      "InputPath": "$.currentVerificationContext",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.nextQuestionInfo.nextQuestionId",
+              "StringEquals": ""
+            },
+            {
+              "Variable": "$.nextQuestionInfo.nextQuestionId",
+              "StringEquals": "_terminal_"
+            }
+          ],
+          "Next": "RetrievePhotoVerificationRecords"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.nextQuestionInfo.nodeDetails",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.nextQuestionInfo.nodeDetails.metaData.nodeType",
+              "StringEquals": "TERMINAL"
+            }
+          ],
+          "Next": "CheckIfVerificationFailed"
+        }
+      ],
+      "Default": "UpdatePreviousQuestionMap"
+    },
+    "CheckIfVerificationFailed": {
+      "Comment": "Check if the termination status is success or failed",
+      "Type": "Choice",
+      "InputPath": "$.currentVerificationContext.nextQuestionInfo.nodeDetails.metaData",
+      "Choices": [
+        {
+          "Variable": "$.terminationStatus",
+          "StringEquals": "FAILURE",
+          "Next": "DisplayVerificationFailedNotification"
+        }
+      ],
+      "Default": "CreateVerifiedTargetRecord"
+    },
+    "DisplayVerificationFailedNotification": {
+      "Type": "Task",
+      "Comment": "Display verification failed banner.",
+      "Parameters": {
+        "notificationType": "VERIFICATION_FAILED"
+      },
+      "ResultPath": "$.dummy",
+      "Resource": "rabbit:common:DisplayNotificationTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.dummy",
+          "Next": "CreateVerifiedTargetRecord"
+        }
+      ],
+      "Next": "CreateVerifiedTargetRecord"
+    },
+    "CreateVerifiedTargetRecord": {
+      "Type": "Pass",
+      "Comment": "Create verified target record",
+      "Parameters": {
+        "id.$": "States.Format('{}-{}', $.packageQuestions[0].scannableId, $.remainingTargets[0].targetId)",
+        "stopId.$": "$.stopId",
+        "scannableId.$": "$.packageQuestions[0].scannableId",
+        "targetId.$": "$.remainingTargets[0].targetId",
+        "terminationStatus.$": "$.currentVerificationContext.nextQuestionInfo.nodeDetails.metaData.terminationStatus",
+        "terminationId.$": "$.currentVerificationContext.nextQuestionInfo.nodeDetails.nodeId"
+      },
+      "ResultPath": "$.verifiedTargetRecord",
+      "Next": "SaveVerifiedTargetRecord"
+    },
+    "SaveVerifiedTargetRecord": {
+      "Type": "Task",
+      "Comment": "Save one verified target record into database",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "targetState"
+            },
+            "data.$": "States.Array($.verifiedTargetRecord)"
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.dummy",
+      "Next": "RetrievePhotoVerificationRecords",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "RetrievePhotoVerificationRecords"
+        }
+      ]
+    },
+    "RetrievePhotoVerificationRecords": {
+      "Type": "Task",
+      "Comment": "Retrieve media questions' result from the verifiedQuestion tables",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "verifiedQuestion",
+            "predicates": [
+              {
+                "operands.$": "States.Array('targetId', $.remainingTargets[0].targetId))",
+                "type": "eq"
+              },
+              {
+                "operands.$": "States.Array('questionId', $.remainingTargets[0].questions[?(@.metaData.type == 'MEDIA')].id)",
+                "type": "in"
+              }
+            ],
+            "type": "and"
+          }
+        ]
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.totalResult",
+      "Next": "LaunchPostPhotoVerificationStateMachine"
+    },
+    "LaunchPostPhotoVerificationStateMachine": {
+      "Comment": "Launch Post Photo Capturing State Machine to Review photo verification question.",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineInput": {
+          "addressId.$": "$.addressId[0]",
+          "contractIds.$": "$.requiredParameters.contractIds",
+          "orderId.$": "$.requiredParameters.orderId",
+          "placeId.$": "$.placeId[0]",
+          "programType.$": "$.programType",
+          "questions.$": "$.remainingTargets[0].questions[?(@.metaData.type == 'MEDIA')]",
+          "rpcPhotosData.$": "$.totalResult.records[0].data",
+          "scannableIds.$": "$.requiredParameters.scannableIds",
+          "stopId.$": "$.stopId",
+          "substopKeys.$": "$.requiredParameters.substopKeys",
+          "transporterId.$": "$.transporterId",
+          "workflowType.$": "$.workflowType",
+          "rpcWorkflowType.$": "$.rpcWorkflowType",
+          "enableUnableToTakePhoto.$": "$.enableUnableToTakePhoto"
+        },
+        "stateMachineName": "RabbitPostPhotoVerificationStateMachine"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.postPhotoResult",
+      "Next": "DetermineReviewAllPhotosUserAction"
+    },
+    "DetermineReviewAllPhotosUserAction": {
+      "Comment": "Check user action for Review All Photos screen",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.postPhotoResult.userAction",
+          "StringEquals": "BACK_PRESSED",
+          "Next": "UpdateNextQuestionInfoOnBackPressedFromReviewAllPhotos"
+        }
+      ],
+      "Default": "UpdatePhotoVerificationRecords"
+    },
+    "UpdateNextQuestionInfoOnBackPressedFromReviewAllPhotos": {
+      "Comment": "Update next question information after back-pressed from Review All Photos screen",
+      "Type": "Pass",
+      "Parameters": {
+        "nextQuestionId.$": "$.currentVerificationContext.currentQuestion.id",
+        "nodeDetails": {}
+      },
+      "ResultPath": "$.currentVerificationContext.nextQuestionInfo",
+      "Next": "HasValidPreviousQuestion"
+    },
+    "UpdatePhotoVerificationRecords": {
+      "Comment": "Map state to resave the latest question's answer",
+      "Type": "Map",
+      "ItemsPath": "$.postPhotoResult.reviewedPhotoData",
+      "ResultPath": "$.totalResult",
+      "MaxConcurrency": 1,
+      "Iterator": {
+        "StartAt": "SaveVerifiedQuestionRecord",
+        "States": {
+          "SaveVerifiedQuestionRecord": {
+            "Type": "Task",
+            "Comment": "Save one question's verification result record into database",
+            "Parameters": {
+              "records": [
+                {
+                  "metadata": {
+                    "table": "verifiedQuestion"
+                  },
+                  "data.$": "States.Array($)"
+                }
+              ]
+            },
+            "Resource": "rabbit:Upsert",
+            "End": true
+          }
+        }
+      },
+      "Next": "GetRemainingTargets"
+    },
+    "GetRemainingTargets": {
+      "Comment": "Remove the first target which has been verified in the list and get the remaining targets",
+      "Type": "Pass",
+      "InputPath": "$.remainingTargets[1:]",
+      "ResultPath": "$.remainingTargets",
+      "Next": "HasMoreTargetsToVerify"
+    },
+    "GetRemainingPackages": {
+      "Comment": "Remove the first package which has been verified in the list and get the remaining packages",
+      "Type": "Pass",
+      "InputPath": "$.packageQuestions[1:]",
+      "ResultPath": "$.packageQuestions",
+      "Next": "HasMorePackageToVerify"
+    },
+    "RetrieveVerifiedQuestionsResult": {
+      "Comment": "Retrieve the verified questions' result from data store.",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "verifiedQuestion",
+            "predicates": [
+              {
+                "operands.$": "States.Array('stopId', $.stopId)",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ]
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.verifiedQuestionsResult",
+      "Next": "RetrieveVerifiedTargetsResult",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "MarkItemVerificationWorkflowSpanFailed"
+        }
+      ]
+    },
+    "CreateQuestionVerificationTypeData": {
+      "Comment": "This state is to create question verification type data to fill in WorkflowConstructTypeDataMap",
+      "Type": "Task",
+      "Parameters": {
+        "verifiedQuestionResults.$": "$.verifiedQuestionsResult.records[0].data",
+        "verifiedTargetResults.$": "$.verifiedTargetsResult.records[0].data"
+      },
+      "Resource": "rabbit:questionverification:CreateQuestionVerificationTypeDataTask",
+      "ResultPath": "$.workflowResult",
+      "Next": "PassTargetVerificationStatusData"
+    },
+    "RetrieveVerifiedTargetsResult": {
+      "Comment": "Retrieve all verified target results from data store.",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "targetState",
+            "predicates": [
+              {
+                "operands.$": "States.Array('stopId', $.stopId)",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ]
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.verifiedTargetsResult",
+      "Next": "CreateQuestionVerificationTypeData",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "MarkItemVerificationWorkflowSpanFailed"
+        }
+      ]
+    },
+    "PassTargetVerificationStatusData": {
+      "Comment": "This state is to pass retrieved target verification status data",
+      "Type": "Pass",
+      "InputPath": "$.verifiedTargetsResult.records[0].data",
+      "ResultPath": "$.targetVerificationStatusData",
+      "Next": "SpanTimeEnd_ItemVerificationWorkflow"
+    },
+    "MarkItemVerificationWorkflowSpanFailed": {
+      "Comment": "$.error is also set by recoverable catches that continue, so only these two terminal catches mark the span failed.",
+      "Type": "Pass",
+      "Parameters": {
+        "miliseconds.$": "$.itemVerificationWorkflowSpan.miliseconds",
+        "success": false
+      },
+      "ResultPath": "$.itemVerificationWorkflowSpan",
+      "Next": "SpanTimeEnd_ItemVerificationWorkflow"
+    },
+    "SpanTimeEnd_ItemVerificationWorkflow": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')",
+        "value2.$": "$.itemVerificationWorkflowSpan.miliseconds"
+      },
+      "ResultPath": "$.spanDurationParams_ItemVerificationWorkflow",
+      "Next": "SpanEnd_ItemVerificationWorkflow"
+    },
+    "SpanEndWithoutDuration_ItemVerificationWorkflow": {
+      "Type": "Task",
+      "Comment": "Telemetry must never fail a finished verification",
+      "Parameters": {
+        "spanName": "ItemVerificationWorkflow",
+        "success.$": "$.itemVerificationWorkflowSpan.success"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.spanError",
+          "Next": "EndProcess"
+        }
+      ],
+      "Next": "EndProcess"
+    },
+    "SpanEnd_ItemVerificationWorkflow": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "ItemVerificationWorkflow",
+        "success.$": "$.itemVerificationWorkflowSpan.success",
+        "durationInMillis.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.spanDurationParams_ItemVerificationWorkflow)"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.spanError",
+          "Next": "SpanEndWithoutDuration_ItemVerificationWorkflow"
+        }
+      ],
+      "Next": "EndProcess"
+    },
+    "EndProcess": {
+      "Comment": "Pass method to exit question verification workflow",
+      "Type": "Pass",
+      "Parameters": {
+        "questionVerificationWorkflowData.$": "$.workflowResult",
+        "targetVerificationStatusData.$": "$.targetVerificationStatusData"
+      },
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,262 @@
+{
+  "module": "app",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.startup.Sync",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:Sync",
+        "builder": "com.amazon.rabbit.android.startup.SyncTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.startup.DeleteCachedTransporter",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:startup:DeleteCachedTransporter",
+        "class" : "com.amazon.rabbit.android.startup.DeleteCachedTransporterTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.startup.InitMapsFeatures",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:startup:InitMapsFeatures",
+        "class" : "com.amazon.rabbit.android.startup.InitMapsFeaturesTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.startup.SetSecurityCheck",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:startup:SetSecurityCheck",
+        "class" : "com.amazon.rabbit.android.startup.SetSecurityCheckTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.startup.StartupDone",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:startup:StartupDone",
+        "class" : "com.amazon.rabbit.android.startup.StartupDoneTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.SetBluetoothDisabledLifecycle",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:startup:SetBluetoothDisabledLifecycle",
+        "class": "com.amazon.rabbit.android.startup.SetBluetoothDisabledLifecycleTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.Permissions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:PermissionsTask",
+        "builder": "com.amazon.rabbit.android.startup.PermissionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.UpdateConditions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:UpdateConditions",
+        "builder": "com.amazon.rabbit.android.startup.UpdateConditionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.FetchSchedulingOptions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:startup:FetchSchedulingOptions",
+        "class": "com.amazon.rabbit.android.startup.FetchSchedulingOptionsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.VirtualID",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:VirtualID",
+        "builder": "com.amazon.rabbit.android.startup.VirtualIDTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.CspServiceAreaSelection",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:CspServiceAreaSelection",
+        "builder": "com.amazon.rabbit.android.startup.CspServiceAreaSelectionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.Onboarding",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:Onboarding",
+        "builder": "com.amazon.rabbit.android.startup.OnboardingTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.SecurityAdmin",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:SecurityAdmin",
+        "builder": "com.amazon.rabbit.android.startup.SecurityAdminTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.UpdateWorkflow",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:UpdateWorkflow",
+        "builder": "com.amazon.rabbit.android.startup.UpdateWorkflowTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.DeviceEligibility",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:DeviceEligibility",
+        "builder": "com.amazon.rabbit.android.startup.DeviceEligibilityTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.OperationalStatusInvariantsTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:startup:EnforceOperationalInvariants",
+        "class": "com.amazon.rabbit.android.startup.OperationalStatusInvariantsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.MposInit",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:MposInit",
+        "builder": "com.amazon.rabbit.android.startup.MposInitTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.MessageQueueStart",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:startup:MessageQueueStart",
+        "class": "com.amazon.rabbit.android.startup.MessageQueueStartTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.RegisterTransporterForNewsfeed",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:startup:RegisterTransporterForNewsfeed",
+        "class": "com.amazon.rabbit.android.startup.RegisterTransporterForNewsfeedTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.startup.LanguageSelection",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:LanguageSelection",
+        "builder": "com.amazon.rabbit.android.startup.LanguageSelectionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.startup.PhoneNumberVerification",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:PhoneNumberVerification",
+        "builder": "com.amazon.rabbit.android.startup.PhoneNumberVerificationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.MinSupported",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:MinSupported",
+        "builder": "com.amazon.rabbit.android.startup.MinSupportedTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.DisplayNotificationCenter",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:DisplayNotificationCenter",
+        "builder": "com.amazon.rabbit.android.startup.DisplayNotificationCenterTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.LoginFragment",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:LoginFragment",
+        "builder": "com.amazon.rabbit.android.startup.LoginFragmentTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.HandleBrowsableTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:startup:HandleBrowsableTask",
+        "class": "com.amazon.rabbit.android.startup.HandleBrowsableTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.base.StartupStateMachineDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:startup:StartupStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.startup.base.StartupStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.SyncNaviGuidanceTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:startup:SyncNaviGuidance",
+        "class": "com.amazon.rabbit.android.startup.SyncNaviGuidanceTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.GetMissingPermissionsTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:startup:GetMissingPermissionsTask",
+        "class": "com.amazon.rabbit.android.startup.GetMissingPermissionsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.presentation.permissions.taskhandler.RequestPermissionsTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:RequestPermissionsTask",
+        "builder": "com.amazon.rabbit.android.presentation.permissions.taskhandler.RequestPermissionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.startup.DisplaySunsetBlocker",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:startup:DisplaySunsetBlocker",
+        "builder": "com.amazon.rabbit.android.presentation.sunset.SunsetTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.presentation.fullfunnel.FullFunnelTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:startup:FullFunnel",
+        "builder": "com.amazon.rabbit.android.presentation.fullfunnel.FullFunnelTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.presentation.fullfunnel.FullFunnelStateHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.runtime.extensions.State",
+      "config": {
+        "arn": "rabbit:startup:FullFunnelAspect",
+        "class": "com.amazon.rabbit.android.presentation.fullfunnel.FullFunnelAspectBuilder"
+      }
+    }
+  ]
+}

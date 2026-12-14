@@ -1,0 +1,346 @@
+{
+  "Comment": "This is the state machine used for converting FIPs FulfillmentBasedItinerary data to App based fulfillment models.",
+  "Version": "1.0",
+  "StartAt": "TranslateFipsItinerary",
+  "States": {
+    "TranslateFipsItinerary": {
+      "Comment": "Translate the FIPs model into our fulfillment model to diff with current datastore",
+      "Type": "Task",
+      "InputPath": "$.itinerary",
+      "ResultPath": "$.models",
+      "Resource": "rabbit:itinerary:TranslateFipsFulfillmentItineraryTask",
+      "Next": "ClearFips"
+    },
+    "ClearFips": {
+      "Comment": "Removes fips model from input - to reduce input($) size",
+      "Type": "Pass",
+      "Parameters": { },
+      "ResultPath": "$.itinerary",
+      "Next": "SelectAllModels"
+    },
+    "SelectAllModels": {
+      "Comment": "Retrieve all existing data models to allow diff for upserts",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          { "table": "address" }, 
+          { "table": "container" }, 
+          { "table": "fulfillment" }, 
+          { "table": "package" }, 
+          { "table": "stop" }, 
+          { "table": "substop" },
+          { "table": "workflowConstruct" },
+          { "table": "trIdToFulfillmentIdsMap" },
+          {
+            "table": "fulfillmentUpdate",
+            "fields": [ "referenceId" ]
+          }
+        ]
+      },
+      "ResultPath": "$.selectOutput",
+      "Resource": "rabbit:Select",
+      "Next": "UpdateSelectOutput"
+    },
+    "UpdateSelectOutput": {
+      "Comment": "Debugging: Rebuilds $.models from datastore models for verification",
+      "Type": "Pass",
+      "Parameters": {
+        "addresses.$": "$.selectOutput.records[?(@.metadata.table == 'address')].data",
+        "containers.$": "$.selectOutput.records[?(@.metadata.table == 'container')].data",
+        "fulfillments.$": "$.selectOutput.records[?(@.metadata.table == 'fulfillment')].data",
+        "packages.$": "$.selectOutput.records[?(@.metadata.table == 'package')].data",
+        "stops.$": "$.selectOutput.records[?(@.metadata.table == 'stop')].data",
+        "substops.$": "$.selectOutput.records[?(@.metadata.table == 'substop')].data",
+        "workflowConstructs.$": "$.selectOutput.records[?(@.metadata.table == 'workflowConstruct')].data",
+        "trIdToFulfillmentIdsMap.$": "$.selectOutput.records[?(@.metadata.table == 'trIdToFulfillmentIdsMap')].data",
+        "fulfillmentUpdateIds.$": "$.selectOutput.records[?(@.metadata.table == 'fulfillmentUpdate')].data"
+      },
+      "ResultPath": "$.selectOutput",
+      "Next": "GatherPendingFulfillments"
+    },
+    "GatherPendingFulfillments": {
+      "Comment": "Collects pending id's for fulfillments",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[?(@.id in $.selectOutput.fulfillmentUpdateIds[0][*].referenceId)]"
+      },
+      "ResultPath": "$.pending",
+      "Next": "GatherPendingIds"
+    },
+    "GatherPendingIds": {
+      "Comment": "Collects pending id's for all models",
+      "Type": "Pass",
+      "Parameters": {
+        "substopAddressIds": [],
+        "stopAddressIds": [],
+        "containerIds": [],
+        "fulfillmentIds.$": "$.pending.fulfillments[*].id",
+        "packageIds.$": "$.pending.fulfillments[*].externalRefIds",
+        "stopIds.$": "$.pending.fulfillments[*].stopId",
+        "substopIds.$": "$.pending.fulfillments[*].substopId",
+        "workflowConstructIds": "$.models.workflowConstructs[?((@.targetType == 'ADDRESS' && @.targetId in $.pending.stopAddressIds) || (@.targetType == 'ADDRESS' && @.targetId in $.pending.substopAddressIds) || (@.targetType == 'FULFILLMENT' && @.targetId in $.pending.fulfillmentIds) || (@.targetType == 'STOP' && @.targetId in $.pending.stopIds) || (@.targetType == 'PACKAGE' && @.targetId in $.pending.packageIds) || (@.targetType == 'SUBSTOP' && @.targetId in $.pending.substopIds))].id"
+      },
+      "ResultPath": "$.pending",
+      "Next": "GatherContainerIds"
+    },
+    "GatherContainerIds": {
+      "Comment": "Collects pending container id's",
+      "Type": "Pass",
+      "InputPath": "$.models.packages[?(@.id in $.pending.packageIds)].containerId",
+      "ResultPath": "$.pending.containerIds",
+      "Next": "GatherPendingAddressSubstopIds"
+    },
+    "GatherPendingAddressSubstopIds": {
+      "Comment": "Collects pending substop address id's",
+      "Type": "Pass",
+      "InputPath": "$.models.substops[?(@.id in $.pending.substopIds)].addressId",
+      "ResultPath": "$.pending.substopAddressIds",
+      "Next": "GatherPendingAddressStopIds"
+    },
+    "GatherPendingAddressStopIds": {
+      "Comment": "Collects pending stop address id's",
+      "Type": "Pass",
+      "InputPath": "$.models.stops[?(@.id in $.pending.stopIds)].addressId",
+      "ResultPath": "$.pending.stopAddressIds",
+      "Next": "RemovePendingModels"
+    },
+    "RemovePendingModels": {
+      "Comment": "Removes any pending objects from the update models",
+      "Type": "Pass",
+      "Parameters": {
+        "addresses.$": "$.models.addresses[?(@.id nin $.pending.substopAddressIds)]",
+        "containers.$": "$.models.containers[?(@.id nin $.pending.containerIds)]",
+        "fulfillments.$": "$.models.fulfillments[?(@.id nin $.pending.fulfillmentIds)]",
+        "packages.$": "$.models.packages[?(@.id nin $.pending.packageIds)]",
+        "stops.$": "$.models.stops[?(@.id nin $.pending.stopIds)]",
+        "substops.$": "$.models.substops[?(@.id nin $.pending.substopIds)]",
+        "workflowConstructs.$": "$.models.workflowConstructs[?((@.targetType == 'ADDRESS' && @.targetId nin $.pending.stopAddressIds) || (@.targetType == 'ADDRESS' && @.targetId nin $.pending.substopAddressIds) || (@.targetType == 'FULFILLMENT' && @.targetId nin $.pending.fulfillmentIds) || (@.targetType == 'STOP' && @.targetId nin $.pending.stopIds) || (@.targetType == 'PACKAGE' && @.targetId nin $.pending.packageIds) || (@.targetType == 'SUBSTOP' && @.targetId nin $.pending.substopIds))]",
+        "trIdToFulfillmentIdsMap.$": "$.models.trIdToFulfillmentIdsMap"
+      },
+      "ResultPath": "$.models",
+      "Next": "RemovePendingAddressModels"
+    },
+    "RemovePendingAddressModels": {
+      "Comment": "Removes any pending stop addresses from the update models",
+      "Type": "Pass",
+      "InputPath": "$.models.addresses[?(@.id nin $.pending.stopAddressIds)]",
+      "ResultPath": "$.models.addresses",
+      "Next": "RemovePendingSelectOutput"
+    },
+    "RemovePendingSelectOutput": {
+      "Comment": "Removes any pending objects from the select models",
+      "Type": "Pass",
+      "Parameters": {
+        "addresses.$": "$.selectOutput.addresses[0][?(@.id nin $.pending.substopAddressIds)]",
+        "containers.$": "$.selectOutput.containers[0][?(@.id nin $.pending.containerIds)]",
+        "fulfillments.$": "$.selectOutput.fulfillments[0][?(@.id nin $.pending.fulfillmentIds)]",
+        "packages.$": "$.selectOutput.packages[0][?(@.id nin $.pending.packageIds)]",
+        "stops.$": "$.selectOutput.stops[0][?(@.id nin $.pending.stopIds)]",
+        "substops.$": "$.selectOutput.substops[0][?(@.id nin $.pending.substopIds)]",
+        "workflowConstructs.$": "$.selectOutput.workflowConstructs[0][?((@.targetType == 'ADDRESS' && @.targetId nin $.pending.stopAddressIds) || (@.targetType == 'ADDRESS' && @.targetId nin $.pending.substopAddressIds) || (@.targetType == 'FULFILLMENT' && @.targetId nin $.pending.fulfillmentIds) || (@.targetType == 'STOP' && @.targetId nin $.pending.stopIds) || (@.targetType == 'PACKAGE' && @.targetId nin $.pending.packageIds) || (@.targetType == 'SUBSTOP' && @.targetId nin $.pending.substopIds))]",
+        "trIdToFulfillmentIdsMap.$": "$.selectOutput.trIdToFulfillmentIdsMap[0]"
+      },
+      "ResultPath": "$.selectOutput",
+      "Next": "RemovePendingAddressSelectOutput"
+    },
+    "RemovePendingAddressSelectOutput": {
+      "Comment": "Removes any pending stop addresses from the select models",
+      "Type": "Pass",
+      "InputPath": "$.models.addresses[?(@.id nin $.pending.stopAddressIds)]",
+      "ResultPath": "$.models.addresses",
+      "Next": "SavePendingTrIds"
+    },
+    "SavePendingTrIds": {
+      "Comment": "Filters pending TRs to return to the itinerary sync from associated fulfillmentIds",
+      "Type": "Pass",
+      "InputPath": "$.models.trIdToFulfillmentIdsMap[?(@.value anyof $.pending.fulfillmentIds)].key",
+      "ResultPath": "$.pendingTrIds",
+      "Next": "UpdateAddresses"
+    },
+    "UpdateAddresses": {
+      "Comment": "Diff addresses model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "address",
+          "currentModels.$": "$.selectOutput.addresses",
+          "updatedModels.$": "$.models.addresses"
+        }
+      },
+      "ResultPath": "$.models.addresses",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateContainers"
+    },
+    "UpdateContainers": {
+      "Comment": "Diff containers model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "container",
+          "currentModels.$": "$.selectOutput.containers",
+          "updatedModels.$": "$.models.containers"
+        }
+      },
+      "ResultPath": "$.models.containers",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateFulfillments"
+    },
+    "UpdateFulfillments": {
+      "Comment": "Diff fulfillments model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "fulfillment",
+          "currentModels.$": "$.selectOutput.fulfillments",
+          "updatedModels.$": "$.models.fulfillments"
+        }
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdatePackages"
+    },
+    "UpdatePackages": {
+      "Comment": "Diff packages model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "package",
+          "currentModels.$": "$.selectOutput.packages",
+          "updatedModels.$": "$.models.packages"
+        }
+      },
+      "ResultPath": "$.models.packages",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateStops"
+    },
+    "UpdateStops": {
+      "Comment": "Diff stops model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "stop",
+          "currentModels.$": "$.selectOutput.stops",
+          "updatedModels.$": "$.models.stops"
+        }
+      },
+      "ResultPath": "$.models.stops",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateSubstops"
+    },
+    "UpdateSubstops": {
+      "Comment": "Diff substops model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "substop",
+          "currentModels.$": "$.selectOutput.substops",
+          "updatedModels.$": "$.models.substops"
+        }
+      },
+      "ResultPath": "$.models.substops",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateWorkflowConstructs"
+    },
+    "UpdateWorkflowConstructs": {
+      "Comment": "Diff workflowConstructs model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "workflowConstruct",
+          "currentModels.$": "$.selectOutput.workflowConstructs",
+          "updatedModels.$": "$.models.workflowConstructs"
+        }
+      },
+      "ResultPath": "$.models.workflowConstructs",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateTrIdToFulfillmentIdsMap"
+    },
+    "UpdateTrIdToFulfillmentIdsMap": {
+      "Comment": "Diff trIdToFulfillmentIdsMap model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "trIdToFulfillmentIdsMap",
+          "currentModels.$": "$.selectOutput.trIdToFulfillmentIdsMap",
+          "updatedModels.$": "$.models.trIdToFulfillmentIdsMap"
+        }
+      },
+      "ResultPath": "$.models.trIdToFulfillmentIdsMap",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdatesComplete"
+    },
+    "UpdatesComplete": {
+      "Comment": "Updates are complete - this is a branch point, can also change Next to SelectModelAndShow for debugging purposes",
+      "Type": "Pass",
+      "Parameters": {},
+      "ResultPath": "$.models",
+      "Next": "ExitWithoutError"
+    },
+    "SelectModelAndShow": {
+      "Comment": "Debugging: Will select entire model from datastore to verify",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          { "table": "address" }, 
+          { "table": "container" }, 
+          { "table": "fulfillment" }, 
+          { "table": "package" }, 
+          { "table": "stop" }, 
+          { "table": "substop" },
+          { "table": "workflowConstruct" },
+          { "table": "trIdToFulfillmentIdsMap" }
+        ]
+      },
+      "ResultPath": "$.selectOutput",
+      "Resource": "rabbit:Select",
+      "Next": "UpdateModels"
+    },
+    "UpdateModels": {
+      "Comment": "Debugging: Rebuilds $.models from datastore models for verification",
+      "Type": "Pass",
+      "InputPath": "$.selectOutput.records",
+      "ResultPath": "$.models",
+      "Next": "ClearSelectOutput"
+    },
+    "ClearSelectOutput": {
+      "Comment": "Debugging: Clears selectOutput for noise reduction in logging while testing",
+      "Type": "Pass",
+      "Parameters": { },
+      "ResultPath": "$.selectOutput",
+      "Next": "ExitWithoutError"
+    },
+    "ExitWithError": {
+      "Comment": "Pass state to exit with error",
+      "Type": "Pass",
+      "Parameters": {
+        "result": false
+      },
+      "End": true
+    },
+    "ExitWithoutError": {
+      "Comment": "Pass state to exit without error - can update or change model as needed",
+      "Type": "Pass",
+      "Parameters": {
+        "result": true,
+        "fulfillmentUpdates.$": "$.pendingTrIds"
+      },
+      "End": true
+    }
+  }
+}

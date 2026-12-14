@@ -1,0 +1,54 @@
+[
+  {
+    "region": "na",
+    "countries": [
+      "us",
+      "ca",
+      "mx",
+      "pr"
+    ],
+    "endpoints": {
+      "ACCESS_GATEWAY_SERVICE": "https://borealis-ags.amazon.com",
+      "KEY_GATEWAY_SERVICE": "https://us-east-1.kgs.key.amazon.dev"
+    }
+  },
+  {
+    "region": "eu",
+    "countries": [
+      "gb",
+      "de",
+      "in",
+      "fr",
+      "es",
+      "it",
+      "be",
+      "nl",
+      "ie"
+    ],
+    "endpoints": {
+      "ACCESS_GATEWAY_SERVICE": "https://borealis-ags.amazon.com",
+      "KEY_GATEWAY_SERVICE": "https://eu-west-1.kgs.key.amazon.dev"
+    }
+  },
+  {
+    "region": "fe",
+    "countries": [
+      "jp",
+      "au"
+    ],
+    "endpoints": {
+      "ACCESS_GATEWAY_SERVICE": "https://borealis-ags-fe.amazon.com",
+      "KEY_GATEWAY_SERVICE": "https://us-west-2.kgs.key.amazon.dev"
+    }
+  },
+  {
+    "region": "cn",
+    "countries": [
+      "cn"
+    ],
+    "endpoints": {
+      "ACCESS_GATEWAY_SERVICE": "DUMMY",
+      "KEY_GATEWAY_SERVICE": "DUMMY"
+    }
+  }
+]

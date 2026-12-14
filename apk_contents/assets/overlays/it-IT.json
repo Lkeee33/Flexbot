@@ -1,0 +1,40 @@
+{
+  "v5": {
+    "constants": {
+      "units": {
+        "feet": "piedi",
+        "miles": "miglia",
+        "meters": "metri",
+        "kilometers": "chilometri"
+      }
+    },
+    "exit roundabout": {
+      "exit": {
+        "name": "Prendi l'uscita {exit_number} sulla via {way_name}"
+      }
+    },
+    "name": {
+      "exit": "Uscita {exit}",
+      "unnamed": "Strada senza nome",
+      "tunnel": "Galleria",
+      "roundabout": "Rotatoria",
+      "exit with street": "{exit} - {street}"
+    },
+    "tunnel": {
+      "default": {
+        "name": "Entra nella galleria e prosegui sulla via {way_name}"
+      }
+    },
+    "use lane": {
+      "default": {
+        "left": "Tieni la sinistra sulla via {way_name}",
+        "right": "Tieni la destra sulla via {way_name}"
+      }
+    },
+    "continue": {
+      "uturn": {
+        "default": "Fai un'inversione a U quando possibile"
+      }
+    }
+  }
+}

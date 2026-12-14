@@ -1,0 +1,46 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.bunny;
+
+// Vehicle GNSS location data forwarded from Bunny to JackJack via Rabbit.
+// Field set matches the vehicle-side GNSSLocation model from LastMileVehicleTelemetryService.
+message BunnyVehicleGnss {
+    // Timestamp in milliseconds since epoch
+    int64 epoch_time = 1;
+
+    // Position (WGS84)
+    double latitude = 2;
+    double longitude = 3;
+    double altitude = 4;
+
+    // Estimator mode / solution type
+    int32 estimator_mode = 5;
+
+    // Whether the vehicle is stationary
+    bool is_still = 6;
+
+    // Velocity components (m/s)
+    double vx = 7;
+    double vy = 8;
+    double vz = 9;
+
+    // Orientation (degrees)
+    double roll = 10;
+    double pitch = 11;
+    double yaw = 12;
+
+    // Position standard deviations (meters)
+    double north_std = 13;
+    double east_std = 14;
+    double alt_std = 15;
+
+    // Velocity standard deviations (m/s)
+    double vx_std = 16;
+    double vy_std = 17;
+    double vz_std = 18;
+
+    // Orientation standard deviations (degrees)
+    double roll_std = 19;
+    double pitch_std = 20;
+    double yaw_std = 21;
+}

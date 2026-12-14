@@ -1,0 +1,64 @@
+{
+  "Comment": "BlockMockGPSStateMachine",
+  "StartAt": "InitializeStrings",
+  "States": {
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Comment": "Listing string resource keys to be localized",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "block_mock_gps_title",
+          "block_mock_gps_content",
+          "block_mock_gps_title_ww",
+          "block_mock_gps_content_ww_variation1",
+          "block_mock_gps_content_ww_variation2",
+          "try_again"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Comment": "Get translated strings from the resource keys",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "DetermineStrings"
+    },
+    "DetermineStrings": {
+      "Type": "Task",
+      "Comment": "Logic to choose which strings to show",
+      "Parameters": {
+        "blockMockGpsTitle.$": "$.strings.block_mock_gps_title",
+        "blockMockGpsContent.$": "$.strings.block_mock_gps_content",
+        "blockMockGpsTitleWW.$": "$.strings.block_mock_gps_title_ww",
+        "blockMockGpsContentWWVariation1.$": "$.strings.block_mock_gps_content_ww_variation1",
+        "blockMockGpsContentWWVariation2.$": "$.strings.block_mock_gps_content_ww_variation2"
+      },
+      "ResultPath": "$.strings.determined",
+      "Resource": "rabbit:common:DetermineBlockMockGPSStringsTask",
+      "Next": "BlockMockGPSTask"
+    },
+    "BlockMockGPSTask": {
+      "Comment": "Displays the mock GPS block",
+      "Resource": "rabbit:common:BlockMockGPSTask",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.determined.titleToShow",
+        "content.$": "$.strings.determined.contentToShow",
+        "buttonText.$": "$.strings.try_again",
+        "image": "rds_alert_warning_large"
+      },
+      "ResultPath": "$.workflowResult",
+      "Next": "FinishBlockMockGPSStateMachine"
+    },
+    "FinishBlockMockGPSStateMachine": {
+      "Comment": "Finish the state machine",
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,639 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "Comment": "This State Machine performs the PIN verification",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "InitializeStrings"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.PINAttributes.requester",
+          "StringEquals": "SECURE_DELIVERY_SKIP_LOCKING_WITH_CUSTOMER_VERIFICATION",
+          "Next": "SetPINValidationFailedCheckpoint"
+        }
+      ],
+      "Default": "ShouldCleanupCheckpoints"
+    },
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Comment": "Listing string resource keys to be localized",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "secureDeliveryContinueTitle",
+          "secureDeliveryDefaultRecipientName",
+          "secureDeliveryDeliverTitle",
+          "secureDeliveryGarageAttemptStandardDeliveryAction",
+          "secureDeliveryIncorrectPhoneNumber",
+          "secureDeliveryPINFailAttemptStandardDelivery",
+          "secureDeliveryRequirePINHeader",
+          "secureDeliveryRequirePINBody",
+          "secureDeliveryRequirePINButton",
+          "secureDeliveryRequirePINSuccessAlert",
+          "secureDeliveryRequirePINSuccessHeader",
+          "secureDeliveryRequirePINSuccessBody",
+          "secureDeliveryRequirePINDisabledHeader",
+          "secureDeliverySkipLockingWithCustomerVerificationRequirePINHeader",
+          "secureDeliverySkipLockingWithCustomerVerificationRequirePINBody",
+          "secureDeliverySkipLockingWithCustomerVerificationRequirePINButtonTitle",
+          "secureDeliverySkipLockingWithCustomerVerificationRequirePINSuccessHeader",
+          "secureDeliverySkipLockingWithCustomerVerificationRequirePINSuccessBody",
+          "secureDeliverySkipLockingWithCustomerVerificationRequirePINSuccessButtonTitle",
+          "secureDeliverySkipLockingWithCustomerVerificationPINFailCallSupport",
+          "secureDeliverySkipLockingWithCustomerVerificationPINFailContinue"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Comment": "Localize strings used in this state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "CheckRequester"
+    },
+    "CheckRequester": {
+      "Comment": "Determine PIN validation requester prior to organizing resources (strings and images)",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.PINAttributes.requester",
+          "StringEquals": "SECURE_DELIVERY_SKIP_LOCKING_WITH_CUSTOMER_VERIFICATION",
+          "Next": "OrganizePINValidationResourcesForSkipLockingWithCustomerVerification"
+        }
+      ],
+      "Default": "OrganizePINValidationResources"
+    },
+    "OrganizePINValidationResourcesForSkipLockingWithCustomerVerification": {
+      "Type": "Pass",
+      "Parameters": {
+        "secureDeliveryPhoneNumber": {
+          "requirePINValidation": {
+            "title.$": "$.workflowTitle",
+            "header.$": "$.strings.secureDeliverySkipLockingWithCustomerVerificationRequirePINHeader",
+            "body.$": "$.strings.secureDeliverySkipLockingWithCustomerVerificationRequirePINBody",
+            "failReminder": "secureDeliveryRequirePINErrorMessage",
+            "primaryButtonText.$": "$.strings.secureDeliverySkipLockingWithCustomerVerificationRequirePINButtonTitle"
+          },
+          "validationDisabled": {
+            "title.$": "$.workflowTitle",
+            "media": {
+              "type": "STATIC_IMAGE",
+              "location": "LOCAL",
+              "resourceIdentifier": "rds_alert_informational"
+            },
+            "header.$": "$.strings.secureDeliveryRequirePINDisabledHeader",
+            "body.$": "$.strings.secureDeliverySkipLockingWithCustomerVerificationPINFailCallSupport",
+            "primaryAction": {
+              "type": "TAP",
+              "message.$": "$.strings.secureDeliverySkipLockingWithCustomerVerificationPINFailContinue"
+            },
+            "banner": null
+          },
+          "validationSuccess": {
+            "title.$": "$.workflowTitle",
+            "media": {
+              "type": "STATIC_IMAGE",
+              "location": "LOCAL",
+              "resourceIdentifier": "secure_delivery_customer_answered"
+            },
+            "header.$": "$.strings.secureDeliverySkipLockingWithCustomerVerificationRequirePINSuccessHeader",
+            "body.$": "$.strings.secureDeliverySkipLockingWithCustomerVerificationRequirePINSuccessBody",
+            "primaryAction": {
+              "type": "TAP",
+              "message.$": "$.strings.secureDeliverySkipLockingWithCustomerVerificationRequirePINSuccessButtonTitle"
+            },
+            "banner": {
+              "type": "SUCCESS",
+              "size": "MEDIUM",
+              "message.$": "$.strings.secureDeliveryRequirePINSuccessAlert"
+            }
+          },
+          "validationFailure": {
+            "title.$": "$.workflowTitle",
+            "media": {
+              "type": "STATIC_IMAGE",
+              "location": "LOCAL",
+              "resourceIdentifier": "rds_alert_error"
+            },
+            "header.$": "$.strings.secureDeliveryIncorrectPhoneNumber",
+            "body.$": "$.strings.secureDeliverySkipLockingWithCustomerVerificationPINFailCallSupport",
+            "primaryAction": {
+              "type": "TAP",
+              "message.$": "$.strings.secureDeliverySkipLockingWithCustomerVerificationPINFailContinue"
+            },
+            "banner": null
+          }
+        }
+      },
+      "ResultPath": "$.resources",
+      "Next": "WhichPINTypeAndRequester"
+    },
+    "OrganizePINValidationResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "secureDeliveryPhoneNumber": {
+          "requirePINValidation": {
+            "title.$": "$.workflowTitle",
+            "header.$": "$.strings.secureDeliveryRequirePINHeader",
+            "body.$": "$.strings.secureDeliveryRequirePINBody",
+            "failReminder": "secureDeliveryRequirePINErrorMessage",
+            "primaryButtonText.$": "$.strings.secureDeliveryRequirePINButton"
+          },
+          "validationDisabled": {
+            "title.$": "$.workflowTitle",
+            "media": {
+              "type": "STATIC_IMAGE",
+              "location": "LOCAL",
+              "resourceIdentifier": "rds_alert_informational"
+            },
+            "header.$": "$.strings.secureDeliveryRequirePINDisabledHeader",
+            "body.$": "$.strings.secureDeliveryPINFailAttemptStandardDelivery",
+            "primaryAction": {
+              "type": "TAP",
+              "message.$": "$.strings.secureDeliveryGarageAttemptStandardDeliveryAction"
+            },
+            "banner": null
+          },
+          "validationSuccess": {
+            "title.$": "$.workflowTitle",
+            "media": {
+              "type": "STATIC_IMAGE",
+              "location": "LOCAL",
+              "resourceIdentifier": "secure_delivery_customer_answered"
+            },
+            "header.$": "$.strings.secureDeliveryRequirePINSuccessHeader",
+            "body.$": "$.strings.secureDeliveryRequirePINSuccessBody",
+            "primaryAction": {
+              "type": "TAP",
+              "message.$": "$.strings.secureDeliveryContinueTitle"
+            },
+            "banner": {
+              "type": "SUCCESS",
+              "size": "MEDIUM",
+              "message.$": "$.strings.secureDeliveryRequirePINSuccessAlert"
+            }
+          },
+          "validationFailure": {
+            "title.$": "$.workflowTitle",
+            "media": {
+              "type": "STATIC_IMAGE",
+              "location": "LOCAL",
+              "resourceIdentifier": "rds_alert_error"
+            },
+            "header.$": "$.strings.secureDeliveryIncorrectPhoneNumber",
+            "body.$": "$.strings.secureDeliveryPINFailAttemptStandardDelivery",
+            "primaryAction": {
+              "type": "TAP",
+              "message.$": "$.strings.secureDeliveryGarageAttemptStandardDeliveryAction"
+            },
+            "banner": null
+          }
+        }
+      },
+      "ResultPath": "$.resources",
+      "Next": "WhichPINTypeAndRequester"
+    },
+    "WhichPINTypeAndRequester": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.PINType",
+              "StringEquals": "PHONE_NUMBER"
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.PINAttributes.requester",
+                  "StringEquals": "OTP"
+                },
+                {
+                  "Variable": "$.PINAttributes.requester",
+                  "StringEquals": "SECURE_DELIVERY"
+                },
+                {
+                  "Variable": "$.PINAttributes.requester",
+                  "StringEquals": "SECURE_DELIVERY_SKIP_LOCKING_WITH_CUSTOMER_VERIFICATION"
+                }
+              ]
+            }
+          ],
+          "Next": "PullSecureDeliveryPhoneNumberResources"
+        }
+      ],
+      "Default": "WhichPINTypeAndRequesterFailed"
+    },
+    "PullSecureDeliveryPhoneNumberResources": {
+      "Type": "Pass",
+      "InputPath": "$.resources.secureDeliveryPhoneNumber",
+      "ResultPath": "$.resources",
+      "Next": "InitCheckpointPredicateData"
+    },
+    "InitCheckpointPredicateData": {
+      "Comment": "Initialize PIN validation checkpoint unique id and operands",
+      "Type": "Pass",
+      "Parameters": {
+        "id.$": "$.modelBundles.substops[0].substop.stopId",
+        "operands.$": "States.Array('id', $.modelBundles.substops[0].substop.stopId)",
+        "ids.$": "States.Array($.modelBundles.substops[0].substop.stopId)"
+      },
+      "ResultPath": "$.checkpointPredicateData",
+      "Next": "RetrieveCheckpoints"
+    },
+    "RetrieveCheckpoints": {
+      "Comment": "Fetch PIN validation checkpoints from storage.",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table.$": "$.checkPointsTable",
+            "predicates": [
+              {
+                "operands.$": "$.checkpointPredicateData.operands",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ],
+        "id.$": "$.checkpointPredicateData.id"
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.checkpoints",
+      "Next": "HasCheckpoints"
+    },
+    "HasCheckpoints": {
+      "Comment": "Check if there is PIN validation checkpoint in storage.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.checkpoints.records.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+              "IsNull": false
+            },
+            {
+              "Not": {
+                "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+                "StringEquals": ""
+              }
+            }
+          ],
+          "Next": "ResumeFromCheckpoint"
+        }
+      ],
+      "Default": "SetupCheckpoints"
+    },
+    "ResumeFromCheckpoint": {
+      "Comment": "Skip workflow based on checkpoint present.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+          "StringEquals": "SUCCESS",
+          "Next": "SetPINValidationSucceededResult"
+        },
+        {
+          "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+          "StringEquals": "FAIL",
+          "Next": "SetPINValidationFailedResult"
+        },
+        {
+          "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+          "StringEquals": "DISABLED",
+          "Next": "SetPINValidationDisabledResult"
+        },
+        {
+          "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+          "StringEquals": "PENDING",
+          "Next": "ParseMaskedPIN"
+        }
+      ],
+      "Default": "SetupCheckpoints"
+    },
+    "SetupCheckpoints": {
+      "Comment": "Save empty checkpoint object to storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table.$": "$.checkPointsTable"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "PINValidationResult": "PENDING"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "RetrieveCheckpoints"
+    },
+    "ParseMaskedPIN": {
+      "Type": "Task",
+      "Comment": "Analyze the masked PIN to get expected PIN value and related hint if needs",
+      "Parameters": {
+        "maskedPIN.$": "$.maskedPIN",
+        "PINType.$": "$.PINType",
+        "PINAttributes.$": "$.PINAttributes",
+        "metricAttributes.$": "$.commonAttributes"
+      },
+      "Resource": "rabbit:common:ParseMaskedPINTask",
+      "ResultPath": "$.parseResult",
+      "Next": "CheckMaskedPINParseResults"
+    },
+    "CheckMaskedPINParseResults": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.parseResult",
+          "IsNull": false,
+          "Next": "ChooseRecipientName"
+        }
+      ],
+      "Default": "SetPINValidationDisabledCheckpoint"
+    },
+    "ChooseRecipientName": {
+      "Comment": "Address Name is nullable iin Fulfillment data model",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.modelBundles.substops[0].addressBundle.address.name",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.modelBundles.substops[0].addressBundle.address.name",
+              "IsNull": false
+            },
+            {
+              "Not": {
+                "Variable": "$.modelBundles.substops[0].addressBundle.address.name",
+                "StringEquals": ""
+              }
+            }
+          ],
+          "Next": "SetRecipientName"
+        }
+      ],
+      "Default": "SetDefaultRecipientName"
+    },
+    "SetDefaultRecipientName": {
+      "Type": "Pass",
+      "Parameters": {
+        "name.$": "$.strings.secureDeliveryDefaultRecipientName"
+      },
+      "ResultPath": "$.recipient",
+      "Next": "RequirePINValidation"
+    },
+    "SetRecipientName": {
+      "Type": "Pass",
+      "Parameters": {
+        "name.$": "$.modelBundles.substops[0].addressBundle.address.name"
+      },
+      "ResultPath": "$.recipient",
+      "Next": "RequirePINValidation"
+    },
+    "RequirePINValidation": {
+      "Type": "Task",
+      "Comment": "Let driver enter the PIN and app validates the PIN ",
+      "Parameters": {
+        "title.$": "$.resources.requirePINValidation.title",
+        "header.$": "$.resources.requirePINValidation.header",
+        "body.$": "$.resources.requirePINValidation.body",
+        "failReminder.$": "$.resources.requirePINValidation.failReminder",
+        "PINType.$": "$.PINType",
+        "PINAttributes.$": "$.PINAttributes",
+        "hint.$": "$.parseResult.hint",
+        "recipientName.$": "$.recipient.name",
+        "expectedPIN.$": "$.parseResult.expectedPIN",
+        "maxAttemptCount.$": "$.maxAttemptCount",
+        "primaryButtonText.$": "$.resources.requirePINValidation.primaryButtonText",
+        "stopId.$": "$.modelBundles.substops[0].substop.stopId",
+        "metricAttributes.$": "$.commonAttributes"
+      },
+      "Resource": "rabbit:common:RequirePINValidationTask",
+      "ResultPath": "$.requirePINValidationResult",
+      "Next": "CheckRequirePINValidationResult"
+    },
+    "CheckRequirePINValidationResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.requirePINValidationResult",
+          "BooleanEquals": true,
+          "Next": "SetPINValidationSucceededCheckpoint"
+        }
+      ],
+      "Default": "SetPINValidationFailedCheckpoint"
+    },
+    "SetPINValidationDisabledCheckpoint": {
+      "Comment": "Store PIN validation disabled checkpoint in storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table.$": "$.checkPointsTable"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "PINValidationResult": "DISABLED"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "SetPINValidationDisabledResult"
+    },
+    "SetPINValidationSucceededCheckpoint": {
+      "Comment": "Store PIN validation disabled checkpoint in storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table.$": "$.checkPointsTable"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "PINValidationResult": "SUCCESS"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "SetPINValidationSucceededResult"
+    },
+    "SetPINValidationFailedCheckpoint": {
+      "Comment": "Store PIN validation disabled checkpoint in storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table.$": "$.checkPointsTable"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "PINValidationResult": "FAIL"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "SetPINValidationFailedResult"
+    },
+    "SetPINValidationDisabledResult": {
+      "Type": "Pass",
+      "Comment": "Sets the result as disabled",
+      "Parameters": {
+        "result": "PIN_VALIDATION_DISABLED"
+      },
+      "ResultPath": "$.requirePINValidation",
+      "Next": "SetPINValidationDisabledResource"
+    },
+    "SetPINValidationSucceededResult": {
+      "Type": "Pass",
+      "Comment": "Sets the result as successful",
+      "Parameters": {
+        "result": "PIN_VALIDATION_SUCCEEDED"
+      },
+      "ResultPath": "$.requirePINValidation",
+      "Next": "SetPINValidationSuccessResource"
+    },
+    "SetPINValidationFailedResult": {
+      "Type": "Pass",
+      "Comment": "Sets the result as failed to verify",
+      "Parameters": {
+        "result": "PIN_VALIDATION_FAILED"
+      },
+      "ResultPath": "$.requirePINValidation",
+      "Next": "SetPINValidationFailureResource"
+    },
+    "SetPINValidationDisabledResource": {
+      "Type": "Pass",
+      "InputPath": "$.resources.validationDisabled",
+      "ResultPath": "$.confirmResult",
+      "Next": "ShouldShowConfirmationScreen"
+    },
+    "SetPINValidationSuccessResource": {
+      "Type": "Pass",
+      "InputPath": "$.resources.validationSuccess",
+      "ResultPath": "$.confirmResult",
+      "Next": "ShouldShowConfirmationScreen"
+    },
+    "SetPINValidationFailureResource": {
+      "Type": "Pass",
+      "InputPath": "$.resources.validationFailure",
+      "ResultPath": "$.confirmResult",
+      "Next": "ShouldShowConfirmationScreen"
+    },
+    "ShouldShowConfirmationScreen": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.PINAttributes.requester",
+          "StringEquals": "OTP",
+          "Next": "ShouldCleanupCheckpoints"
+        }
+      ],
+      "Default": "ConfirmPINValidationResult"
+    },
+    "ConfirmPINValidationResult": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.confirmResult.title",
+        "media.$": "$.confirmResult.media",
+        "header.$": "$.confirmResult.header",
+        "body.$": "$.confirmResult.body",
+        "primaryAction.$": "$.confirmResult.primaryAction",
+        "banner.$": "$.confirmResult.banner",
+        "disableBackAction": true
+      },
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "ResultPath": "$.garbage",
+      "Next": "ShouldCleanupCheckpoints"
+    },
+    "ShouldCleanupCheckpoints": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.checkPointsTable",
+          "StringEquals": "PINValidationCheckpoints",
+          "Next": "CleanupCheckpoints"
+        }
+      ],
+      "Default": "ForwardResult"
+    },
+    "CleanupCheckpoints": {
+      "Comment": "Remove PIN validation checkpoint from storage.",
+      "Type": "Task",
+      "Resource": "rabbit:Delete",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table.$": "$.checkPointsTable"
+            },
+            "ids.$": "$.checkpointPredicateData.ids"
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "OutputPath": "$.requirePINValidation",
+      "End": true
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "OutputPath": "$.requirePINValidation",
+      "End": true
+    },
+    "WhichPINTypeAndRequesterFailed": {
+      "Type": "Fail",
+      "Error": "WhichPINTypeAndRequesterInvalidChoice",
+      "Cause": "WhichPINTypeAndRequester State did not receive a valid choice for $.PINType and $.PINAttributes.requester"
+    }
+  }
+}

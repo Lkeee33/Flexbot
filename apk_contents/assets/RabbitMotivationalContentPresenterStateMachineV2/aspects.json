@@ -1,0 +1,22 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "PresentMotivationalContentScreen",
+      "Style": "Modal"
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "States": [
+          "RetrieveDataModelForCurrentSession",
+          "PresentMotivationalContentScreen",
+          "AssignEmptyDataModelForCurrentSession",
+          "ExitAfterPresenting",
+          "ExitWithoutPresenting"
+        ]
+      }
+    }
+  ]
+}

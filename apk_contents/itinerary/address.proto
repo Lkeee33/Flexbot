@@ -1,0 +1,83 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.itinerary;
+
+import "safety/safety_alert.proto";
+
+message Address {
+    // Basic address.
+    string id = 1;
+    string name = 2;
+    repeated string address_lines = 3;
+    string city = 4;
+    string state = 5;
+    string country = 6;
+    string zip_code = 7;
+
+
+    // Address metadata.
+    enum AddressType {
+        UNKNOWN_ADDRESS_TYPE = 0;
+        RESIDENTIAL = 1;
+        COMMERCIAL = 2;
+    }
+
+    AddressType address_type = 8;
+    repeated Geocode geocodes = 9;
+    repeated com.amazon.bunny.datamodels.safety.SafetyAlert safety_alerts = 10;
+    repeated string access_codes = 11;
+    string location_info = 12;
+    bool is_remote_unlock_available = 13;
+    repeated PolaroidPhoto polaroid_photos = 14;
+    string addressId = 15;
+    string address1 = 16;
+    string address2 = 17;
+    string address3 = 18;
+    string phoneNumber = 19;
+    string parsedAddressStreetName = 20;
+    string parsedAddressHouseNumber = 21;
+    string lockerId = 22;
+    string placeId = 23;
+    map<string, string> relatedPlaceIds = 24;
+    bool isAmazonAccessToLocation = 25;
+    map<string, string> driverInstructions = 26;
+    string accessPointId = 27;
+    string tag = 28;
+    string landmark = 29;
+}
+
+message Geocode {
+    GeocodeType type = 1;
+    double latitude = 2;
+    double longitude = 3;
+    string geocodeConfidence = 4;
+    double tolerance = 5;
+    uint32 scope = 6;
+
+    enum GeocodeType {
+        UNKNOWN_GEOCODE_TYPE = 0;
+        ROAD_ENTRY = 1;
+        ENTRANCE = 2;
+        DELIVERY_POINT = 3;
+        CENTROID = 4;
+    }
+}
+
+message PolaroidPhoto {
+    string photoId = 1;
+    PolaroidPhotoType photoType = 2;
+    int64 order = 3;
+
+    enum PolaroidPhotoType {
+        OTHER_DELIVERY_LOCATION_PHOTO = 0;
+        MAIL_ROOM_PHOTO = 1;
+        STREET_VIEW_PHOTO = 2;
+        ENTRANCE_PHOTO = 3;
+        PARKING_PHOTO = 4;
+        FRONT_DESK_PHOTO = 5;
+        LOCKER_PHOTO = 6;
+        MGMT_OFFICE_PHOTO = 7;
+        FRONT_DOOR_PHOTO = 8;
+        DELIVERY_HINT_PHOTO = 9;
+        LOADING_DOCK_PHOTO = 10;
+    }
+}

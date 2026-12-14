@@ -1,0 +1,45 @@
+{
+  "module" : "reporthazard",
+  "extensions" : [
+    {
+      "id": "com.amazon.rabbit.android.driversafety.reporthazard.gettosafety",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:reporthazard:GetToSafetyTask",
+        "builder": "com.amazon.rabbit.android.driversafety.reporthazard.gettosafety.GetToSafetyTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.driversafety.reporthazard.incidentreportmc",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:reporthazard:IncidentReportMCTask",
+        "builder": "com.amazon.rabbit.android.driversafety.reporthazard.gettosafety.IncidentReportMCTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.driversafety.reporthazard.diallmet",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:reporthazard:DialLmetTask",
+        "class": "com.amazon.rabbit.android.driversafety.reporthazard.diallmet.DialLMETTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.driversafety.reporthazard.submitincidentreport",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:reporthazard:SubmitIncidentReportTask",
+        "builder": "com.amazon.rabbit.android.driversafety.reporthazard.submitincidentreport.SubmitIncidentReportTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.driversafety.reporthazard.reporthazardmetrics",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:reporthazard:RecordHazardMetricsTask",
+        "class": "com.amazon.rabbit.android.driversafety.reporthazard.reporthazardmetrics.RecordHazardMetricsTask"
+      }
+    }
+  ]
+}

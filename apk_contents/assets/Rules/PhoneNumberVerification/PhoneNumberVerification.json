@@ -1,0 +1,81 @@
+[
+  {
+    "name": "PHONE_NUMBER_VERIFICATION",
+    "version": "1.0",
+    "conditions": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "valuePath": "{$.currentDeliverableTrInstructions}",
+          "operand": "NOT_CONTAINS_ANY",
+          "thresholdPath": "[\"CASH_ON_DELIVERY\", \"ENHANCED_DELIVERY_VERIFICATION\", \"VERIFY_AGE\", \"EDV_VERIFY_BAG_ID\"]"
+        },
+        {
+          "valuePath": "{$.hasPhoneNumber}",
+          "operand": "EQUALS",
+          "thresholdPath": "true",
+          "defaultValue": "true"
+        },
+        {
+          "operator": "OR",
+          "conditions": [
+            {
+              "operator": "OR",
+              "conditions": [
+                {
+                  "valuePath": "{$.currentLocalHour}",
+                  "operand": "GREATER_THAN_OR_EQUALS",
+                  "defaultValue": "12",
+                  "thresholdPath": "23"
+                },
+                {
+                  "valuePath": "{$.currentLocalHour}",
+                  "operand": "LESS_THAN_OR_EQUALS",
+                  "defaultValue": "12",
+                  "thresholdPath": "5"
+                }
+              ]
+            },
+            {
+              "operator": "OR",
+              "conditions": [
+                {
+                  "valuePath": "$.addressInputs.{$.addressId}.dnr_180_days.value",
+                  "defaultValue": "0",
+                  "operand": "GREATER_THAN",
+                  "thresholdPath": "$.addressInputs.{$.addressId}.dnr_180_days.thresholds.phone_number_verification",
+                  "defaultThreshold": "1"
+                },
+                {
+                  "valuePath": "$.addressInputs.{$.addressId}.cdf_not_delivered_to_preferred_location_60_days.value",
+                  "defaultValue": "0",
+                  "operand": "GREATER_THAN",
+                  "thresholdPath": "$.addressInputs.{$.addressId}.cdf_not_delivered_to_preferred_location_60_days.thresholds.phone_number_verification",
+                  "defaultThreshold": "1"
+                },
+                {
+                  "valuePath": "$.addressInputs.{$.addressId}.cdf_delivered_to_wrong_address_60_days.value",
+                  "defaultValue": "0",
+                  "operand": "GREATER_THAN",
+                  "thresholdPath": "$.addressInputs.{$.addressId}.cdf_delivered_to_wrong_address_60_days.thresholds.phone_number_verification",
+                  "defaultThreshold": "1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "action": {
+      "type": "REQUIRE_PROOF_OF_DELIVERY",
+      "actionMetadata": {
+        "requiredEvidence": ["PNV"]
+      }
+    },
+    "ruleMetadata": {
+      "countries": ["IN"],
+      "businessTypes": ["ALL"],
+      "transporterTypes": ["ALL"]
+    }
+  }
+]

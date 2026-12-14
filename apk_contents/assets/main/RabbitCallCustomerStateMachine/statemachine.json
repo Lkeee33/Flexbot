@@ -1,0 +1,12 @@
+{
+  "StartAt": "CallCustomer",
+  "States": {
+    "CallCustomer": {
+      "Type": "Task",
+      "Comment": "Request TCS to initiate a call between driver and customer",
+      "InputPath": "$",
+      "Resource": "rabbit:app:CallCustomer",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "Permissions",
+      "Style": "Modal"
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:startup:FullFunnelAspect",
+      "Extension": {
+        "states": ["Onboarding"],
+        "integrationPoint": "Before"
+      }
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "states": [
+          "LoginViewState",
+          "Permissions",
+          "SecurityAdmin",
+          "DeviceEligibility",
+          "RiseSync",
+          "Onboarding",
+          "UpdateWorkflow",
+          "MposInit",
+          "FetchRemoteConfig",
+          "PreLoginSync",
+          "MinSupportedVersion",
+          "PreLoginSyncLoop",
+          "UpdateWorkflowLoop",
+          "SecurityAdminRecheck",
+          "DeviceEligibilityRecheck",
+          "MessageQueueStartStep",
+          "LanguageSelection",
+          "PhoneNumberVerification",
+          "CspServiceAreaSelection",
+          "RISeSync",
+          "ItineraryStateMachineSync",
+          "PostLoginSync",
+          "PostOnDutySync",
+          "VirtualID",
+          "FetchSchedulingOptions"
+        ]
+      }
+    }
+  ]
+}

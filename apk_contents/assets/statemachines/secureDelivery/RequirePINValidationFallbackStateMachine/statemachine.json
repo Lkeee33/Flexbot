@@ -1,0 +1,152 @@
+{
+  "StartAt": "InitializeStrings",
+  "States": {
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "secureDeliveryDeliverTitle",
+          "secureDeliveryUnableToVerifyPhoneNumber",
+          "secureDeliveryPINFailAttemptStandardDelivery",
+          "secureDeliveryGarageAttemptStandardDeliveryAction"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "OrganizeConfirmPINValidationResources"
+    },
+    "OrganizeConfirmPINValidationResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "secureDeliveryPhoneNumber": {
+          "title.$": "$.strings.secureDeliveryDeliverTitle",
+          "media": {
+            "type": "STATIC_IMAGE",
+            "location": "LOCAL",
+            "resourceIdentifier": "rds_alert_warning"
+          },
+          "header.$": "$.strings.secureDeliveryUnableToVerifyPhoneNumber",
+          "body.$": "$.strings.secureDeliveryPINFailAttemptStandardDelivery",
+          "primaryAction": {
+            "type": "TAP",
+            "message.$": "$.strings.secureDeliveryGarageAttemptStandardDeliveryAction"
+          },
+          "disableBackAction": true
+        }
+      },
+      "ResultPath": "$.confirmPINValidationResources",
+      "Next": "WhichPINTypeAndRequester"
+    },
+    "WhichPINTypeAndRequester": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.PINType",
+              "StringEquals": "PHONE_NUMBER"
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.PINAttributes.requester",
+                  "StringEquals": "OTP"
+                },
+                {
+                  "Variable": "$.PINAttributes.requester",
+                  "StringEquals": "SECURE_DELIVERY"
+                },
+                {
+                  "Variable": "$.PINAttributes.requester",
+                  "StringEquals": "SECURE_DELIVERY_SKIP_LOCKING_WITH_CUSTOMER_VERIFICATION"
+                }
+              ]
+            }
+          ],
+          "Next": "PullSecureDeliveryPhoneNumberResources"
+        }
+      ],
+      "Default": "WhichPINTypeAndRequesterFailed"
+    },
+    "PullSecureDeliveryPhoneNumberResources": {
+      "Type": "Pass",
+      "InputPath": "$.confirmPINValidationResources.secureDeliveryPhoneNumber",
+      "ResultPath": "$.confirmPINValidationResources",
+      "Next": "RecordUnableToVerifyTap"
+    },
+    "RecordUnableToVerifyTap": {
+      "Type": "Task",
+      "Parameters": {
+        "eventName": "user_tapped_ui_element",
+        "attributes": {
+          "ui_element": "UNABLE_TO_VERIFY_HELP_MENU"
+        },
+        "commonAttributes.$": "$.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Next": "ShouldShowConfirmationScreen"
+    },
+    "ShouldShowConfirmationScreen": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.PINAttributes.requester",
+          "StringEquals": "OTP",
+          "Next": "ForwardResult"
+        },
+        {
+          "Variable": "$.PINAttributes.requester",
+          "StringEquals": "SECURE_DELIVERY_SKIP_LOCKING_WITH_CUSTOMER_VERIFICATION",
+          "Next": "ForwardResultFailed"
+        }
+      ],
+      "Default": "ConfirmPINValidationFallback"
+    },
+    "ConfirmPINValidationFallback": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.confirmPINValidationResources.title",
+        "media.$": "$.confirmPINValidationResources.media",
+        "header.$": "$.confirmPINValidationResources.header",
+        "body.$": "$.confirmPINValidationResources.body",
+        "primaryAction.$": "$.confirmPINValidationResources.primaryAction",
+        "disableBackAction.$": "$.confirmPINValidationResources.disableBackAction"
+      },
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "ResultPath": "$.confirmPINValidationFallback",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "result": "PIN_VALIDATION_BYPASSED"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "ForwardResultFailed": {
+      "Type": "Pass",
+      "Parameters": {
+        "result": "PIN_VALIDATION_FAILED"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "WhichPINTypeAndRequesterFailed": {
+      "Type": "Fail",
+      "Error": "WhichPINTypeAndRequesterInvalidChoice",
+      "Cause": "WhichPINTypeAndRequester State did not receive a valid choice for $.PINType and $.PINAttributes.requester"
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "module": "standarddelivery",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.pod.resizephotoondelivery",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pod:ResizePhotoTask",
+        "builder": "com.amazon.rabbit.android.pod.resizephotoondelivery.ResizePhotoOnDeliveryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.selectdeliveryreason",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:delivery:SelectDeliveryReasonTask",
+        "builder": "com.amazon.rabbit.android.delivery.selectdeliveryreason.SelectDeliveryReasonTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.selectreasoncode",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:delivery:SelectReasonCodeTask",
+        "builder": "com.amazon.rabbit.android.delivery.selectdeliveryreason.SelectDeliveryReasonTaskHandlerBuilderV2"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.geofence.displaygeofenceui",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:geofence:DisplayGeofenceTask",
+        "builder": "com.amazon.rabbit.android.geofence.displaygeofenceui.taskhandler.DisplayGeofenceUiTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.geofence.preparesoftblockfeedback",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:geofence:PrepareSoftblockFeedback",
+        "class": "com.amazon.rabbit.android.geofence.preparesoftblockfeedback.PrepareSoftblockFeedbackTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.enterrecipientinfo",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:standarddelivery:EnterRecipientInfoTask",
+        "builder": "com.amazon.rabbit.android.delivery.enterrecipientinfo.taskhandler.EnterRecipientInfoTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.deliverysummary",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:standarddelivery:DisplayDeliverySummaryTask",
+        "builder": "com.amazon.rabbit.android.delivery.displaydeliverysummary.DisplayDeliverySummaryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.standarddeliveryfulfillmentdatahandler",
+      "extensionPointId": "com.amazon.rabbit.android.onroad.core.FulfillmentTypeDataHandler",
+      "config": {
+        "handler": "com.amazon.rabbit.android.delivery.fulfillmenttypedatahandler.StandardDeliveryFulfillmentDataHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.getfeatureflags",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:delivery:GetFeatureFlags",
+        "builder": "com.amazon.rabbit.android.delivery.getfeatureflags.GetFeatureFlagsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.filterfulfillmentreasoncodes",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:delivery:FilterFulfillmentReasonCodes",
+        "class": "com.amazon.rabbit.android.delivery.filterfulfillmentreasoncodes.FilterFulfillmentReasonCodesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.determineMultipleLocationStatus",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:delivery:DetermineMultipleLocationStatus",
+        "class": "com.amazon.rabbit.android.delivery.util.DetermineMultipleLocationStatusTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.filterAutoSelectedReasonMap",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:delivery:FilterAutoSelectedReasonMap",
+        "class": "com.amazon.rabbit.android.delivery.filterAutoSelectedReasonMap.FilterAutoSelectedReasonMapTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.util.GetNotesForGuidanceTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:delivery:GetNotesForGuidance",
+        "class": "com.amazon.rabbit.android.delivery.util.GetNotesForGuidanceTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.substopoptions.GetSubstopOptionsTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:delivery:GetSubstopOptions",
+        "class": "com.amazon.rabbit.android.delivery.substopoptions.GetSubstopOptionsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.fetchguidanceimageattributes.FetchGuidanceImageAttributesTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:delivery:FetchGuidanceImageAttributes",
+        "class": "com.amazon.rabbit.android.delivery.fetchguidanceimageattributes.FetchGuidanceImageAttributesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.pod.takephotoondeliverywithautoreasonselection.TakePhotoOnDeliveryWithAutoReasonSelectionBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:delivery:TakePhotoOnDeliveryWithAutoReasonSelection",
+        "builder": "com.amazon.rabbit.android.pod.takephotoondeliverywithautoreasonselection.TakePhotoOnDeliveryWithAutoReasonSelectionBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.pod.showphotocaptureftux.ShowPhotoCaptureFTUXBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pod:ShowPhotoCaptureFTUXTask",
+        "builder": "com.amazon.rabbit.android.pod.showphotocaptureftux.ShowPhotoCaptureFTUXBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.pod.pond.CheckPhotoOnNonDeliveryEnabledTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:delivery:CheckPhotoOnNonDeliveryEnabled",
+        "builder": "com.amazon.rabbit.android.pod.pond.CheckPhotoOnNonDeliveryEnabledTaskHandlerBuilder"
+      }
+    }
+  ]
+}

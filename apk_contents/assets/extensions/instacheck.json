@@ -1,0 +1,45 @@
+{
+  "module": "instacheck",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.instacheck.bric.imageprocessing.taskhandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:instacheck:EgregiousDeliveryImageProcessingTask",
+        "builder": "com.amazon.rabbit.android.instacheck.bric.imageprocessing.taskhandler.DetectEgregiousImageProcessingTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.instacheck.bric.reasonselect.taskhandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:instacheck:EgregiousDeliveryReasonSelectionTask",
+        "builder": "com.amazon.rabbit.android.instacheck.bric.reasonselect.taskhandler.DetectEgregiousReasonSelectionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.instacheck.bric.model.loadModel",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:instacheck:EgregiousDeliveryLoadModelTask",
+        "builder": "com.amazon.rabbit.android.instacheck.bric.model.DetectEgregiousLoadModelTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.instacheck.bric.egregious.cleanupmodel.taskhandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:instacheck:EgregiousDeliveryCleanUpModelTask",
+        "builder": "com.amazon.rabbit.android.instacheck.bric.egregious.cleanupmodel.taskhandler.EgregiousDeliveryCleanUpModelTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.instacheck.bric.photofeedback.displayphotofeedback.taskhandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:instacheck:DisplayPhotoFeedback",
+        "builder": "com.amazon.rabbit.android.instacheck.bric.photofeedback.DisplayPhotoFeedbackTaskHandlerBuilder"
+      }
+    }
+  ]
+}

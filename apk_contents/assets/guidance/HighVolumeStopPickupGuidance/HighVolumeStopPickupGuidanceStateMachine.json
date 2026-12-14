@@ -1,0 +1,134 @@
+{
+  "StartAt": "RetrieveGuidanceDocuments",
+  "States": {
+    "RetrieveGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for high volume stop guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          { "id": "HighVolumeStopPickupGuidance", "type": "CarouselGuidance" }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidances",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it",
+      "Type": "Task",
+      "InputPath": "$.eligibleGuidances",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "HighVolumeStopPickupGuidance", "guidanceContent.$": "$.HighVolumeStopPickupGuidance"}
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidances"
+    },
+    "ShouldProcessGuidances": {
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [{
+        "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "ShowHighVolumeStopPickupGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "ShowHighVolumeStopPickupGuidance": {
+      "Comment": "Show the high volume stop guidance to the user",
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].HighVolumeStopPickupGuidance",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showHighVolumeStopPickupGuidanceResult",
+      "Next": "PerformHighVolumeStopPickupGuidanceAction"
+    },
+    "PerformHighVolumeStopPickupGuidanceAction": {
+      "Comment": "Responding to the user action performed on the high volume stop guidance",
+      "Type": "Choice",
+      "InputPath": "$.showHighVolumeStopPickupGuidanceResult",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "Completed",
+          "Next": "UpdateGuidanceStatus"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "Dismissed",
+          "Next": "UpdateGuidanceStatus"
+        }
+      ],
+      "Default": "DefaultErrorState",
+      "ResultPath": "$.performHighVolumeStopPickupGuidanceActionResult"
+    },
+    "UpdateGuidanceStatus": {
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Type": "Task",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "HighVolumeStopPickupGuidance",
+            "guidanceContent.$": "$.eligibleGuidances.HighVolumeStopPickupGuidance",
+            "guidanceStatus.$": "$.showHighVolumeStopPickupGuidanceResult.status"
+          }
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForHighVolumeStopPickupGuidance"
+    },
+    "ShouldUpdateRiseForHighVolumeStopPickupGuidance": {
+      "Comment": "Decide if a RISe event is neccessary for high volume stop guidance",
+      "Type": "Choice",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showHighVolumeStopPickupGuidanceResult.status",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showHighVolumeStopPickupGuidanceResult.status",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForHighVolumeStopPickupGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "SendRiseEventForHighVolumeStopPickupGuidance": {
+      "Comment": "Send RISe event for high volume stop guidance. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId": "HighVolumeStopPickupGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGuidances.HighVolumeStopPickupGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGuidances.HighVolumeStopPickupGuidance.suggestionId",
+          "experimentId.$": "$.eligibleGuidances.HighVolumeStopPickupGuidance.experimentId",
+          "status.$": "$.showHighVolumeStopPickupGuidanceResult.status"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForHighVolumeStopPickupGuidance",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    },
+    "DefaultErrorState": {
+      "Type": "Fail",
+      "Cause": "No Action Matches!"
+    }
+  }
+}

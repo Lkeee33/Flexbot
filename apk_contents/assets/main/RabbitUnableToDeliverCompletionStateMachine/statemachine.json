@@ -1,0 +1,87 @@
+{
+  "Comment": "Fulfillment model update pipeline for the UTD/Returns Quick Actions revamp. Runs inside UnableToDeliverReasonSelectionActivity before TR write to ensure fulfillment updates are persisted.",
+  "StartAt": "UpdateFulfillmentsInMemory",
+  "States": {
+    "UpdateFulfillmentsInMemory": {
+      "Type": "Task",
+      "Comment": "Set reason + completionStatus=FAILED on selected fulfillment bundles",
+      "Parameters": {
+        "fulfillments.$": "$.selectedFulfillmentBundles",
+        "reason.$": "$.reason",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.updatedFulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "RecordMetrics"
+    },
+    "RecordMetrics": {
+      "Type": "Task",
+      "Comment": "Emit FULFILLMENT_UPDATED metrics for each updated fulfillment",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "stopType.$": "$.stopType",
+        "addressId.$": "$.addressId",
+        "addressCountry.$": "$.addressCountry",
+        "fulfillments.$": "$.updatedFulfillments"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordPackageCompleteMetricsTask",
+      "Next": "RemoteCheckout"
+    },
+    "RemoteCheckout": {
+      "Type": "Task",
+      "Comment": "Notify backend for Counter/Access Point stops",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.updatedFulfillments",
+        "stopId.$": "$.stopId",
+        "workflowConstructs.$": "$.workflowConstructs"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:CallRemoteCheckoutTask",
+      "Next": "CreateFulfillmentUpdates"
+    },
+    "CreateFulfillmentUpdates": {
+      "Type": "Task",
+      "Comment": "Create FulfillmentUpdate objects for DB persistence",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.updatedFulfillments",
+        "status": "COMPLETED",
+        "reason.$": "$.reason",
+        "completionStatus": "FAILED",
+        "computeTypeDataForFulfillment": true
+      },
+      "ResultPath": "$.fulfillmentUpdates",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "DetermineRestartType"
+    },
+    "DetermineRestartType": {
+      "Type": "Choice",
+      "Comment": "Route based on whether this is UTD or Return",
+      "Choices": [
+        {
+          "Variable": "$.reasonType",
+          "StringEquals": "RETURN",
+          "Next": "ForwardResultReturn"
+        }
+      ],
+      "Default": "ForwardResultUTD"
+    },
+    "ForwardResultUTD": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "WRITE_FULFILLMENT_UPDATES",
+        "updatedFulfillments.$": "$.fulfillmentUpdates"
+      },
+      "End": true
+    },
+    "ForwardResultReturn": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "PACKAGE_UPDATE",
+        "notesAcknowledgementShown": true,
+        "updatedFulfillments.$": "$.fulfillmentUpdates"
+      },
+      "End": true
+    }
+  }
+}

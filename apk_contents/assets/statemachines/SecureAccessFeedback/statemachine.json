@@ -1,0 +1,15 @@
+{
+  "StartAt": "KfBIrisIngress",
+  "States": {
+    "KfBIrisIngress": {
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "IrisStateMachine",
+        "stateMachineInput.$": "$"
+      },
+      "ResultPath": "$.feedbackResult",
+      "End": true
+    }
+  }
+}

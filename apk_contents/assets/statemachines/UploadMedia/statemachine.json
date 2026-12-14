@@ -1,0 +1,53 @@
+{
+  "Comment": "State machine for uploading media",
+  "StartAt": "FetchMedia",
+  "States": {
+    "FetchMedia": {
+      "Type": "Task",
+      "Comment": "Fetches media metadata from asset cache",
+      "Resource": "rabbit:media:FetchMediaFromCache",
+      "Parameters": {
+        "mediaMetadataIds.$": "$.mediaMetadataIds"
+      },
+      "ResultPath": "$.mediaMetadataItems",
+      "Next": "PrepareMediaForUpload"
+    },
+    "PrepareMediaForUpload": {
+      "Type": "Task",
+      "Comment": "Prepares media for upload via message bus, builds message",
+      "Resource": "rabbit:media:PrepareMediaForUpload",
+      "Parameters": {
+        "topic.$": "$.topic",
+        "provider.$": "$.provider",
+        "mediaMetadataItems.$": "$.mediaMetadataItems"
+      },
+      "ResultPath": "$.uploadMediaMessage",
+      "Next": "UploadMedia"
+    },
+    "UploadMedia": {
+      "Type": "Task",
+      "Comment": "Publishes media to message bus",
+      "Resource": "rabbit:media:UploadMedia",
+      "Parameters": {
+        "uploadMediaMessage.$": "$.uploadMediaMessage"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DeleteMediaFromCache"
+    },
+    "DeleteMediaFromCache": {
+      "Type": "Task",
+      "Comment": "Deletes media and metadata from asset cache",
+      "Resource": "rabbit:media:DeleteMediaFromCache",
+      "Parameters": {
+        "mediaMetadataIds.$": "$.mediaMetadataIds",
+        "mediaMetadataItems.$": "$.mediaMetadataItems"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,271 @@
+[
+    {
+        "name": "PHOTO_FEEDBACK",
+        "version": "1.0",
+        "conditions": {
+            "operator": "OR",
+            "conditions": [
+                {
+                    "operator": "AND",
+                    "conditions": [
+                        {
+                            "valuePath": "{$.enabledFeatureGates}",
+                            "operand": "CONTAINS_ANY",
+                            "thresholdPath": "[\"HUMAN_IN_PHOTO\"]"
+                        },
+                        {
+                            "valuePath": "{$.hardblockCount}",
+                            "operand": "LESS_THAN",
+                            "thresholdPath": "{$.maxHardblockCountPerPhoto}",
+                            "defaultThreshold": "4"
+                        },
+                        {
+                            "operator": "OR",
+                            "conditions": [
+                                {
+                                    "valuePath": "{$.mlModelLabelConfidenceValues.human}",
+                                    "defaultValue": "0",
+                                    "operand": "GREATER_THAN",
+                                    "thresholdPath": "{$.mlModelLabelThresholds.humanInPhotoHardblock}",
+                                    "defaultThreshold": "1.1"
+                                },
+                                {
+                                    "valuePath": "{$.mlModelLabelConfidenceValues.face}",
+                                    "defaultValue": "0",
+                                    "operand": "GREATER_THAN",
+                                    "thresholdPath": "{$.mlModelLabelThresholds.faceHardblock}",
+                                    "defaultThreshold": "1.1"
+                                },
+                                {
+                                    "valuePath": "{$.mlModelLabelConfidenceValues.in-customer-hand}",
+                                    "defaultValue": "0",
+                                    "operand": "GREATER_THAN",
+                                    "thresholdPath": "{$.mlModelLabelThresholds.inCustomerHandHardblock}",
+                                    "defaultThreshold": "1.1"
+                                }
+                            ]
+                        }
+                    ],
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "HUMAN_IN_PHOTO",
+                            "allowBypass": false
+                        }
+                    }
+                },
+                {
+                    "operator": "AND",
+                    "conditions": [
+                        {
+                            "valuePath": "{$.enabledFeatureGates}",
+                            "operand": "CONTAINS_ANY",
+                            "thresholdPath": "[\"HUMAN_IN_PHOTO\"]"
+                        },
+                        {
+                            "operator": "OR",
+                            "conditions": [
+                                {
+                                    "valuePath": "{$.mlModelLabelConfidenceValues.human}",
+                                    "defaultValue": "0",
+                                    "operand": "GREATER_THAN",
+                                    "thresholdPath": "{$.mlModelLabelThresholds.humanInPhotoSoftblock}",
+                                    "defaultThreshold": "1.1"
+                                },
+                                {
+                                    "valuePath": "{$.mlModelLabelConfidenceValues.face}",
+                                    "defaultValue": "0",
+                                    "operand": "GREATER_THAN",
+                                    "thresholdPath": "{$.mlModelLabelThresholds.faceSoftblock}",
+                                    "defaultThreshold": "1.1"
+                                },
+                                {
+                                    "valuePath": "{$.mlModelLabelConfidenceValues.in-customer-hand}",
+                                    "defaultValue": "0",
+                                    "operand": "GREATER_THAN",
+                                    "thresholdPath": "{$.mlModelLabelThresholds.inCustomerHandSoftblock}",
+                                    "defaultThreshold": "1.1"
+                                }
+                            ]
+                        }
+                    ],
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "HUMAN_IN_PHOTO",
+                            "allowBypass": true
+                        }
+                    }
+                },
+                {
+                    "valuePath": "{$.mlModelLabelConfidenceValues.dark}",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "{$.mlModelLabelThresholds.tooDark}",
+                    "defaultThreshold": "0.48",
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "TOO_DARK",
+                            "allowBypass": true
+                        }
+                    }
+                },
+                {
+                    "valuePath": "{$.mlModelLabelConfidenceValues.blurry}",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "{$.mlModelLabelThresholds.tooBlurry}",
+                    "defaultThreshold": "0.73",
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "TOO_BLURRY",
+                            "allowBypass": true
+                        }
+                    }
+                },
+                {
+                    "valuePath": "{$.mlModelLabelConfidenceValues.tote}",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "{$.mlModelLabelThresholds.tote}",
+                    "defaultThreshold": "0.6",
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "TOTE",
+                            "allowBypass": true
+                        }
+                    }
+                },
+                {
+                    "valuePath": "{$.mlModelLabelConfidenceValues.too-close}",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "{$.mlModelLabelThresholds.tooClose}",
+                    "defaultThreshold": "0.63",
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "TOO_CLOSE",
+                            "allowBypass": true
+                        }
+                    }
+                },
+                {
+                    "valuePath": "{$.mlModelLabelConfidenceValues.in-vehicle}",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "{$.mlModelLabelThresholds.inVehicle}",
+                    "defaultThreshold": "0.67",
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "IN_VEHICLE",
+                            "allowBypass": true
+                        }
+                    }
+                },
+                {
+                    "valuePath": "{$.mlModelLabelConfidenceValues.c_in_mailbox}",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "{$.mlModelLabelThresholds.inMailbox}",
+                    "defaultThreshold": "1.1",
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "IN_MAILBOX",
+                            "allowBypass": true
+                        }
+                    }
+                },
+                {
+                    "operator": "AND",
+                    "conditions": [
+                        {
+                            "valuePath": "{$.enabledFeatureGates}",
+                            "operand": "CONTAINS_ANY",
+                            "thresholdPath": "[\"CDP_MAILROOM_LOCATION_MISMATCH\"]"
+                        },
+                        {
+                            "valuePath": "{$.isSimultaneousDelivery}",
+                            "operand": "EQUALS",
+                            "thresholdPath": "false"
+                        },
+                        {
+                            "valuePath": "$.addressInputs.{$.addressId}.defect_sum.value",
+                            "defaultValue": "0",
+                            "operand": "GREATER_THAN",
+                            "thresholdPath": "$.addressInputs.{$.addressId}.defect_sum.thresholds.proof_of_delivery_requirement",
+                            "defaultThreshold": "2"
+                        },
+                        {
+                            "valuePath": "{$.cdpReasonCodes}",
+                            "operand": "NOT_EQUALS",
+                            "thresholdPath": "[]"
+                        },
+                        {
+                            "operator": "OR",
+                            "conditions": [
+                                {
+                                    "operator": "AND",
+                                    "conditions": [
+                                        {
+                                            "valuePath": "{$.cdpReasonCodes}",
+                                            "operand": "CONTAINS_ANY",
+                                            "thresholdPath": "[\"DELIVERED_TO_MAIL_ROOM\"]"
+                                        },
+                                        {
+                                            "valuePath": "{$.mlModelLabelConfidenceValues.mailroom}",
+                                            "defaultValue": "0",
+                                            "operand": "LESS_THAN_OR_EQUALS",
+                                            "thresholdPath": "{$.mlModelLabelThresholds.mailroomDetected}",
+                                            "defaultThreshold": "0.88"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "operator": "AND",
+                                    "conditions": [
+                                        {
+                                            "valuePath": "{$.cdpReasonCodes}",
+                                            "operand": "NOT_CONTAINS_ANY",
+                                            "thresholdPath": "[\"DELIVERED_TO_MAIL_ROOM\"]"
+                                        },
+                                        {
+                                            "valuePath": "{$.mlModelLabelConfidenceValues.mailroom}",
+                                            "defaultValue": "0",
+                                            "operand": "GREATER_THAN",
+                                            "thresholdPath": "{$.mlModelLabelThresholds.mailroomDetected}",
+                                            "defaultThreshold": "0.88"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "LOCATION_MAILROOM_MISMATCH",
+                            "allowBypass": true
+                        }
+                    }
+                }
+            ]
+        },
+        "ruleMetadata": {
+            "countries": [
+                "ALL"
+            ],
+            "businessTypes": [
+                "ALL"
+            ],
+            "transporterTypes": [
+                "ALL"
+            ]
+        }
+    }
+]

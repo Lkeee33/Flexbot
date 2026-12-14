@@ -1,0 +1,878 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "InitializeResultModel"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "UNABLE_TO_COMPLETE_STOP",
+          "Next": "CheckUnableToCompleteType"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "PACKAGE_UPDATE",
+          "Next": "ConsolidateAndSaveUpdates"
+        }
+      ]
+    },
+    "ConsolidateAndSaveUpdates": {
+      "Comment": "Consolidate updated fulfillments statuses and save updates to disk",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionConsolidateAndSaveUpdatesStateMachine",
+        "stateMachineInput": {
+          "fulfillmentIds.$": "$.models.fulfillments[*].fulfillment.id",
+          "fulfillmentUpdatesMap.$": "$.helpMenu.updatedFulfillments"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.savedUpdates",
+      "Next": "FilterUpdateData"
+    },
+    "FilterUpdateData": {
+      "Comment": "Pass state to filter reason and status from the helpMenu output",
+      "Type": "Pass",
+      "Parameters": {
+        "reason.$": "$.helpMenu.updatedFulfillments[*].reason",
+        "completionStatus.$": "$.helpMenu.updatedFulfillments[*].completionStatus"
+      },
+      "ResultPath": "$.filteredData",
+      "Next": "UpdateFulfillmentStatus"
+    },
+    "UpdateFulfillmentStatus": {
+      "Comment": "Task to update fulfillment bundles and using result to update fulfillment bundles in this state machine context",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.helpMenu.updatedFulfillments[*].referenceId",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.filteredData.reason[0]",
+        "completionStatus.$": "$.filteredData.completionStatus[0]"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "GetRemainingDeliveries"
+    },
+    "GetRemainingDeliveries": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments[?(@.fulfillment.type=='HUB_DELIVERY')]",
+      "Parameters": {
+        "deliveries.$": "$.[?(@.fulfillment.status!='COMPLETED')]"
+      },
+      "ResultPath": "$.remainingDeliveries",
+      "Next": "DetermineStateAfterException"
+    },
+    "DetermineStateAfterException": {
+      "Comment": "Choice state to determine if driver triggered exception",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "ScanQRCode"
+            },
+            {
+              "Variable": "$.remainingDeliveries.deliveries.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "ScanQRCode"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "EnterCodeManually"
+            },
+            {
+              "Variable": "$.remainingDeliveries.deliveries.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "EnterCodeManually"
+        }
+      ],
+      "Default": "AreThereAnyMorePackages"
+    },
+    "AreThereAnyMorePackages": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.remainingDeliveries.deliveries.length()",
+          "NumericGreaterThan": 0,
+          "Next": "CheckLockboxEligibility"
+        }
+      ],
+      "Default": "GetFinalFulfillmentCount"
+    },
+    "CheckUnableToCompleteType": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.selection",
+          "StringEquals": "CANT_FIND_LOCATION_OR_ASSOCIATE",
+          "Next": "PromptUserToDoubleCheckCurrent"
+        },
+        {
+          "Variable": "$.helpMenu.selection",
+          "StringEquals": "DAMAGED_QR_CODE",
+          "Next": "PresentFindHUBDPAssociateMessage"
+        }
+      ],
+      "Default": "UpdateFulfillmentsWithException"
+    },
+    "UpdateFulfillmentsWithException": {
+      "Comment": "This state updates fulfillmentBundles using the reason returned by the help menu output",
+      "Type": "Task",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.filteredIds",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.helpMenu.reason",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.failedFulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "SetExceptionSummary"
+    },
+    "SetExceptionSummary": {
+      "Comment": "State to pass exception parameters for summary",
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.reportProblemSummaryHeader",
+        "primaryReasonTitle.$": "$.helpMenu.reasonTitle",
+        "failedFulfillments.$": "$.failedFulfillments",
+        "childContract": {
+          "type": "ReviewHubDPSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.failedFulfillments",
+          "allowBackPress": true
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "PromptUserToDoubleCheckCurrentLocation": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "instructions": [
+          {
+            "text.$": "$.resources.hubDPDoubleCheckCorrectLocation",
+            "isBolded": false
+          },
+          {
+            "text.$": "$.deliveryNotes[0]",
+            "isBolded": true
+          }
+        ],
+        "primaryButtonText.$": "$.resources.hubDPFoundIt",
+        "secondaryButtonText.$": "$.resources.hubDPCantFindDeliveryLocation"
+      },
+      "ResultPath": "$.results.checkLocation",
+      "Resource": "rabbit:common:PresentInstructionsTask",
+      "Next": "DetermineCheckLocationResult"
+    },
+    "DetermineCheckLocationResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.checkLocation",
+          "StringEquals": "PRIMARY_BUTTON_CLICKED",
+          "Next": "ScanQRCode"
+        },
+        {
+          "Variable": "$.results.checkLocation",
+          "StringEquals": "SECONDARY_BUTTON_CLICKED",
+          "Next": "PresentUnableToDeliverMessage"
+        }
+      ]
+    },
+    "PresentUnableToDeliverMessage": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "instructions": [
+          {
+            "text.$": "$.resources.hubDPItLooksLikeYourUnableToDeliver",
+            "isBolded": false
+          },
+          {
+            "text.$": "$.resources.hubDPTakeTheDeliveryBackToTheStation",
+            "isBolded": false
+          }
+        ],
+        "primaryButtonText.$": "$.resources.gotIt"
+      },
+      "ResultPath": "$.results.checkLocation",
+      "Resource": "rabbit:common:PresentInstructionsTask",
+      "Next": "FilterIdsToUpate"
+    },
+    "FilterIdsToUpate": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments[?(@.fulfillment.type=='HUB_DELIVERY' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))].packageBundle.package.id",
+      "ResultPath": "$.filteredIds",
+      "Next": "UpdateFulfillmentsWithException"
+    },
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {
+        "manuallyScannedId": {
+          "scannableId": ""
+        },
+        "workflowUpdates": {
+        },
+        "blankStringArray": [
+          ""
+        ]
+      },
+      "ResultPath": "$.results",
+      "Next": "ConvertModelBundles"
+    },
+    "ConvertModelBundles": {
+      "Type": "Task",
+      "Comment": "This task converts and replaces flat itinerary models, e.g. substops, into hierarchal models, e.g. SubstopBundles, in the input file",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.models",
+      "Next": "SplitFulfillments"
+    },
+    "SplitFulfillments": {
+      "Comment": "Splits fulfillments into actionable and completed fulfillments and overrides current fulfillments",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED')]"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:core:SplitFulfillmentsTask",
+      "Next": "CopyActionableFulfillments"
+    },
+    "CopyActionableFulfillments": {
+      "Comment": "Extract and copy actionable and completed fulfillments into models",
+      "Type": "Pass",
+      "Parameters": {
+        "substops.$": "$.models.substops",
+        "addresses.$": "$.models.addresses",
+        "packages.$": "$.models.packages",
+        "constraints.$": "$.models.constraints",
+        "groupConstraints.$": "$.models.groupConstraints",
+        "completedFulfillments.$": "$.models.fulfillments.completedFulfillments",
+        "fulfillments.$": "$.models.fulfillments.actionableFulfillments"
+      },
+      "ResultPath": "$.models",
+      "Next": "SetStringResources"
+    },
+    "GetHubDPId": {
+      "Comment": "TODO: Skipping GetHubDPId task for now as it is not needed for P0 implementation as per figma. https://tiny.amazon.com/17whqwy44/figmfile5i3NProj",
+      "Type": "Pass",
+      "InputPath": "$.models.substops[0].addressBundle.workflowConstructs[?(@.type == 'HUP_DP_ID')]",
+      "ResultPath": "$.hubDPId",
+      "Next": "SetStringResources"
+    },
+    "SetStringResources": {
+      "Type": "Pass",
+      "Comment": "this state defines string resources for this state machine since it will not be provided in the input",
+      "Result": {
+        "strings": [
+          "hubDPItsTimeForADelivery",
+          "hubDPQRCodeLocationInstruction",
+          "hubDPLocationScanInstruction",
+          "imAtTheHubDP",
+          "hubDPCodeEntryInstruction",
+          "hubDPCodeEntryAlternative",
+          "hubDPEntryCorrect",
+          "hubDPCodeEntryIncorrect",
+          "hubDPCodeEntryTitle",
+          "hubDPDigitCode",
+          "hubDPScanQRCode",
+          "hubDPScanQRCodeInstruction",
+          "continueButton",
+          "gotIt",
+          "deliveryTitle",
+          "scanScreenTitle",
+          "summaryTitle",
+          "deliverySummaryHeader",
+          "summaryReasonHubDP",
+          "summaryReasonAnchorPoint",
+          "swipeToFinish",
+          "scanButtonContinueItems",
+          "hubDPCantFindLocationOrAssociate",
+          "hubDPDoubleCheckCorrectLocation",
+          "hubDPIfAssociateIsntAvailable",
+          "hubDPItLooksLikeYourUnableToDeliver",
+          "hubDPTakeTheDeliveryBackToTheStation",
+          "hubDPFoundIt",
+          "hubDPCantFindEitherOfThem",
+          "rejectReasonSubtitleWhyCantYouDeliver",
+          "helpMenuUnableToDeliverTitle",
+          "returnItemsMissingTitle",
+          "returnItemsDamagedTitle",
+          "hubDPCantFindHubLocation",
+          "hubDPCantFindDeliveryLocation",
+          "hubDPFoundThem",
+          "hubDPCantFindAssociate",
+          "hubDPFindAssociate",
+          "hubDPDamagedQRCodeOrNumericalCode",
+          "selectReasonShipmentNotReady",
+          "selectReasonBusinessClosed",
+          "selectReasonAccessProblem",
+          "selectReasonAddressNotFound",
+          "save",
+          "saveAndFinish",
+          "reportProblemSummaryHeader",
+          "mixedDeliveryExceptionSummaryHeader",
+          "hubDPManualEntryTitle",
+          "hubDPManualEntryHeader",
+          "hubDPManualEntryCodeDescription",
+          "hubDPManualEntryCodeSuccessMessage",
+          "hubDPManualEntryCodeFailureMessage",
+          "hubDPManualEntryCodeSupplementalText",
+          "hubDPManualEntryCodeSelectableText",
+          "hubDPManualEntryCodeSelectableText",
+          "hubDPCheckInManualInstructions",
+          "hubDPWrongCodeScannedAlertTitle",
+          "hubDPWrongCodeScannedAlertBody",
+          "selectReasonAccessCodeIssue",
+          "selectReasonMerchantUnavailable",
+          "selectReasonBadWeather",
+          "selectReasonTooLate",
+          "reportProblemTitle",
+          "selectReasonSubtitle",
+          "selectReasonNoSecureLocation"
+        ]
+      },
+      "ResultPath": "$.resources",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.resources.strings"
+      },
+      "ResultPath": "$.resources",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "GetDeliveryNotes"
+    },
+    "GetDeliveryNotes": {
+      "Type": "Pass",
+      "InputPath": "$.models.substops[0].addressBundle.workflowConstructs[?(@.type == 'CUSTOMER_INSTRUCTIONS')].data.content",
+      "ResultPath": "$.deliveryNotes",
+      "Next": "AreThereDeliveryNotes"
+    },
+    "AreThereDeliveryNotes": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.deliveryNotes.length()",
+          "NumericGreaterThan": 0,
+          "Next": "CheckLockboxEligibility"
+        }
+      ],
+      "Default": "AddEmptyDeliveryNotes"
+    },
+    "AddEmptyDeliveryNotes": {
+      "Type": "Pass",
+      "InputPath": "$.results.blankStringArray",
+      "ResultPath": "$.deliveryNotes",
+      "Next": "CheckLockboxEligibility"
+    },
+    "PresentDeliveryInstructions": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "childContractType": "ADDRESS_INSTRUCTIONS",
+        "childContract": {
+          "image": "navi_counter_sync",
+          "locationText.$": "$.models.substops[0].addressBundle.address.name",
+          "address.$": "$.models.substops[0].addressBundle.address.line1",
+          "header.$": "$.resources.hubDPItsTimeForADelivery"
+        },
+        "instructions": [
+          {
+            "text.$": "$.resources.hubDPQRCodeLocationInstruction",
+            "isBolded": false
+          },
+          {
+            "text.$": "$.deliveryNotes[0]",
+            "isBolded": true
+          },
+          {
+            "text.$": "$.resources.hubDPLocationScanInstruction",
+            "isBolded": false
+          }
+        ],
+        "primaryButtonText.$": "$.resources.imAtTheHubDP",
+        "metricValues": {
+          "screenName": "IM_AT_THE_HUB_DP",
+          "stopId.$": "$.models.substops[0].substop.stopId",
+          "stopType": "DELIVERY",
+          "workflowType": "HUB_DP",
+          "addressId.$": "$.models.substops[0].addressBundle.address.id",
+          "fulfillmentIds.$": "$.models.fulfillments[*].fulfillment.id"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:PresentInstructionsTask",
+      "Next": "ScanPackagesForDelivery"
+    },
+    "ScanQRCode": {
+      "Comment": "TODO: Skipping ScanQRCode task for now as it is not needed for P0 implementation as per figma. https://tiny.amazon.com/17whqwy44/figmfile5i3NProj",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.hubDPManualEntryCodeSelectableText",
+        "expectedScannedString.$": "$.serviceAreaId",
+        "manualEntryInstructions.$": "$.resources.hubDPCheckInManualInstructions",
+        "errorAlertTitle.$": "$.resources.hubDPWrongCodeScannedAlertTitle",
+        "errorAlertMessage.$": "$.resources.hubDPWrongCodeScannedAlertBody",
+        "workflowType": "HUB_DP"
+      },
+      "ResultPath": "$.results.scanQRCode",
+      "Resource": "rabbit:common:ScanQRCodeTask",
+      "Next": "DetermineScanResult"
+    },
+    "DetermineScanResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.scanQRCode",
+          "StringEquals": "SCAN_SUCCESS",
+          "Next": "ScanPackagesForDelivery"
+        },
+        {
+          "Variable": "$.results.scanQRCode",
+          "StringEquals": "MANUAL_ENTRY",
+          "Next": "EnterCodeManually"
+        }
+      ]
+    },
+    "EnterCodeManually": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.hubDPManualEntryTitle",
+        "header.$": "$.resources.hubDPManualEntryHeader",
+        "codeDescription.$": "$.resources.hubDPManualEntryCodeDescription",
+        "successMessage.$": "$.resources.hubDPManualEntryCodeSuccessMessage",
+        "failureMessage.$": "$.resources.hubDPManualEntryCodeFailureMessage",
+        "supplementalText.$": "$.resources.hubDPManualEntryCodeSupplementalText",
+        "selectableText.$": "$.resources.hubDPManualEntryCodeSelectableText",
+        "primaryButtonText.$": "$.resources.continueButton",
+        "expectedManualEntry.$": "$.hubDPId[0].data.hubDPId",
+        "workflowType": "HUB_DP"
+      },
+      "ResultPath": "$.results.enterQRCode",
+      "Resource": "rabbit:common:ValidateManualCodeEntryTask",
+      "Next": "DetermineManualCodeEntryResult"
+    },
+    "DetermineManualCodeEntryResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.enterQRCode",
+          "StringEquals": "PRIMARY_BUTTON_CLICKED",
+          "Next": "ScanPackagesForDelivery"
+        },
+        {
+          "Variable": "$.results.enterQRCode",
+          "StringEquals": "TEXT_CLICKED",
+          "Next": "ScanQRCode"
+        }
+      ]
+    },
+    "ScanPackagesForDelivery": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.scanScreenTitle",
+        "helperType": "SCAN_FULFILLMENT_PACKAGE",
+        "helperContract": {
+          "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.type=='HUB_DELIVERY' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))]",
+          "buttonText.$": "$.resources.scanButtonContinueItems",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "workflowKey": "HUB_DP",
+          "scanLevel": "BAG"
+        },
+        "buttonStyle": "PRIMARY",
+        "isCardless": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:ScanPackagesTask",
+      "Next": "ShouldExecuteLockboxPostScanningFlow"
+    },
+    "CheckLockboxEligibility": {
+      "Comment": "Fetches information if lockbox feature is enabled and available at the address.",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "hasSecureAccess.$": "$.models.substops[0].addressBundle.address.hasSecureAccess"
+      },
+      "ResultPath": "$.results.lockboxEnabled",
+      "Resource": "rabbit:secureaccess:CheckLockboxEligibilityTask",
+      "Next": "ShouldExecuteLockboxPreScanningFlow"
+    },
+    "ShouldExecuteLockboxPreScanningFlow": {
+      "Comment": "Checks if should execute LockboxPreScanningFlow or not",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.lockboxEnabled",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.lockboxEnabled",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "ExecuteLockboxPreScanningFlow"
+        }
+      ],
+      "Default": "ScanPackagesForDelivery"
+    },
+    "ExecuteLockboxPreScanningFlow": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "SecureAccessLockboxPreScanningStateMachine",
+        "stateMachineInput": {
+          "models": {
+            "stopId.$": "$.models.substops[0].substop.stopId",
+            "substopKey.$": "$.models.substops[0].substop.id",
+            "addressBundle.$": "$.models.substops[0].addressBundle",
+            "contractIds.$": "$.models.substops[0].fulfillmentBundles[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+            "scannableIds.$": "$.models.substops[0].fulfillmentBundles[*].packageBundle.package.scannableId"
+          }
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.results.lockboxPreScan",
+      "Next": "DetermineLockboxPreScanResult"
+    },
+    "ShouldExecuteLockboxPostScanningFlow": {
+      "Comment": "Checks if should execute LockboxPostScanningFlow or not",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.lockboxEnabled",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.lockboxEnabled",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "ExecuteLockboxPostScanningFlow"
+        }
+      ],
+      "Default": "GetAnchorPointNode"
+    },
+    "ExecuteLockboxPostScanningFlow": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "SecureAccessLockboxPostScanningStateMachine",
+        "stateMachineInput": {
+          "models": {
+            "stopId.$": "$.models.substops[0].substop.stopId",
+            "substopKey.$": "$.models.substops[0].substop.id",
+            "addressBundle.$": "$.models.substops[0].addressBundle",
+            "contractIds.$": "$.models.substops[0].fulfillmentBundles[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+            "scannableIds.$": "$.models.substops[0].fulfillmentBundles[*].packageBundle.package.scannableId",
+            "lockbox.$": "$.results.lockboxPreScan.lockbox",
+            "lockboxUnlocked.$": "$.results.lockboxPreScan.lockboxUnlocked"
+          }
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.results.lockboxPostScan",
+      "Next": "DetermineLockboxPostScanResult"
+    },
+    "DetermineLockboxPreScanResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.lockboxPreScan.action",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.lockboxPreScan.action",
+              "StringEquals": "FAIL_DELIVERY"
+            },
+            {
+              "Variable": "$.results.lockboxPreScan.failureReason",
+              "IsPresent": true
+            }
+          ],
+          "Next": "PassLockboxPreScanFailureReason"
+        }
+      ],
+      "Default": "ScanPackagesForDelivery"
+    },
+    "PassLockboxPreScanFailureReason": {
+      "Type": "Pass",
+      "InputPath": "$.results.lockboxPreScan.failureReason",
+      "ResultPath": "$.helpMenu",
+      "Next": "UpdateFulfillmentsWithException"
+    },
+    "DetermineLockboxPostScanResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.lockboxPostScan.action",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.lockboxPostScan.action",
+              "StringEquals": "FAIL_DELIVERY"
+            },
+            {
+              "Variable": "$.results.lockboxPostScan.failureReason",
+              "IsPresent": true
+            }
+          ],
+          "Next": "PassLockboxPostScanFailureReason"
+        }
+      ],
+      "Default": "GetAnchorPointNode"
+    },
+    "PassLockboxPostScanFailureReason": {
+      "Type": "Pass",
+      "InputPath": "$.results.lockboxPostScan.failureReason",
+      "ResultPath": "$.helpMenu",
+      "Next": "UpdateFulfillmentsWithException"
+    },
+    "GetAnchorPointNode": {
+      "Type": "Pass",
+      "InputPath": "$.models.substops[0].addressBundle.workflowConstructs[?(@.type == 'FORWARD_NODE_INFO')].data",
+      "ResultPath": "$.models.forwardNodes",
+      "Next": "DetermineFulfillmentStatusSuccess"
+    },
+    "DetermineFulfillmentStatusSuccess": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.models.forwardNodes",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.models.forwardNodes.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.models.forwardNodes[0].forwardNodeType",
+              "StringEquals": "ANCHOR_POINT"
+            }
+          ],
+          "Next": "UpdateDispatchedFulfillmentStatusSuccess"
+        }
+      ],
+      "Default": "UpdateFulfillmentStatusSuccess"
+    },
+    "UpdateFulfillmentStatusSuccess": {
+      "Type": "Task",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.models.fulfillments[?(@.fulfillment.type=='HUB_DELIVERY' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))].packageBundle.package.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "HUBDP",
+        "completionStatus": "SUCCESS"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "GetFinalFulfillmentCount"
+    },
+    "UpdateDispatchedFulfillmentStatusSuccess": {
+      "Type": "Task",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.models.fulfillments[?(@.fulfillment.type=='HUB_DELIVERY' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))].packageBundle.package.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "DISPATCHED",
+        "completionStatus": "SUCCESS"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "GetFinalFulfillmentCount"
+    },
+    "GetFinalFulfillmentCount": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments",
+      "Parameters": {
+        "delivered.$": "$.[?(@.fulfillment.type=='HUB_DELIVERY' && @.fulfillment.completionStatus=='SUCCESS')]",
+        "failedDelivery.$": "$.[?(@.fulfillment.type=='HUB_DELIVERY' && @.fulfillment.completionStatus=='FAILED')]"
+      },
+      "ResultPath": "$.fulfillmentCount",
+      "Next": "NormalizeFulfillmentCount"
+    },
+    "NormalizeFulfillmentCount": {
+      "Type": "Pass",
+      "InputPath": "$.fulfillmentCount",
+      "Parameters": {
+        "delivered.$": "$.delivered.length()",
+        "failedDelivery.$": "$.failedDelivery.length()"
+      },
+      "ResultPath": "$.fulfillmentCount",
+      "Next": "DetermineReviewSummary"
+    },
+    "DetermineReviewSummary": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fulfillmentCount.failedDelivery",
+          "NumericEquals": 0,
+          "Next": "DetermineHubOrAnchorSummary"
+        },
+        {
+          "Variable": "$.fulfillmentCount.delivered",
+          "NumericEquals": 0,
+          "Next": "SetDeliveryFailedSummary"
+        }
+      ],
+      "Default": "DetermineHubOrAnchorSummary"
+    },
+    "SetDeliveryFailedSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.mixedDeliveryExceptionSummaryHeader",
+        "primaryReasonTitle.$": "$.resources.summaryReasonHubDP",
+        "childContract": {
+          "type": "ReviewHubDPSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "DetermineHubOrAnchorSummary": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.models.forwardNodes",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.models.forwardNodes.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.models.forwardNodes[0].forwardNodeType",
+              "StringEquals": "ANCHOR_POINT"
+            }
+          ],
+          "Next": "SetAnchorSummary"
+        }
+      ],
+      "Default": "SetSummary"
+    },
+    "SetSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.deliverySummaryHeader",
+        "primaryReasonTitle.$": "$.resources.summaryReasonHubDP",
+        "childContract": {
+          "type": "ReviewHubDPSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "SetAnchorSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.deliverySummaryHeader",
+        "primaryReasonTitle.$": "$.resources.summaryReasonAnchorPoint",
+        "childContract": {
+          "type": "ReviewOnRoadSupplySummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments",
+          "forwardNodeType.$": "$.models.forwardNodes[0].forwardNodeType"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "ReviewSummary": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.resources.summaryTitle",
+          "reasonHeader.$": "$.summary.reasonHeader",
+          "primaryReasonTitle.$": "$.summary.primaryReasonTitle",
+          "primaryButtonTitle.$": "$.resources.swipeToFinish"
+        },
+        "addAddressFeedback": false,
+        "childContract.$": "$.summary.childContract"
+      },
+      "ResultPath": "$.results.workflowSummary",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "CheckForFailedFulfillments"
+    },
+    "CheckForFailedFulfillments": {
+      "Comment": "Choice state to determine if we need to pass failed fulfillments",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.summary.failedFulfillments",
+          "IsPresent": true,
+          "Next": "PassFailedFulfillments"
+        }
+      ],
+      "Default": "RecordMetrics"
+    },
+    "PassFailedFulfillments": {
+      "Comment": "Pass failed fulfillments since we do not persist in fulfillmentBundles right away until swipe to finish",
+      "Type": "Pass",
+      "InputPath": "$.summary.failedFulfillments",
+      "ResultPath": "$.models.fulfillments",
+      "Next": "RecordMetrics"
+    },
+    "RecordMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "stopType": "DELIVERY",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "workflowType": "HUB_DP",
+        "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+      "Next": "GenerateOutputModel"
+    },
+    "GenerateOutputModel": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.results.workflowUpdates.updatedFulfillments",
+      "Resource": "rabbit:onroad:MapFulfillmentUpdates",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "OutputPath": "$.results.workflowUpdates",
+      "End": true
+    }
+  }
+}

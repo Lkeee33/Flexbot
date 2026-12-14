@@ -1,0 +1,114 @@
+{
+    "StartAt": "ProcessImage",
+    "States": {
+        "ProcessImage": {
+            "Type": "Task",
+            "Comment": "Simulates processing of image with ML.",
+            "Parameters": {
+                "photoId.$": "$.photoId",
+                "uniquePhotoId.$": "$.uniquePhotoId",
+                "stopId.$": "$.stopId",
+                "addressId.$": "$.addressId",
+                "isSimultaneousDelivery.$": "$.isSimultaneousDelivery",
+                "cdpReasonCodes.$": "$.cdpReasonCodes",
+                "transporterId.$": "$.transporterId",
+                "scannableId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                "cacheType.$": "$.cacheType",
+                "activeMLModelLabels.$": "$.activeMLModelLabels",
+                "overrideMLModelLabelThresholds.$": "$.overrideMLModelLabelThresholds",
+                "source.$": "$.source",
+                "guardrailBusinessType.$": "$.guardrailBusinessType"
+            },
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.garbage",
+                    "Next": "CompileModelFailedProcessImagePassedResult"
+                }
+            ],
+            "Resource": "rabbit:instacheck:EgregiousDeliveryImageProcessingTask",
+            "ResultPath": "$.processImageResult",
+            "Next": "CompileProcessImagePassedResult"
+        },
+        "CompileProcessImagePassedResult": {
+            "Type": "Pass",
+            "Comment": "Compile and return image processing result",
+            "Parameters": {
+                "photoFeedback.$": "$.processImageResult.photoFeedback",
+                "modelType.$": "$.processImageResult.modelType",
+                "modelResult.$": "$.processImageResult.modelResult",
+                "modelResultData.$": "$.processImageResult.modelResultData",
+                "modelScores.$": "$.processImageResult.modelScores",
+                "allowBypassPhotoFeedback.$": "$.processImageResult.allowBypassPhotoFeedback"
+            },
+            "ResultPath": "$.egregiousImageResult",
+            "Next": "ShouldRecordModelPredictions"
+        },
+        "CompileModelFailedProcessImagePassedResult": {
+            "Type": "Pass",
+            "Comment": "Sets PASS result, used in failure paths.  Model failures are treated the same as image passing the model check. allowBypassPhotoFeedback defaults to true so the downstream DisplayPhotoFeedback reference always resolves on this branch.",
+            "Parameters": {
+                "modelResult": "SUCCESS",
+                "modelResultData": {
+                    "modelConfidenceValue": 1.0,
+                    "modelInferenceDuration": 0,
+                    "modelDecision": "fail"
+                },
+                "allowBypassPhotoFeedback": true
+            },
+            "ResultPath": "$.egregiousImageResult",
+            "Next": "ForwardResult"
+        },
+        "ShouldRecordModelPredictions": {
+            "Type": "Choice",
+            "Comment": "Checks if model predictions are available",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.processImageResult.modelPredictions",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.processImageResult.modelPredictions",
+                            "IsNull": false
+                        }
+                    ],
+                    "Next": "RecordModelPredictions"
+                }
+            ],
+            "Default": "ForwardResult"
+        },
+        "RecordModelPredictions": {
+            "Type": "Task",
+            "Comment": "Record ML model results using batched metrics",
+            "Parameters": {
+                "valuesToBatch.$": "$.processImageResult.modelPredictions",
+                "attributeToBatch": "DESCRIPTION",
+                "events": [
+                    {
+                        "eventName": "USER_INTERACTEDWITH_FEATURE",
+                        "attributes": {
+                            "DOCUMENT_ID.$": "States.UUID()",
+                            "WORKFLOW_TYPE": "RABBIT_EGREGIOUS_DELIVERY_ML_MODEL_LABELS",
+                            "STOP_ID.$": "$.stopId",
+                            "TRANSPORT_REQUEST_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.contractIds)",
+                            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                            "ACTION_SOURCE.$": "$.source"
+                        }
+                    }
+                ]
+            },
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "ResultPath": "$.metric",
+            "Next": "ForwardResult"
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "OutputPath": "$.egregiousImageResult",
+            "End": true
+        }
+    }
+}

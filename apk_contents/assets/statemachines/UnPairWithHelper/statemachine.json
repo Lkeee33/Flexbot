@@ -1,0 +1,122 @@
+{
+  "Comment": "This is the state machine used for unpairing with helper",
+  "Version": "0.0.1",
+  "StartAt": "CreateUnpairWithHelperContent",
+  "States": {
+    "CreateUnpairWithHelperContent": {
+      "Type": "Pass",
+      "Parameters": {
+        "driverShortSessionId.$": "$.driverShortSessionId"
+      },
+      "ResultPath": "$.payload",
+      "Next": "GetStartTime"
+    },
+    "GetStartTime": {
+      "Type": "Pass",
+      "Parameters": {
+        "value2.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+      },
+      "ResultPath": "$.metricTimer",
+      "Next": "PublishMessagePublishReceive"
+    },
+    "PublishMessagePublishReceive": {
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "Parameters": {
+        "topic": "HelperDomainService.UnPairWithHelper.Request.FromRabbit",
+        "messageContent.$": "$.payload"
+      },
+      "ResultPath": "$.response",
+      "Next": "MessageReceive"
+    },
+    "MessageReceive": {
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "HelperDomainService.UnPairWithHelper.Response.ToRabbit",
+        "nonBlocking": false
+      },
+      "ResultPath": "$.response",
+      "Next": "PublishReceive"
+    },
+    "PublishReceive": {
+      "Comment": "Converts Message Bus response into the response.",
+      "Type": "Pass",
+      "InputPath": "$.response.messageContent",
+      "ResultPath": "$.response",
+      "Next": "GetStopTime"
+    },
+    "GetStopTime": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value2.$": "$.metricTimer.value2",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+      },
+      "ResultPath": "$.metricTimer",
+      "Next": "CheckValidation"
+    },
+    "CheckValidation": {
+      "Type": "Choice",
+      "Comment": "Checks present fields for recording success/fail metric",
+      "Choices": [{
+        "Variable": "$.response.failureReason",
+        "IsPresent": true,
+        "Next": "RecordMetricFailure"
+      }],
+      "Default": "RecordMetricSuccess"
+    },
+    "RecordMetricFailure": {
+      "Type": "Task",
+      "Comment": "Record app_made_networkcall metric with failure",
+      "Parameters": {
+        "events": [{
+          "eventName": "app_made_networkcall",
+          "attributes": {
+            "NETWORK_CALL_SERVICE": "HelperDomainService",
+            "NETWORK_CALL_METHOD_NAME": "UnPairWithHelper",
+            "UI_FEATURE_TYPE": "helper_checkin_workflow",
+            "DESCRIPTION": "statemachine_execution",
+            "FAILURE_REASON.$": "$.response.failureReason"
+          },
+          "metrics": {
+            "DURATION.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.metricTimer)",
+            "SUCCESS": 0
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "FormatOutput"
+    },
+    "RecordMetricSuccess": {
+      "Type": "Task",
+      "Comment": "Record app_made_networkcall metric with success",
+      "Parameters": {
+        "events": [{
+          "eventName": "app_made_networkcall",
+          "attributes": {
+            "NETWORK_CALL_SERVICE": "HelperDomainService",
+            "NETWORK_CALL_METHOD_NAME": "UnPairWithHelper",
+            "UI_FEATURE_TYPE": "helper_checkin_workflow",
+            "DESCRIPTION": "statemachine_execution"
+          },
+          "metrics": {
+            "DURATION.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.metricTimer)",
+            "SUCCESS": 1
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "FormatOutput"
+    },
+    "FormatOutput": {
+      "Type": "Pass",
+      "Parameters": {
+        "failureReason.$": "$.response.failureReason"
+      },
+      "End": true
+    }
+  }
+}

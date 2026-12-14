@@ -1,0 +1,566 @@
+{
+  "Comment": "Rewards-specific state machine. Only subscribes to Rewards-related and Standings Message Bus topics.",
+  "Version": "1.0",
+  "StartAt": "IsRewardsEnabledChoiceState",
+  "States": {
+    "IsRewardsEnabledChoiceState": {
+      "Comment": "Check isRewardsEnabled",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isRewardsEnabled",
+          "BooleanEquals": false,
+          "Next": "ErrorHandler"
+        }
+      ],
+      "Default": "DequeueMessageBusMessages",
+      "ResultPath": "$.garbage"
+    },
+    "DequeueMessageBusMessages": {
+      "Comment": "Dequeue old MessageBus messages before sending the request - Rewards and Standings topics",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:DequeueOldMessages",
+      "Parameters": {
+        "topics": [
+          "YourDashboard.LandingPageResponse",
+          "YourDashboard.StandingsDetailsResponse",
+          "RabbitActivityHub.StandingsDocument",
+          "RabbitActivityHub.RewardsDocument",
+          "RabbitActivityHub.BenefitProvidersDocument",
+          "RabbitActivityHub.RewardsMarketplaceDocument"
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "MessageBusRequestConfigDocument"
+        }
+      ],
+      "Next": "MessageBusRequestConfigDocument"
+    },
+    "MessageBusRequestConfigDocument": {
+      "Comment": "Request config document (string translations and static content)",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "YourDashboard.LandingPageRequested",
+        "messageContent": {
+          "country.$": "$.countryCode",
+          "version.$": "$.appVersion",
+          "os": "ANDROID",
+          "preferredLocales.$": "$.preferredLocales"
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "IsStandingsDetailsTopicEnabledChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "IsStandingsDetailsTopicEnabledChoiceState": {
+      "Comment": "Choose between new Standings-specific topic or legacy ActivityHub topic",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isStandingsDetailsMessageBusTopicEnabled",
+          "BooleanEquals": true,
+          "Next": "MessageBusRequestStandingsDetails"
+        }
+      ],
+      "Default": "MessageBusRequestActivityHub"
+    },
+    "MessageBusRequestStandingsDetails": {
+      "Comment": "Request Standings data via new Standings-specific Message Bus topic",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "YourDashboard.StandingsDetailsRequest",
+        "messageContent": {
+          "countryCode.$": "$.countryCode",
+          "version.$": "$.appVersion",
+          "os": "ANDROID",
+          "weblabs": {
+            "isStandingsV3Enabled": true,
+            "isStandingsCDFEnabled.$": "$.isStandingsCDFEnabled",
+            "dnrRevampExperimentTreatment": "T3"
+          }
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "MessageBusRequestRewardsViaNewTopic",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "MessageBusRequestRewardsViaNewTopic": {
+      "Comment": "Request Rewards data from Message Bus (when using new Standings topic)",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "RabbitActivityHub.ActivityHubRequested",
+        "messageContent": {
+          "countryCode.$": "$.countryCode",
+          "version.$": "$.appVersion",
+          "os": "ANDROID",
+          "weblabs": {
+            "isRewardsEnabled.$": "$.isRewardsEnabled",
+            "isGreenDotEnabled.$": "$.isGreenDotEnabled",
+            "isPromotionsFeatureEnabled": false,
+            "isComplimentsEnabled": false,
+            "isAchievementsEnabled": false,
+            "isChallengesEnabled": false,
+            "isBadgesMigrationEnabled": false,
+            "isRewardsMarketplaceEnabled.$": "$.isRewardsMarketplaceEnabled",
+            "isStandingsV3Enabled": false
+          }
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "FetchStandingsDetailsFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchStandingsDetailsFromQueue": {
+      "Comment": "Receiving Standings document from new Standings-specific topic",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "YourDashboard.StandingsDetailsResponse",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.standingDocumentMessage",
+      "Next": "UnwrapStandingDocument"
+    },
+    "MessageBusRequestActivityHub": {
+      "Comment": "Request Rewards and Standings data from legacy Message Bus topic",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "RabbitActivityHub.ActivityHubRequested",
+        "messageContent": {
+          "countryCode.$": "$.countryCode",
+          "weblabs": {
+            "isRewardsEnabled.$": "$.isRewardsEnabled",
+            "isGreenDotEnabled.$": "$.isGreenDotEnabled",
+            "isPromotionsFeatureEnabled": false,
+            "isComplimentsEnabled": false,
+            "isAchievementsEnabled": false,
+            "isChallengesEnabled": false,
+            "isBadgesMigrationEnabled": false,
+            "isRewardsMarketplaceEnabled.$": "$.isRewardsMarketplaceEnabled",
+            "isStandingsV3Enabled": true,
+            "isStandingsCDFEnabled.$": "$.isStandingsCDFEnabled",
+            "dnrRevampExperimentTreatment": "T3"
+          }
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "FetchStandingDocumentFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchStandingDocumentFromQueue": {
+      "Comment": "Receiving Standings document from legacy message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "RabbitActivityHub.StandingsDocument",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.standingDocumentMessage",
+      "Next": "UnwrapStandingDocument"
+    },
+    "UnwrapStandingDocument": {
+      "Comment": "Unwrap standing document from standing message",
+      "Type": "Task",
+      "InputPath": "$.standingDocumentMessage",
+      "ResultPath": "$.DriverStanding",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "FetchRewardsDocumentFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchRewardsDocumentFromQueue": {
+      "Comment": "Receiving Rewards document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "RabbitActivityHub.RewardsDocument",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.rewardsDocumentMessage",
+      "Next": "UnwrapRewardsDocument"
+    },
+    "UnwrapRewardsDocument": {
+      "Comment": "Unwrap Rewards document from message",
+      "Type": "Task",
+      "InputPath": "$.rewardsDocumentMessage",
+      "ResultPath": "$.DriverRewards",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "FetchBenefitProvidersFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchBenefitProvidersFromQueue": {
+      "Comment": "Receiving BenefitProviders document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "RabbitActivityHub.BenefitProvidersDocument",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.benefitProvidersMessage",
+      "Next": "UnwrapBenefitProvidersDocument"
+    },
+    "UnwrapBenefitProvidersDocument": {
+      "Comment": "Unwrap benefitProviders document from message",
+      "Type": "Task",
+      "InputPath": "$.benefitProvidersMessage",
+      "ResultPath": "$.benefitProviders",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "IsRewardsMarketplaceEnabledChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "IsRewardsMarketplaceEnabledChoiceState": {
+      "Comment": "Choice state to branch to adapter if rewards marketplace feature is enabled",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isRewardsMarketplaceEnabled",
+          "BooleanEquals": true,
+          "Next": "FetchRewardsMarketplaceFromQueue"
+        }
+      ],
+      "Default": "FetchConfigsFromQueue"
+    },
+    "FetchRewardsMarketplaceFromQueue": {
+      "Comment": "Receiving Rewards Marketplace document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "RabbitActivityHub.RewardsMarketplaceDocument",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.rewardsMarketplaceMessage",
+      "Next": "UnwrapRewardsMarketplaceDocument"
+    },
+    "UnwrapRewardsMarketplaceDocument": {
+      "Comment": "Unwrap rewardsMarketplace document from message",
+      "Type": "Task",
+      "InputPath": "$.rewardsMarketplaceMessage",
+      "ResultPath": "$.rewardsMarketplace",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "FetchConfigsFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchConfigsFromQueue": {
+      "Comment": "Receiving Configs document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "YourDashboard.LandingPageResponse",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.configsDocumentResponse",
+      "Next": "UnwrapConfigsDocument"
+    },
+    "UnwrapConfigsDocument": {
+      "Comment": "Unwrap Configs document from message",
+      "Type": "Task",
+      "InputPath": "$.configsDocumentResponse",
+      "ResultPath": "$.configsDocument",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "SetupConfigsDocument",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "SetupConfigsDocument": {
+      "Comment": "Setup configs document (string translations and static content)",
+      "Type": "Task",
+      "Parameters": {
+        "configsDocument.$": "$.configsDocument"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:ActivityHub:SetupConfigsDocument",
+      "Next": "SetupRewardsDocument",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "SetupRewardsDocument": {
+      "Comment": "Setup Rewards document service with Rewards and Standings data",
+      "Type": "Task",
+      "Parameters": {
+        "isRewardsEnabled.$": "$.isRewardsEnabled",
+        "isGreenDotEnabled.$": "$.isGreenDotEnabled",
+        "isPromotionsFeatureEnabled": false,
+        "isComplimentsEnabled": false,
+        "isAchievementsEnabled": false,
+        "isChallengesEnabled": false,
+        "isBadgesMigrationEnabled": false,
+        "isRewardsMarketplaceEnabled.$": "$.isRewardsMarketplaceEnabled",
+        "isRewardsProgressDialEnabled.$": "$.isRewardsProgressDialEnabled",
+        "isPreferredSchedulingDisabled.$": "$.isPreferredSchedulingDisabled",
+        "isShareButtonEnabled": false,
+        "isStandingsRecordKeepingEnabled": false,
+        "isIssueCenterEnabled": false,
+        "isStandingsCDFEnabled.$": "$.isStandingsCDFEnabled",
+        "standingsDocument.$": "$.DriverStanding",
+        "rewardsDocument.$": "$.DriverRewards",
+        "benefitProviders.$": "$.benefitProviders",
+        "rewardsMarketplace.$": "$.rewardsMarketplace",
+        "countryCode.$": "$.countryCode"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:ActivityHub:SetupDocuments",
+      "Next": "RewardsDetails",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "RewardsDetails": {
+      "Comment": "Start Rewards Details BRIC",
+      "Resource": "rabbit:ActivityHub:RewardsDetails",
+      "Type": "Task",
+      "ResultPath": "$.activityHub",
+      "Next": "RewardsDetailsChoice",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "RewardsDetailsChoice": {
+      "Comment": "Choice state for Rewards Details",
+      "Type": "Choice",
+      "Parameters": {
+        "workflowType.$": "$.activityHub.workflowType"
+      },
+      "ResultPath": "$.garbage",
+      "Choices": [
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "rewardsLevelDetails",
+          "Next": "RewardsLevelDetails"
+        },
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "rewardsFAQs",
+          "Next": "FAQs"
+        },
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "webDisplayView",
+          "Next": "WebDisplayView"
+        }
+      ]
+    },
+    "RewardsLevelDetails": {
+      "Comment": "Start Rewards Overview BRIC",
+      "Resource": "rabbit:ActivityHub:RewardsLevelDetails",
+      "Type": "Task",
+      "Parameters": {
+        "tierDefinition.$": "$.activityHub.tierDefinition",
+        "rewardsTierLevel.$": "$.activityHub.rewardsTierLevel"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "WebDisplayView",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "WebDisplayView": {
+      "Comment": "Start WebDisplayView BRIC",
+      "Resource": "rabbit:ActivityHub:WebDisplayView",
+      "Type": "Task",
+      "ResultPath": "$.garbage",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FAQs": {
+      "Comment": "Task handler for the FAQs page",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:FAQs",
+      "Parameters": {
+        "faqType.$": "$.activityHub.workflowType"
+      },
+      "ResultPath": "$.garbage",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "ErrorHandler": {
+      "Comment": "Task handler for BRIC that displays error messages",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:ErrorHandler",
+      "Parameters": {
+        "errorInfo.$": "$.error-info"
+      },
+      "End": true
+    }
+  }
+}

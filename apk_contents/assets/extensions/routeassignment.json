@@ -1,0 +1,102 @@
+{
+  "module": "routeassignment",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.routeassignment.business.routeassignmentdatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:routeassignment:RouteAssignmentStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.routeassignment.business.RouteAssignmentStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.blockextension.taskhandlers.CompareAgainstSntpTimeTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:routeassignment:CompareAgainstSntpTime",
+        "class": "com.amazon.rabbit.blockextension.taskhandlers.CompareAgainstSntpTimeTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.blockextension.taskhandlers.RefreshSessionForExtensionOffer",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:routeassignment:RefreshSessionForExtensionOffer",
+        "builder": "com.amazon.rabbit.blockextension.taskhandlers.RefreshSessionForExtensionOfferTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.blockextension.taskhandlers.replacementofferdetails.ReplacementOfferDetailsTaskHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:routeassignment:ExtensionOfferDetails",
+        "builder": "com.amazon.rabbit.blockextension.taskhandlers.replacementofferdetails.ReplacementOfferDetailsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.blockextension.taskhandlers.extensionoffermodal.taskhandler.ExtensionOfferModalTaskHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:routeassignment:ReplacementOfferModal",
+        "builder": "com.amazon.rabbit.blockextension.taskhandlers.extensionoffermodal.taskhandler.ExtensionOfferModalTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.blockextension.taskhandlers.RejectExtensionOfferTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:routeassignment:RejectExtensionOffer",
+        "class": "com.amazon.rabbit.blockextension.taskhandlers.RejectExtensionOfferTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.blockextension.extensionoffertoast.taskhandler.ExtensionOfferToastTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:routeassignment:ExtensionOfferToast",
+        "builder": "com.amazon.rabbit.blockextension.extensionoffertoast.taskhandler.ExtensionOfferToastTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedautoassign.displayuserprogress.taskhandler.DisplayProgressTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:routeassignment:DisplayProgress",
+        "builder": "com.amazon.rabbit.unifiedautoassign.displayuserprogress.taskhandler.DisplayProgressTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedautoassign.transporterblocked.taskhandler.TransporterBlockedTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:routeassignment:TransporterBlocked",
+        "builder": "com.amazon.rabbit.unifiedautoassign.transporterblocked.taskhandler.TransporterBlockedTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedautoassign.routeready.taskhandler.RouteReadyTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:routeassignment:RouteReady",
+        "builder": "com.amazon.rabbit.unifiedautoassign.routeready.taskhandler.RouteReadyTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedautoassign.presentoffer.taskhandler.PresentOfferTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:routeassignment:PresentOffer",
+        "builder": "com.amazon.rabbit.unifiedautoassign.presentoffer.taskhandler.PresentOfferTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.unifiedautoassign.assignworkflowconfig.FetchAWFConfigForReservationTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:routeassignment:FetchAWFConfigForReservation",
+        "class": "com.amazon.rabbit.unifiedautoassign.assignworkflowconfig.FetchAWFConfigTask"
+      }
+    }
+  ]
+}

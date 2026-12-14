@@ -1,0 +1,66 @@
+
+# Reason for not being able to use a prefetched response
+RoutePrefetchDisqualifyReason = enum {
+
+    # Start location different
+    USER_START_DISTANCE_OVER_THRESHOLD;
+
+    # Change in destination
+    CHANGE_IN_DESTINATION;
+
+    # Stale response
+    STALE;
+
+    # Parked location unavailable
+    NO_PARKED_LOCATION_FOUND;
+
+    # Failed response during prefetch
+    ROUTE_PREFETCHING_FAILED;
+
+    # Change in wayfinding mode
+    CHANGE_IN_WAYFINDING_MODE;
+
+    # Response not available
+    NO_ROUTE_AVAILABLE;
+
+    # When a prefetched response was consumed
+    NONE;
+
+    # For any request reason other than CALCULATE
+    NOT_APPLICABLE;
+}
+
+# State to track the prefetch request
+RoutePrefetchRequestState = enum {
+    IDLE;
+    FETCHING;
+}
+
+# Stores the state related to a prefetched trip
+RoutePrefetchState = record {
+    # the request which is being prefetched
+    request: optional<RouteRequest>;
+
+    request_state: RoutePrefetchRequestState;
+
+    # the prefetched response
+    response: optional<ground_control_get_route_and_guidance_response>;
+
+    # the source from which the prefetched response is determined
+    response_source: ApiDataSource;
+
+    # the number of times a request has been refreshed
+    refresh_count: i32;
+
+    # if a valid response exists
+    is_valid_response: bool;
+
+    # the reason a prefetched response was disqualified, if at all
+    disqualify_reason: RoutePrefetchDisqualifyReason;
+
+    # to check if the request was processed
+    is_request_processed: bool;
+
+    # to mark a response as stale
+    is_stale_response: bool;
+}

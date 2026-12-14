@@ -1,0 +1,138 @@
+{
+    "StartAt": "TranslateStopToFullfilments",
+    "States": {
+        "TranslateStopToFullfilments": {
+            "Comment": "Create a simple TBAR model used as input for the rest of the OTP flow",
+            "Type": "Task",
+            "Resource": "rabbit:securedelivery:TranslateSecureDeliveryStopTask",
+            "Parameters": {
+                "stopId.$": "$.stopId"
+            },
+            "ResultPath": "$.itineraryModels",
+            "Next": "ConvertModelBundles"
+        },
+        "ConvertModelBundles": {
+            "Comment": "This task converts and replaces flat itinerary models into Bundles",
+            "Type": "Task",
+            "InputPath": "$.itineraryModels",
+            "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+            "ResultPath": "$.itineraryModels",
+            "Next": "LaunchRequirePINValidation"
+        },
+        "LaunchRequirePINValidation": {
+            "Type": "Task",
+            "Comment": "Opens the screen to validate PIN while the state machine is not complete",
+            "Parameters": {
+                "stateMachineName": "RequirePINValidationStateMachine",
+                "stateMachineInput": {
+                    "modelBundles.$": "$.itineraryModels",
+                    "maskedPIN.$": "$.itineraryModels.substops[0].addressBundle.address.phoneNumber",
+                    "PINType": "PHONE_NUMBER",
+                    "PINAttributes": {
+                        "country.$": "$.itineraryModels.substops[0].addressBundle.address.country",
+                        "requester": "OTP",
+                        "hintPosition": "23"
+                    },
+                    "commonAttributes": {
+                        "workflow_type": "standard_delivery"
+                    },
+                    "maxAttemptCount": 3,
+                    "checkPointsTable": "standardDeliveryWorkflowCheckpoints"
+                }
+            },
+            "ResultPath": "$.PINValidationResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "CheckPINValidationResult",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.garbage",
+                    "Next": "SetFailureResult"
+                }
+            ]
+        },
+        "CheckPINValidationResult": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.PINValidationResult.result",
+                    "StringEquals": "PIN_VALIDATION_SUCCEEDED",
+                    "Next": "SetSuccessResult"
+                }
+            ],
+            "Default": "IncorrectPhoneNumberTask"
+        },
+        "IncorrectPhoneNumberTask": {
+            "Type": "Task",
+            "Resource": "rabbit:standarddelivery:IncorrectPhoneNumberTask",
+            "Parameters": {},
+            "ResultPath": "$.incorrectPhoneNumberTaskResult",
+            "Next": "CheckIncorrectPhoneNumberTaskResult"
+        },
+        "CheckIncorrectPhoneNumberTaskResult": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.incorrectPhoneNumberTaskResult",
+                    "StringEquals": "CHANGE_DELIVERY_LOCATION",
+                    "Next": "SetChangeDeliveryLocationResult"
+                },
+                {
+                    "Variable": "$.incorrectPhoneNumberTaskResult",
+                    "StringEquals": "CONTINUE_WITH_NAME",
+                    "Next": "SetContinueWithNameResult"
+                }
+            ],
+            "Default": "UnknownIncorrectPhoneNumberTaskResult"
+        },
+        "SetChangeDeliveryLocationResult": {
+            "Type": "Pass",
+            "Comment": "Sets change delivery location result",
+            "Parameters": {
+                "result": "CHANGE_DELIVERY_LOCATION"
+            },
+            "ResultPath": "$.result",
+            "Next": "ForwardResult"
+        },
+        "SetContinueWithNameResult": {
+            "Type": "Pass",
+            "Comment": "Sets continue with name result",
+            "Parameters": {
+                "result": "CONTINUE_WITH_NAME"
+            },
+            "ResultPath": "$.result",
+            "Next": "ForwardResult"
+        },
+        "SetFailureResult": {
+            "Type": "Pass",
+            "Comment": "Sets continue with name result",
+            "Parameters": {
+                "result": "DISABLED"
+            },
+            "ResultPath": "$.result",
+            "Next": "ForwardResult"
+        },
+        "SetSuccessResult": {
+            "Type": "Pass",
+            "Comment": "Sets the successful result",
+            "Parameters": {
+                "result": "SUCCESS"
+            },
+            "ResultPath": "$.result",
+            "Next": "ForwardResult"
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "OutputPath": "$.result",
+            "End": true
+        },
+        "UnknownIncorrectPhoneNumberTaskResult": {
+            "Type": "Fail",
+            "Error": "UnknownIncorrectPhoneNumberTaskResult",
+            "Cause": "CheckIncorrectPhoneNumberTaskResult did not receive a valid choice for $.incorrectPhoneNumberTaskResult"
+        }
+    }
+}

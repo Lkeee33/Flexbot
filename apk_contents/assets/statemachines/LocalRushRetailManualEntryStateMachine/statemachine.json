@@ -1,0 +1,16 @@
+{
+    "Comment": "This state machine handles the manual entry of package IDs when scanning.",
+    "StartAt": "ManuallyEnterPackageID",
+    "States": {
+        "ManuallyEnterPackageID": {
+            "Type": "Task",
+            "Parameters": {
+                "returnableItems.$": "$.returnableItems"
+            },
+            "Resource": "rabbit:LocalRushRetail:ManualPackageEntry",
+            "ResultPath": "$.manualPackageEntryOutput",
+            "OutputPath": "$.manualPackageEntryOutput",
+            "End": true
+        }
+    }
+}

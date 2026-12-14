@@ -1,0 +1,19 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.stop;
+
+message ReasonCode {
+	string reason_code_value_string = 1;
+	string reason_code_display_string = 2;
+	bool is_pod_required = 3;
+}
+
+message SubstopReasonCodes {
+	repeated ReasonCode reason_codes = 1;
+	string substop_id = 2;
+}
+
+message StopReasonCodes {
+	repeated ReasonCode primary_stop_reason_codes = 1;
+	repeated SubstopReasonCodes substops_reason_codes = 2;
+}

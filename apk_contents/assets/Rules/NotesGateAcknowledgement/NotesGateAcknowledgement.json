@@ -1,0 +1,32 @@
+[
+    {
+        "name": "NOTES_GATE_ACKNOWLEDGEMENT",
+        "version": "1.0",
+        "conditions": {
+            "operator": "AND",
+            "conditions": [
+                {
+                    "valuePath": "$.addressInputs.{$.addressId}.defect_sum.value",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "$.addressInputs.{$.addressId}.defect_sum.thresholds.notes_gate_acknowledgement",
+                    "defaultThreshold": "2"
+                }
+            ]
+        },
+        "action": {
+            "type": "SHOW_NOTES_ACKNOWLEDGEMENT"
+        },
+        "ruleMetadata": {
+            "countries": [
+                "ALL"
+            ],
+            "businessTypes": [
+                "ALL"
+            ],
+            "transporterTypes": [
+                "ALL"
+            ]
+        }
+    }
+]

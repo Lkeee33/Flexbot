@@ -1,0 +1,9 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchLastHundredYardsManualGrouping",
+            "Style": "Modal"
+        }
+    ]
+}

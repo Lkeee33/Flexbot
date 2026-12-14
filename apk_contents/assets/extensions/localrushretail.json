@@ -1,0 +1,70 @@
+{
+  "module": "localrushretail",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.localrushretail.business.LocalRushRetailDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:localrushretail:LocalRushRetailDataSynchronizer",
+        "source": "com.amazon.rabbit.localrushretail.business.LocalRushRetailDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.localrushretail.returns.navigation.ReturnToStoreNavigation",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:LocalRushRetail:ReturnToStoreNavigation",
+        "builder": "com.amazon.rabbit.localrushretail.business.returns.navigation.ReturnToStoreNavigationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.localrushretail.business.returns.noworlater.NowOrLater",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:LocalRushRetail:NowOrLater",
+        "builder": "com.amazon.rabbit.localrushretail.business.returns.noworlater.taskhandler.NowOrLaterTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.localrushretail.returns.signal.SignalReturnedToStore",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:LocalRushRetail:SignalReturnedToStore",
+        "class": "com.amazon.rabbit.localrushretail.business.returns.signal.SignalReturnedToStoreTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.localrushretail.business.returns.scan.ReturnPackageScanTaskHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:LocalRushRetail:ReturnPackageScan",
+        "builder": "com.amazon.rabbit.localrushretail.business.returns.scan.ReturnPackageScanTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.localrushretail.business.returns.manualentry.ManualPackageEntryTaskHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:LocalRushRetail:ManualPackageEntry",
+        "builder": "com.amazon.rabbit.localrushretail.business.returns.manualentry.ManualPackageEntryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.localrushretail.business.returns.reminder.ScheduleReturnReminder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:LocalRushRetail:ScheduleReturnReminder",
+        "class": "com.amazon.rabbit.localrushretail.business.returns.reminder.ScheduleReturnReminderTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.localrushretail.business.returns.reminder.ClearReturnReminder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:LocalRushRetail:ClearReturnReminder",
+        "class": "com.amazon.rabbit.localrushretail.business.returns.reminder.ClearReturnReminderTask"
+      }
+    }
+  ]
+}

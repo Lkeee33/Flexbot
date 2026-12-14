@@ -1,0 +1,13 @@
+{
+  "module": "webview",
+  "extensions": [
+    {
+      "id" : "com.amazon.rabbit.android.webview.rabbitWebView",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:WebView",
+        "builder" : "com.amazon.rabbit.android.webview.bric.taskhandler.RabbitWebViewTaskHandlerBuilder"
+      }
+    }
+  ]
+}

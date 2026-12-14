@@ -1,0 +1,163 @@
+{
+  "Comment": "This statemachine will retrieve existing fulfillmentUpdates and convert them to the fips model for upload. Cleanup of these occur in a separate statemachine.",
+  "Version": "1.0",
+  "StartAt": "SelectFulfillmentUpdates",
+  "States": {
+    "SelectFulfillmentUpdates": {
+      "Comment": "Pull all fulfillmentUpdates into our input to transform or delete",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [{
+          "table": "fulfillmentUpdate"
+        }]
+      },
+      "ResultPath": "$.selectOutput",
+      "Resource": "rabbit:Select",
+      "Next": "DeleteSuccessfulUpdates"
+    },
+    "DeleteSuccessfulUpdates": {
+      "Comment": "Remove successful updates from the datastore",
+      "Type": "Task",
+      "Parameters": {
+        "records": [{
+          "metadata": {
+            "table": "fulfillmentUpdate"
+          },
+          "ids.$": "$.selectOutput.records[0].data[?(@.id in $.successfulFulfillmentUpdateIds)].id"
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:Delete",
+      "Next": "FilterUnsuccessfulUpdates"
+    },
+    "FilterUnsuccessfulUpdates": {
+      "Comment": "Remove successful models from in memory model list",
+      "Type": "Pass",
+      "InputPath": "$.selectOutput.records[0].data[?(@.id in $.failedFulfillmentIds)]",
+      "ResultPath": "$.fulfillmentUpdates",
+      "Next": "HasFailedUpdatesLeft"
+    },
+    "HasFailedUpdatesLeft": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.failedFulfillmentIds.length()",
+          "NumericGreaterThan": 0,
+          "Next": "DetermineFailedFulfillment"
+        }
+      ],
+      "Default": "HasFailedUpdates"
+    },
+    "DetermineFailedFulfillment": {
+        "Type": "Pass",
+        "Parameters": {
+          "failedFulfillment.$": "$.fulfillmentUpdates[?(@.id == $.failedFulfillmentIds[0])]"
+        },
+        "ResultPath": "$.fulfillmentUpdate",
+        "Next": "FlattenFailedFulfillment"
+    },
+    "FlattenFailedFulfillment": {
+      "Comment": "The way filtering works 'DetermineFailedFulfillment' state returns an array, flatten it for readability",
+      "Type": "Pass",
+      "Parameters": {
+        "failedFulfillment.$": "$.fulfillmentUpdate.failedFulfillment[0]"
+      },
+      "ResultPath": "$.fulfillmentUpdate",
+      "Next": "HasFailedRetry"
+    },
+    "HasFailedRetry": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fulfillmentUpdate.failedFulfillment.retry.count",
+          "IsPresent": false,
+          "Next": "CreateRetryCount"
+        }
+      ],
+      "Default": "IncrementRetryCount"
+    },
+    "CreateRetryCount": {
+      "Comment": "We will add a retry model to the fulfillmentUpdate on the fly if it's never failed before",
+      "Type": "Pass",
+      "Parameters": {
+        "count": 0
+      },
+      "ResultPath": "$.fulfillmentUpdate.failedFulfillment.retry",
+      "Next": "IncrementRetryCount"
+    },
+    "IncrementRetryCount": {
+      "Comment": "Perform the increment by using intrinsic",
+      "Type": "Pass",
+      "Parameters": {
+        "count.$": "Rabbit.Task('rabbit:common:CountIncrementer', $.fulfillmentUpdate.failedFulfillment.retry.count)"
+      },
+      "ResultPath": "$.fulfillmentUpdates[?(@.id == $.failedFulfillmentIds[0])].retry",
+      "Next": "RemoveCurrentUpdate"
+    },
+    "RemoveCurrentUpdate": {
+      "Comment": "Move to the next failed item for increment",
+      "Type": "Pass",
+      "InputPath": "$.failedFulfillmentIds[1:]",
+      "ResultPath": "$.failedFulfillmentIds",
+      "Next": "HasFailedUpdatesLeft"
+    },
+    "HasFailedUpdates": {
+      "Comment": "Have we processed all of the failed updates?",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fulfillmentUpdates.length()",
+          "NumericGreaterThan": 0,
+          "Next": "UpsertFailedUpdates"
+        }
+      ],
+      "Default": "ReturnSuccess"
+    },
+    "UpsertFailedUpdates": {
+      "Comment": "We incremented the count to our in memory models, now upsert those back to the datastore if the retry count is less than max",
+      "Type": "Task",
+      "Parameters": {
+        "records": [{
+          "metadata": {
+            "table": "fulfillmentUpdate"
+          },
+          "data.$": "$.fulfillmentUpdates"
+        }]
+      },
+      "ResultPath": "$.upsertOutput",
+      "Resource": "rabbit:Upsert",
+      "Next": "DeleteFailedUpdatesWithMaxRetry"
+    },
+    "DeleteFailedUpdatesWithMaxRetry": {
+      "Comment": "Delete if updates fail for max retries",
+      "Type": "Task",
+      "Parameters": {
+        "records": [{
+          "metadata": {
+            "table": "fulfillmentUpdate"
+          },
+          "ids.$": "$.selectOutput.records[0].data[?(@.retry.count >= $.maxRetry)].id"
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:Delete",
+      "Next": "ReturnSuccess"
+    },
+    "ReturnSuccess": {
+      "Comment": "Pass state to exit success",
+      "Type": "Pass",
+      "Parameters": {
+        "result": true
+      },
+      "End": true
+    },
+    "ReturnFailed": {
+      "Comment": "Pass state to exit failed",
+      "Type": "Pass",
+      "Parameters": {
+        "result": false
+      },
+      "End": true
+    }
+  }
+}

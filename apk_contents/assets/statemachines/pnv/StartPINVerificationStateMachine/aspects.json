@@ -1,0 +1,145 @@
+{
+  "Aspects": [{
+    "Type": "HelpMenu",
+    "States": ["StartPINVerification"],
+    "Items": [{
+      "TitleKey": "helpMenuCallSupportTitle",
+      "Priority": 6.0,
+      "RestartOnResume": false,
+      "Resources": [{
+        "ResourceType": "StateMachine",
+        "UID": "RabbitCallSupportStateMachine",
+        "Parameters": {
+          "address.$": "$.addressBundle",
+          "orderIds.$": "$.fulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+          "packages.$": "$.fulfillments[*].packageBundle.package"
+        }
+      }]
+    }, {
+      "TitleKey": "helpMenuCallCustomerTitle",
+      "Priority": 5.0,
+      "RestartOnResume": false,
+      "UseOwnNavigationStack": true,
+      "Resources": [{
+        "ResourceType": "StateMachine",
+        "UID": "RabbitCallCustomerStateMachine",
+        "Parameters": {
+          "action": ""
+        }
+      }]
+    }, {
+      "TitleKey": "helpMenuTextCustomerTitle",
+      "Priority": 4.0,
+      "RestartOnResume": false,
+      "UseOwnNavigationStack": true,
+      "Resources": [{
+        "ResourceType": "StateMachine",
+        "UID": "RabbitTextCustomerStateMachine",
+        "Parameters": {
+          "action": "",
+          "useInAppChat.$": "$.featureFlags.useInAppChat"
+        }
+      }]
+    }]
+  }, {
+    "Type": "HelpMenu",
+    "States": ["StartPINVerification"],
+    "Predicate": {
+      "Not": {
+        "Variable": "$.workflowType",
+        "StringEquals": "EXCHANGE_DELIVERY"
+      }
+    },
+    "Items": [{
+      "TitleKey": "helpMenuUnableToDeliverTitle",
+      "CaptionKey": "helpMenuUnableToDeliverBody",
+      "Priority": 3.0,
+      "RestartOnResume": true,
+      "Resources": [{
+        "ResourceType": "StateMachine",
+        "UID": "RabbitMarkExceptionStateMachineV3",
+        "Parameters": {
+          "stopType": "DELIVERY",
+          "geocode.$": "$.geocode",
+          "substopBundles.$": "$.substopBundles",
+          "reasonToDisplayStringMap": {
+            "ADDRESS_NOT_FOUND.$": "$.strings.reason_address_not_found",
+            "TOO_LATE.$": "$.strings.reason_too_late",
+            "FAILED_TO_CONTACT.$": "$.strings.reason_failed_to_contact",
+            "CUSTOMER_UNAVAILABLE.$": "$.strings.reason_customer_unavailable",
+            "BUSINESS_CLOSED.$": "$.strings.reason_business_closed"
+          },
+          "workflowConstructs.$": "$.fulfillments[*].workflowConstructs[*]"
+        },
+        "Output": "$.helpMenu"
+      }]
+    }, {
+      "TitleKey": "helpMenuProblemWithPackageTitle",
+      "Priority": 2.0,
+      "RestartOnResume": true,
+      "Resources": [{
+        "ResourceType": "StateMachine",
+        "UID": "RabbitReturnPackagesStateMachineV3",
+        "Parameters": {
+          "stopType": "DELIVERY",
+          "addressBundle.$": "$.addressBundle",
+          "substopBundles.$": "$.substopBundles",
+          "reasonToDisplayStringMap": {
+            "MISSING.$": "$.strings.reason_missing",
+            "DAMAGED.$": "$.strings.reason_damaged",
+            "NOT_WANTED.$": "$.strings.reason_not_wanted",
+            "INCORRECT_ITEMS.$": "$.strings.reason_incorrect_items",
+            "PRODUCT_DAMAGE.$": "$.strings.reason_product_damage"
+          },
+          "workflowConstructs.$": "$.fulfillments[*].workflowConstructs[*]"
+        },
+        "Output": "$.helpMenu"
+      }]
+    }]
+  }, {
+    "Type": "HelpMenu",
+    "States": ["StartPINVerification"],
+    "Predicate": {
+      "Variable": "$.workflowType",
+      "StringEquals": "EXCHANGE_DELIVERY"
+    },
+    "Items": [{
+      "TitleKey": "helpMenuCancelExchangeTitle",
+      "CaptionKey": "helpMenuCancelExchangeCaption",
+      "Priority": 2.0,
+      "RestartOnResume": true,
+      "UseOwnNavigationStack": false,
+      "Resources": [{
+        "ResourceType": "StateMachine",
+        "UID": "RabbitPropagateValueStateMachine",
+        "Parameters": {
+          "restartType": "CANCEL_EXCHANGE"
+        },
+        "Output": "$.helpMenu"
+      }]
+    }]
+  },
+    {
+      "Type": "HelpMenu",
+      "States": ["StartPINVerification"],
+      "Predicate": {
+        "Variable": "$.workflowType",
+        "StringEquals": "STANDARD_DELIVERY"
+      },
+      "Items": [{
+        "TitleKey": "enter_password_otp_missing",
+        "Priority": 1.0,
+        "RestartOnResume": true,
+        "UseOwnNavigationStack": false,
+        "Resources": [{
+          "ResourceType": "StateMachine",
+          "UID": "RabbitPropagateValueStateMachine",
+          "Parameters": {
+            "restartType": "PHONE_NUMBER_NOT_AVAILABLE"
+          },
+          "Output": "$.helpMenu"
+        }]
+      }]
+    }
+  ]
+}

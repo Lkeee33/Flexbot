@@ -1,0 +1,7 @@
+@extern "../yaml/NavigationCppModel.yaml"
+
+PathDeviationPredictor = interface +o +j +c {
+    predict(input: PathDeviationPredictionInput): optional<PathDeviationPredictionOutput>;
+    get_model_name(): string;
+    get_maximum_sequence_length(): i64;
+}

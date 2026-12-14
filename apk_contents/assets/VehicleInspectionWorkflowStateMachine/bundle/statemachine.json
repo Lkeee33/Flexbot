@@ -1,0 +1,65 @@
+{
+  "StartAt": "VehicleInspection",
+  "States": {
+    "VehicleInspection": {
+      "Comment": "Let the driver do vehicle inspection given checklists",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:VehicleInspection",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "vehicleData.$": "$.vehicleData",
+        "inspectionTemplate.$": "$.inspectionTemplate",
+        "reinspectError.$": "$.reinspectError",
+        "workflowType.$": "$.workflowType",
+        "vin.$": "$.vin",
+        "idempotenceId.$": "$.idempotenceId",
+        "dependentInspectionIds.$": "$.dependentInspectionIds",
+        "enabledFeatures.$": "$.enabledFeatures",
+        "restartMode.$": "$.restartMode",
+        "parkingBrakeInspectionFlag.$": "$.parkingBrakeInspectionFlag",
+        "isPreTrip.$": "$.isPreTrip"
+      },
+      "ResultPath": "$.VehicleInspection",
+      "Next": "TerminateOnResult"
+    },
+    "TerminateOnResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.VehicleInspection.vehicleInspectionResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "VehicleInspectionSucceeded"
+        },
+        {
+          "Variable": "$.VehicleInspection.vehicleInspectionResult.taskStatus",
+          "StringEquals": "NETWORK_OUTAGE",
+          "Next": "EndForNetworkOutage"
+        },
+        {
+          "Variable": "$.VehicleInspection.vehicleInspectionResult.taskStatus",
+          "StringEquals": "RESTART_INSPECTION",
+          "Next": "VehicleInspectionRestarted"
+        }
+      ],
+      "Default": "VehicleInspectionFailed"
+    },
+    "VehicleInspectionFailed": {
+      "Type": "Fail",
+      "Error": "InspectionTaskFailedWithInternalError"
+    },
+    "VehicleInspectionSucceeded": {
+      "Type": "Succeed",
+      "OutputPath": "$.VehicleInspection"
+    },
+    "VehicleInspectionRestarted": {
+      "Type": "Pass",
+      "End": true,
+      "OutputPath": "$.VehicleInspection"
+    },
+    "EndForNetworkOutage": {
+      "Type": "Pass",
+      "End": true,
+      "OutputPath": "$.VehicleInspection"
+    }
+  }
+}

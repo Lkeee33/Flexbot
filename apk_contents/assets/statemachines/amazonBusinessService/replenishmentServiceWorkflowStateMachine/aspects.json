@@ -1,0 +1,41 @@
+{
+  "Aspects": [
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "PerformRestock",
+        "PerformAudit"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuCancelAppointmentTitle",
+          "Priority": 0.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ReplenishmentServiceCancelAppointmentStateMachine",
+              "Parameters": {
+                "stopType": "AmazonBusinessService",
+                "geocode.$": "$.firstPendingSubstop.firstPendingSubstop.substop.doorstepGeocode",
+                "substopBundles.$": ["$.firstPendingSubstop.firstPendingSubstop"],
+                "reasonToDisplayStringMap": {
+                  "INACCESSIBLE_DELIVERY_LOCATION.$": "$.resources.selectReasonInaccessible",
+                  "PRODUCT_MISSING.$": "$.resources.selectReasonProductMissing",
+                  "DAMAGED.$": "$.resources.selectReasonDamaged",
+                  "ADDRESS_NOT_FOUND.$": "$.resources.selectReasonAddressNotFound",
+                  "LATE_DELIVERY.$": "$.resources.selectReasonTooLate",
+                  "INELIGIBLE.$": "$.resources.reason_ineligible",
+                  "OTHER.$": "$.resources.selectReasonOther"
+                },
+                "workflowConstructs.$": "$.firstPendingSubstop.firstPendingSubstop.workflowConstructs"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

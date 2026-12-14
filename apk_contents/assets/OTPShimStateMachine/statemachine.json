@@ -1,0 +1,265 @@
+{
+    "Comment": "This is a shim SM for launching TR based OTP SM or Fulfillment based OTP SM",
+    "StartAt": "InitializeStrings",
+    "States": {
+        "InitializeStrings": {
+            "Type": "Pass",
+            "Comment": "Listing string resource keys to be localized",
+            "Parameters": {
+                "contentToBeLocalized": [
+                    "deliveryTitle",
+                    "do_not_deliver_packages_header",
+                    "do_not_deliver_packages_content"
+                ]
+            },
+            "ResultPath": "$.strings",
+            "Next": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+            "Type": "Task",
+            "Comment": "Get translated strings from the resource keys",
+            "Parameters": {
+                "stringResNames.$": "$.strings.contentToBeLocalized"
+            },
+            "ResultPath": "$.strings",
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "Next": "InitializeResult"
+        },
+        "InitializeResult": {
+            "Type": "Pass",
+            "Comment": "Initializes empty result object",
+            "Parameters": {},
+            "ResultPath": "$.otpWorkflowResult",
+            "Next": "GetOTPWorkflowConstruct"
+        },
+        "GetOTPWorkflowConstruct": {
+            "Type": "Pass",
+            "Comment": "Try to find OTP workflow construct",
+            "InputPath": "$.actionableSubstops[*].workflowConstructs[?(@.type=='VERIFY_OTP')]",
+            "ResultPath": "$.otpWorkflowConstructs",
+            "Next": "DetermineOTPWorkflow"
+        },
+        "DetermineOTPWorkflow" : {
+            "Type": "Choice",
+            "Comment": "Determine if substop has OTP workflow construct, then launch fulfillment based OTP SM",
+            "Choices": [{
+                "And": [{
+                    "Variable": "$.otpWorkflowConstructs.length()",
+                    "NumericGreaterThan": 0
+                }, {
+                    "Variable": "$.otpWorkflowConstructs[0].data.length()",
+                    "NumericGreaterThan": 0
+                }],
+                "Next": "LaunchFulfillmentBasedOTPStateMachine"
+            }],
+            "Default": "FetchTrIdToFulfillmentIdsMap"
+        },
+        "FetchTrIdToFulfillmentIdsMap": {
+            "Comment": "fetch trId to fulfillment ids map as list of FulfillmentMapEntry's",
+            "Type": "Task",
+            "Resource": "rabbit:Select",
+            "Parameters": {
+              "queries": [
+                {
+                  "table": "trIdToFulfillmentIdsMap"
+                }
+              ]
+            },
+            "ResultPath": "$.trIdToFulfillmentIdsResult",
+            "Next": "PrepareTRBasedOTPWorkflowInput"
+        },
+        "PrepareTRBasedOTPWorkflowInput": {
+            "Comment": "Prepare launching OTP workflow information, this task is a workaround in case there is no OTP WC (TODO: DREXEX-14842)",
+            "Type": "Task",
+            "Parameters": {
+              "stopId.$": "$.stopId",
+              "addressId.$": "$.actionableSubstops[0].addressBundle.address.id",
+              "trIdToFulfillmentIdsMap.$": "$.trIdToFulfillmentIdsResult.records[0].data",
+              "fulfillmentIdList.$": "$.actionableFulfillments[*].fulfillment.id",
+              "scannableIdList.$": "$.actionableFulfillments[*].packageBundle.package.scannableId",
+              "recipientName.$": "$.customerName",
+              "directedCustomerId.$": "$.directedIds[0]"
+            },
+            "Resource": "rabbit:doorstepservices:FetchOTPStateMachineInfoTask",
+            "ResultPath": "$.otpInputResult",
+            "Next": "EvaluateTRBasedOTPWorkflowInput"
+        },
+        "EvaluateTRBasedOTPWorkflowInput": {
+            "Type": "Choice",
+            "Comment": "Check whether OTP workflow should be launched",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.otpInputResult.hashedVerificationCode",
+                            "IsPresent": false
+                        },
+                        {
+                            "Variable": "$.otpInputResult.hashedVerificationCode",
+                            "StringEquals": ""
+                        }
+                    ],
+                    "Next": "CompileTRBasedOTPDisabledResult"
+                }
+            ],
+            "Default": "LaunchTRBasedOTPStateMachine"
+        },
+        "LaunchTRBasedOTPStateMachine": {
+            "Type": "Task",
+            "Comment": "This state machine will present OTP workflow on Rabbit",
+            "Parameters": {
+                "stateMachineName": "OTPWorkflowStateMachine",
+                "stateMachineInput": {
+                    "stopId.$": "$.stopId",
+                    "workflowType": "OTP_DELIVERY",
+                    "otpData": {
+                        "recipientName.$": "$.customerName",
+                        "hashedVerificationCode.$": "$.otpInputResult.hashedVerificationCode",
+                        "trIdList.$": "$.otpInputResult.trIds",
+                        "scannableId.$": "$.otpInputResult.scannableIds",
+                        "addressId.$": "$.actionableSubstops[0].addressBundle.address.id",
+                        "isFallbackEnabled.$": "$.otpInputResult.isFallbackEnabled",
+                        "attemptsRemaining.$": "$.otpInputResult.attemptsRemaining"
+                    },
+                    "strings": {
+                        "toolbarTitle.$": "$.strings.deliveryTitle",
+                        "doNotDeliverPackagesHeader.$": "$.strings.do_not_deliver_packages_header",
+                        "doNotDeliverPackagesContent.$": "$.strings.do_not_deliver_packages_content"
+                    },
+                    "enterPasswordContents.$": "$.otpInputResult.expanderContents",
+                    "helpMenuOptions": {
+                        "unableToDeliver": true,
+                        "useInAppChat.$": "$.featureFlags.useInAppChat"
+                    },
+                    "retriggerMessage.$": "$.otpInputResult.retriggerMessage",
+                    "disableBackPress.$": "$.disableBackPress"
+                }
+            },
+            "ResultPath": "$.trBasedOTPWorkflowResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "CheckIfUnableToDeliverException"
+        },
+        "CheckIfUnableToDeliverException": {
+            "Type": "Choice",
+            "Comment": "Checks whether the OTP flow is terminated due to unable to deliver",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.trBasedOTPWorkflowResult.helpMenuOutput",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.trBasedOTPWorkflowResult.helpMenuOutput.restartType",
+                            "StringEquals": "WRITE_FULFILLMENT_UPDATES"
+                        }
+                    ],
+                    "Next": "RecreateFUsFromHelpMenuRestartForTRBasedOTP"
+                }
+            ],
+            "Default": "CompileTRBasedOTPResult"
+        },
+        "LaunchFulfillmentBasedOTPStateMachine": {
+            "Type": "Pass",
+            "Comment": "Currently it is a dummy Pass state, when OTP is migrated to TBAR, it will be replaced as actual SM launching task. TODO: [DREXEX-15047] Implement FulfillmentBasedOTPStateMachine when OTP is migrated to Tbar",
+            "Parameters": {
+                "result": "PASSWORD_VALIDATION_FAILED"
+            },
+            "ResultPath": "$.otpWorkflowResult",
+            "Next": "ForwardResult"
+        },
+        "CompileTRBasedOTPResult": {
+            "Type": "Pass",
+            "Comment": "Pass PASSWORD_VALIDATION_DISABLED as result of this SM indicating OTP is disabled",
+            "Parameters": {
+                "result.$": "$.trBasedOTPWorkflowResult.workflowResult.result"
+            },
+            "ResultPath": "$.otpWorkflowResult",
+            "Next": "CheckForRetriggerMessage"
+        },
+        "CompileTRBasedOTPDisabledResult": {
+            "Type": "Pass",
+            "Comment": "Pass PASSWORD_VALIDATION_DISABLED as result of this SM indicating OTP is disabled",
+            "Parameters": {
+                "result": "PASSWORD_VALIDATION_DISABLED"
+            },
+            "ResultPath": "$.otpWorkflowResult",
+            "Next": "CheckForRetriggerMessage"
+        },
+        "RecreateFUsFromHelpMenuRestartForTRBasedOTP": {
+            "Type": "Task",
+            "Comment": "Since current OTPWorkflowStateMachine is using local TR translation model, it's necessary to recreate the fulfillment updates with original fulfillments ",
+            "Parameters": {
+              "fulfillmentBundles.$": "$.actionableFulfillments",
+              "status": "COMPLETED",
+              "reason.$": "$.trBasedOTPWorkflowResult.filteredData.reason[0]",
+              "completionStatus": "FAILED",
+              "computeTypeDataForFulfillment": true
+            },
+            "ResultPath": "$.helpMenuRestartResult",
+            "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+            "Next": "CompileTRBasedOTPHelpMenuRestartResult"
+          },
+        "CompileTRBasedOTPHelpMenuRestartResult": {
+            "Type": "Pass",
+            "Comment": "Compile new created fulfillment updates the format acceptable from parent SM",
+            "Parameters": {
+                "helpMenuResult": {
+                    "restartType.$": "$.trBasedOTPWorkflowResult.helpMenuOutput.restartType",
+                    "updatedFulfillments.$": "$.helpMenuRestartResult"
+                } ,
+                "action": "HELP_MENU_RESTART",
+                "result.$": "$.trBasedOTPWorkflowResult.workflowResult.result"
+            },
+            "ResultPath": "$.otpWorkflowResult",
+            "Next": "CheckForRetriggerMessage"
+        },
+        "CheckForRetriggerMessage": {
+            "Type": "Choice",
+            "Comment": "Check if retrigger message is present",
+            "Choices": [
+                {
+                    "Variable": "$.otpInputResult.retriggerMessage",
+                    "IsPresent": true,
+                    "Next": "AddUseCaseFromRetriggerMessage"
+                }
+            ],
+            "Default": "AddEmptyUseCase"
+        },
+        "AddUseCaseFromRetriggerMessage": {
+            "Type": "Pass",
+            "Comment": "Retrieve use case from retrigger message",
+            "Parameters": {
+              "useCase.$": "$.otpInputResult.retriggerMessage.useCase"
+            },
+            "ResultPath": "$.tempResult",
+            "Next": "CompileOTPInfoToResult"
+        },
+        "AddEmptyUseCase": {
+            "Type": "Pass",
+            "Comment": "Add empty use case by default",
+            "Parameters": {
+              "useCase": ""
+            },
+            "ResultPath": "$.tempResult",
+            "Next": "CompileOTPInfoToResult"
+        },
+        "CompileOTPInfoToResult": {
+            "Type": "Pass",
+            "Parameters": {
+              "hashedVerificationCode.$": "$.otpInputResult.hashedVerificationCode",
+              "useCase.$": "$.tempResult.useCase",
+              "addressId.$": "$.actionableSubstops[0].addressBundle.address.id",
+              "directedCustomerId.$": "$.directedIds[0]",
+              "trIdToFulfillmentIdsMap.$": "$.trIdToFulfillmentIdsResult.records[0].data"
+            },
+            "ResultPath": "$.otpWorkflowResult.otpInfo",
+            "Next": "ForwardResult"
+        },
+        "ForwardResult": {
+            "Type": "Succeed",
+            "InputPath": "$.otpWorkflowResult",
+            "End": true
+        }
+    }
+}

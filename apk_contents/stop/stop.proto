@@ -1,0 +1,158 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.stop;
+
+import "stop/address.proto";
+import "stop/parcel.proto";
+import "stop/reason_code.proto";
+import "metadata/meta_data.proto";
+
+message ParcelJob {
+    repeated Parcel parcels = 1;
+    repeated Parcel exception_parcels = 2;
+}
+
+message DeliveryJob {
+    ParcelJob parcel_job = 1;
+    string notes = 2;
+}
+
+message Substop {
+    string id = 1;
+    Address address = 2;
+    DeliveryJob delivery_job = 3;
+    bool are_notes_required = 4;
+    Instructions instructions = 5;
+    bool is_pod_required = 6;
+    repeated string eligible_simultaneous_delivery_substop_ids = 7;
+    double geofence_radius_in_meters = 8;
+    bool is_signature_required = 9;
+}
+
+/**
+ * How far a substop has got, mirroring Rabbit's `SubstopState`, which is itself derived from the
+ * states of the substop's parcels.
+ */
+enum SubstopState {
+    SUBSTOP_STATE_UNKNOWN = 0;
+    /** Nothing attempted yet, and still deliverable. */
+    SUBSTOP_STATE_PENDING = 1;
+    /** Attempted, and still open to another attempt. */
+    SUBSTOP_STATE_REATTEMPTABLE = 2;
+    /** Delivered. */
+    SUBSTOP_STATE_SUCCESSFUL = 3;
+    /** Attempted, and cannot be attempted again. */
+    SUBSTOP_STATE_FAILED = 4;
+}
+
+/**
+ * One substop's state at a point in time.
+ */
+message SubstopStateSnapshot {
+    string stop_id = 1;
+    string substop_id = 2;
+    SubstopState state = 3;
+    /** When the sender observed this state (milliseconds since epoch, synced clock). */
+    int64 timestamp = 4;
+    /**
+     * True when no substop on the stop can be worked any more, so the receiver can tell "this
+     * substop is done" from "the whole stop is done" without a follow-up query.
+     */
+    bool stop_complete = 5;
+}
+
+message Session {
+	string id = 1;
+	string device_model = 2;
+	string hardware = 3;
+	string attempt_id = 4;
+}
+
+message Instructions {
+  repeated string name = 1;
+}
+
+message SimultaneousDeliveryGroup {
+    repeated string substop_ids = 1;
+}
+
+message Stop {
+    string id = 1;
+    Address address = 2;
+    repeated Substop substops = 3;
+    StopReasonCodes stop_reason_codes = 4;
+    Session session = 5;
+    bool is_secure_delivery = 6;
+    bool is_locker_delivery = 7;
+    bytes screenshot_data = 8;
+    string fleet_edge_data = 9;
+    string van_type = 10;
+    GeoLocation location = 11;
+    com.amazon.jackjack.datamodels.metadata.TimeInfo time_info = 12;
+    NavigationEvent navigation_event = 13;
+    repeated SimultaneousDeliveryGroup simultaneous_delivery_groups = 14;
+    SupportedDelivery supported_delivery = 15;
+    RobotAssistDelivery robot_assist_delivery = 16;
+}
+
+message NavigationEvent {
+    NavigationEventType type = 1;
+    enum NavigationEventType {
+        NAVIGATION_EVENT_TYPE_UNSPECIFIED = 0;
+        NAVIGATION_EVENT_TYPE_ARRIVE_AT_STOP = 1;
+        NAVIGATION_EVENT_TYPE_REATTEMPT_STOP = 2;
+        NAVIGATION_EVENT_TYPE_UPDATE_STOP = 3;
+        NAVIGATION_EVENT_TYPE_ACTIVATE_STOP = 4;
+        NAVIGATION_EVENT_TYPE_START_NAVIGATION = 5;
+        NAVIGATION_EVENT_TYPE_IM_ALREADY_HERE = 6;
+    }
+    NavigationEventSource source = 2;
+    enum NavigationEventSource {
+        NAVIGATION_EVENT_SOURCE_UNSPECIFIED = 0;
+        NAVIGATION_EVENT_SOURCE_BUNNY = 1;
+        NAVIGATION_EVENT_SOURCE_RABBIT = 2;
+        NAVIGATION_EVENT_SOURCE_JACKJACK = 3;
+    }
+    GeoLocation location = 3;
+}
+
+message SupportedDelivery {
+    SupportedDeliveryValue value = 1;
+    enum SupportedDeliveryValue {
+        NOT_SET = 0;
+        YES = 1;
+        NO = 2;
+    }
+}
+
+message RobotAssistDelivery {
+    RobotAssistDeliveryValue value = 1;
+    enum RobotAssistDeliveryValue {
+        NOT_SET = 0;
+        YES = 1;
+        NO = 2;
+    }
+}
+
+message Itinerary {
+	repeated Stop stops = 1;
+}
+
+message GeoLocation {
+    double latitude = 1;
+    double longitude = 2;
+    double bearing = 3; // course (direction of travel)
+    double accuracy = 4; // horizontal accuracy
+    double altitude = 5; // In meter
+
+    // Additional fields from  https://tiny.amazon.com/kgqonfu5
+    string provider = 6;
+    uint64 timestamp = 7;
+    uint64 elapsed_realtime_nanos = 8;
+    double vertical_accuracy = 9; // meters
+    double speed = 10; // meters per second
+    double speed_accuracy = 11; // meters per second
+    double bearing_accuracy_degrees = 12;
+    bool is_mock = 13;
+    double heading_degrees = 14;
+}

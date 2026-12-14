@@ -1,0 +1,448 @@
+{
+  "Comment": "This State Machine defines Item Photo Verification Workflow.",
+  "StartAt": "GetLocalizeStrings",
+  "States": {
+    "GetLocalizeStrings": {
+      "Type": "Task",
+      "Comment": "Get translated strings from the resource keys",
+      "Parameters": {
+        "stringResNames": ["item_photo"]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "InitializingState"
+    },
+    "InitializingState": {
+      "Comment": "Initialize for one photo per question. Needed to be tweaked for multiple photos in future.",
+      "Next": "TransformToArray",
+      "Parameters": {
+        "index": 0,
+        "photoMetaData": {
+          "takePhotoTitle.$": "$.strings.item_photo",
+          "takePhotoSubtitle.$": "$.question.body.description",
+          "stopId.$": "$.stopId",
+          "addressId.$": "$.addressId",
+          "imageType.$": "$.imageType",
+          "contractIds.$": "$.contractIds",
+          "scannableIds.$": "$.scannableIds",
+          "substopKeys.$": "$.substopKeys",
+          "orderId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.orderId)",
+          "rpcWorkflowType.$": "$.rpcWorkflowType",
+          "programType.$": "$.programType",
+          "placeId.$": "$.placeId",
+          "transporterId.$": "$.transporterId",
+          "isPhotoReviewEnabled": false,
+          "emitBackPressResult": true,
+          "targetResizeWidth": 480,
+          "targetResizeHeight": 640,
+          "helpOptionGroup": "CUSTOMER",
+          "enableUnableToTakePhoto.$": "$.enableUnableToTakePhoto",
+          "unableToTakePhotoConfigType": "UNABLE_TO_TAKE_PHOTO",
+          "activeMLModelLabels": ["dark", "blurry"]
+        },
+        "rpcResult": {},
+        "status": "UNDONE"
+      },
+      "ResultPath": "$.photoInstructions",
+      "Type": "Pass"
+    },
+    "TransformToArray": {
+      "Comment": "Wrap photoInstructions in an array.",
+      "Next": "GetMLPhotoFeedbackWeblabTreatment",
+      "Parameters": {
+        "photoInstructions.$": "States.Array($.photoInstructions)",
+        "workflowType.$": "$.workflowType"
+      },
+      "Type": "Pass"
+    },
+    "GetMLPhotoFeedbackWeblabTreatment": {
+      "Type": "Pass",
+      "Comment": "Get weblab treatment for Bodhi (Instacheck) ML photo feedback for all callers of this state machine (OBD and C-Returns).",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"PHOTO_VERIFICATION_SM_ML_PHOTO_FEEDBACK\"}'))"
+      },
+      "ResultPath": "$.mlPhotoFeedbackWeblab",
+      "Next": "GetPhotoCaptureRateMetricsWeblabTreatment"
+    },
+    "GetPhotoCaptureRateMetricsWeblabTreatment": {
+      "Type": "Pass",
+      "Comment": "Read the OBD_METRICS_FIXES_PHOTO_CAPTURE_RATE treatment gating the photo outcome metric. Read here so it is in scope on all four terminal paths. Each gated rule requires T1 AND workflowType OPEN_BOX_DELIVERY, in that order; on C, on another treatment, or on a non-OBD workflow nothing is emitted. See README.",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"OBD_METRICS_FIXES_PHOTO_CAPTURE_RATE\"}'))"
+      },
+      "ResultPath": "$.photoCaptureRateMetricsWeblab",
+      "Next": "GetPhotosToCapture"
+    },
+    "GetPhotosToCapture": {
+      "Comment": "Pass list of photo capturing requests.",
+      "InputPath": "$.photoInstructions[?(@.status == 'UNDONE')]",
+      "Next": "HasMorePhotosToCapture",
+      "ResultPath": "$.remainingPhotosToCapture",
+      "Type": "Pass"
+    },
+    "HasMorePhotosToCapture": {
+      "Comment": "Check if there are more photos to capture.",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.photoCaptureRateMetricsWeblab.treatment",
+              "StringEquals": "T1"
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "OPEN_BOX_DELIVERY"
+            },
+            {
+              "Variable": "$.remainingPhotosToCapture.length()",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "RecordPhotoObtained"
+        },
+        {
+          "Next": "ExitStateMachine",
+          "NumericEquals": 0,
+          "Variable": "$.remainingPhotosToCapture.length()"
+        }
+      ],
+      "Default": "IsMLPhotoFeedbackEnabled",
+      "Type": "Choice"
+    },
+    "IsMLPhotoFeedbackEnabled": {
+      "Type": "Choice",
+      "Comment": "If the weblab is enabled, capture through PhotoCaptureInstacheckCoordinatorStateMachine, which preloads the Bodhi model in parallel with the camera UI and turns on the photo feedback softblock.",
+      "Choices": [
+        {
+          "Variable": "$.mlPhotoFeedbackWeblab.treatment",
+          "StringEquals": "T1",
+          "Next": "LaunchRPCInstacheckCoordinatorStateMachine"
+        }
+      ],
+      "Default": "LaunchRPCStateMachine"
+    },
+    "LaunchRPCStateMachine": {
+      "Comment": "Launch Reusable Photo Capture State Machine.",
+      "Next": "EvaluateRPCResult",
+      "Parameters": {
+        "stateMachineInput.$": "$.remainingPhotosToCapture[0].photoMetaData",
+        "stateMachineName": "PhotoCaptureStateMachine"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.remainingPhotosToCapture[0].rpcResult",
+      "Type": "Task"
+    },
+    "LaunchRPCInstacheckCoordinatorStateMachine": {
+      "Comment": "Launch Reusable Photo Capture State Machine with Bodhi ML photo feedback.",
+      "Next": "EvaluateRPCResult",
+      "Parameters": {
+        "stateMachineInput.$": "$.remainingPhotosToCapture[0].photoMetaData",
+        "stateMachineName": "PhotoCaptureInstacheckCoordinatorStateMachine"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.remainingPhotosToCapture[0].rpcResult",
+      "Type": "Task"
+    },
+    "EvaluateRPCResult": {
+      "Comment": "Evaluate RPC result for the photo capture.",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.photoCaptureRateMetricsWeblab.treatment",
+              "StringEquals": "T1"
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "OPEN_BOX_DELIVERY"
+            },
+            {
+              "Variable": "$.remainingPhotosToCapture[0].rpcResult.photoStatus",
+              "StringEquals": "CANCELLED"
+            }
+          ],
+          "Next": "RecordPhotoCancelled"
+        }, 
+        {
+          "Next": "ExitOnCancelled",
+          "Variable": "$.remainingPhotosToCapture[0].rpcResult.photoStatus",
+          "StringEquals": "CANCELLED"
+        }, 
+        {
+          "And": [
+            {
+              "Variable": "$.photoCaptureRateMetricsWeblab.treatment",
+              "StringEquals": "T1"
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "OPEN_BOX_DELIVERY"
+            },
+            {
+              "Variable": "$.remainingPhotosToCapture[0].rpcResult.photoStatus",
+              "StringEquals": "SKIPPED"
+            }
+          ],
+          "Next": "RecordPhotoSkipped"
+        }, 
+        {
+          "Next": "ExitOnSkipped",
+          "Variable": "$.remainingPhotosToCapture[0].rpcResult.photoStatus",
+          "StringEquals": "SKIPPED"
+        }, 
+        {
+          "And": [
+            {
+              "Variable": "$.photoCaptureRateMetricsWeblab.treatment",
+              "StringEquals": "T1"
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "OPEN_BOX_DELIVERY"
+            },
+            {
+              "Variable": "$.remainingPhotosToCapture[0].rpcResult.photoStatus",
+              "StringEquals": "BACK_PRESSED"
+            }
+          ],
+          "Next": "RecordPhotoAbandoned"
+        }, 
+        {
+          "Next": "ExitOnBackPressed",
+          "Variable": "$.remainingPhotosToCapture[0].rpcResult.photoStatus",
+          "StringEquals": "BACK_PRESSED"
+        }
+      ],
+      "Default": "UpdateStatus",
+      "Type": "Choice"
+    },
+    "UpdateStatus": {
+      "Comment": "Update the status of the photo capturing to main List.",
+      "Next": "UpdateList",
+      "Parameters": {
+        "index.$": "$.remainingPhotosToCapture[0].index",
+        "photoMetaData.$": "$.remainingPhotosToCapture[0].photoMetaData",
+        "rpcResult.$": "$.remainingPhotosToCapture[0].rpcResult",
+        "status": "DONE"
+      },
+      "ResultPath": "$.photoInstructions[?(@.index == $.remainingPhotosToCapture[0].index)]",
+      "Type": "Pass"
+    },
+    "UpdateList": {
+      "Comment": "Update the list of remaining photos to capture and restart the Loop.",
+      "InputPath": "$.remainingPhotosToCapture[1:]",
+      "Next": "HasMorePhotosToCapture",
+      "ResultPath": "$.remainingPhotosToCapture",
+      "Type": "Pass"
+    },
+    "RecordPhotoObtained": {
+      "Type": "Task",
+      "Comment": "Emit the photo outcome metric on a captured and confirmed photo, SUCCESS 1.0. Gated to OPEN_BOX_DELIVERY, so C-Returns never reaches here and the obd_ UI_FEATURE_TYPE is accurate. Catch must route to the same terminal: a throw inside a metric emission must not break item verification. See README.",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_interactedwith_feature",
+            "attributes": {
+              "UI_FEATURE_TYPE": "obd_photo_outcome",
+              "STATUS": "SUCCESS",
+              "WORKFLOW_TYPE.$": "$.workflowType",
+              "STOP_ID.$": "$.photoInstructions[0].photoMetaData.stopId",
+              "ADDRESS_ID.$": "$.photoInstructions[0].photoMetaData.addressId",
+              "SUBSTOP_PLACE_ID.$": "$.photoInstructions[0].photoMetaData.placeId",
+              "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.scannableIds)",
+              "SUBSTOP_KEY.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.substopKeys)",
+              "TRANSPORT_REQUEST_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.contractIds)",
+              "BUSINESS_TYPE.$": "$.photoInstructions[0].photoMetaData.programType",
+              "PHOTO_TYPE.$": "$.photoInstructions[0].photoMetaData.imageType",
+              "DESCRIPTION.$": "$.photoInstructions[0].photoMetaData.takePhotoSubtitle"
+            },
+            "metrics": {
+              "SUCCESS": 1.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitStateMachine",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "ExitStateMachine"
+        }
+      ]
+    },
+    "RecordPhotoSkipped": {
+      "Type": "Task",
+      "Comment": "Emit the photo outcome metric when the driver skipped the photo via the help menu, SUCCESS 0.0. See README.",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_interactedwith_feature",
+            "attributes": {
+              "UI_FEATURE_TYPE": "obd_photo_outcome",
+              "STATUS": "SKIPPED",
+              "WORKFLOW_TYPE.$": "$.workflowType",
+              "STOP_ID.$": "$.photoInstructions[0].photoMetaData.stopId",
+              "ADDRESS_ID.$": "$.photoInstructions[0].photoMetaData.addressId",
+              "SUBSTOP_PLACE_ID.$": "$.photoInstructions[0].photoMetaData.placeId",
+              "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.scannableIds)",
+              "SUBSTOP_KEY.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.substopKeys)",
+              "TRANSPORT_REQUEST_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.contractIds)",
+              "BUSINESS_TYPE.$": "$.photoInstructions[0].photoMetaData.programType",
+              "PHOTO_TYPE.$": "$.photoInstructions[0].photoMetaData.imageType",
+              "DESCRIPTION.$": "$.photoInstructions[0].photoMetaData.takePhotoSubtitle"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitOnSkipped",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "ExitOnSkipped"
+        }
+      ]
+    },
+    "RecordPhotoCancelled": {
+      "Type": "Task",
+      "Comment": "Emit the photo outcome metric when the photo question was cancelled, SUCCESS 0.0. See README.",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_interactedwith_feature",
+            "attributes": {
+              "UI_FEATURE_TYPE": "obd_photo_outcome",
+              "STATUS": "CANCELLED",
+              "WORKFLOW_TYPE.$": "$.workflowType",
+              "STOP_ID.$": "$.photoInstructions[0].photoMetaData.stopId",
+              "ADDRESS_ID.$": "$.photoInstructions[0].photoMetaData.addressId",
+              "SUBSTOP_PLACE_ID.$": "$.photoInstructions[0].photoMetaData.placeId",
+              "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.scannableIds)",
+              "SUBSTOP_KEY.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.substopKeys)",
+              "TRANSPORT_REQUEST_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.contractIds)",
+              "BUSINESS_TYPE.$": "$.photoInstructions[0].photoMetaData.programType",
+              "PHOTO_TYPE.$": "$.photoInstructions[0].photoMetaData.imageType",
+              "DESCRIPTION.$": "$.photoInstructions[0].photoMetaData.takePhotoSubtitle"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitOnCancelled",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "ExitOnCancelled"
+        }
+      ]
+    },
+    "RecordPhotoAbandoned": {
+      "Type": "Task",
+      "Comment": "Emit the photo outcome metric when the driver backed out of the camera, SUCCESS 0.0. Only observable here. See README.",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_interactedwith_feature",
+            "attributes": {
+              "UI_FEATURE_TYPE": "obd_photo_outcome",
+              "STATUS": "BACK_PRESSED",
+              "WORKFLOW_TYPE.$": "$.workflowType",
+              "STOP_ID.$": "$.photoInstructions[0].photoMetaData.stopId",
+              "ADDRESS_ID.$": "$.photoInstructions[0].photoMetaData.addressId",
+              "SUBSTOP_PLACE_ID.$": "$.photoInstructions[0].photoMetaData.placeId",
+              "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.scannableIds)",
+              "SUBSTOP_KEY.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.substopKeys)",
+              "TRANSPORT_REQUEST_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.photoInstructions[0].photoMetaData.contractIds)",
+              "BUSINESS_TYPE.$": "$.photoInstructions[0].photoMetaData.programType",
+              "PHOTO_TYPE.$": "$.photoInstructions[0].photoMetaData.imageType",
+              "DESCRIPTION.$": "$.photoInstructions[0].photoMetaData.takePhotoSubtitle"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitOnBackPressed",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "ExitOnBackPressed"
+        }
+      ]
+    },
+    "ExitOnCancelled": {
+      "Comment": "End the state machine on Cancelled",
+      "End": true,
+      "Parameters": {
+        "questionVerificationResult": {
+          "associatedResults": {},
+          "primaryResult": "FAILURE",
+          "status": "FAILURE"
+        },
+        "userAction": "ANSWER_ENTERED"
+      },
+      "Type": "Pass"
+    },
+    "ExitOnSkipped": {
+      "Comment": "End the state machine on Skipped",
+      "End": true,
+      "Parameters": {
+        "questionVerificationResult": {
+          "associatedResults": {},
+          "primaryResult": "FAILURE",
+          "status": "FAILURE"
+        },
+        "userAction": "ANSWER_ENTERED"
+      },
+      "Type": "Pass"
+    },
+    "ExitOnBackPressed": {
+      "Comment": "End the state machine on Back Pressed",
+      "End": true,
+      "Parameters": {
+        "questionVerificationResult": {
+          "associatedResults": {},
+          "primaryResult": "FAILURE",
+          "status": "FAILURE"
+        },
+        "userAction": "BACK_PRESSED"
+      },
+      "Type": "Pass"
+    },
+    "ExitStateMachine": {
+      "Comment": "End the state machine and return results. NOTE:Might needed to tweak for multi-input",
+      "End": true,
+      "Parameters": {
+        "questionVerificationResult": {
+          "associatedResults": {
+            "PHOTO_ID.$": "$.photoInstructions[0].rpcResult.photoId",
+            "PHOTO_META_DATA_ID.$": "$.photoInstructions[0].rpcResult.photoMetadataId",
+            "IMAGE_TYPE.$": "$.photoInstructions[0].photoMetaData.imageType",
+            "CLIENT_UUID.$": "States.UUID()"
+          },
+          "primaryResult": "SUCCESS",
+          "status": "SUCCESS"
+        },
+        "userAction": "ANSWER_ENTERED"
+      },
+      "Type": "Pass"
+    }
+  }
+}

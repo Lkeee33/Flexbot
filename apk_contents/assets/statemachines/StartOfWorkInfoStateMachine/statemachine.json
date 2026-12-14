@@ -1,0 +1,22 @@
+{
+  "Comment": "This is the state machine used for presenting Start of Work Information.",
+  "Version": "0.0.1",
+  "StartAt": "StartOfWorkInfo",
+  "States": {
+    "StartOfWorkInfo": {
+      "Comment": "Present all the SoW Info to the transporter.",
+      "Type": "Task",
+      "Resource": "rabbit:sow:StartOfWorkInfo",
+      "Parameters": {
+        "pickupStartTime.$": "$.pickupStartTime",
+        "pickupEndTime.$": "$.pickupEndTime",
+        "routeId.$": "$.routeId",
+        "stagingArea.$": "$.stagingArea",
+        "numberOfCarts.$": "$.numberOfCarts",
+        "serviceType.$": "$.serviceType"
+      },
+      "ResultPath": "$.garbage",
+      "End": true
+    }
+  }
+}

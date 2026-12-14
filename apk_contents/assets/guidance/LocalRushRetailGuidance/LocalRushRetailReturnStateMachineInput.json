@@ -1,0 +1,60 @@
+{
+  "guidanceDocuments": [{
+    "LocalRushRetailFirstTimeReturnCarouselGuidance": {
+      "type": "CarouselGuidance",
+      "carouselGuidanceType": "GENERIC",
+      "guidanceId": "LocalRushRetailFirstTimeReturn",
+      "suggestionId": "SimulationSuggestionID",
+      "carouselGuidancePages": [
+        {
+          "primaryButtonText": "Next",
+          "hasExitButton": false,
+          "mediaContent": {
+            "mediaData": {
+              "image": {
+                "type": "FIXED_ASSET",
+                "resourceId": "local_rush_retail_return_1"
+              }
+            },
+            "type": "IMAGE"
+          },
+          "textContentSections": [
+            {
+              "title": "Please return package(s) to the store(s)",
+              "body": "Check the hours for each store in the app.",
+              "isContextualInformation": false
+            },
+            {
+              "body": "If a store is open, follow the navigation there now.",
+              "isContextualInformation": false
+            },
+            {
+              "body": "If a store is closed or about to close, return the package tomorrow before 2 PM.",
+              "isContextualInformation": false
+            }
+          ]
+        },
+        {
+          "primaryButtonText": "Got it",
+          "hasExitButton": false,
+          "mediaContent": {
+            "mediaData": {
+              "image": {
+                "type": "FIXED_ASSET",
+                "resourceId": "local_rush_retail_return_2"
+              }
+            },
+            "type": "IMAGE"
+          },
+          "textContentSections": [
+            {
+              "title": "Find a store associate",
+              "body": "Once you're inside the store, return the package(s) to a store associate.",
+              "isContextualInformation": false
+            }
+          ]
+        }
+      ]
+    }
+  }]
+}

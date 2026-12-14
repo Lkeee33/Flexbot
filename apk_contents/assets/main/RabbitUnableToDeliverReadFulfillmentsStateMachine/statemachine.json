@@ -1,0 +1,21 @@
+{
+    "Comment": "Reads fulfillment data from the stop execution scoped datastore for a given stop. Used by the UTD/Returns Quick Actions revamp to get current fulfillment state before modifying and writing back.",
+    "StartAt": "ReadAllData",
+    "States": {
+        "ReadAllData": {
+            "Comment": "Read fulfillments from the stop execution scoped datastore",
+            "Type": "Pass",
+            "Parameters": {
+                "data.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.ReadAllDataForStop)"
+            },
+            "ResultPath": "$.readResult",
+            "Next": "ReturnResult"
+        },
+        "ReturnResult": {
+            "Comment": "Return the read data as the SM output",
+            "Type": "Pass",
+            "InputPath": "$.readResult.data",
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,30 @@
+{
+  "module": "deliveryinstructionfeedback",
+  "extensions": [
+    {
+      "id": "com.amazon.deliveryinstructionfeedback.StateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "loop:StateMachineSynchronizer",
+        "source": "com.amazon.feedback.utils.DeliveryInstructionFeedbackStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.feedback.widgets.boxwithlist.BoxWithList",
+      "extensionPointId": "com.amazon.rabbit.android.communication.iris.widget.WidgetBuilder",
+      "config": {
+        "arn": "loop:widget:BoxWithList",
+        "builder": "com.amazon.feedback.widgets.boxwithlist.BoxWithListTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.feedback.widgets.parentlistwithstatus.ParentListWithStatus",
+      "extensionPointId": "com.amazon.rabbit.android.communication.iris.widget.WidgetBuilder",
+      "config": {
+        "arn": "loop:widget:ParentListWithStatus",
+        "builder": "com.amazon.feedback.widgets.parentlistwithstatus.ParentListWithStatusTaskHandlerBuilder"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "module": "lapinCommon",
+  "extensions": [
+    {
+      "id" : "com.amazon.rabbit.lapin.messagebus.LapinMessageBusReceiveMessage",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:LapinMessageBusReceiveMessage",
+        "builder" : "com.amazon.rabbit.lapin.messagebus.LapinMessageBusReceiveTaskHandlerBuilder"
+      }
+    }
+  ]
+}

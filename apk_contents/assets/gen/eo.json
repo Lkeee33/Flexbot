@@ -1,0 +1,468 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": true
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "Vi atingis vian {nth} celon",
+                "upcoming": "Vi atingos vian {nth} celon"
+            },
+            "left": {
+                "default": "Vi atingis vian {nth} celon ĉe maldekstre",
+                "upcoming": "Vi atingos vian {nth} celon ĉe maldekstre"
+            },
+            "right": {
+                "default": "Vi atingis vian {nth} celon ĉe dekstre",
+                "upcoming": "Vi atingos vian {nth} celon ĉe dekstre"
+            },
+            "sharp left": {
+                "default": "Vi atingis vian {nth} celon ĉe maldekstre",
+                "upcoming": "Vi atingos vian {nth} celon ĉe maldekstre"
+            },
+            "sharp right": {
+                "default": "Vi atingis vian {nth} celon ĉe dekstre",
+                "upcoming": "Vi atingos vian {nth} celon ĉe dekstre"
+            },
+            "slight left": {
+                "default": "Vi atingis vian {nth} celon ĉe maldekstre",
+                "upcoming": "Vi atingos vian {nth} celon ĉe maldekstre"
+            },
+            "slight right": {
+                "default": "Vi atingis vian {nth} celon ĉe dekstre",
+                "upcoming": "Vi atingos vian {nth} celon ĉe dekstre"
+            },
+            "straight": {
+                "default": "Vi atingis vian {nth} celon",
+                "upcoming": "Vi atingos vian {nth} celon rekte"
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "orienten",
+                "north": "norden",
+                "northeast": "nord-orienten",
+                "northwest": "nord-okcidenten",
+                "south": "suden",
+                "southeast": "sud-orienten",
+                "southwest": "sud-okcidenten",
+                "west": "okcidenten"
+            },
+            "lanes": {
+                "ox": "Veturu maldekstre",
+                "oxo": "Veturu dekstre aŭ maldekstre",
+                "xo": "Veturu dekstre",
+                "xox": "Veturu meze"
+            },
+            "modifier": {
+                "left": "maldekstren",
+                "right": "dekstren",
+                "sharp left": "maldekstregen",
+                "sharp right": "dekstregen",
+                "slight left": "maldekstreten",
+                "slight right": "dekstreten",
+                "straight": "rekten",
+                "uturn": "turniĝu malantaŭen"
+            },
+            "ordinalize": {
+                "1": "1.",
+                "10": "10.",
+                "2": "2.",
+                "3": "3.",
+                "4": "4.",
+                "5": "5.",
+                "6": "6.",
+                "7": "7.",
+                "8": "8.",
+                "9": "9."
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "Veturu {modifier}",
+                "destination": "Veturu {modifier} direkte al {destination}",
+                "exit": "Veturu {modifier} direkte al {way_name}",
+                "name": "Veturu {modifier} al {way_name}"
+            },
+            "sharp left": {
+                "default": "Turniĝu ege maldekstren",
+                "destination": "Turniĝu ege maldekstren direkte al {destination}",
+                "name": "Turniĝu ege maldekstren al {way_name}"
+            },
+            "sharp right": {
+                "default": "Turniĝu ege dekstren",
+                "destination": "Turniĝu ege dekstren direkte al {destination}",
+                "name": "Turniĝu ege dekstren al {way_name}"
+            },
+            "slight left": {
+                "default": "Turniĝu ete maldekstren",
+                "destination": "Turniĝu ete maldekstren direkte al {destination}",
+                "name": "Turniĝu ete maldekstren al {way_name}"
+            },
+            "slight right": {
+                "default": "Turniĝu ete dekstren",
+                "destination": "Turniĝu ete dekstren direkte al {destination}",
+                "name": "Turniĝu ete dekstren al {way_name}"
+            },
+            "straight": {
+                "default": "Veturu rekten",
+                "destination": "Veturu rekten direkte al {destination}",
+                "distance": "Veturu rekten dum {distance}",
+                "name": "Veturu rekten al {way_name}",
+                "namedistance": "Veturu rekten al {way_name} dum {distance}"
+            },
+            "uturn": {
+                "default": "Turniĝu malantaŭen",
+                "destination": "Turniĝu malantaŭen direkte al {destination}",
+                "name": "Turniĝu malantaŭen al {way_name}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "Direktiĝu {direction}",
+                "name": "Direktiĝu {direction} al {way_name}",
+                "namedistance": "Direktiĝu {direction} al {way_name} tra {distance}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "Veturu {modifier}",
+                "destination": "Veturu {modifier} direkte al {destination}",
+                "name": "Veturu {modifier} direkte al {way_name}"
+            },
+            "straight": {
+                "default": "Veturu rekten",
+                "destination": "Veturu rekten direkte al {destination}",
+                "name": "Veturu rekten al {way_name}"
+            },
+            "uturn": {
+                "default": "Turniĝu malantaŭen ĉe fino de la vojo",
+                "destination": "Turniĝu malantaŭen direkte al {destination} ĉe fino de la vojo",
+                "name": "Turniĝu malantaŭen al {way_name} ĉe fino de la vojo"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "Eliru trafikcirklegon",
+                "destination": "Elveturu trafikcirklegon direkte al {destination}",
+                "name": "Elveturu trafikcirklegon al {way_name}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "Elveturu trafikcirklegon",
+                "destination": "Elveturu trafikcirklegon direkte al {destination}",
+                "name": "Elveturu trafikcirklegon al {way_name}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "Daŭru {modifier} ĉe la vojforko",
+                "destination": "Pluu {modifier} ĉe la vojforko direkte al {destination}",
+                "name": "Pluu {modifier} ĉe la vojforko al {way_name}"
+            },
+            "sharp left": {
+                "default": "Ege maldekstren ĉe la vojforko",
+                "destination": "Ege maldekstren ĉe la vojforko direkte al {destination}",
+                "name": "Ege maldekstren ĉe la vojforko al {way_name}"
+            },
+            "sharp right": {
+                "default": "Ege dekstren ĉe la vojforko",
+                "destination": "Ege dekstren ĉe la vojforko direkte al {destination}",
+                "name": "Ege dekstren ĉe la vojforko al {way_name}"
+            },
+            "slight left": {
+                "default": "Maldekstren ĉe la vojforko",
+                "destination": "Maldekstren ĉe la vojforko direkte al {destination}",
+                "name": "Maldekstren ĉe la vojforko al {way_name}"
+            },
+            "slight right": {
+                "default": "Dekstren ĉe la vojforko",
+                "destination": "Dekstren ĉe la vojforko direkte al {destination}",
+                "name": "Dekstren ĉe la vojforko al {way_name}"
+            },
+            "uturn": {
+                "default": "Turniĝu malantaŭen",
+                "destination": "Turniĝu malantaŭen direkte al {destination}",
+                "name": "Turniĝu malantaŭen al {way_name}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "Enveturu {modifier}",
+                "destination": "Enveturu {modifier} direkte al {destination}",
+                "name": "Enveturu {modifier} al {way_name}"
+            },
+            "sharp left": {
+                "default": "Enveturu de maldekstre",
+                "destination": "Enveturu de maldekstre direkte al {destination}",
+                "name": "Enveture de maldekstre al {way_name}"
+            },
+            "sharp right": {
+                "default": "Enveturu de dekstre",
+                "destination": "Enveturu de dekstre direkte al {destination}",
+                "name": "Enveturu de dekstre al {way_name}"
+            },
+            "slight left": {
+                "default": "Enveturu de maldekstre",
+                "destination": "Enveturu de maldekstre direkte al {destination}",
+                "name": "Enveturu de maldekstre al {way_name}"
+            },
+            "slight right": {
+                "default": "Enveturu de dekstre",
+                "destination": "Enveturu de dekstre direkte al {destination}",
+                "name": "Enveturu de dekstre al {way_name}"
+            },
+            "straight": {
+                "default": "Enveturu",
+                "destination": "Enveturu direkte al {destination}",
+                "name": "Enveturu al {way_name}"
+            },
+            "uturn": {
+                "default": "Turniĝu malantaŭen",
+                "destination": "Turniĝu malantaŭen direkte al {destination}",
+                "name": "Turniĝu malantaŭen al {way_name}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "Enpramiĝu",
+                "destination": "Enpramiĝu direkte al {destination}",
+                "name": "Enpramiĝu {way_name}"
+            }
+        },
+        "new name": {
+            "default": {
+                "default": "Pluu {modifier}",
+                "destination": "Pluu {modifier} direkte al {destination}",
+                "name": "Pluu {modifier} al {way_name}"
+            },
+            "sharp left": {
+                "default": "Turniĝu ege maldekstren",
+                "destination": "Turniĝu ege maldekstren direkte al {destination}",
+                "name": "Turniĝu ege maldekstren al {way_name}"
+            },
+            "sharp right": {
+                "default": "Turniĝu ege dekstren",
+                "destination": "Turniĝu ege dekstren direkte al {destination}",
+                "name": "Turniĝu ege dekstren al {way_name}"
+            },
+            "slight left": {
+                "default": "Pluu ete maldekstren",
+                "destination": "Pluu ete maldekstren direkte al {destination}",
+                "name": "Pluu ete maldekstren al {way_name}"
+            },
+            "slight right": {
+                "default": "Pluu ete dekstren",
+                "destination": "Pluu ete dekstren direkte al {destination}",
+                "name": "Pluu ete dekstren al {way_name}"
+            },
+            "straight": {
+                "default": "Veturu rekten",
+                "destination": "Veturu rekten direkte al {destination}",
+                "name": "Veturu rekten al {way_name}"
+            },
+            "uturn": {
+                "default": "Turniĝu malantaŭen",
+                "destination": "Turniĝu malantaŭen direkte al {destination}",
+                "name": "Turniĝu malantaŭen al {way_name}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "Pluu {modifier}",
+                "destination": "Pluu {modifier} direkte al {destination}",
+                "name": "Pluu {modifier} al {way_name}"
+            },
+            "uturn": {
+                "default": "Turniĝu malantaŭen",
+                "destination": "Turniĝu malantaŭen direkte al {destination}",
+                "name": "Turniĝu malantaŭen al {way_name}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "Direktiĝu al enveturejo",
+                "destination": "Direktiĝu al enveturejo direkte al {destination}",
+                "exit": "Direktiĝu al elveturejo {exit}",
+                "exit_destination": "Direktiĝu al elveturejo {exit} direkte al {destination}",
+                "name": "Direktiĝu al enveturejo al {way_name}"
+            },
+            "left": {
+                "default": "Direktiĝu al enveturejo ĉe maldekstre",
+                "destination": "Direktiĝu al enveturejo ĉe maldekstre al {destination}",
+                "exit": "Direktiĝu al elveturejo {exit} ĉe maldekstre",
+                "exit_destination": "Direktiĝu al elveturejo {exit} ĉe maldekstre direkte al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe maldekstre al {way_name}"
+            },
+            "right": {
+                "default": "Direktiĝu al enveturejo ĉe dekstre",
+                "destination": "Direktiĝu al enveturejo ĉe dekstre al {destination}",
+                "exit": "Direktiĝu al {exit} elveturejo ĉe ldekstre",
+                "exit_destination": "Direktiĝu al elveturejo {exit} ĉe dekstre direkte al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe dekstre al {way_name}"
+            },
+            "sharp left": {
+                "default": "Direktiĝu al enveturejo ĉe maldekstre",
+                "destination": "Direktiĝu al enveturejo ĉe maldekstre al {destination}",
+                "exit": "Direktiĝu al {exit} elveturejo ĉe maldekstre",
+                "exit_destination": "Direktiĝu al elveturejo {exit} ĉe maldekstre direkte al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe maldekstre al {way_name}"
+            },
+            "sharp right": {
+                "default": "Direktiĝu al enveturejo ĉe dekstre",
+                "destination": "Direktiĝu al enveturejo ĉe dekstre al {destination}",
+                "exit": "Direktiĝu al elveturejo {exit} ĉe dekstre",
+                "exit_destination": "Direktiĝu al elveturejo {exit} ĉe dekstre direkte al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe dekstre al {way_name}"
+            },
+            "slight left": {
+                "default": "Direktiĝu al enveturejo ĉe maldekstre",
+                "destination": "Direktiĝu al enveturejo ĉe maldekstre al {destination}",
+                "exit": "Direktiĝu al {exit} elveturejo ĉe maldekstre",
+                "exit_destination": "Direktiĝu al elveturejo {exit} ĉe maldekstre direkte al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe maldekstre al {way_name}"
+            },
+            "slight right": {
+                "default": "Direktiĝu al enveturejo ĉe dekstre",
+                "destination": "Direktiĝu al enveturejo ĉe dekstre al {destination}",
+                "exit": "Direktiĝu al {exit} elveturejo ĉe ldekstre",
+                "exit_destination": "Direktiĝu al elveturejo {exit} ĉe dekstre direkte al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe dekstre al {way_name}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "Direktiĝu al enveturejo",
+                "destination": "Direktiĝu al enveturejo direkte al {destination}",
+                "name": "Direktiĝu al enveturejo al {way_name}"
+            },
+            "left": {
+                "default": "Direktiĝu al enveturejo ĉe maldekstre",
+                "destination": "Direktiĝu al enveturejo ĉe maldekstre al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe maldekstre al {way_name}"
+            },
+            "right": {
+                "default": "Direktiĝu al enveturejo ĉe dekstre",
+                "destination": "Direktiĝu al enveturejo ĉe dekstre al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe dekstre al {way_name}"
+            },
+            "sharp left": {
+                "default": "Direktiĝu al enveturejo ĉe maldekstre",
+                "destination": "Direktiĝu al enveturejo ĉe maldekstre al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe maldekstre al {way_name}"
+            },
+            "sharp right": {
+                "default": "Direktiĝu al enveturejo ĉe dekstre",
+                "destination": "Direktiĝu al enveturejo ĉe dekstre al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe dekstre al {way_name}"
+            },
+            "slight left": {
+                "default": "Direktiĝu al enveturejo ĉe maldekstre",
+                "destination": "Direktiĝu al enveturejo ĉe maldekstre al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe maldekstre al {way_name}"
+            },
+            "slight right": {
+                "default": "Direktiĝu al enveturejo ĉe dekstre",
+                "destination": "Direktiĝu al enveturejo ĉe dekstre al {destination}",
+                "name": "Direktiĝu al enveturejo ĉe dekstre al {way_name}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name} ({ref})",
+            "one in distance": "Post {distance}, {instruction_one}",
+            "two linked": "{instruction_one} kaj sekve {instruction_two}",
+            "two linked by distance": "{instruction_one} kaj post {distance} {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "Enveturu trafikcirklegon",
+                    "destination": "Enveturu trafikcirklegon kaj elveturu direkte al {destination}",
+                    "name": "Enveturu trafikcirklegon kaj elveturu al {way_name}"
+                },
+                "exit": {
+                    "default": "Enveturu trafikcirklegon kaj sekve al {exit_number} elveturejo",
+                    "destination": "Enveturu trafikcirklegon kaj sekve al {exit_number} elveturejo direkte al {destination}",
+                    "name": "Enveturu trafikcirklegon kaj sekve al {exit_number} elveturejo al {way_name}"
+                },
+                "name": {
+                    "default": "Enveturu {rotary_name}",
+                    "destination": "Enveturu {rotary_name} kaj elveturu direkte al {destination}",
+                    "name": "Enveturu {rotary_name} kaj elveturu al {way_name}"
+                },
+                "name_exit": {
+                    "default": "Enveturu {rotary_name} kaj sekve al {exit_number} elveturejo",
+                    "destination": "Enveturu {rotary_name} kaj sekve al {exit_number} elveturejo direkte al {destination}",
+                    "name": "Enveturu {rotary_name} kaj sekve al {exit_number} elveturejo al {way_name}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "Enveturu trafikcirklegon",
+                    "destination": "Enveturu trafikcirklegon kaj elveturu direkte al {destination}",
+                    "name": "Enveturu trafikcirklegon kaj elveturu al {way_name}"
+                },
+                "exit": {
+                    "default": "Enveturu trafikcirklegon kaj sekve al {exit_number} elveturejo",
+                    "destination": "Enveturu trafikcirklegon kaj sekve al {exit_number} elveturejo direkte al {destination}",
+                    "name": "Enveturu trafikcirklegon kaj sekve al {exit_number} elveturejo al {way_name}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "Ĉe la trafikcirklo veturu {modifier}",
+                "destination": "Ĉe la trafikcirklo veturu {modifier} direkte al {destination}",
+                "name": "Ĉe la trafikcirklo veturu {modifier} al {way_name}"
+            },
+            "left": {
+                "default": "Ĉe la trafikcirklo turniĝu maldekstren",
+                "destination": "Ĉe la trafikcirklo turniĝu maldekstren direkte al {destination}",
+                "name": "Ĉe la trafikcirklo turniĝu maldekstren al {way_name}"
+            },
+            "right": {
+                "default": "Ĉe la trafikcirklo turniĝu dekstren",
+                "destination": "Ĉe la trafikcirklo turniĝu dekstren direkte al {destination}",
+                "name": "Ĉe la trafikcirklo turniĝu dekstren al {way_name}"
+            },
+            "straight": {
+                "default": "Ĉe la trafikcirklo veturu rekten",
+                "destination": "Ĉe la trafikcirklo veturu rekten direkte al {destination}",
+                "name": "Ĉe la trafikcirklo veturu rekten al {way_name}"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "Veturu {modifier}",
+                "destination": "Veturu {modifier} direkte al {destination}",
+                "name": "Veturu {modifier} al {way_name}"
+            },
+            "left": {
+                "default": "Turniĝu maldekstren",
+                "destination": "Turniĝu maldekstren direkte al {destination}",
+                "name": "Turniĝu maldekstren al {way_name}"
+            },
+            "right": {
+                "default": "Turniĝu dekstren",
+                "destination": "Turniĝu dekstren direkte al {destination}",
+                "name": "Turniĝu dekstren al {way_name}"
+            },
+            "straight": {
+                "default": "Veturu rekten",
+                "destination": "Veturu rekten direkte al {destination}",
+                "name": "Veturu rekten al {way_name}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}"
+            },
+            "no_lanes": {
+                "default": "Pluu rekten"
+            }
+        }
+    }
+}

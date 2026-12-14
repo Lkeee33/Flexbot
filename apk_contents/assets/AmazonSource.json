@@ -1,0 +1,274 @@
+{
+  "tilejson": "2.2.0",
+  "name": "Amazon Vector Tiles Internal",
+  "description": "Worldwide Amazon tileset - internal use only",
+  "version": "4.0.0",
+  "attribution": "&copy; 2026, Amazon.com, Inc. or its affiliates. <a href='https://openmaptiles.org/' target='_blank'>&copy; OpenMapTiles<\/a> <a href='https://www.openstreetmap.org/copyright' target='_blank'>&copy; OpenStreetMap contributors<\/a>. Map data &copy; OpenStreetMap contributors. Map data is available under the Open Data Commons Open Database License. See <a href='https://www.openstreetmap.org/copyright' target='_blank'>https://www.openstreetmap.org/copyright<\/a>.",
+  "tiles": [
+    "https://5.visualization.resources.maps.a2z.com/{prefix}/4.0/{z}/{x}/{y}/tile.mvt"
+  ],
+  "minzoom": 0,
+  "maxzoom": 14,
+  "bounds": [
+    -180,
+    -85.0511,
+    180,
+    85.0511
+  ],
+  "center": [
+    -87.056,
+    35.642,
+    7
+  ],
+  "maskLevel": "8",
+  "basename": "v4.0.0.mbtiles",
+  "id": "amznvector",
+  "format": "pbf",
+  "vector_layers": [
+    {
+      "id": "water",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "class": "String",
+        "size": "Number"
+      },
+      "minzoom": 6
+    },
+    {
+      "id": "waterway",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "name": "String",
+        "class": "String",
+        "name_en": "String"
+      },
+      "minzoom": 3
+    },
+    {
+      "id": "landcover",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "subclass": "String",
+        "class": "String"
+      },
+      "minzoom": 6
+    },
+    {
+      "id": "landuse",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "class": "String"
+      },
+      "minzoom": 4
+    },
+    {
+      "id": "park",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "class": "String"
+      },
+      "minzoom": 6
+    },
+    {
+      "id": "boundary",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "disputed": "Number",
+        "admin_level": "Number",
+        "maritime": "Number"
+      },
+      "minzoom": 13
+    },
+    {
+      "id": "aeroway",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "class": "String"
+      },
+      "minzoom": 10
+    },
+    {
+      "id": "transportation",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "brunnel": "String",
+        "service": "String",
+        "ramp": "Number",
+        "class": "String",
+        "toll": "String",
+        "original_network": "String"
+      },
+      "minzoom": 4
+    },
+    {
+      "id": "transportation_oneway",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "brunnel": "String",
+        "class": "String"
+      },
+      "minzoom": 4
+    },
+    {
+      "id": "building",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "osm_id": "Number"
+      },
+      "minzoom": 13
+    },
+    {
+      "id": "building_name",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "name": "String"
+      },
+      "minzoom": 13
+    },
+    {
+      "id": "water_name",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "name": "String",
+        "class": "String",
+        "name_en": "String"
+      },
+      "minzoom": 1
+    },
+    {
+      "id": "transportation_name",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "ref": "String",
+        "int_ref": "String",
+        "ramp": "String",
+        "name": "String",
+        "ref_length": "Number",
+        "class": "String",
+        "name_en": "String",
+        "network": "String",
+        "network_type": "String",
+        "toll": "Number"
+      },
+      "minzoom": 6
+    },
+    {
+      "id": "transportation_points",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "class": "String",
+        "subclass": "String"
+      },
+      "minzoom": 14
+    },
+    {
+      "id": "place",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "capital": "Number",
+        "name": "String",
+        "rank": "Number",
+        "class": "String",
+        "name_en": "String"
+      },
+      "minzoom": 4
+    },
+    {
+      "id": "housenumber",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "housenumber": "String"
+      },
+      "minzoom": 14
+    },
+    {
+      "id": "unit_numbers",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "housenumber": "String",
+        "unit": "String",
+        "level": "String",
+        "amd_id": "String"
+      },
+      "minzoom": 14
+    },
+    {
+      "id": "aerodrome_label",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "class": "String",
+        "name": "String",
+        "name_en": "String",
+        "iata": "String",
+        "icao": "String",
+        "access": "String"
+      },
+      "minzoom": 9
+    },
+    {
+      "id": "poi",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "name": "String",
+        "subclass": "String",
+        "rank": "Number",
+        "class": "String",
+        "name_en": "String"
+      },
+      "minzoom": 14
+    },
+    {
+      "id": "delivery_poi",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "name": "String",
+        "class": "String",
+        "name_en": "String"
+      },
+      "minzoom": 14
+    },
+    {
+      "id": "breaks",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "name": "String",
+        "restroom": "String",
+        "convenience_store": "String",
+        "food_drink": "String",
+        "gas_station": "String",
+        "shopping": "String"
+      },
+      "minzoom": 14
+    },
+    {
+      "id": "parking",
+      "maxzoom": 14,
+      "description": "",
+      "fields": {
+        "osm_id": "Number"
+      },
+      "minzoom": 14
+    }
+  ]
+}

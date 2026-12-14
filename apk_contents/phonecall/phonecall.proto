@@ -1,0 +1,48 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.phonecall;
+
+message PhoneCallRequest {
+  string phone_number = 1;              // Target phone number to call
+  PhoneCallType call_type = 2;          // Type of call being made
+  string context = 3;                   // Optional context information
+
+  enum PhoneCallType {
+    UNKNOWN = 0;
+    OUTGOING = 1;        // Standard outgoing call
+    EMERGENCY = 2;       // Emergency call (911, etc.)
+    SUPPORT = 3;         // Support/help desk call
+  }
+}
+
+message PhoneCallStateUpdate {
+  string phone_number = 1;             // Phone number being called
+  string call_id = 2;                  // Unique call session identifier
+  PhoneCallState state = 3;            // Current call state
+  uint64 timestamp = 4;                // State change timestamp (epoch ms)
+  string error_message = 5;            // Optional error details
+
+  enum PhoneCallState {
+    UNKNOWN = 0;
+    REQUESTED = 1;       // Call initiation requested
+    RINGING = 2;         // Phone is ringing
+    ONGOING = 3;         // Call is active/connected
+    TERMINATED = 4;      // Call ended normally
+    REJECTED = 5;        // Call was declined
+    AUTO_CALL_BACK = 6;  // System will attempt callback
+    FAILED = 7;          // Call failed (technical error)
+    BUSY = 8;            // Called party is busy
+    NO_ANSWER = 9;       // No answer from called party
+  }
+}
+
+message PhoneCallInitiated {
+  string call_id = 1;                  // Server-generated unique call identifier
+  string phone_number = 2;             // Confirmation of requested phone number
+  uint64 initiated_timestamp = 3;      // Server timestamp of call initiation
+}
+
+message CallInfo {
+  string caller_id = 1;
+  string phone_number = 2;
+}

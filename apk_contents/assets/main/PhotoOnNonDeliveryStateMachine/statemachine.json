@@ -1,0 +1,229 @@
+{
+  "StartAt": "LocalizeStrings",
+  "States": {
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames": [
+          "photoTitle",
+          "take_photo_business_closed_subheader",
+          "take_photo_customer_unavailable_subheader",
+          "take_photo_damaged_subheader",
+          "take_photo_inaccessible_location_subheader",
+          "take_photo_no_secure_location_subheader",
+          "take_photo_bad_weather_subheader"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "SetProgramType"
+    },
+    "SetProgramType": {
+      "Type": "Pass",
+      "Parameters": {
+        "programType.$": "$.fulfillmentBundles[0].fulfillment.clientMetaData.externalAccountId"
+      },
+      "ResultPath": "$.programTypeResult",
+      "Next": "GetShipperIdsFromFulfillments"
+    },
+    "GetShipperIdsFromFulfillments": {
+      "Type": "Pass",
+      "InputPath": "$.fulfillmentBundles[0].fulfillment.clientMetaData[?(@.shipperId != null && @.shipperId != '')]",
+      "ResultPath": "$.shipperIds",
+      "Next": "DetermineIfSWADelivery"
+    },
+    "DetermineIfSWADelivery": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.shipperIds.length()",
+          "NumericGreaterThan": 0,
+          "Next": "SetSWAProgramType"
+        }
+      ],
+      "Default": "SetSelectedReasonCodeOptions"
+    },
+    "SetSWAProgramType": {
+      "Type": "Pass",
+      "Parameters": {
+        "programType": "SHIP_WITH_AMAZON"
+      },
+      "ResultPath": "$.programTypeResult",
+      "Next": "SetSelectedReasonCodeOptions"
+    },
+    "SetSelectedReasonCodeOptions": {
+      "Type": "Pass",
+      "Parameters": {
+        "selectedReasonCodeOptions.$": "$.availableReasonCodes.reasonCodeOptions[?(@.fulfillmentReasonCode == $.selectedFulfillmentReasonCode)]"
+      },
+      "ResultPath": "$.selectedReasonCodes",
+      "Next": "CheckPhotoOnNonDeliveryEnabled"
+    },
+    "CheckPhotoOnNonDeliveryEnabled": {
+      "Type": "Task",
+      "Parameters": {
+        "selectedReasonCodeOption.$": "$.selectedReasonCodes.selectedReasonCodeOptions[0]",
+        "selectedReasonCodeOptionType.$": "$.selectedReasonCodeOptionType",
+        "fulfillmentBundles.$": "$.fulfillmentBundles",
+        "substopAddressIds.$": "$.substopAddressIds",
+        "country.$": "$.country",
+        "stopId.$": "$.stopId",
+        "programType.$": "$.programTypeResult.programType",
+        "opsType.$": "$.opsType"
+      },
+      "ResultPath": "$.isPhotoOnNonDeliveryEnabled",
+      "Resource": "rabbit:delivery:CheckPhotoOnNonDeliveryEnabled",
+      "Next": "LaunchPhotoOnNonDeliveryIfEnabled"
+    },
+    "LaunchPhotoOnNonDeliveryIfEnabled": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isPhotoOnNonDeliveryEnabled",
+          "BooleanEquals": true,
+          "Next": "DeterminePONDConfig"
+        }
+      ],
+      "Default": "CompilePONDDisabledResult"
+    },
+    "DeterminePONDConfig": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.selectedReasonCodes.selectedReasonCodeOptions[0].reasonCode",
+          "StringEquals": "BUSINESS_CLOSED",
+          "Next": "SetBusinessClosedConfig"
+        },
+        {
+          "Variable": "$.selectedReasonCodes.selectedReasonCodeOptions[0].reasonCode",
+          "StringEquals": "CUSTOMER_UNAVAILABLE",
+          "Next": "SetCustomerUnavailableConfig"
+        },
+        {
+          "Variable": "$.selectedReasonCodes.selectedReasonCodeOptions[0].reasonCode",
+          "StringEquals": "INACCESSIBLE_DELIVERY_LOCATION",
+          "Next": "SetInaccessibleLocationConfig"
+        },
+        {
+          "Variable": "$.selectedReasonCodes.selectedReasonCodeOptions[0].reasonCode",
+          "StringEquals": "NO_SECURE_LOCATION",
+          "Next": "SetNoSecureLocationConfig"
+        },
+        {
+          "Variable": "$.selectedReasonCodes.selectedReasonCodeOptions[0].reasonCode",
+          "StringEquals": "DAMAGED",
+          "Next": "SetDamagedPackageConfig"
+        },
+        {
+          "Variable": "$.selectedReasonCodes.selectedReasonCodeOptions[0].reasonCode",
+          "StringEquals": "BAD_WEATHER",
+          "Next": "SetBadWeatherConfig"
+        }
+      ],
+      "Default": "LaunchPhotoCapture"
+    },
+    "SetBusinessClosedConfig": {
+      "Type": "Pass",
+      "Parameters": {
+        "ftuxType": "BUSINESS_CLOSED",
+        "takePhotoSubtitle.$": "$.strings.take_photo_business_closed_subheader"
+      },
+      "ResultPath": "$.pondConfig",
+      "Next": "ShowPhotoCaptureFTUX"
+    },
+    "SetCustomerUnavailableConfig": {
+      "Type": "Pass",
+      "Parameters": {
+        "ftuxType": "CUSTOMER_UNAVAILABLE",
+        "takePhotoSubtitle.$": "$.strings.take_photo_customer_unavailable_subheader"
+      },
+      "ResultPath": "$.pondConfig",
+      "Next": "ShowPhotoCaptureFTUX"
+    },
+    "SetInaccessibleLocationConfig": {
+      "Type": "Pass",
+      "Parameters": {
+        "ftuxType": "INACCESSIBLE_LOCATION",
+        "takePhotoSubtitle.$": "$.strings.take_photo_inaccessible_location_subheader"
+      },
+      "ResultPath": "$.pondConfig",
+      "Next": "ShowPhotoCaptureFTUX"
+    },
+    "SetNoSecureLocationConfig": {
+      "Type": "Pass",
+      "Parameters": {
+        "ftuxType": "NO_SECURE_LOCATION",
+        "takePhotoSubtitle.$": "$.strings.take_photo_no_secure_location_subheader"
+      },
+      "ResultPath": "$.pondConfig",
+      "Next": "ShowPhotoCaptureFTUX"
+    },
+    "SetDamagedPackageConfig": {
+      "Type": "Pass",
+      "Parameters": {
+        "ftuxType": "DAMAGED_PACKAGE",
+        "takePhotoSubtitle.$": "$.strings.take_photo_damaged_subheader"
+      },
+      "ResultPath": "$.pondConfig",
+      "Next": "ShowPhotoCaptureFTUX"
+    },
+    "SetBadWeatherConfig": {
+      "Type": "Pass",
+      "Parameters": {
+        "ftuxType": "BAD_WEATHER",
+        "takePhotoSubtitle.$": "$.strings.take_photo_bad_weather_subheader"
+      },
+      "ResultPath": "$.pondConfig",
+      "Next": "ShowPhotoCaptureFTUX"
+    },
+    "ShowPhotoCaptureFTUX": {
+      "Type": "Task",
+      "Parameters": {
+        "photoCaptureFTUXType.$": "$.pondConfig.ftuxType",
+        "stopId.$": "$.stopId"
+      },
+      "Resource": "rabbit:pod:ShowPhotoCaptureFTUXTask",
+      "ResultPath": "$.garbage",
+      "Next": "LaunchPhotoCapture"
+    },
+    "LaunchPhotoCapture": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "PhotoCaptureStateMachine",
+        "stateMachineInput": {
+          "takePhotoTitle.$": "$.strings.photoTitle",
+          "takePhotoSubtitle.$": "$.pondConfig.takePhotoSubtitle",
+          "stopId.$": "$.stopId",
+          "addressId.$": "$.firstAddressId",
+          "imageType": "PHOTO_ON_NON_DELIVERY",
+          "selectedReasonCode.$": "$.selectedReasonCodes.selectedReasonCodeOptions[0].reasonCode",
+          "contractIds.$": "$.fulfillmentBundles[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+          "scannableIds.$": "$.fulfillmentBundles[*].packageBundle.package.scannableId",
+          "substopKeys.$": "$.substopKeys",
+          "rpcWorkflowType": "REUSABLE_PHOTO_COMPONENT_PHOTO_ON_NON_DELIVERY",
+          "programType.$": "$.programTypeResult.programType",
+          "placeId.$": "$.placeId",
+          "reticleSize": "XL",
+          "isPhotoReviewEnabled": false,
+          "helpOptionGroup": "CUSTOMER",
+          "emitBackPressResult": false,
+          "unableToTakePhotoConfigType": "UNABLE_TO_TAKE_EXCEPTION_PHOTO"
+        }
+      },
+      "ResultPath": "$.workflowResult",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "ForwardResult"
+    },
+    "CompilePONDDisabledResult": {
+      "Type": "Pass",
+      "Parameters": {},
+      "ResultPath": "$.workflowResult",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,158 @@
+{
+    "StartAt": "DisplayPhotoFeedback",
+    "States": {
+        "DisplayPhotoFeedback": {
+            "Type": "Task",
+            "Comment": "Display Photo Feedback UI to user",
+            "Parameters": {
+                "photoId.$": "$.photoId",
+                "photoFeedback.$": "$.egregiousImageResult.photoFeedback",
+                "cacheType.$": "$.cacheType",
+                "mlModelPhotoFeedbackToMessagesMap.$": "$.mlModelPhotoFeedbackToMessagesMap",
+                "allowBypassPhotoFeedback.$": "$.egregiousImageResult.allowBypassPhotoFeedback"
+            },
+            "ResultPath": "$.softBlock",
+            "Resource": "rabbit:instacheck:DisplayPhotoFeedback",
+            "Next": "HandleSoftblockUserSelection"
+        },
+        "HandleSoftblockUserSelection": {
+            "Type": "Choice",
+            "Comment": "Check whether the user want to override SoftBlock or not",
+            "Choices": [
+                {
+                    "Variable": "$.softBlock.action",
+                    "StringEquals": "RETRY_POD",
+                    "Next": "RecordMetricForRetryDelivery"
+                },
+                {
+                    "Variable": "$.softBlock.action",
+                    "StringEquals": "SELECT_REASON",
+                    "Next": "RecordMetricForDeliveryIsCorrect"
+                }
+            ]
+        },
+        "RecordMetricForRetryDelivery": {
+            "Type": "Task",
+            "Comment": "Record RetryDeliveryButton",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "user_interactedwith_feature",
+                        "attributes": {
+                            "ADDRESS_ID.$": "$.addressId",
+                            "STOP_ID.$": "$.stopId",
+                            "WORKFLOW_TYPE.$": "$.workflowType",
+                            "DESCRIPTION": "RETRY_DELIVERY_BUTTON",
+                            "ACTIVITY_TYPE.$": "$.egregiousImageResult.modelType",
+                            "ERROR_TYPE.$": "$.egregiousImageResult.photoFeedback",
+                            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                            "ACTION_SOURCE.$": "$.source"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "CompileRetryPODResult"
+        },
+        "CompileRetryPODResult": {
+            "Type": "Pass",
+            "Comment": "Set Instacheck result action to RETAKE_PHOTO for parent's ease of access",
+            "Parameters": {
+                "action": "RETAKE_PHOTO"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "RecordMetricForDeliveryIsCorrect": {
+            "Type": "Task",
+            "Comment": "Record DeliveryIsCorrect",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "user_interactedwith_feature",
+                        "attributes": {
+                            "ADDRESS_ID.$": "$.addressId",
+                            "STOP_ID.$": "$.stopId",
+                            "WORKFLOW_TYPE.$": "$.workflowType",
+                            "DESCRIPTION": "DELIVERY_IS_CORRECT",
+                            "ACTIVITY_TYPE.$": "$.egregiousImageResult.modelType",
+                            "ERROR_TYPE.$": "$.egregiousImageResult.photoFeedback",
+                            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                            "ACTION_SOURCE.$": "$.source"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "HasReportIssueOptions"
+        },
+        "HasReportIssueOptions": {
+            "Type": "Choice",
+            "Comment": "reportIssueOptions is optional. When absent, null, or empty, skip the reason selection screen and accept the photo without an override reason code.",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.reportIssueOptions",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.reportIssueOptions",
+                            "IsNull": false
+                        },
+                        {
+                            "Variable": "$.reportIssueOptions.length()",
+                            "NumericGreaterThan": 0
+                        }
+                    ],
+                    "Next": "DisplaySofblockOverride"
+                }
+            ],
+            "Default": "CompileSoftblockOverrideResultWithoutReasonCode"
+        },
+        "CompileSoftblockOverrideResultWithoutReasonCode": {
+            "Type": "Pass",
+            "Comment": "Skip reason selection. Set SoftBlock override action to USE_PHOTO without a reasonCode so the parent SM can continue.",
+            "Parameters": {
+                "action": "USE_PHOTO",
+                "modelResultData.$": "$.egregiousImageResult.modelResultData",
+                "modelVersion.$": "$.egregiousImageResult.modelResultData.modelVersion",
+                "modelScores.$": "$.egregiousImageResult.modelScores"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "DisplaySofblockOverride": {
+            "Type": "Task",
+            "Comment": "Prompt the user to choose the reason selection for overriding EgregiousDelivery SoftBlock",
+            "Parameters": {
+                "questionText.$": "$.questionText",
+                "reportIssueOptions.$": "$.reportIssueOptions",
+                "continueButtonText.$": "$.continueButtonText"
+            },
+            "ResultPath": "$.reasonSelection",
+            "Resource": "rabbit:instacheck:EgregiousDeliveryReasonSelectionTask",
+            "Next": "CompileSofblockOverrideResult"
+        },
+        "CompileSofblockOverrideResult": {
+            "Type": "Pass",
+            "Comment": "Set SoftBlock override action to USE_PHOTO and override reason code for parent's ease of access",
+            "Parameters": {
+                "action": "USE_PHOTO",
+                "reasonCode.$": "$.reasonSelection.reasonCode",
+                "modelResultData.$": "$.egregiousImageResult.modelResultData",
+                "modelVersion.$": "$.egregiousImageResult.modelResultData.modelVersion",
+                "modelScores.$": "$.egregiousImageResult.modelScores"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

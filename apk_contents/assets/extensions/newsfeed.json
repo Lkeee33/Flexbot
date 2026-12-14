@@ -1,0 +1,38 @@
+{
+  "module" : "com.amazon.rabbit.communication.homescreen",
+  "extensions" : [
+    {
+      "id" : "com.amazon.rabbit.communication.homescreen.brics.newsfeed.m2.NewsFeedBuilder",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:newsfeed:NewsfeedProcessor",
+        "builder" : "com.amazon.rabbit.communication.homescreen.brics.newsfeed.m2.NewsFeedBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.communication.homescreen.brics.newsfeed.UpdateNewsfeedBadge",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:updates:updateNewsfeedBadge",
+        "builder" : "com.amazon.rabbit.communication.homescreen.brics.newsfeed.NoOpTaskBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.communication.homescreen.brics.newsfeed.PrepareUpsertNewsfeedItemBuilder",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:updates:prepareUpsertNewsfeedItem",
+        "builder" : "com.amazon.rabbit.communication.homescreen.brics.newsfeed.PrepareUpsertNewsfeedItemBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.communication.homescreen.brics.newsfeed.synchronizer.newsfeed.data.synchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:newsfeed:NewsFeedStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.communication.homescreen.brics.newsfeed.synchronizer.NewsFeedStateMachineSynchronizer"
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+	"Aspects": [
+		{
+			"Type": "HelpMenu",
+			"States": [
+				"ScanDriversLicense"
+			],
+			"Items": [
+				{
+					"TitleKey": "ManuallyEnterDriversLicenseHelpOption",
+					"Priority": 0.0,
+					"Resources": [
+						{
+							"ResourceType": "StateMachine",
+							"UID": "ManuallyEnterDriversLicenseStateMachine",
+							"Output": "$.ManuallyEnterDriversLicense"
+						}
+					],
+					"RestartOnResume": true
+				}
+			]
+		}
+	]
+}

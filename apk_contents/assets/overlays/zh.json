@@ -1,0 +1,40 @@
+{
+  "v5": {
+    "constants": {
+      "units": {
+        "feet": "英尺",
+        "miles": "英里",
+        "meters": "米",
+        "kilometers": "千米"
+      }
+    },
+    "exit roundabout": {
+      "exit": {
+        "name": "从 {way_name} 的第 {exit_number} 出口驶出"
+      }
+    },
+    "name": {
+      "exit": "出口 {exit}",
+      "unnamed": "未命名道路",
+      "tunnel": "隧道",
+      "roundabout": "环岛",
+      "exit with street": "{exit} - {street}"
+    },
+    "tunnel": {
+      "default": {
+        "name": "进入隧道，沿 {way_name} 继续行驶"
+      }
+    },
+    "use lane": {
+      "default": {
+        "left": "沿 {way_name} 左侧行驶",
+        "right": "沿 {way_name} 右侧行驶"
+      }
+    },
+    "continue": {
+      "uturn": {
+        "default": "在下个路口合法掉头"
+      }
+    }
+  }
+}

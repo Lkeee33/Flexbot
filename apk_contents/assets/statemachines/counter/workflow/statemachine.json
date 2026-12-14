@@ -1,0 +1,1748 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "SpanStart_CounterWorkflow"
+    },
+    "SpanStart_CounterWorkflow": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "CounterWorkflow"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanStartTask",
+      "Next": "SpanTimeStart_CounterWorkflow"
+    },
+    "SpanTimeStart_CounterWorkflow": {
+      "Type": "Pass",
+      "Parameters": {
+        "miliseconds.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.spanStartTime_CounterWorkflow",
+      "Next": "SpanStart_CounterFirstTimeLaunch_PresentInstructions"
+    },
+    "SpanStart_CounterFirstTimeLaunch_PresentInstructions": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "CounterFirstTimeLaunchPresentInstructions"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanStartTask",
+      "Next": "SpanTimeStart_CounterFirstTimeLaunch_PresentInstructions"
+    },
+    "SpanTimeStart_CounterFirstTimeLaunch_PresentInstructions": {
+      "Type": "Pass",
+      "Parameters": {
+        "miliseconds.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.spanStartTime_CounterFirstTimeLaunch_PresentInstructions",
+      "Next": "InitializeResultModel"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "UNABLE_TO_COMPLETE_STOP",
+          "Next": "CheckUnableToCompleteType"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "PACKAGE_UPDATE",
+          "Next": "ConsolidateAndSaveUpdates"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "UNSCAN_PACKAGES",
+          "Next": "ScanPackagesForPickup"
+        }
+      ]
+    },
+    "ConsolidateAndSaveUpdates": {
+      "Comment": "Consolidate updated fulfillments statuses and save updates to disk",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName.$": "$.consolidateAndSaveUpdatesStateMachineName",
+        "stateMachineInput": {
+          "fulfillmentIds.$": "$.models.fulfillments[*].fulfillment.id",
+          "fulfillmentUpdatesMap.$": "$.helpMenu.updatedFulfillments"
+        }
+      },
+      "Resource":"rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.savedUpdates",
+      "Next": "FilterUpdateData"
+    },
+    "FilterUpdateData": {
+      "Comment": "Pass state to filter reason and status from the helpMenu output",
+      "Type": "Pass",
+      "Parameters": {
+        "reason.$": "$.helpMenu.updatedFulfillments[*].reason",
+        "completionStatus.$": "$.helpMenu.updatedFulfillments[*].completionStatus"
+      },
+      "ResultPath": "$.filteredData",
+      "Next": "UpdateFulfillmentStatus"
+    },
+    "UpdateFulfillmentStatus": {
+      "Comment": "Task to update fulfillment bundles and using result to update fulfillment bundles in this state machine context",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.helpMenu.updatedFulfillments[*].referenceId",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.filteredData.reason[0]",
+        "completionStatus.$": "$.filteredData.completionStatus[0]"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "GetRemainingDeliveries"
+    },
+    "GetRemainingDeliveries": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments[?(@.fulfillment.type=='COUNTER_DELIVERY')]",
+      "Parameters": {
+        "deliveries.$": "$.[?(@.fulfillment.status!='COMPLETED')]"
+      },
+      "ResultPath": "$.remainingDeliveries",
+      "Next": "GetRemainingPickups"
+    },
+    "GetRemainingPickups": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments[?(@.fulfillment.type=='COUNTER_RETURN' || @.fulfillment.type=='COUNTER_PICKUP')]",
+      "Parameters": {
+        "pickupsNotCompleted.$": "$.[?(@.fulfillment.status!='COMPLETED')]",
+        "pickupsCompleted.$": "$.[?(@.fulfillment.status=='COMPLETED')]"
+      },
+      "ResultPath": "$.remainingPickups",
+      "Next": "DetermineStateAfterException"
+    },
+    "DetermineStateAfterException": {
+      "Comment": "Choice state to determine if driver triggered exception from instruction screen or enter qr code screen",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "PresentDeliveryInstructions"
+            },
+            {
+              "Variable": "$.remainingDeliveries.deliveries.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "PresentDeliveryInstructions"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "ScanQRCode"
+            },
+            {
+              "Variable": "$.remainingDeliveries.deliveries.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "ScanQRCode"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "EnterCodeManually"
+            },
+            {
+              "Variable": "$.remainingDeliveries.deliveries.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "EnterCodeManually"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "PresentPickupsOnlyInstructions"
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.remainingPickups.pickupsNotCompleted.length()",
+                  "NumericGreaterThan": 0
+                },
+                {
+                  "Variable": "$.results.counterFeatureFlags.shouldAllowExtraHaulPickup",
+                  "BooleanEquals": true
+                }
+              ]
+            }
+          ],
+          "Next": "PresentPickupsOnlyInstructions"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "ScanPackagesForPickup"
+            },
+            {
+              "Variable": "$.results.counterFeatureFlags.shouldAllowExtraHaulPickup",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "ScanPackagesForPickup"
+        }
+      ],
+      "Default": "AreThereAnyMorePackages"
+    },
+    "AreThereAnyMorePackages": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.remainingDeliveries.deliveries.length()",
+          "NumericGreaterThan": 0,
+          "Next": "ScanPackagesForDelivery"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.remainingPickups.pickupsNotCompleted.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.remainingPickups.pickupsCompleted.length()",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "HasPickups"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.remainingPickups.pickupsNotCompleted.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.remainingPickups.pickupsCompleted.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "ScanPackagesForPickup"
+        }
+      ],
+      "Default": "GetFinalFulfillmentCount"
+    },
+    "CheckUnableToCompleteType": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.selection",
+          "StringEquals": "CANT_FIND_LOCATION_OR_ASSOCIATE",
+          "Next": "PromptUserToDoubleCheckCurrentLocationAsync"
+        },
+        {
+          "Variable": "$.helpMenu.selection",
+          "StringEquals": "CANT_FIND_LOCATION",
+          "Next": "PromptUserToDoubleCheckCurrentLocationSync"
+        },
+        {
+          "Variable": "$.helpMenu.selection",
+          "StringEquals": "DAMAGED_QR_CODE",
+          "Next": "PresentFindCounterAssociateMessage"
+        }
+      ],
+      "Default": "UpdateFulfillmentsWithException"
+    },
+    "UpdateFulfillmentsWithException": {
+      "Comment": "This state updates fulfillmentBundles using the reason returned by the help menu output",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.filteredIds",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.helpMenu.reason",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.failedFulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "SetExceptionSummary"
+    },
+    "SetExceptionSummary": {
+      "Comment": "State to pass exception parameters for summary",
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.reportProblemSummaryHeader",
+        "primaryReasonTitle.$": "$.helpMenu.reasonTitle",
+        "failedFulfillments.$": "$.failedFulfillments",
+        "childContract": {
+          "type": "ReviewCounterSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.failedFulfillments",
+          "allowBackPress": true,
+          "state": "EXCEPTION"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "PromptUserToDoubleCheckCurrentLocationAsync": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "instructions": [
+          {
+            "text.$": "$.resources.counterDoubleCheckCorrectLocation",
+            "isBolded": false
+          },
+          {
+            "text.$": "$.counterNotes",
+            "isBolded": true
+          },
+          {
+            "text.$": "$.resources.counterIfAssociateIsntAvailable",
+            "isBolded": false
+          }
+        ],
+        "primaryButtonText.$": "$.resources.counterFoundIt",
+        "secondaryButtonText.$": "$.resources.counterCantFindEitherOfThem"
+      },
+      "ResultPath": "$.results.checkLocation",
+      "Resource": "rabbit:common:PresentInstructionsTask",
+      "Next": "DetermineCheckLocationResult"
+    },
+    "PromptUserToDoubleCheckCurrentLocationSync": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "instructions": [
+          {
+            "text.$": "$.resources.counterDoubleCheckCorrectLocation",
+            "isBolded": false
+          },
+          {
+            "text.$": "$.counterNotes",
+            "isBolded": true
+          }
+        ],
+        "primaryButtonText.$": "$.resources.counterFoundIt",
+        "secondaryButtonText.$": "$.resources.counterCantFindDeliveryLocation"
+      },
+      "ResultPath": "$.results.checkLocation",
+      "Resource": "rabbit:common:PresentInstructionsTask",
+      "Next": "DetermineCheckLocationResult"
+    },
+    "DetermineCheckLocationResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.checkLocation",
+          "StringEquals": "PRIMARY_BUTTON_CLICKED",
+          "Next": "ScanQRCode"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.results.checkLocation",
+              "StringEquals": "SECONDARY_BUTTON_CLICKED"
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SYNCHRONOUS"
+            }
+          ],
+          "Next": "PresentUnableToDeliverMessage"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.results.checkLocation",
+              "StringEquals": "SECONDARY_BUTTON_CLICKED"
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "ASYNCHRONOUS"
+            }
+          ],
+          "Next": "PresentFindCounterAssociateMessage"
+        }
+      ]
+    },
+    "PresentFindCounterAssociateMessage": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "instructions": [
+          {
+            "text.$": "$.resources.counterFindAssociate",
+            "isBolded": false
+          },
+          {
+            "text.$": "$.resources.counterIfAssociateIsntAvailable",
+            "isBolded": false
+          }
+        ],
+        "primaryButtonText.$": "$.resources.counterFoundThem",
+        "secondaryButtonText.$": "$.resources.counterCantFindAssociate"
+      },
+      "ResultPath": "$.results.findAssociate",
+      "Resource": "rabbit:common:PresentInstructionsTask",
+      "Next": "DetermineFindCounterAssociateResult"
+    },
+    "DetermineFindCounterAssociateResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.findAssociate",
+          "StringEquals": "PRIMARY_BUTTON_CLICKED",
+          "Next": "ScanQRCode"
+        }
+      ],
+      "Default": "PresentUnableToDeliverMessage"
+    },
+    "PresentUnableToDeliverMessage": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "instructions": [
+          {
+            "text.$": "$.resources.counterItLooksLikeYourUnableToDeliver",
+            "isBolded": false
+          },
+          {
+            "text.$": "$.resources.counterTakeTheDeliveryBackToTheStation",
+            "isBolded": false
+          }
+        ],
+        "primaryButtonText.$": "$.resources.gotIt"
+      },
+      "ResultPath": "$.results.checkLocation",
+      "Resource": "rabbit:common:PresentInstructionsTask",
+      "Next": "FilterIdsToUpdate"
+    },
+    "FilterIdsToUpdate": {
+      "Comment": "TODO check on this logic since it does special filtering for only in progress fulfillments",
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments[?(@.fulfillment.type=='COUNTER_DELIVERY' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))].fulfillment.id",
+      "ResultPath": "$.filteredIds",
+      "Next": "CheckForCommingleAfterException"
+    },
+    "CheckForCommingleAfterException": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.commingledState.state",
+          "StringEquals": "COMMINGLED",
+          "Next": "UpdateFulfillmentStatusMerchantUnavailable"
+        }
+      ],
+      "Default": "UpdateFulfillmentsWithException"
+    },
+    "UpdateFulfillmentStatusMerchantUnavailable": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.filteredIds",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.helpMenu.reason",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "HasPickups"
+    },
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {
+        "manuallyScannedId": {
+          "scannableId": ""
+        },
+        "lookingForValidationWC": "EXTRA_HAUL_PICKUP_VALIDATION_DOCUMENT",
+        "packageEnrichmentCount": 0,
+        "counterFeatureFlags": {
+          "shouldAllowExtraHaulPickup": false,
+          "shouldAllowHazmatScanning": false,
+          "maxHazmatLabelScanningGuidanceCount": 3
+        },
+        "scanPackagesForPickupResult": {
+          "extraScannedValue": []
+        },
+        "workflowUpdates": {
+        },
+        "extraHaulAwareValues": {}
+      },
+      "ResultPath": "$.results",
+      "Next": "ConvertModelBundles"
+    },
+    "ConvertModelBundles": {
+      "Type": "Task",
+      "Comment": "This task converts and replaces flat itinerary models, e.g. substops, into hierarchal models, e.g. SubstopBundles, in the input file",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.models",
+      "Next": "EvaluateNumberOfPlannedPackages"
+    },
+    "EvaluateNumberOfPlannedPackages": {
+      "Comment": "Building a top level key on the state machine state for evaluating/tracking the planned packages. This property will be used to make decisions such as whether or not to present problem-with-package help menu option.",
+      "Type": "Pass",
+      "Parameters": {
+        "pickupCount.$": "States.ArrayLength($.models.fulfillments[?((@.fulfillment.type=='COUNTER_PICKUP' || @.fulfillment.type=='COUNTER_RETURN') && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))].packageBundle[?(@!=null)])",
+        "deliveryCount.$": "States.ArrayLength($.models.fulfillments[?((@.fulfillment.type=='COUNTER_DELIVERY') && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))].packageBundle.[?(@!=null)])"
+      },
+      "ResultPath": "$.plannedPackages",
+      "Next": "GetCompletedAssignedPackages"
+    },
+    "GetCompletedAssignedPackages": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments[?(@.fulfillment.completionStatus == 'SUCCESS')].packageBundle.package.scannableId",
+      "ResultPath": "$.completedAssignedPackages",
+      "Next": "SplitFulfillments"
+    },
+    "SplitFulfillments": {
+      "Comment": "Splits fulfillments into actionable and completed fulfillments and overrides current fulfillments",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED')]"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:core:SplitFulfillmentsTask",
+      "Next": "CopyActionableFulfillments"
+    },
+    "CopyActionableFulfillments": {
+      "Comment": "Extract and copy actionable and completed fulfillments into models",
+      "Type": "Pass",
+      "Parameters": {
+        "substops.$": "$.models.substops",
+        "completedFulfillments.$": "$.models.fulfillments.completedFulfillments",
+        "fulfillments.$": "$.models.fulfillments.actionableFulfillments"
+      },
+      "ResultPath": "$.models",
+      "Next": "DetermineCounterFeatureFlags"
+    },
+    "DetermineCounterFeatureFlags": {
+      "Type": "Task",
+      "Parameters": {
+        "workflowConstructsTypes.$": "$.models.fulfillments[*].workflowConstructs[*].type"
+      },
+      "Resource": "rabbit:accesspoints:DetermineCounterFeatureFlags",
+      "ResultPath": "$.results.counterFeatureFlags",
+      "Next": "GetAccessPointId"
+    },
+    "GetAccessPointId": {
+      "Type": "Pass",
+      "InputPath": "$.models.substops[0].addressBundle.workflowConstructs[?(@.type == 'ACCESS_POINT_ID')]",
+      "ResultPath": "$.accessPointId",
+      "Next": "CheckAccessPointIdExists"
+    },
+    "CheckAccessPointIdExists": {
+      "Comment": "Check if the ACCESS_POINT_ID workflow construct was found. If not (e.g. SWA warehouse stops), default to a placeholder so SetAPMetricsHelper can still initialize stopId and addressId for metrics.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.accessPointId[0]",
+          "IsPresent": true,
+          "Next": "SetAPMetricsHelper"
+        }
+      ],
+      "Default": "DefaultAccessPointId"
+    },
+    "DefaultAccessPointId": {
+      "Type": "Pass",
+      "Result": [{ "data": { "accessPointId": null } }],
+      "ResultPath": "$.accessPointId",
+      "Next": "SetAPMetricsHelper"
+    },
+    "SetAPMetricsHelper": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "accessPointId.$": "$.accessPointId[0].data.accessPointId"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:SetAPMetricsHelperTask",
+      "Next": "GetWorkflowType"
+    },
+    "GetWorkflowType": {
+      "Type": "Task",
+      "Comment": "This task gets the workflow type depending on srecon gating",
+      "Resource": "rabbit:accesspoints:GetCounterHandshakeType",
+      "ResultPath": "$.workflowType",
+      "Next": "SetStringResources"
+    },
+    "SetStringResources": {
+      "Type": "Pass",
+      "Comment": "this state defines string resources for this state machine since it will not be provided in the input",
+      "Result": {
+        "strings": [
+          "counterItsTimeForADelivery",
+          "imAtTheCounter",
+          "counterCodeEntryInstruction",
+          "counterCodeEntryAlternative",
+          "counterCodeEntryCorrect",
+          "counterCodeEntryIncorrect",
+          "counterCodeEntryTitle",
+          "counterDigitCode",
+          "counterPickupInstructionBody",
+          "counterScanQRCode",
+          "counterScanQRCodeInstruction",
+          "continueButton",
+          "gotIt",
+          "deliveryTitle",
+          "pickupTitle",
+          "scanPackages",
+          "summaryTitle",
+          "deliverySummaryHeader",
+          "pickupSummaryHeader",
+          "commingledSummaryHeader",
+          "summaryReasonCounter",
+          "swipeToFinish",
+          "scanButtonContinue",
+          "counterCantFindLocationOrAssociate",
+          "counterDoubleCheckCorrectLocation",
+          "counterIfAssociateIsntAvailable",
+          "counterItLooksLikeYourUnableToDeliver",
+          "counterTakeTheDeliveryBackToTheStation",
+          "counterFoundIt",
+          "counterCantFindEitherOfThem",
+          "counterWhatsTheProblem",
+          "returnItemsMissingTitle",
+          "returnItemsDamagedTitle",
+          "counterCantFindCounterLocation",
+          "counterCantFindDeliveryLocation",
+          "counterFoundThem",
+          "counterCantFindAssociate",
+          "counterFindAssociate",
+          "counterDamagedQRCodeOrNumericalCode",
+          "selectReasonShipmentNotReady",
+          "selectReasonBusinessClosed",
+          "selectReasonAccessProblem",
+          "selectReasonAddressNotFound",
+          "accessCodeTitle",
+          "accessCodeSubtitle",
+          "accessCodeHint",
+          "businessHoursTitle",
+          "businessHoursSubtitle",
+          "save",
+          "saveAndFinish",
+          "reportProblemSummaryHeader",
+          "mixedCommingledExceptionSummaryHeader",
+          "mixedDeliveryExceptionSummaryHeader",
+          "mixedPickupExceptionSummaryHeader",
+          "counterInstructionPickupHeader",
+          "counterInstructionPickupStep",
+          "counterInstructionLocation",
+          "counterInstructionLocationDefault",
+          "reportProblemTitle",
+          "reason_hazmat_label_missing",
+          "counterPickupInstructionLocation"
+        ]
+      },
+      "ResultPath": "$.resources",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.resources.strings"
+      },
+      "ResultPath": "$.resources",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "ResolveCounterInstructions"
+    },
+    "ResolveCounterInstructions": {
+      "Type": "Task",
+      "Comment": "Resolves all pickup/delivery instruction strings and the extra-haul flag. Replaces DeterminePickupInstructions, SetExtraHaulPickupInstructions, SetPickupInstructions, FetchStringsForWorkflowType, FetchAssetsForSyncWorkflow, and FetchAssetsForAsyncWorkflow.",
+      "Parameters": {
+        "workflowConstructs.$": "$.models.fulfillments[*].workflowConstructs[*]",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:accesspoints:CounterInstructionsResolver",
+      "ResultPath": "$.resolvedInstructions",
+      "Next": "GetCounterNotes"
+    },
+    "GetCounterNotes": {
+      "Type": "Pass",
+      "Parameters": {
+        "locationInformation.$": "$.models.substops[0].addressBundle.workflowConstructs[?(@.type == 'LOCATION_INFORMATION')].data.locationInformation",
+        "customerInstructions.$": "$.models.substops[0].addressBundle.workflowConstructs[?(@.type == 'CUSTOMER_INSTRUCTIONS')].data.content"
+      },
+      "ResultPath": "$.counterNotes",
+      "Next": "ChooseCounterNotes"
+    },
+    "ChooseCounterNotes": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.counterNotes.locationInformation.length()",
+          "NumericGreaterThan": 0,
+          "Next": "UseLocationInformationAsCounterNotes"
+        },
+        {
+          "Variable": "$.counterNotes.customerInstructions.length()",
+          "NumericGreaterThan": 0,
+          "Next": "UseCustomerInstructionsAsCounterNotes"
+        }
+      ],
+      "Default": "AddDefaultCounterNotes"
+    },
+    "UseLocationInformationAsCounterNotes": {
+      "Type": "Pass",
+      "InputPath": "$.counterNotes.locationInformation[0]",
+      "ResultPath": "$.counterNotes",
+      "Next": "SortPackagesByType"
+    },
+    "UseCustomerInstructionsAsCounterNotes": {
+      "Type": "Pass",
+      "InputPath": "$.counterNotes.customerInstructions[0]",
+      "ResultPath": "$.counterNotes",
+      "Next": "SortPackagesByType"
+    },
+    "AddDefaultCounterNotes": {
+      "Comment": "Sets variable to default notes",
+      "Type": "Pass",
+      "InputPath": "$.resources.counterInstructionLocationDefault",
+      "ResultPath": "$.counterNotes",
+      "Next": "SortPackagesByType"
+    },
+    "SortPackagesByType": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments[*]",
+      "Parameters": {
+        "deliveries.$": "$.[?(@.fulfillment.type == 'COUNTER_DELIVERY')]",
+        "pickups.$": "$.[?(@.fulfillment.type == 'COUNTER_PICKUP' || @.fulfillment.type == 'COUNTER_RETURN')]"
+      },
+      "ResultPath": "$.sortedFulfillments",
+      "Next": "CheckCommingledState"
+    },
+    "CheckCommingledState": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.sortedFulfillments.deliveries.length()",
+              "NumericEquals": 0
+            },
+            {
+              "Variable": "$.sortedFulfillments.pickups.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "WritePickupCommingledState"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.sortedFulfillments.deliveries.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.sortedFulfillments.pickups.length()",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "WriteDeliveryCommingledState"
+        }
+      ],
+      "Default": "WriteDefaultCommingledState"
+    },
+    "WritePickupCommingledState": {
+      "Type": "Pass",
+      "Parameters": {
+        "state": "PICKUP",
+        "summaryHeader.$": "$.resources.pickupSummaryHeader"
+      },
+      "ResultPath": "$.commingledState",
+      "Next": "SpanStart_CounterVariant_Pickup"
+    },
+    "SpanStart_CounterVariant_Pickup": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "CounterPickup"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanStartTask",
+      "Next": "SpanTimeStart_CounterVariant_Pickup"
+    },
+    "SpanTimeStart_CounterVariant_Pickup": {
+      "Type": "Pass",
+      "Parameters": {
+        "spanName": "CounterPickup",
+        "miliseconds.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.spanStartTime_CounterVariant",
+      "Next": "SpanTimeEnd_CounterFirstTimeLaunch_PresentInstructions_Pickup"
+    },
+    "SpanTimeEnd_CounterFirstTimeLaunch_PresentInstructions_Pickup": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')",
+        "value2.$": "$.spanStartTime_CounterFirstTimeLaunch_PresentInstructions.miliseconds"
+      },
+      "ResultPath": "$.spanDurationParams_CounterFirstTimeLaunch_PresentInstructions",
+      "Next": "SpanEnd_CounterFirstTimeLaunch_PresentInstructions_Pickup"
+    },
+    "SpanEnd_CounterFirstTimeLaunch_PresentInstructions_Pickup": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "CounterFirstTimeLaunchPresentInstructions",
+        "success": true,
+        "durationInMillis.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.spanDurationParams_CounterFirstTimeLaunch_PresentInstructions)"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Next": "PresentPickupsOnlyInstructions"
+    },
+    "WriteDeliveryCommingledState": {
+      "Type": "Pass",
+      "Parameters": {
+        "state": "DELIVERY",
+        "summaryHeader.$": "$.resources.deliverySummaryHeader"
+      },
+      "ResultPath": "$.commingledState",
+      "Next": "SpanStart_CounterVariant_Delivery"
+    },
+    "SpanStart_CounterVariant_Delivery": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "CounterDelivery"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanStartTask",
+      "Next": "SpanTimeStart_CounterVariant_Delivery"
+    },
+    "SpanTimeStart_CounterVariant_Delivery": {
+      "Type": "Pass",
+      "Parameters": {
+        "spanName": "CounterDelivery",
+        "miliseconds.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.spanStartTime_CounterVariant",
+      "Next": "CheckWorkflowTypeForDelivery"
+    },
+    "WriteDefaultCommingledState": {
+      "Type": "Pass",
+      "Parameters": {
+        "state": "COMMINGLED",
+        "summaryHeader.$": "$.resources.commingledSummaryHeader"
+      },
+      "ResultPath": "$.commingledState",
+      "Next": "SpanStart_CounterVariant_Commingled"
+    },
+    "SpanStart_CounterVariant_Commingled": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "CounterCommingled"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanStartTask",
+      "Next": "SpanTimeStart_CounterVariant_Commingled"
+    },
+    "SpanTimeStart_CounterVariant_Commingled": {
+      "Type": "Pass",
+      "Parameters": {
+        "spanName": "CounterCommingled",
+        "miliseconds.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.spanStartTime_CounterVariant",
+      "Next": "CheckWorkflowTypeForDelivery"
+    },
+    "PresentPickupsOnlyInstructions": {
+      "Comment": "Renders instructions when we are dealing with single pickups meaning not a commingle stop",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.pickupTitle",
+        "childContractType": "ADDRESS_INSTRUCTIONS",
+        "childContract": {
+          "image.$": "$.resolvedInstructions.pickupImageName",
+          "locationText.$": "$.models.substops[0].addressBundle.address.name",
+          "address.$": "$.models.substops[0].addressBundle.address.line1",
+          "header.$": "$.resources.counterInstructionPickupHeader",
+          "locationNotes": {
+            "text.$": "$.resources.counterPickupInstructionLocation",
+            "arg.$": "$.counterNotes",
+            "hasArg": true,
+            "isBolded": true
+          }
+        },
+        "instructionType": "NUMBERED",
+        "instructions.$": "$.resolvedInstructions.pickupOnly",
+        "primaryButtonText.$": "$.resolvedInstructions.primaryButtonTitle",
+        "metricValues": {
+          "screenName": "IM_AT_THE_COUNTER",
+          "stopId.$": "$.models.substops[0].substop.stopId",
+          "stopType.$": "$.commingledState.state",
+          "workflowType": "COUNTER",
+          "addressId.$": "$.models.substops[0].addressBundle.address.id",
+          "fulfillmentIds.$": "$.models.fulfillments[*].fulfillment.id"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:PresentInstructionsTask",
+      "Next": "ScanPackagesForPickup"
+    },
+    "CheckWorkflowTypeForDelivery": {
+      "Type": "Choice",
+      "Comment": "If workflowType is NONE, skip delivery instructions entirely. Otherwise proceed to delivery timer and instructions. Delivery image/instructions are resolved by ResolveCounterInstructions.",
+      "Choices": [
+        {
+          "Variable": "$.resolvedInstructions.workflowType",
+          "StringEquals": "NONE",
+          "Next": "ScanPackagesForDelivery"
+        }
+      ],
+      "Default": "StartDeliveryTimer"
+    },
+    "StartDeliveryTimer": {
+      "Type": "Task",
+      "Parameters": {
+        "eventName": "user_completed_delivery_timer",
+        "workflowType": "COUNTER"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:StartAPMetricsHelperTimerTask",
+      "Next": "SpanTimeEnd_CounterFirstTimeLaunch_PresentInstructions_Delivery"
+    },
+    "SpanTimeEnd_CounterFirstTimeLaunch_PresentInstructions_Delivery": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')",
+        "value2.$": "$.spanStartTime_CounterFirstTimeLaunch_PresentInstructions.miliseconds"
+      },
+      "ResultPath": "$.spanDurationParams_CounterFirstTimeLaunch_PresentInstructions",
+      "Next": "SpanEnd_CounterFirstTimeLaunch_PresentInstructions_Delivery"
+    },
+    "SpanEnd_CounterFirstTimeLaunch_PresentInstructions_Delivery": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "CounterFirstTimeLaunchPresentInstructions",
+        "success": true,
+        "durationInMillis.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.spanDurationParams_CounterFirstTimeLaunch_PresentInstructions)"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Next": "PresentDeliveryInstructions"
+    },
+    "PresentDeliveryInstructions": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.deliveryTitle",
+        "childContractType": "ADDRESS_INSTRUCTIONS",
+        "childContract": {
+          "image.$": "$.resolvedInstructions.deliveryImage",
+          "locationText.$": "$.models.substops[0].addressBundle.address.name",
+          "address.$": "$.models.substops[0].addressBundle.address.line1",
+          "header.$": "$.resources.counterItsTimeForADelivery",
+          "locationNotes": {
+            "text.$": "$.resources.counterInstructionLocation",
+            "arg.$": "$.counterNotes",
+            "hasArg": true,
+            "isBolded": true
+          }
+        },
+        "instructionType": "NUMBERED",
+        "instructions.$": "$.resolvedInstructions.deliveryInstructions",
+        "primaryButtonText.$": "$.resources.imAtTheCounter",
+        "metricValues": {
+          "screenName": "IM_AT_THE_COUNTER",
+          "stopId.$": "$.models.substops[0].substop.stopId",
+          "stopType.$": "$.commingledState.state",
+          "workflowType": "COUNTER",
+          "addressId.$": "$.models.substops[0].addressBundle.address.id",
+          "fulfillmentIds.$": "$.models.fulfillments[*].fulfillment.id"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:PresentInstructionsTask",
+      "Next": "ScanQRCode"
+    },
+    "ScanQRCode": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.counterScanQRCode",
+        "accessPointId.$": "$.accessPointId[0].data.accessPointId",
+        "manualEntryInstructions.$": "$.resources.counterScanQRCodeInstruction",
+        "workflowType.$": "$.workflowType"
+      },
+      "ResultPath": "$.results.scanQRCode",
+      "Resource": "rabbit:accesspoints:ScanCounterQRCodeTask",
+      "Next": "DetermineScanResult"
+    },
+    "DetermineScanResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.scanQRCode",
+          "StringEquals": "SCAN_SUCCESS",
+          "Next": "ScanPackagesForDelivery"
+        },
+        {
+          "Variable": "$.results.scanQRCode",
+          "StringEquals": "MANUAL_ENTRY",
+          "Next": "EnterCodeManually"
+        }
+      ]
+    },
+    "EnterCodeManually": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.counterCodeEntryTitle",
+        "header.$": "$.resources.counterCodeEntryInstruction",
+        "codeDescription.$": "$.resources.counterDigitCode",
+        "successMessage.$": "$.resources.counterCodeEntryCorrect",
+        "failureMessage.$": "$.resources.counterCodeEntryIncorrect",
+        "supplementalText.$": "$.resources.counterCodeEntryAlternative",
+        "selectableText.$": "$.resources.counterScanQRCode",
+        "primaryButtonText.$": "$.resources.continueButton",
+        "accessPointId.$": "$.accessPointId[0].data.accessPointId",
+        "expectedCodeLength": 6,
+        "workflowType.$": "$.workflowType"
+      },
+      "ResultPath": "$.results.enterQRCode",
+      "Resource": "rabbit:accesspoints:ValidateCounterManualCodeEntryTask",
+      "Next": "DetermineManualCodeEntryResult"
+    },
+    "DetermineManualCodeEntryResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.enterQRCode",
+          "StringEquals": "PRIMARY_BUTTON_CLICKED",
+          "Next": "ScanPackagesForDelivery"
+        },
+        {
+          "Variable": "$.results.enterQRCode",
+          "StringEquals": "TEXT_CLICKED",
+          "Next": "ScanQRCode"
+        }
+      ]
+    },
+    "ScanPackagesForDelivery": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.scanPackages",
+        "helperType": "SCAN_FULFILLMENT_PACKAGE",
+        "helperContract": {
+          "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.type=='COUNTER_DELIVERY' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))]",
+          "buttonText.$": "$.resources.scanButtonContinue",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "workflowKey": "COUNTER_DELIVERY"
+        },
+        "buttonStyle": "PRIMARY",
+        "isCardless": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:ScanPackagesTask",
+      "Next": "StopDeliveryTimer"
+    },
+    "StopDeliveryTimer": {
+      "Type": "Task",
+      "Parameters": {
+        "description.$": "$.workflowType"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:StopAPMetricsHelperTimerTask",
+      "Next": "UpdateFulfillmentStatusSuccess"
+    },
+    "UpdateFulfillmentStatusSuccess": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.models.fulfillments[?(@.fulfillment.type=='COUNTER_DELIVERY' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))].fulfillment.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "COUNTER",
+        "completionStatus": "SUCCESS"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "HasPickups"
+    },
+    "HasPickups": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.commingledState.state",
+          "StringEquals": "COMMINGLED",
+          "Next": "PresentPickupInstructions"
+        }
+      ],
+      "Default": "GetFinalFulfillmentCount"
+    },
+    "PresentPickupInstructions": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.pickupTitle",
+        "body.$": "$.resources.counterPickupInstructionBody",
+        "caption.$": "$.resolvedInstructions.commingled",
+        "primaryButtonTitle.$": "$.resources.gotIt",
+        "disableBackAction": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:PresentGenericContentTask",
+      "Next": "ScanPackagesForPickup"
+    },
+    "ScanPackagesForPickup": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.scanPackages",
+        "helperType": "SCAN_FULFILLMENT_PACKAGE",
+        "helperContract": {
+          "fulfillments.$": "$.models.fulfillments[?((@.fulfillment.type=='COUNTER_PICKUP' || @.fulfillment.type=='COUNTER_RETURN') && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))]",
+          "buttonText.$": "$.resources.scanButtonContinue",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "substopBundle.$": "$.models.substops[0]",
+          "workflowKey": "COUNTER_PICKUP"
+        },
+        "buttonStyle": "PRIMARY",
+        "isCardless": true
+      },
+      "ResultPath": "$.results.scanPackagesForPickupResult",
+      "Resource": "rabbit:onroad:ScanPackagesTask",
+      "Next": "UpdatePickupFulfillmentStatus"
+    },
+    "UpdatePickupFulfillmentStatus": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.models.fulfillments[?((@.fulfillment.type=='COUNTER_PICKUP' || @.fulfillment.type=='COUNTER_RETURN') && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))].fulfillment.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "COUNTER",
+        "completionStatus": "SUCCESS"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "GetFinalFulfillmentCount"
+    },
+    "GetFinalFulfillmentCount": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments",
+      "Parameters": {
+        "delivered.$": "$.[?(@.fulfillment.type=='COUNTER_DELIVERY' && @.fulfillment.completionStatus=='SUCCESS')]",
+        "pickedUp.$": "$.[?((@.fulfillment.type=='COUNTER_PICKUP' || @.fulfillment.type=='COUNTER_RETURN') && @.fulfillment.completionStatus=='SUCCESS')]",
+        "failedDelivery.$": "$.[?(@.fulfillment.type=='COUNTER_DELIVERY' && @.fulfillment.completionStatus=='FAILED')]",
+        "failedPickup.$": "$.[?((@.fulfillment.type=='COUNTER_PICKUP' || @.fulfillment.type=='COUNTER_RETURN') && @.fulfillment.completionStatus=='FAILED')]"
+      },
+      "ResultPath": "$.fulfillmentCount",
+      "Next": "NormalizeFulfillmentCount"
+    },
+    "NormalizeFulfillmentCount": {
+      "Type": "Pass",
+      "Parameters": {
+        "delivered.$": "$.fulfillmentCount.delivered.length()",
+        "pickedUp.$": "$.fulfillmentCount.pickedUp.length()",
+        "extraPickedUp.$": "$.results.scanPackagesForPickupResult.extraScannedValue.length()",
+        "failedDelivery.$": "$.fulfillmentCount.failedDelivery.length()",
+        "failedPickup.$": "$.fulfillmentCount.failedPickup.length()"
+      },
+      "ResultPath": "$.fulfillmentCount",
+      "Next": "DetermineReviewSummary"
+    },
+    "DetermineReviewSummary": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.commingledState.state",
+              "StringEquals": "COMMINGLED"
+            },
+            {
+              "Variable": "$.fulfillmentCount.delivered",
+              "NumericEquals": 0
+            },
+            {
+              "Variable": "$.fulfillmentCount.pickedUp",
+              "NumericEquals": 0
+            },
+            {
+              "Variable": "$.fulfillmentCount.extraPickedUp",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "SetCommingleFailedSummary"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.commingledState.state",
+              "StringEquals": "COMMINGLED"
+            },
+            {
+              "Variable": "$.fulfillmentCount.failedDelivery",
+              "NumericEquals": 0
+            },
+            {
+              "Variable": "$.fulfillmentCount.failedPickup",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "SetCommingleSummary"
+        },
+        {
+          "Comment": "Some failed some succeded",
+          "Variable": "$.commingledState.state",
+          "StringEquals": "COMMINGLED",
+          "Next": "SetCommingleSummary"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.commingledState.state",
+              "StringEquals": "DELIVERY"
+            },
+            {
+              "Variable": "$.fulfillmentCount.failedDelivery",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "SetSummary"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.commingledState.state",
+              "StringEquals": "DELIVERY"
+            },
+            {
+              "Variable": "$.fulfillmentCount.delivered",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "SetDeliveryFailedSummary"
+        },
+        {
+          "Variable": "$.commingledState.state",
+          "StringEquals": "DELIVERY",
+          "Next": "SetSummary"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.commingledState.state",
+              "StringEquals": "PICKUP"
+            },
+            {
+              "Variable": "$.fulfillmentCount.pickedUp",
+              "NumericEquals": 0
+            },
+            {
+              "Variable": "$.fulfillmentCount.extraPickedUp",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "SetPickupFailedSummary"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.commingledState.state",
+              "StringEquals": "PICKUP"
+            },
+            {
+              "Variable": "$.fulfillmentCount.failedPickup",
+              "NumericEquals": 0
+            }
+          ],
+          "Next": "SetSummary"
+        },
+        {
+          "Variable": "$.commingledState.state",
+          "StringEquals": "PICKUP",
+          "Next": "SetSummary"
+        }
+      ],
+      "Default": "SetSummary"
+    },
+    "SetCommingleSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.commingledState.summaryHeader",
+        "primaryReasonTitle.$": "$.resources.summaryReasonCounter",
+        "childContract": {
+          "type": "ReviewCounterSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments",
+          "extraPackages.$": "$.results.scanPackagesForPickupResult.extraScannedValue"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "SetCommingleFailedSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.mixedCommingledExceptionSummaryHeader",
+        "primaryReasonTitle.$": "$.resources.summaryReasonCounter",
+        "childContract": {
+          "type": "ReviewCounterSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "SetDeliveryFailedSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.mixedDeliveryExceptionSummaryHeader",
+        "primaryReasonTitle.$": "$.resources.summaryReasonCounter",
+        "childContract": {
+          "type": "ReviewCounterSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "SetSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.commingledState.summaryHeader",
+        "primaryReasonTitle.$": "$.resources.summaryReasonCounter",
+        "childContract": {
+          "type": "ReviewCounterSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments",
+          "extraPackages.$": "$.results.scanPackagesForPickupResult.extraScannedValue"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "SetPickupFailedSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.mixedPickupExceptionSummaryHeader",
+        "primaryReasonTitle.$": "$.resources.summaryReasonCounter",
+        "childContract": {
+          "type": "ReviewCounterSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "ReviewSummary": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.resources.summaryTitle",
+          "reasonHeader.$": "$.summary.reasonHeader",
+          "primaryReasonTitle.$": "$.summary.primaryReasonTitle",
+          "primaryButtonTitle.$": "$.resources.swipeToFinish"
+        },
+        "addAddressFeedback": true,
+        "childContract.$": "$.summary.childContract"
+      },
+      "ResultPath": "$.results.workflowSummary",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "DecidingConfirmationAction"
+    },
+    "DecidingConfirmationAction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.workflowSummary",
+          "StringEquals": "ACCESS_CODES",
+          "Next": "AddAccessCodes"
+        },
+        {
+          "Variable": "$.results.workflowSummary",
+          "StringEquals": "BUSINESS_HOURS",
+          "Next": "AddBusinessHours"
+        },
+        {
+          "Variable": "$.results.workflowSummary",
+          "StringEquals": "PRIMARY_BUTTON",
+          "Next": "CheckForFailedFulfillments"
+        }
+      ]
+    },
+    "CheckForFailedFulfillments": {
+      "Comment": "Choice state to determine if we need to pass failed fulfillments",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.summary.failedFulfillments",
+          "IsPresent": true,
+          "Next": "PassFailedFulfillments"
+        }
+      ],
+      "Default": "RecordMetrics"
+    },
+    "PassFailedFulfillments": {
+      "Comment": "Pass failed fulfillments since we do not persist in fulfillmentBundles right away until swipe to finish",
+      "Type": "Pass",
+      "InputPath": "$.summary.failedFulfillments",
+      "ResultPath": "$.models.fulfillments",
+      "Next": "RecordMetrics"
+    },
+    "ShouldTimeCounterVariantSpanEnd": {
+      "Type": "Choice",
+      "Comment": "End the variant span only when its start ran; SNTP gives the duration",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.spanStartTime_CounterVariant.miliseconds",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.spanStartTime_CounterVariant.miliseconds",
+              "IsNull": false
+            }
+          ],
+          "Next": "SpanTimeEnd_CounterVariant"
+        }
+      ],
+      "Default": "ShouldTimeCounterWorkflowSpanEnd"
+    },
+    "SpanTimeEnd_CounterVariant": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')",
+        "value2.$": "$.spanStartTime_CounterVariant.miliseconds"
+      },
+      "ResultPath": "$.spanDurationParams_CounterVariant",
+      "Next": "SpanEnd_CounterVariant"
+    },
+    "SpanEnd_CounterVariant": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName.$": "$.spanStartTime_CounterVariant.spanName",
+        "success": true,
+        "durationInMillis.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.spanDurationParams_CounterVariant)"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "SpanEndFallback_CounterVariant"
+        }
+      ],
+      "Next": "ShouldTimeCounterWorkflowSpanEnd"
+    },
+    "SpanEndFallback_CounterVariant": {
+      "Type": "Task",
+      "Comment": "Telemetry must never fail a finished stop",
+      "Parameters": {
+        "spanName.$": "$.spanStartTime_CounterVariant.spanName",
+        "success": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "ShouldTimeCounterWorkflowSpanEnd"
+        }
+      ],
+      "Next": "ShouldTimeCounterWorkflowSpanEnd"
+    },
+    "ShouldTimeCounterWorkflowSpanEnd": {
+      "Type": "Choice",
+      "Comment": "Always end the span; SNTP duration only when the start time is set",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.spanStartTime_CounterWorkflow.miliseconds",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.spanStartTime_CounterWorkflow.miliseconds",
+              "IsNull": false
+            }
+          ],
+          "Next": "SpanTimeEnd_CounterWorkflow"
+        }
+      ],
+      "Default": "SpanEndFallback_CounterWorkflow"
+    },
+    "SpanTimeEnd_CounterWorkflow": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')",
+        "value2.$": "$.spanStartTime_CounterWorkflow.miliseconds"
+      },
+      "ResultPath": "$.spanDurationParams_CounterWorkflow",
+      "Next": "SpanEnd_CounterWorkflow"
+    },
+    "SpanEnd_CounterWorkflow": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "CounterWorkflow",
+        "success": true,
+        "durationInMillis.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.spanDurationParams_CounterWorkflow)"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "SpanEndFallback_CounterWorkflow"
+        }
+      ],
+      "Next": "ExitStateMachine"
+    },
+    "SpanEndFallback_CounterWorkflow": {
+      "Type": "Task",
+      "Comment": "Telemetry must never fail a finished stop",
+      "Parameters": {
+        "spanName": "CounterWorkflow",
+        "success": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "ExitStateMachine"
+        }
+      ],
+      "Next": "ExitStateMachine"
+    },
+    "AddAccessCodes": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.resources.accessCodeTitle",
+          "headerTitle.$": "$.resources.accessCodeSubtitle",
+          "textEntryHint.$": "$.resources.accessCodeHint",
+          "minCharEntry": 3,
+          "primaryButtonText.$": "$.resources.save"
+        },
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "addressIdType": "AAS_ADDRESS_ID"
+      },
+      "Resource": "rabbit:onroad:AddAccessCodeTask",
+      "ResultPath": "$.results.addAccessCodes",
+      "Next": "PersistAccessCodes"
+    },
+    "PersistAccessCodes": {
+      "Type": "Task",
+      "Parameters": {
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "accessCode.$": "$.results.addAccessCodes.accessCode"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:StoreStopTask",
+      "Next": "ReviewSummary"
+    },
+    "AddBusinessHours": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.businessHoursTitle",
+        "subheader.$": "$.resources.businessHoursSubtitle",
+        "businessHours.$": "$.models.substops[0].addressBundle.address.existingBusinessHours",
+        "defaultOpenHours": "09:00",
+        "defaultCloseHours": "17:00",
+        "saveHoursButtonText.$": "$.resources.saveAndFinish",
+        "editHoursButtonText.$": "$.resources.save",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "addressIdType": "AAS_ADDRESS_ID"
+      },
+      "Resource": "rabbit:onroad:AddBusinessHoursTask",
+      "ResultPath": "$.results.addBusinessHours",
+      "Next": "PersistBusinessHours"
+    },
+    "PersistBusinessHours": {
+      "Type": "Task",
+      "Parameters": {
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "businessHours.$": "$.results.addBusinessHours.businessHours"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:StoreStopTask",
+      "Next": "ReviewSummary"
+    },
+    "RecordMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "stopType.$": "$.commingledState.state",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "workflowType": "COUNTER",
+        "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+      "Next": "ShouldFetchExtraHaulAwareValues"
+    },
+    "ShouldFetchExtraHaulAwareValues": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.counterFeatureFlags.shouldAllowHazmatScanning",
+          "BooleanEquals": true,
+          "Next": "GetExtraHaulPickupAwareValues"
+        }
+      ],
+      "Default": "ShouldSelectFulfillmentForUpdate"
+    },
+    "GetExtraHaulPickupAwareValues": {
+      "Type": "Task",
+      "Parameters": {
+        "workflowKey": "COUNTER_PICKUPEXTRA_ITEMS"
+      },
+      "ResultPath": "$.results.extraHaulAwareValues",
+      "Resource": "rabbit:onroad:GetExtraHaulPickupAwareValues",
+      "Next": "RecordExtraHaulPickupAwareValues"
+    },
+    "RecordExtraHaulPickupAwareValues": {
+      "Type": "Task",
+      "Parameters": {
+        "extraHaulPickupAwareValues.$": "$.results.extraHaulAwareValues"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:accesspoints:RecordExtraHaulPickupAwareValues",
+      "Next": "ShouldSelectFulfillmentForUpdate"
+    },
+    "ShouldSelectFulfillmentForUpdate": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.results.extraHaulAwareValues.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "And": [
+                {
+                  "Variable": "$.fulfillmentCount",
+                  "IsPresent": true
+                },
+                {
+                  "Variable": "$.fulfillmentCount.extraPickedUp",
+                  "NumericGreaterThan": 0
+                }
+              ]
+            }
+          ],
+          "Next": "SelectFulfillmentForUpdate"
+        }
+      ],
+      "Default": "GenerateOutputModel"
+    },
+    "SelectFulfillmentForUpdate": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments",
+        "extraPackages.$": "$.results.scanPackagesForPickupResult.extraScannedValue[?(@ nin $.completedAssignedPackages)]",
+        "extraHaulPickupExceptionPackages.$": "$.results.extraHaulAwareValues"
+      },
+      "ResultPath": "$.selectFulfillmentForUpdateResult",
+      "Resource": "rabbit:accesspoints:SelectFulfillmentForUpdate",
+      "Next": "GetExtraHaulPickupValidationWC"
+    },
+    "GetExtraHaulPickupValidationWC": {
+      "Type": "Pass",
+      "InputPath": "$.models.substops[*].workflowConstructs[?(@.type == $.results.lookingForValidationWC)]",
+      "ResultPath": "$.extraHaulPickupValidationDocWCs",
+      "Next": "CheckExtraHaulPickupValidationWCExist"
+    },
+    "CheckExtraHaulPickupValidationWCExist": {
+      "Comment": "Choice state to determine if we have a extraHaulPickupValidation document with data",
+      "Type": "Choice",
+      "Choices": [{
+        "And": [{
+          "Variable": "$.extraHaulPickupValidationDocWCs.length()",
+          "NumericGreaterThan": 0
+        }, {
+          "Variable": "$.extraHaulPickupValidationDocWCs[0].data.length()",
+          "NumericGreaterThan": 0
+        }],
+        "Next": "SetPackageEnrichmentCount"
+      }],
+      "Default": "RecordCounterExtraPickup"
+    },
+    "SetPackageEnrichmentCount": {
+      "Type": "Pass",
+      "InputPath": "$.extraHaulPickupValidationDocWCs[0].data.eligibleExtraHaulPackages.length()",
+      "ResultPath": "$.results.packageEnrichmentCount",
+      "Next": "RecordCounterExtraPickup"
+    },
+    "RecordCounterExtraPickup": {
+      "Type": "Task",
+      "Comment": "Record metric for counter extra pickup",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_completed_workflow",
+            "attributes": {
+              "WORKFLOW_TYPE": "COUNTER_EXTRA_PICKUP",
+              "STOP_ID.$": "$.models.substops[0].substop.stopId",
+              "SUBSTOP_KEY.$": "$.models.substops[0].substop.id"
+            },
+            "metrics": {
+              "SUCCESS": 1.0,
+              "PACKAGE_ENRICHMENT_COUNT.$": "$.results.packageEnrichmentCount",
+              "PROBLEM_ITEM_COUNT.$": "$.fulfillmentCount.failedPickup",
+              "SCANNED_COUNT.$": "$.fulfillmentCount.pickedUp",
+              "ADDED_COUNT.$": "$.fulfillmentCount.extraPickedUp"
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CreateFulfillmentUpdates"
+    },
+    "CreateFulfillmentUpdates": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.models.fulfillments",
+        "status": "COMPLETED",
+        "computeTypeDataForFulfillment": true,
+        "workflowDataMap": {
+          "EXTRA_HAUL_PICKUP_WORKFLOW_KEY.$": "$.selectFulfillmentForUpdateResult"
+        }
+      },
+      "ResultPath": "$.results.workflowUpdates.updatedFulfillments",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "ShouldTimeCounterVariantSpanEnd"
+    },
+    "GenerateOutputModel": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.results.workflowUpdates.updatedFulfillments",
+      "Resource": "rabbit:onroad:MapFulfillmentUpdates",
+      "Next": "ShouldTimeCounterVariantSpanEnd"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "OutputPath": "$.results.workflowUpdates",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+    "exchangeItems": [
+        {
+            "id": "Transport",
+            "title": "Transport Questions",
+            "questions": [
+                {
+                    "title": "Question 1",
+                    "description": "What is your dream car?",
+                    "options": [
+                        {
+                            "text": "Ferrari",
+                            "isPrimary": true
+                        },
+                        {
+                            "text": "Porsche",
+                            "isPrimary": false
+                        }
+                    ],
+                    "answer": ""
+                },
+                {
+                    "title": "Question 2",
+                    "description": "What is your favorite city?",
+                    "options": [
+                        {
+                            "text": "Paris",
+                            "isPrimary": true
+                        },
+                        {
+                            "text": "Amsterdam",
+                            "isPrimary": false
+                        },
+                        {
+                            "text": "Shanghai",
+                            "isPrimary": false
+                        }
+                    ],
+                    "answer": ""
+                }
+            ],
+            "status": "UNCHECKED"
+        },
+        {
+            "id": "Covid-19",
+            "title": "Covid-19 Questions",
+            "questions": [
+                {
+                    "title": "Question 1",
+                    "description": "Which year were you born",
+                    "options": [],
+                    "answer": ""
+                },
+                {
+                    "title": "Question 2",
+                    "description": "Do you have fever?",
+                    "options": [
+                        {
+                            "text": "No",
+                            "isPrimary": true
+                        },
+                        {
+                            "text": "Yes",
+                            "isPrimary": false
+                        }
+                    ],
+                    "answer": ""
+                }
+            ],
+            "status": "UNCHECKED"
+        }
+    ]
+}

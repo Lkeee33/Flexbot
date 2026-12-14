@@ -1,0 +1,189 @@
+{
+  "StartAt": "RetrieveGuidanceDocuments",
+  "States": {
+    "RetrieveGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for unable to deliver guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [{
+          "id": "UnableToDeliverCarouselGuidance",
+          "type": "CarouselGuidance"
+        }],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidances",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it.",
+      "Type": "Task",
+      "InputPath": "$.eligibleGuidances",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [{
+          "documentId": "UnableToDeliverCarouselGuidance",
+          "guidanceContent.$": "$.UnableToDeliverCarouselGuidance"
+        }]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidances"
+    },
+    "ShouldProcessGuidances": {
+      "Type": "Choice",
+      "InputPath": "$",
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Choices": [{
+        "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "EnrichUnableToDeliverGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "EnrichUnableToDeliverGuidance": {
+      "Type": "Task",
+      "Comment": "This task will enrich the backend input with mapData, delivery address and notes",
+      "InputPath": "$",
+      "Parameters": {
+        "address.$": "$.address",
+        "deliveryNotes.$": "$.deliveryNotes",
+        "deliveryLatitude.$": "$.deliveryLatitude",
+        "deliveryLongitude.$": "$.deliveryLongitude",
+        "deliveryOrdinal.$": "$.deliveryOrdinal",
+        "carouselGuidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].UnableToDeliverCarouselGuidance"
+      },
+      "Resource": "rabbit:guidance:EnrichUnableToDeliverGuidance",
+      "ResultPath": "$.enrichedGuidance",
+      "Next": "ShowUnableToDeliverGuidance"
+    },
+    "ShowUnableToDeliverGuidance": {
+      "Type": "Task",
+      "Comment": "Show the unable to deliver guidance to the user",
+      "Parameters": {
+        "carouselGuidance.$": "$.enrichedGuidance.carouselGuidance",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showUnableToDeliverGuidanceResult",
+      "Next": "PerformUnableToDeliverGuidanceAction"
+    },
+    "PerformUnableToDeliverGuidanceAction": {
+      "Type": "Choice",
+      "InputPath": "$.showUnableToDeliverGuidanceResult",
+      "Comment": "Responding to the user action performed on the Unable to Deliver guidance",
+      "Choices": [{
+        "Variable": "$.action",
+        "StringEquals": "Completed",
+        "Next": "UpdateGuidanceStatus"
+      },
+        {
+          "Variable": "$.action",
+          "StringEquals": "Dismissed",
+          "Next": "DefaultSuccessState"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "CALL_THE_CUSTOMER",
+          "Next": "CallCustomerState"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "REQUEST_CALL_FROM_SUPPORT",
+          "Next": "RequestCallFromSupportState"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "VIEW_ALL_DELIVERY_NOTES",
+          "Next": "ViewDeliveryNotesState"
+        }
+      ],
+      "Default": "DefaultErrorState",
+      "ResultPath": "$.performUnableToDeliverGuidanceActionResult"
+    },
+    "CallCustomerState": {
+      "Type": "Task",
+      "Comment": "This task presents screen to call customer",
+      "InputPath": "$",
+      "Resource": "rabbit:guidance:CallCustomer",
+      "ResultPath": "$.callCustomerStateResult",
+      "Next": "ShowUnableToDeliverGuidance"
+    },
+    "RequestCallFromSupportState": {
+      "Type": "Task",
+      "Comment": "This task presents screen to request call from support",
+      "InputPath": "$",
+      "Resource": "rabbit:guidance:RequestCallFromSupport",
+      "ResultPath": "$.requestCallFromSupportStateResult",
+      "Next": "ShowUnableToDeliverGuidance"
+    },
+    "ViewDeliveryNotesState": {
+      "Type": "Task",
+      "Comment": "This task presents instructions screen where driver can see more note",
+      "InputPath": "$",
+      "Resource": "rabbit:guidance:ViewInstructions",
+      "ResultPath": "$.viewDeliveryNotesStateResult",
+      "Next": "ShowUnableToDeliverGuidance"
+    },
+    "UpdateGuidanceStatus": {
+      "Type": "Task",
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Parameters": {
+        "guidances": [{
+          "documentId": "UnableToDeliverCarouselGuidance",
+          "guidanceContent.$": "$.eligibleGuidances.UnableToDeliverCarouselGuidance",
+          "guidanceStatus.$": "$.showUnableToDeliverGuidanceResult.status"
+        }]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForUnableToDeliver"
+    },
+    "ShouldUpdateRiseForUnableToDeliver": {
+      "Type": "Choice",
+      "Comment": "Decide if a RISe event is neccessary for the unable to deliver guidance.",
+      "Choices": [{
+        "Or": [{
+          "Variable": "$.showUnableToDeliverGuidanceResult.status",
+          "StringEquals": "COMPLETED"
+        },
+          {
+            "Variable": "$.showUnableToDeliverGuidanceResult.status",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForUnableToDeliver"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "SendRiseEventForUnableToDeliver": {
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Comment": "Send RISe event for unable to deliver suggestion. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Parameters": {
+        "documentId": "UnableToDeliverCarouselGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGuidances.UnableToDeliverCarouselGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGuidances.UnableToDeliverCarouselGuidance.suggestionId",
+          "experimentId.$": "$.eligibleGuidances.UnableToDeliverCarouselGuidance.experimentId",
+          "status.$": "$.showUnableToDeliverGuidanceResult.status",
+          "isTrainingEnabled.$": "$.isTrainingEnabled"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForUnableToDeliverResult",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    },
+    "DefaultErrorState": {
+      "Type": "Fail",
+      "Cause": "No Action Matches!"
+    }
+  }
+}

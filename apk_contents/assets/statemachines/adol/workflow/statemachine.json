@@ -1,0 +1,79 @@
+{
+  "StartAt": "FetchTrIdToFulfillmentIdsMap",
+  "States": {
+    "FetchTrIdToFulfillmentIdsMap": {
+      "Type": "Task",
+      "Comment": "Fetch bare-trId to fulfillment-ids map entries; externalRefId is not reliably the transport request id",
+      "Resource": "rabbit:Select",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "trIdToFulfillmentIdsMap"
+          }
+        ]
+      },
+      "ResultPath": "$.trIdToFulfillmentIdsResult",
+      "Next": "HasTrIdToFulfillmentIdsMap",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "DefaultTrIdToFulfillmentIdsMap"
+        }
+      ]
+    },
+    "HasTrIdToFulfillmentIdsMap": {
+      "Type": "Choice",
+      "Comment": "Guard records[0].data before the workflow Parameters dereference it",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.trIdToFulfillmentIdsResult.records[0].data",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.trIdToFulfillmentIdsResult.records[0].data.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "AlternateDropoffLocationWorkflow"
+        }
+      ],
+      "Default": "DefaultTrIdToFulfillmentIdsMap"
+    },
+    "DefaultTrIdToFulfillmentIdsMap": {
+      "Type": "Pass",
+      "Comment": "Select failed or empty; supply an empty map so Parameters resolve. Native then omits unresolved fulfillments from the report rather than guessing",
+      "Parameters": {
+        "records": [
+          {
+            "data": []
+          }
+        ]
+      },
+      "ResultPath": "$.trIdToFulfillmentIdsResult",
+      "Next": "AlternateDropoffLocationWorkflow"
+    },
+    "AlternateDropoffLocationWorkflow": {
+      "Type": "Task",
+      "Comment": "Shim into native code for the alternate dropoff location workflow",
+      "Parameters": {
+        "substops.$": "$.models.substops",
+        "stop.$": "$.models.stop",
+        "addresses.$": "$.models.addresses",
+        "fulfillments.$": "$.models.fulfillments",
+        "packages.$": "$.models.packages",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "containers.$": "$.models.containers",
+        "trIdToFulfillmentIdsMap.$": "$.trIdToFulfillmentIdsResult.records[0].data"
+      },
+      "Resource": "rabbit:accesspoints:AlternateDropoffLocationTask",
+      "ResultPath": "$.results",
+      "OutputPath": "$.results",
+      "End": true
+    }
+  }
+}

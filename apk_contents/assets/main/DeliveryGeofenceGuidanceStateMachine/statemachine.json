@@ -1,0 +1,201 @@
+{
+    "StartAt": "RetrieveGeofenceGuidanceDocument",
+    "States": {
+        "RetrieveGeofenceGuidanceDocument": {
+            "Comment": "Fetch RISe documents for geofence guidance",
+            "Type": "Task",
+            "Resource": "rabbit:RiseQuery",
+            "Parameters": {
+                "documents": [
+                    {
+                        "id": "GeofenceCarouselGuidance",
+                        "type": "CarouselGuidance"
+                    }
+                ],
+                "missingDocumentsAllowed": true,
+                "headless": true
+            },
+            "ResultPath": "$.eligibleGuidances",
+            "Next": "RetrievePendingGuidances"
+        },
+        "RetrievePendingGuidances": {
+            "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it.",
+            "Type": "Task",
+            "InputPath": "$.eligibleGuidances",
+            "Resource": "rabbit:guidance:RetrievePendingGuidances",
+            "Parameters": {
+                "guidances": [
+                    {
+                        "documentId": "GeofenceCarouselGuidance",
+                        "guidanceContent.$": "$.GeofenceCarouselGuidance"
+                    }
+                ]
+            },
+            "ResultPath": "$.retrieveGuidanceStatusResult",
+            "Next": "ShouldProcessGuidances"
+        },
+        "ShouldProcessGuidances": {
+            "Type": "Choice",
+            "InputPath": "$",
+            "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+            "Choices": [
+                {
+                    "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "EnrichGeofenceGuidance"
+                }
+            ],
+            "Default": "DefaultSuccessState",
+            "ResultPath": "$.garbage"
+        },
+        "EnrichGeofenceGuidance": {
+            "Type": "Task",
+            "Comment": "This task will enrich the backend input with mapData, delivery address and notes",
+            "InputPath": "$",
+            "Parameters": {
+                "address.$": "$.address",
+                "deliveryNotes.$": "$.deliveryNotes",
+                "deliveryLatitude.$": "$.deliveryLatitude",
+                "deliveryLongitude.$": "$.deliveryLongitude",
+                "deliveryOrdinal.$": "$.deliveryOrdinal",
+                "carouselGuidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].GeofenceCarouselGuidance"
+            },
+            "Resource": "rabbit:guidance:EnrichUnableToDeliverGuidance",
+            "ResultPath": "$.enrichedGuidance",
+            "Next": "ShowGeofenceGuidance"
+        },
+        "ShowGeofenceGuidance": {
+            "Type": "Task",
+            "Comment": "Show the geofence guidance to the user",
+            "Parameters": {
+                "carouselGuidance.$": "$.enrichedGuidance.carouselGuidance",
+                "workflowType.$": "$.workflowType"
+            },
+            "Resource": "rabbit:guidance:ShowCarousel",
+            "ResultPath": "$.showGeofenceGuidanceResult",
+            "Next": "PerformGeofenceGuidanceAction"
+        },
+        "PerformGeofenceGuidanceAction": {
+            "Type": "Choice",
+            "InputPath": "$.showGeofenceGuidanceResult",
+            "Comment": "Responding to the user action performed on the Geofence guidance",
+            "Choices": [
+                {
+                    "Variable": "$.action",
+                    "StringEquals": "Completed",
+                    "Next": "UpdateGuidanceStatus"
+                },
+                {
+                    "Variable": "$.action",
+                    "StringEquals": "Dismissed",
+                    "Next": "DefaultSuccessState"
+                },
+                {
+                    "Variable": "$.action",
+                    "StringEquals": "CALL_THE_CUSTOMER",
+                    "Next": "CallCustomerState"
+                },
+                {
+                    "Variable": "$.action",
+                    "StringEquals": "REQUEST_CALL_FROM_SUPPORT",
+                    "Next": "RequestCallFromSupportState"
+                },
+                {
+                    "Variable": "$.action",
+                    "StringEquals": "VIEW_ALL_DELIVERY_NOTES",
+                    "Next": "ViewDeliveryNotesState"
+                }
+            ],
+            "Default": "DefaultErrorState",
+            "ResultPath": "$.performGeofenceGuidanceActionResult"
+        },
+        "CallCustomerState": {
+            "Type": "Task",
+            "Comment": "This task presents screen to call customer",
+            "InputPath": "$",
+            "Resource": "rabbit:guidance:CallCustomer",
+            "ResultPath": "$.callCustomerStateResult",
+            "Next": "ShowGeofenceGuidance"
+        },
+        "RequestCallFromSupportState": {
+            "Type": "Task",
+            "Comment": "This task presents screen to request call from support",
+            "InputPath": "$",
+            "Resource": "rabbit:guidance:RequestCallFromSupport",
+            "ResultPath": "$.requestCallFromSupportStateResult",
+            "Next": "ShowGeofenceGuidance"
+        },
+        "ViewDeliveryNotesState": {
+            "Type": "Task",
+            "Comment": "This task presents instructions screen where driver can see more note",
+            "InputPath": "$",
+            "Resource": "rabbit:guidance:ViewInstructions",
+            "ResultPath": "$.viewDeliveryNotesStateResult",
+            "Next": "ShowGeofenceGuidance"
+        },
+        "UpdateGuidanceStatus": {
+            "Type": "Task",
+            "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+            "Parameters": {
+                "guidances": [
+                    {
+                        "documentId": "GeofenceCarouselGuidance",
+                        "guidanceContent.$": "$.eligibleGuidances.GeofenceCarouselGuidance",
+                        "guidanceStatus.$": "$.showGeofenceGuidanceResult.status"
+                    }
+                ]
+            },
+            "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+            "ResultPath": "$.garbage",
+            "Next": "ShouldUpdateRiseForGeofenceGuidance"
+        },
+        "ShouldUpdateRiseForGeofenceGuidance": {
+            "Type": "Choice",
+            "Comment": "Decide if a RISe event is neccessary for the geofence guidance.",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.showGeofenceGuidanceResult.status",
+                            "StringEquals": "COMPLETED"
+                        },
+                        {
+                            "Variable": "$.showGeofenceGuidanceResult.status",
+                            "StringEquals": "FAILED"
+                        }
+                    ],
+                    "Next": "SendRiseEventForGeofenceGuidance"
+                }
+            ],
+            "Default": "DefaultSuccessState",
+            "ResultPath": "$.garbage"
+        },
+        "SendRiseEventForGeofenceGuidance": {
+            "Type": "Task",
+            "Resource": "rabbit:RiseEvent",
+            "Comment": "Send RISe event for geofence suggestion. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+            "Parameters": {
+                "documentId": "GeofenceCarouselGuidanceStatus",
+                "eventContent": {
+                    "appLanguage.$": "$.driverLanguage",
+                    "guidanceId.$": "$.eligibleGuidances.GeofenceCarouselGuidance.guidanceId",
+                    "suggestionId.$": "$.eligibleGuidances.GeofenceCarouselGuidance.suggestionId",
+                    "experimentId.$": "$.eligibleGuidances.GeofenceCarouselGuidance.experimentId",
+                    "status.$": "$.showGeofenceGuidanceResult.status",
+                    "isTrainingEnabled.$": "$.isTrainingEnabled"
+                },
+                "eventType": "CarouselGuidanceStatusEventContent"
+            },
+            "ResultPath": "$.riseEventForUnableToDeliverResult",
+            "Next": "DefaultSuccessState"
+        },
+        "DefaultSuccessState": {
+            "Type": "Succeed",
+            "End": true
+        },
+        "DefaultErrorState": {
+            "Type": "Fail",
+            "Cause": "No Action Matches!"
+        }
+    }
+}

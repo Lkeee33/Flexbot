@@ -1,0 +1,359 @@
+{
+  "StartAt": "EvaluateInitialAuthWorkflow",
+  "States": {
+    "EvaluateInitialAuthWorkflow": {
+      "Comment": "Task handler to evaluate initial auth flow for the user",
+      "Type": "Task",
+      "Parameters": {
+        "userIdentifier.$": "$.userIdentifier",
+        "isKeyRecovery.$": "$.isKeyRecovery"
+      },
+      "ResultPath": "$.authWorkflow",
+      "Resource": "rabbit:platform:authentication:EvaluateInitialAuthWorkflowTask",
+      "Next": "InitialWorkflowChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "InitialWorkflowChoiceState": {
+      "Comment": "Choice state to direct user to either enter the password, to update account info, to logout or finish the SM",
+      "Type": "Choice",
+      "Parameters": {},
+      "Choices": [
+        {
+          "Variable": "$.authWorkflow.workflowType",
+          "StringEquals": "SignInUsername",
+          "Next": "SignInUsername"
+        },
+        {
+          "Variable": "$.authWorkflow.workflowType",
+          "StringEquals": "MigrateAccount",
+          "Next": "AccountMigrationNotice"
+        },
+        {
+          "Variable": "$.authWorkflow.workflowType",
+          "StringEquals": "FinishAuthSM",
+          "Next": "Finish"
+        },
+        {
+          "Variable": "$.authWorkflow.workflowType",
+          "StringEquals": "LogOut",
+          "Next": "LogOut"
+        }
+      ],
+      "ResultPath": "$.garbage",
+      "Default": "ErrorHandler"
+    },
+    "SignInUsername": {
+      "Comment": "UI BRIC for entering username",
+      "Type": "Task",
+      "Parameters": {
+        "userIdentifier.$": "$.userIdentifier",
+        "canAutoLoginUsingLegacyFragment.$": "$.canAutoLoginUsingLegacyFragment"
+      },
+      "ResultPath": "$.signInUsername",
+      "Resource": "rabbit:platform:authentication:SignInUsername",
+      "Next": "SignInPasswordChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "SignInPasswordChoiceState": {
+      "Comment": "Choice state to direct user to password sign in page, account verification options page or legacy login flow",
+      "Type": "Choice",
+      "Parameters": {},
+      "Choices": [
+        {
+          "Variable": "$.signInUsername.workflowType",
+          "StringEquals": "SignInPassword",
+          "Next": "SignInPassword"
+        },
+        {
+          "Variable": "$.signInUsername.workflowType",
+          "StringEquals": "FallbackSignInMAP",
+          "Next": "AddRequiredDataForLegacySignIn"
+        },
+        {
+          "Variable": "$.signInUsername.workflowType",
+          "StringEquals": "FallbackSignUpMAP",
+          "Next": "AddRequiredDataForLegacySignUp"
+        }
+      ],
+      "ResultPath": "$.garbage",
+      "Default": "AccountVerificationOptions"
+    },
+    "AddRequiredDataForLegacySignIn": {
+      "Comment": "Added the data needed to initialize the LoginFragment for sign-in",
+      "Type": "Pass",
+      "Result": {
+        "initialWorkflowType": "SIGN_IN"
+      },
+      "ResultPath": "$.legacyLoginFragmentData",
+      "Next": "LegacyLoginFragment"
+    },
+    "AddRequiredDataForLegacySignUp": {
+      "Comment": "Added the data needed to initialize the LoginFragment for sign-up",
+      "Type": "Pass",
+      "Result": {
+        "initialWorkflowType": "SIGN_UP"
+      },
+      "ResultPath": "$.legacyLoginFragmentData",
+      "Next": "LegacyLoginFragment"
+    },
+    "LegacyLoginFragment": {
+      "Comment": "Fallback to legacy login fragment",
+      "Type": "Task",
+      "Resource": "rabbit:startup:LoginFragment",
+      "Parameters": {
+        "username.$": "$.signInUsername.username",
+        "initialWorkflowType.$": "$.legacyLoginFragmentData.initialWorkflowType",
+        "workflowType.$": "$.signInUsername.workflowType"
+      },
+      "Next": "LegacyLoginFragmentChoiceState",
+      "ResultPath": "$.legacyLoginResult",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "SignInUsername"
+        }
+      ]
+    },
+    "LegacyLoginFragmentChoiceState": {
+      "Comment": "Choice state to evaluate result from Legacy login fragment",
+      "Type": "Choice",
+      "Parameters": {},
+      "Choices": [
+        {
+          "Variable": "$.legacyLoginResult",
+          "StringEquals": "LoginSuccess",
+          "Next": "Finish"
+        }
+      ],
+      "ResultPath": "$.garbage",
+      "Default": "SignInUsername"
+    },
+    "SignInPassword": {
+      "Comment": "UI BRIC to enter user password",
+      "Type": "Task",
+      "Parameters": {
+        "username.$": "$.signInUsername.username"
+      },
+      "ResultPath": "$.signInPassword",
+      "Resource": "rabbit:platform:authentication:SignInPassword",
+      "Next": "MFAVerificationChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "MFAVerificationChoiceState": {
+      "Comment": "Choice state to direct user to complete the auth flow, reset password or to perform MFA after login with password",
+      "Type": "Choice",
+      "Parameters": {},
+      "Choices": [
+        {
+          "Variable": "$.signInPassword.workflowType",
+          "StringEquals": "MFAVerification",
+          "Next": "MFAVerification"
+        },
+        {
+          "Variable": "$.signInPassword.workflowType",
+          "StringEquals": "PasswordReset",
+          "Next": "PasswordResetVerification"
+        }
+      ],
+      "ResultPath": "$.garbage",
+      "Default": "Finish"
+    },
+    "MFAVerificationOptions": {
+      "Comment": "UI BRIC show list of MFA Verification options",
+      "Type": "Task",
+      "Parameters": {
+        "username.$": "$.signInUsername.username"
+      },
+      "ResultPath": "$.verificationOption",
+      "Resource": "rabbit:platform:authentication:MFAVerificationOptions",
+      "Next": "Finish",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "MFAVerification": {
+      "Comment": "UI BRIC to show MFA verification page",
+      "Type": "Task",
+      "Parameters": {
+        "username.$": "$.signInUsername.username",
+        "mfaType.$": "$.verificationOption.mfaType",
+        "mfaHint.$": "$.verificationOption.mfaHint"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:authentication:MFAVerification",
+      "Next": "Finish",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "AccountMigrationNotice": {
+      "Comment": "UI BRIC to show update account info notice",
+      "Type": "Task",
+      "Parameters": {
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:authentication:AccountMigrationNotice",
+      "Next": "NewPassword",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "NewPassword": {
+      "Comment": "UI BRIC to update the account password",
+      "Type": "Task",
+      "Parameters": {
+      },
+      "ResultPath": "$.newPassword",
+      "Resource": "rabbit:platform:authentication:NewPassword",
+      "Next": "SecurityQuestions",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "SecurityQuestions": {
+      "Comment": "UI BRIC to update the account security questions",
+      "Type": "Task",
+      "Parameters": {
+        "password.$": "$.newPassword.password"
+      },
+      "ResultPath": "$.signInPassword",
+      "Resource": "rabbit:platform:authentication:SecurityQuestions",
+      "Next": "Finish",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "AccountVerificationOptions": {
+      "Comment": "UI BRIC show list of Verification options",
+      "Type": "Task",
+      "Parameters": {
+        "username.$": "$.signInUsername.username"
+      },
+      "ResultPath": "$.verificationOption",
+      "Resource": "rabbit:platform:authentication:MFAVerificationOptions",
+      "Next": "AccountVerification",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "AccountVerification": {
+      "Comment": "UI BRIC to show verification page",
+      "Type": "Task",
+      "Parameters": {
+        "username.$": "$.signInUsername.username",
+        "mfaType.$": "$.verificationOption.mfaType",
+        "mfaHint.$": "$.verificationOption.mfaHint"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:authentication:MFAVerification",
+      "Next": "RestartAuthStateMachine",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "RestartAuthStateMachine": {
+      "Type": "Pass",
+      "Result": {
+        "value": true
+      },
+      "ResultPath": "$.restart",
+      "Next": "Finish"
+    },
+    "PasswordResetVerification": {
+      "Comment": "UI BRIC show email verification for the password reset",
+      "Type": "Task",
+      "Parameters": {
+        "username.$": "$.signInUsername.username"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:authentication:MFAVerificationOptions",
+      "Next": "AccountVerification",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "PasswordReset": {
+      "Comment": "UI BRIC to reset user password",
+      "Type": "Task",
+      "Parameters": {
+        "username.$": "$.signInUsername.username"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:authentication:PasswordReset",
+      "Next": "Finish",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "LogOut" : {
+      "Comment": "TH not implemented yet",
+      "Type": "Pass",
+      "Next": "RestartAuthStateMachine"
+    },
+    "ErrorHandler": {
+      "Type": "Succeed"
+    },
+    "Finish": {
+      "Type": "Succeed"
+    },
+    "FallbackMAP": {
+      "Type": "Succeed",
+      "OutputPath": "$.signInUsername"
+    }
+  }
+}

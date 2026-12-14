@@ -1,0 +1,14 @@
+{
+  "Comment": "This is the state machine used for launching PickupSummary.",
+  "Version": "0.0.1",
+  "StartAt": "EntryPoint",
+  "States": {
+    "EntryPoint": {
+      "Comment": "Starting point for state machine. Rename this to something more appropriate once we have an initial component.",
+      "Type": "Task",
+      "Resource": "rabbit:pickup:PickupSummary",
+      "ResultPath": "$.pickupsummaryResult",
+      "End": true
+    }
+  }
+}

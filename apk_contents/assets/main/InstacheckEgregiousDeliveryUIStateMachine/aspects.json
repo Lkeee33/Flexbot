@@ -1,0 +1,128 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "DisplayEgregiousDeliverySoftblock",
+            "Style": "PopWhenRevisiting"
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "DisplayEgregiousDeliverySoftblock",
+                "DisplayPhotoFeedback",
+                "DisplaySofblockOverride"
+            ],
+            "Predicate": {
+                "Not": {
+                    "Variable": "$.helpOptionGroup",
+                    "StringEquals": "SECURE"
+                }
+            },
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 4.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachineV2",
+                            "Parameters": {
+                                "orderId.$": "$.orderId",
+                                "scannableId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                                "trId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.contractIds)",
+                                "isSecureDelivery": false
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "DisplayEgregiousDeliverySoftblock",
+                "DisplayPhotoFeedback",
+                "DisplaySofblockOverride"
+            ],
+            "Predicate": {
+                "Variable": "$.helpOptionGroup",
+                "StringEquals": "SECURE"
+            },
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 4.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachineV2",
+                            "Parameters": {
+                                "orderId.$": "$.orderId",
+                                "scannableId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                                "trId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.contractIds)",
+                                "isSecureDelivery": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "DisplayEgregiousDeliverySoftblock",
+                "DisplayPhotoFeedback",
+                "DisplaySofblockOverride"
+            ],
+            "Predicate": {
+                "Or": [
+                    {
+                        "Variable": "$.helpOptionGroup",
+                        "StringEquals": "CUSTOMER"
+                    },
+                    {
+                        "Variable": "$.helpOptionGroup",
+                        "StringEquals": "SECURE"
+                    }
+                ]
+            },
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallCustomerTitle",
+                    "Priority": 6.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallCustomerStateMachine",
+                            "Parameters": {
+                                "action": ""
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuTextCustomerTitle",
+                    "Priority": 5.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitTextCustomerStateMachine",
+                            "Parameters": {
+                                "action": "",
+                                "useInAppChat.$": "$.useInAppChat"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

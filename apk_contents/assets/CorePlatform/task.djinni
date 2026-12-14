@@ -1,0 +1,44 @@
+# A task to run. Used as a placeholder for task_scheduler,
+# the actual implementation lives in `src/CorePlatform/tasks`
+# which provides a customized JNI/ObjC interface for this
+# primative.
+# In the C++ codebase, use `coreplatform::OnceTask` instead.
+task = interface +c {}
+
+# The defined task queues used by ElCamino
+TaskQueueIdentifier = enum {
+    # the main application queue
+    Main;
+
+    # queue used by the NavigationProvider class for all internal processing
+    NavigationProvider;
+
+    # queue used for processing incoming sensor data and events
+    SensorData;
+
+    # general concurrent queue for one-off tasks
+    Concurrent;
+
+    # serial queue used for running snapping operations
+    Snapping;
+
+    # concurrent queue for prefetching trips
+    Prefetch;
+}
+
+# Schedules tasks on the platform-specific thread queues
+task_scheduler = interface +o +j {
+    # run a task on the specified queue
+    run_on_queue(queue: TaskQueueIdentifier, task: task);
+
+    # is the caller on the main thread?
+    is_main_thread(): bool;
+
+    # Used in debug builds to validate whether the current thread is the main thread
+    # @todo: The NavigationProvider threading model should be reviewed to make it less error-prone
+    assert_on_main_thread();
+
+    # Used in debug builds to validate whether the current thread is a background thread
+    # @todo: The NavigationProvider threading model should be reviewed to make it less error-prone
+    assert_on_background_thread();
+}

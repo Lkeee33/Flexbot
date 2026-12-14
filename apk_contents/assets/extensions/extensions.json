@@ -1,0 +1,122 @@
+{
+  "module": "pickup",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.pickup.pickupsummary",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pickup:EntryPoint",
+        "builder": "com.amazon.rabbit.pickup.pickupsummary.PickupSummaryBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.pickupsummary.TaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pickup:PickupSummary",
+        "builder": "com.amazon.rabbit.pickup.pickupsummary.taskHandler.PickupSummaryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.routeoverview.TaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pickup:RouteOverview",
+        "builder": "com.amazon.rabbit.pickup.routeoverview.taskHandler.RouteOverviewTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.declineroutemodal.TaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pickup:DeclineModal",
+        "builder": "com.amazon.rabbit.pickup.declineroutemodal.DeclineRouteModalTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.RouteOverviewStateMachineDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:pickup:RouteOverviewStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.pickup.RouteOverviewStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.statemachine.datasyncs.PickupRefactorStateMachineDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:pickup:PickupRefactorStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.pickup.statemachine.datasyncs.PickupRefactorStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.sessionmanagement.endsession.TaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pickup:EndSessionAndWait",
+        "builder": "com.amazon.rabbit.sessionmanagement.endsession.EndSessionTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.routeexception.TaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pickup:rabbit:pickup:routeExceptionsDischarge",
+        "builder": "com.amazon.rabbit.pickup.routeexception.taskHandler.RouteExceptionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.startroutescan.TaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pickup:rabbit:pickup:StartRouteScan",
+        "builder": "com.amazon.rabbit.pickup.startroutescan.taskHandler.StartRouteScanTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.PickupStateMachineDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:pickup:PickupStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.pickup.PickupStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.NodeSoWInfoStateMachineDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:pickup:NodeSoWInfoStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.pickup.NodeSoWInfoStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.ColoredPackageSSDSortAssistDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:pickup:ColoredPackageSSDSortAssistDataSynchronizer",
+        "source": "com.amazon.rabbit.pickup.ColoredPackageSSDSortAssistDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.nodemetadatasowinfo.TaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:sow:StartOfWorkInfo",
+        "builder": "com.amazon.rabbit.pickup.nodemetadatasowinfo.taskhandler.NodeMetadataSoWInfoTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.pickup.workflow.task.DetermineNextExtensionTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:pickup:DetermineNextExtensionTask",
+        "class": "com.amazon.rabbit.pickup.workflow.task.DetermineNextExtensionTask"
+      }
+    }
+  ]
+}

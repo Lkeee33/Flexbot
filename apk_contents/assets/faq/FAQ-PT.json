@@ -1,0 +1,34 @@
+{
+  "faqs": [
+    {
+      "title": "Amazon Flex Program",
+      "identifier": "amazon_flex_program",
+      "faqEntries": [
+        {
+          "question": "What kind of deliveries will I make?",
+          "answer": "Amazon Flex offers delivery opportunities where you pick up packages from an Amazon delivery station and deliver directly to customers. Delivery blocks are typically 2-6 hours."
+        },
+        {
+          "question": "Can I choose specific neighbourhoods or the types of products that I want to deliver?",
+          "answer": "Amazon Flex delivery partners aren't able to select a specific neighbourhood or make a preference related to parcel contents at this time."
+        },
+        {
+          "question": "Where will I deliver?",
+          "answer": "You'll deliver to homes and businesses in the area surrounding the pickup location."
+        },
+        {
+          "question": "How often can I make deliveries?",
+          "answer": "Amazon Flex provides a flexible opportunity for delivery partners looking to turn free time into supplementary income. The amount of delivery blocks available may fluctuate week to week and are not guaranteed."
+        },
+        {
+          "question": "Who can deliver for Amazon Flex?",
+          "answer": "Delivery partners must be at least 18 years old and have a valid driver's licence. You must be entitled to work in Portugal and have passed a background check. Current Amazon employees are not eligible to be delivery partners."
+        },
+        {
+          "question": "What do I need to make deliveries?",
+          "answer": "You will need an Android phone (7.0 or above with 2 GB of RAM) or an iOS phone (iOS 14 or above, iPhone 6s or newer). Your device needs to have a camera with a flash, GPS location services, and a SIM card. You need to have a valid driver's licence and access to a suitable vehicle."
+        }
+      ]
+    }
+  ]
+}

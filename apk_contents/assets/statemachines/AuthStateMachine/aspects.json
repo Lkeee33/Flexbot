@@ -1,0 +1,24 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "EvaluateInitialAuthWorkflow",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "SignInUsername",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "States": [
+          "ErrorHandler",
+          "Finish"
+        ]
+      }
+    }
+  ]
+}

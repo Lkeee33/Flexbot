@@ -1,0 +1,28 @@
+{
+  "Aspects": [
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "PresentExceptionOptions"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds.$": "$.models.fulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,460 @@
+{
+    "Version": "1.0",
+    "Comment": "State machine for uploading an image and associated metadata to SPUS using Message Bus",
+    "StartAt": "SetMetric",
+    "States": {
+        "SetMetric": {
+            "Type": "Pass",
+            "Comment": "Sets user_interactedwith_feature metric attributes",
+            "Parameters": {
+                "eventName": "user_interactedwith_feature",
+                "attributes": {
+                    "UI_FEATURE_TYPE": "rpc_photo_upload",
+                    "DOCUMENT_ID.$": "$.photoId",
+                    "PHOTO_TYPE.$": "$.imageType",
+                    "BUSINESS_TYPE": "UNKNOWN",
+                    "WORKFLOW_TYPE.$": "$.rpcWorkflowType",
+                    "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)"
+                }
+            },
+            "ResultPath": "$.completionMetric",
+            "Next": "ValidateInputs"
+        },
+        "ValidateInputs": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.contractIds.length()",
+                    "NumericEquals": 0,
+                    "Next": "CompileEmptyContractIdsError"
+                },
+                {
+                    "Variable": "$.scannableIds.length()",
+                    "NumericEquals": 0,
+                    "Next": "CompileEmptyScannableIdsError"
+                },
+                {
+                    "Not": {
+                        "Or": [
+                            {
+                                "Variable": "$.imageType",
+                                "StringEquals": "PHOTO_ON_DELIVERY"
+                            },
+                            {
+                                "Variable": "$.imageType",
+                                "StringEquals": "PHOTO_ON_ATTENDED_DELIVERY"
+                            },
+                            {
+                                "Variable": "$.imageType",
+                                "StringEquals": "BUSINESS_HOURS"
+                            },
+                            {
+                                "Variable": "$.imageType",
+                                "StringEquals": "CUSTOMER_SIGNATURE"
+                            },
+                            {
+                                "Variable": "$.imageType",
+                                "StringEquals": "LOCKBOX_KEY"
+                            },
+                            {
+                                "Variable": "$.imageType",
+                                "StringEquals": "PHOTO_ON_NON_DELIVERY"
+                            },
+                            {
+                                "Variable": "$.imageType",
+                                "StringEquals": "PHOTO_ON_PICKUP"
+                            },
+                            {
+                                "Variable": "$.imageType",
+                                "StringEquals": "PHOTO_ON_NON_PICKUP"
+                            },
+                            {
+                                "Variable": "$.imageType",
+                                "StringEquals": "PHOTO_OF_DEPARTURE_SHEET"
+                            },
+                            {
+                                "Variable": "$.imageType",
+                                "StringEquals": "PHOTO_ON_SERVICE"
+                            }
+                        ]
+                    },
+                    "Next": "CreateInvalidImageTypeErrorMessage"
+                }
+            ],
+            "Default": "DetermineCacheType"
+        },
+        "CompileEmptyContractIdsError": {
+            "Type": "Pass",
+            "Result": "ReusablePhotoUploadStateMachine input missing required contractIds",
+            "ResultPath": "$.completionMetric.attributes.ERROR_TYPE",
+            "Next": "RecordMetricFailureForMissingContractIds"
+        },
+        "CompileEmptyScannableIdsError": {
+            "Type": "Pass",
+            "Result": "ReusablePhotoUploadStateMachine input missing required trackingIds (aka scannableIds)",
+            "ResultPath": "$.completionMetric.attributes.ERROR_TYPE",
+            "Next": "RecordMetricFailure"
+        },
+        "CreateInvalidImageTypeErrorMessage": {
+            "Type": "Pass",
+            "Parameters": {
+                "errorMessage.$": "States.Format('Invalid image type: {}', $.imageType)"
+            },
+            "ResultPath": "$.error",
+            "Next": "CompileInvalidImageTypeError"
+        },
+        "CompileInvalidImageTypeError": {
+            "Type": "Pass",
+            "InputPath": "$.error.errorMessage",
+            "ResultPath": "$.completionMetric.attributes.ERROR_TYPE",
+            "Next": "RecordMetricFailure"
+        },
+        "DetermineCacheType": {
+            "Type": "Choice",
+            "Comment": "Checks that rpcWorkflowType input is present",
+            "Choices": [
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "IsPresent": true,
+                    "Next": "CheckRpcCacheType"
+                }
+            ],
+            "Default": "CompileInvalidCacheTypeError"
+        },
+        "CheckRpcCacheType": {
+            "Type": "Choice",
+            "Comment": "Checks that a valid cacheType exists for the provided rpcWorkflowType",
+            "Choices": [
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_OPEN_BOX_DELIVERY",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_LOCKBOX_HUB_DELIVERY",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_PHOTO_ON_NON_DELIVERY",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_PHOTO_ON_NON_PICKUP",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_PHOTO_OF_DEPARTURE_SHEET",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_ITEM_VERIFICATION",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_SERVICE_PHOTO",
+                    "Next": "SetRpcCacheType"
+                }
+            ],
+            "Default": "CreateInvalidCacheTypeError"
+        },
+        "CreateInvalidCacheTypeError": {
+            "Type": "Pass",
+            "Parameters": {
+                "errorMessage.$": "States.Format('Invalid cache type: {}', $.rpcWorkflowType)"
+            },
+            "ResultPath": "$.error",
+            "Next": "CompileInvalidCacheTypeError"
+        },
+        "CompileInvalidCacheTypeError": {
+            "Type": "Pass",
+            "InputPath": "$.error.errorMessage",
+            "ResultPath": "$.completionMetric.attributes.ERROR_TYPE",
+            "Next": "RecordMetricFailure"
+        },
+        "SetRpcCacheType": {
+            "Type": "Pass",
+            "Parameters": {
+                "cacheType.$": "$.rpcWorkflowType"
+            },
+            "ResultPath": "$.cacheTypeResult",
+            "Next": "FetchImageMetadata"
+        },
+        "FetchImageMetadata": {
+            "Type": "Task",
+            "Resource": "rabbit:reusablephotocomponent:FetchImageMetadataTask",
+            "Parameters": {
+                "photoId.$": "$.photoId",
+                "photoMetadataId.$": "$.photoMetadataId",
+                "cacheType.$": "$.cacheTypeResult.cacheType"
+            },
+            "ResultPath": "$.imageMetadata",
+            "Next": "SetCompletionMetricProgramType",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "CopyErrorToErrorTypeAttribute"
+                }
+            ]
+        },
+        "SetCompletionMetricProgramType": {
+            "Type": "Pass",
+            "InputPath": "$.imageMetadata.programType",
+            "ResultPath": "$.completionMetric.attributes.BUSINESS_TYPE",
+            "Next": "CheckForInvalidProgramType"
+        },
+        "CheckForInvalidProgramType": {
+            "Type": "Choice",
+            "Comment": "Exit state machine and output error if program type is null. This avoids routing issues on BE",
+            "Choices": [
+                {
+                    "Variable": "$.imageMetadata.programType",
+                    "IsNull": true,
+                    "Next": "CompileInvalidProgramTypeError"
+                },
+                {
+                    "Variable": "$.imageMetadata.programType",
+                    "IsPresent": false,
+                    "Next": "CompileInvalidProgramTypeError"
+                }
+            ],
+            "Default": "CompileMetadata"
+        },
+        "CompileInvalidProgramTypeError": {
+            "Type": "Pass",
+            "Result": "The photo associated with the selected photoId has program type as null and therefore can not be uploaded",
+            "ResultPath": "$.completionMetric.attributes.ERROR_TYPE",
+            "Next": "RecordMetricFailure"
+        },
+        "CompileMetadata": {
+            "Type": "Pass",
+            "Comment": "Construct metadata that will be used in message payload",
+            "Parameters": {
+                "REASON_CODE.$": "$.imageMetadata.reasonCode",
+                "TR_CLIENT_ID.$": "$.imageMetadata.programType",
+                "OSVersion.$": "$.imageMetadata.OSVersion",
+                "isRoarImage.$": "States.Format('{}', $.isRoarImage)",
+                "ADDRESS_ID.$": "$.substopAddressId",
+                "IsInstacheck": "false"
+            },
+            "ResultPath": "$.metadataMapResult",
+            "Next": "DetermineIfAdditionalMetadataNeeded"
+        },
+        "DetermineIfAdditionalMetadataNeeded": {
+            "Type": "Choice",
+            "Comment": "Checks if additional parameters are needed",
+            "Choices": [
+                {
+                    "Variable": "$.additionalMetadata",
+                    "IsPresent": true,
+                    "Next": "CombineMetadata"
+                }
+            ],
+            "Default": "CompileEmptyAdditionalMetadata"
+        },
+        "CompileEmptyAdditionalMetadata": {
+            "Type": "Pass",
+            "Comment": "Adds empty parameters when additionalMetadata isn't provided",
+            "Parameters": {},
+            "ResultPath": "$.additionalMetadata",
+            "Next": "CombineMetadata"
+        },
+        "CombineMetadata": {
+            "Type": "Pass",
+            "Comment": "Merge additional metadata with main metadata map",
+            "Parameters": {
+                "mergedMap.$": "States.JsonMerge($.metadataMapResult, $.additionalMetadata, false)"
+            },
+            "ResultPath": "$.metadataMapResult",
+            "Next": "CompileFetchImageBase64DataTaskInput"
+        },
+        "CompileFetchImageBase64DataTaskInput": {
+            "Type": "Pass",
+            "Parameters": {
+                "photoId.$": "$.photoId",
+                "cacheType.$": "$.cacheTypeResult.cacheType"
+            },
+            "ResultPath": "$.fetchImageBase64DataTaskInput",
+            "Next": "PublishMessage"
+        },
+        "PublishMessage": {
+            "Type": "Task",
+            "Comment": "Publishes to message bus, catches errors",
+            "Resource": "rabbit:MessageBusPublishMessage",
+            "Parameters": {
+                "topic": "SecurePhotoUploadService_FromRabbit",
+                "messageContent": {
+                    "idempotencyToken.$": "$.photoId",
+                    "imageBase64.$": "Rabbit.Task('rabbit:reusablephotocomponent:FetchImageBase64DataTask', $.fetchImageBase64DataTaskInput)",
+                    "imageInfo": {
+                        "imageAttributeData": {
+                            "imageType.$": "$.imageType",
+                            "imageContentType.$": "$.imageContentType"
+                        },
+                        "requesterImageId.$": "$.requesterImageId",
+                        "photographerId.$": "$.transporterId",
+                        "photographedDate.$": "$.imageMetadata.timestamp",
+                        "trIds.$": "$.contractIds",
+                        "trackingIds.$": "$.scannableIds",
+                        "trClientId.$": "$.imageMetadata.programType",
+                        "valueAddedServices.$": "$.valueAddedServices",
+                        "addressId.$": "$.substopAddressId",
+                        "placeId.$": "$.placeId",
+                        "countryCode.$": "$.imageMetadata.countryCode",
+                        "captureDeviceClass.$": "$.captureDeviceClass",
+                        "metadataMap.$": "$.metadataMapResult.mergedMap",
+                        "geocode": {
+                            "latitude.$": "$.imageMetadata.latitude",
+                            "longitude.$": "$.imageMetadata.longitude",
+                            "accuracy.$": "$.imageMetadata.accuracy",
+                            "altitude.$": "$.imageMetadata.altitude",
+                            "locationProvider.$": "$.imageMetadata.locationProvider",
+                            "locationTime.$": "$.imageMetadata.timestamp"
+                        }
+                    }
+                }
+            },
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "CopyErrorToErrorTypeAttribute"
+                }
+            ],
+            "ResultPath": "$.publishOutput",
+            "Next": "RecordMetricSuccess"
+        },
+        "RecordMetricSuccess": {
+            "Type": "Task",
+            "Comment": "Records metric with success",
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "Parameters": {
+                "attributeToBatch": "TRANSPORT_REQUEST_ID",
+                "valuesToBatch.$": "$.contractIds",
+                "events": [
+                    {
+                        "eventName.$": "$.completionMetric.eventName",
+                        "attributes.$": "$.completionMetric.attributes",
+                        "metrics": {
+                            "SUCCESS": 1.0
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Next": "CompileSuccessResult"
+        },
+        "CompileSuccessResult": {
+            "Type": "Pass",
+            "Parameters": {
+                "success": true,
+                "output.$": "$.publishOutput"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "DeleteImageFromCache"
+        },
+        "CopyErrorToErrorTypeAttribute": {
+            "Type": "Pass",
+            "Comment": "State machine outputs the error from Catch blocks into a Cause and an Error in a JsonObject.",
+            "InputPath": "$.error.Error",
+            "ResultPath": "$.completionMetric.attributes.ERROR_TYPE",
+            "Next": "RecordMetricFailure"
+        },
+        "RecordMetricFailure": {
+            "Type": "Task",
+            "Comment": "Records metric with failure",
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "Parameters": {
+                "attributeToBatch": "TRANSPORT_REQUEST_ID",
+                "valuesToBatch.$": "$.contractIds",
+                "events": [
+                    {
+                        "eventName.$": "$.completionMetric.eventName",
+                        "attributes.$": "$.completionMetric.attributes",
+                        "metrics": {
+                            "SUCCESS": 0.0
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Next": "CompileFailureResult"
+        },
+        "RecordMetricFailureForMissingContractIds": {
+            "Type": "Task",
+            "Comment": "Record failure metric event without contract ids. This is a distinct state because we cannot batch on empty contract ids",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName.$": "$.completionMetric.eventName",
+                        "attributes.$": "$.completionMetric.attributes",
+                        "metrics": {
+                            "SUCCESS": 0.0
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Next": "CompileFailureResult"
+        },
+        "CompileFailureResult": {
+            "Type": "Pass",
+            "Parameters": {
+                "success": false,
+                "output.$": "$.completionMetric.attributes.ERROR_TYPE"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "CheckIfCacheTypeIsSet"
+        },
+        "CheckIfCacheTypeIsSet": {
+            "Type": "Choice",
+            "Comment": "If $.cacheTypeResult.cacheType has not been set, we can't delete the photo. JsonPath will fail",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.cacheTypeResult.cacheType",
+                            "IsPresent": false
+                        },
+                        {
+                            "Variable": "$.cacheTypeResult.cacheType",
+                            "IsNull": true
+                        }
+                    ],
+                    "Next": "ExitStateMachine"
+                }
+            ],
+            "Default": "DeleteImageFromCache"
+        },
+        "DeleteImageFromCache": {
+            "Type": "Task",
+            "Comment": "Deletes photo and photo metadata from AssetCache",
+            "Resource": "rabbit:reusablephotocomponent:DeletePhotoTask",
+            "Parameters": {
+                "photoId.$": "$.photoId",
+                "photoMetadataId.$": "$.photoMetadataId",
+                "cacheType.$":"$.cacheTypeResult.cacheType"
+            },
+            "ResultPath": "$.garbage",
+            "Next": "ExitStateMachine"
+        },
+        "ExitStateMachine": {
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

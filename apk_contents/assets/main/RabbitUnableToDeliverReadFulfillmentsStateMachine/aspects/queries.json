@@ -1,0 +1,19 @@
+{
+  "queries": [
+    {
+      "name": "ReadAllDataForStop",
+      "query": {
+        "queries": [
+          {
+            "table": "fulfillment",
+            "predicates": [{
+              "operands.$": "States.Array('stopId', $.stopId)",
+              "type": "eq"
+            }],
+            "type": ""
+          }
+        ]
+      }
+    }
+  ]
+}

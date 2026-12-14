@@ -1,0 +1,13 @@
+{
+  "Aspects": [
+    {
+      "Type": "Id",
+      "UID": "$.launchNaviGuidanceRequest.guidanceId"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ShowCarouselGuidance",
+      "Style": "ModalDialog"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "StartAt": "EnterVIN",
+  "States": {
+    "EnterVIN": {
+      "Comment": "Let the driver scan barcode or enter vin",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:EnterVIN",
+      "ResultPath": "$.ManuallyEnterVIN",
+      "Next": "TerminateOnResult"
+    },
+    "TerminateOnResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.ManuallyEnterVIN.enterVINResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "EnterVINSucceeded"
+        },
+        {
+          "Variable": "$.ManuallyEnterVIN.enterVINResult.taskStatus",
+          "StringEquals": "NETWORK_OUTAGE",
+          "Next": "EnterVINSucceeded"
+        },
+        {
+          "Variable": "$.ManuallyEnterVIN.enterVINResult.taskStatus",
+          "StringEquals": "CANCELED",
+          "Next": "EnterVINCancelled"
+        }
+      ],
+      "Default": "EnterVINFailed"
+    },
+    "EnterVINFailed": {
+      "Type": "Fail"
+    },
+    "EnterVINCancelled": {
+      "Type": "Pass",
+      "OutputPath": "$.ManuallyEnterVIN",
+      "End": true
+    },
+    "EnterVINSucceeded": {
+      "Type": "Succeed",
+      "OutputPath": "$.ManuallyEnterVIN"
+    }
+  }
+}

@@ -1,0 +1,108 @@
+@import "location.djinni"
+
+# A transporter activity
+TransporterActivity = enum {
+    UNKNOWN;
+    DRIVING;
+    WALKING;
+}
+
+# The source of a parking location
+TransporterActivitySource = enum {
+    # User input
+    USER;
+
+    # Vehicle hardware (e.g. onboard system/CAN bus etc.)
+    HARDWARE;
+
+    # Machine learning model
+    MLMODEL;
+
+    # User GPS trace
+    GPSTRACE;
+
+    # Other source
+    OTHER;
+}
+
+# Stores the state related to a user's transporter activity
+TransporterActivityState = record {
+    # the transporter activity
+    activity: TransporterActivity;
+
+    # how the transporter activity was determined
+    source: TransporterActivitySource;
+
+    # the time the activity was detected
+    timestamp: date;
+
+    # the location at the time the activity was first recorded
+    location: optional<GPSLocation>;
+} deriving(eq)
+
+# Represents a time range in which a specific Transporter Activity was active
+TransporterActivityRange = record {
+    # the transporter activity
+    activity: TransporterActivity;
+
+    # how the transporter activity was determined
+    source: TransporterActivitySource;
+
+    # the time the activity began
+    fromTime: date;
+
+    # the time the activity ended
+    toTime: date;
+} deriving(eq)
+
+# Event that can be sent to a TransporterActivityManager object to provide external information about transporter activity changes
+TransporterActivityEvent = record {
+    # The type of transport state detected
+    state: TransporterActivityState;
+
+    # A confidence value for the event (from 0.0 to 1.0)
+    confidence: f32;
+}
+
+# Contains metrics on the processing of a parking location
+ParkingProcessingMetrics = record {
+    # The smoothing algorithm used on the input location trace, if any
+    smoothingAlgorithm: optional<string>;
+
+    # The number of locations contained in the raw input location trace
+    locationsInTrace: i32;
+
+    # The number of locations contained in the smoothed input location trace
+    locationsInTraceSmoothed: i32;
+
+    # The timestamp of the oldest location in the trace
+    traceAgeFrom: optional<date>;
+
+    # The timestamp of the newest location in the trace
+    traceAgeTo: optional<date>;
+
+    # The time used to calculate the parking location
+    calculationDurationMs: i32;
+}
+
+# Identifies the parking location of a vehicle
+ParkingLocation = record {
+    # The time the parking location was recorded
+    timestamp: date;
+
+    # The location of the vehicle: course indicates vehicle direction
+    location: GPSLocation;
+
+    # The trace of recent locations leading up to this parking location
+    location_trace: optional<list<GPSLocation>>;
+
+    # The source that the parking location was derived from
+    source: TransporterActivitySource;
+
+    # The unique id associated with the parking location
+    uuid: string;
+
+    # Information on the processing stats for generating this parking location
+    metrics: optional<ParkingProcessingMetrics>;
+}
+

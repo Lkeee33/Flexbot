@@ -1,0 +1,585 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Comment": "If someone used the help button to skip DL scan, $.Lifecycle will be 'Restart' and the DL number will be present. Then it will continue to the state that validates manually entered DL. If DL number not present, they pressed back from the manual entry screen, which returns to the DL scanning page",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.Lifecycle",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.Lifecycle",
+              "StringEquals": "Restart"
+            },
+            {
+              "Variable": "$.ManuallyEnterDriversLicense.number",
+              "IsPresent": true
+            }
+          ],
+          "Next": "GetNetworkDetailsBeforeVerifyDriversLicense"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.Lifecycle",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.Lifecycle",
+              "StringEquals": "Restart"
+            },
+            {
+              "Variable": "$.ManuallyEnterDriversLicense.number",
+              "IsPresent": false
+            }
+          ],
+          "Next": "ScanDriversLicense"
+        }
+      ],
+      "Default": "CheckIfComplianceCheckRequired"
+    },
+    "CheckIfComplianceCheckRequired": {
+      "Comment": "Only require compliance checks on DOT regulated vehicles",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.vehicleGvwrClass",
+              "StringEquals": "MEDIUM"
+            },
+            {
+              "Variable": "$.vehicleServiceTier",
+              "StringEquals": "STEP_VAN"
+            },
+            {
+              "Variable": "$.vehicleServiceTier",
+              "StringEquals": "BOX_TRUCK_SMALL"
+            },
+            {
+              "Variable": "$.vehicleServiceTier",
+              "StringEquals": "BOX_TRUCK_MEDIUM"
+            },
+            {
+              "Variable": "$.vehicleServiceTier",
+              "StringEquals": "BOX_TRUCK_LARGE"
+            }
+          ],
+          "Next": "ScanDriversLicenseOverview"
+        }
+      ],
+      "Default": "EndAllRequiredDocumentsValid"
+    },
+    "ScanDriversLicenseOverview": {
+      "Comment": "This is the overview screen for ScanDriversLicense",
+      "Type": "Task",
+      "Resource": "rabbit:compliance:Overview",
+      "Parameters": {
+        "docType": "US_DRIVERS_LICENSE"
+      },
+      "ResultPath": "$.ScanDriversLicenseOverview",
+      "Next": "ScanDriversLicense"
+    },
+    "ScanDriversLicense": {
+      "Comment": "Have the driver scan their drivers license",
+      "Type": "Task",
+      "Resource": "rabbit:compliance:ScanDriversLicense",
+      "ResultPath": "$.ScanDriversLicense",
+      "Next": "GetNetworkDetailsBeforeVerifyDriversLicense"
+    },
+    "GetNetworkDetailsBeforeVerifyDriversLicense": {
+      "Type": "Task",
+      "Resource": "rabbit:compliance:NetworkDetails",
+      "ResultPath": "$.GetNetworkDetailsBeforeVerifyDriversLicense",
+      "Next": "VerifyNetworkConnectedBeforeVerifyDriversLicense"
+    },
+    "VerifyNetworkConnectedBeforeVerifyDriversLicense": {
+      "Type": "Choice",
+      "comment": "Depending on whether DL is manually entered or not, there will be two workflows in parallel, one for scanned DL and the other for manually entered DL",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.GetNetworkDetailsBeforeVerifyDriversLicense.hasDataConnectivity",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.ManuallyEnterDriversLicense.number",
+              "IsPresent": true
+            }
+          ],
+          "Next": "VerifyDriversLicenseForManuallyEnteredDL"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.GetNetworkDetailsBeforeVerifyDriversLicense.hasDataConnectivity",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.ManuallyEnterDriversLicense.number",
+              "IsPresent": false
+            }
+          ],
+          "Next": "VerifyDriversLicense"
+        },
+        {
+          "Variable": "$.GetNetworkDetailsBeforeVerifyDriversLicense.wifiState",
+          "StringEquals": "DISABLED",
+          "Next": "ScanDriversLicenseOverviewNetworkDisabled"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.GetNetworkDetailsBeforeVerifyDriversLicense.wifiState",
+              "StringEquals": "ENABLED"
+            },
+            {
+              "Variable": "$.GetNetworkDetailsBeforeVerifyDriversLicense.wifiState",
+              "StringEquals": "UNKNOWN"
+            }
+          ],
+          "Next": "EndNetworkOutage"
+        }
+      ],
+      "Default": "DriversLicenseInternalError"
+    },
+    "VerifyDriversLicenseForManuallyEnteredDL": {
+      "Comment": "Verifies DL barcode data with DriversLicenseValidator via Rabbit Message Broker. If the backend takes > 20sec to respond or any other error occurs, skip verification. This should keep the UX snappy when running into lambda cold starts.",
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs": 20000,
+        "maxRetries": 0,
+        "message": {
+          "topic": "LMComplianceValidateDriversLicenseBarcodeRequest",
+          "messageContent": {
+            "sessionId.$": "$.sessionId",
+            "codeType": "DLNUMBERSTRING",
+            "driversLicenseBarCodeData.$": "$.ManuallyEnterDriversLicense.number"
+          }
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "MaxAttempts": 2,
+          "IntervalSeconds": 1
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.VerifyDriversLicenseForManuallyEnteredDL",
+          "Next": "CaptureMedCardOverview"
+        }
+      ],
+      "ResultPath": "$.VerifyDriversLicenseForManuallyEnteredDL",
+      "Next": "HandleVerifyDriversLicenseResponseForManuallyEnteredDL"
+    },
+    "VerifyDriversLicense": {
+      "Comment": "Verifies DL barcode data with DriversLicenseValidator via Rabbit Message Broker. If the backend takes > 20sec to respond or any other error occurs, skip verification. This should keep the UX snappy when running into lambda cold starts.",
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs": 20000,
+        "maxRetries": 0,
+        "message": {
+          "topic": "LMComplianceValidateDriversLicenseBarcodeRequest",
+          "messageContent": {
+            "sessionId.$": "$.sessionId",
+            "codeType": "PDF417",
+            "driversLicenseBarCodeData.$": "$.ScanDriversLicense.driversLicenseBarCodeData"
+          }
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "MaxAttempts": 2,
+          "IntervalSeconds": 1
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.VerifyDriversLicense",
+          "Next": "CaptureMedCardOverview"
+        }
+      ],
+      "ResultPath": "$.VerifyDriversLicense",
+      "Next": "HandleVerifyDriversLicenseResponse"
+    },
+    "HandleVerifyDriversLicenseResponseForManuallyEnteredDL": {
+      "Comment": "Handle response from VerifyDriversLicenseForManuallyEnteredDL. TODO: Change default state to a new Task that publishes errors/alerts when we hit a default case. (applies to all states like this)",
+      "Type": "Choice",
+      "Choices": [
+        {  
+          "Variable": "$.VerifyDriversLicenseForManuallyEnteredDL.status",
+          "StringEquals": "UNRETRYABLE_ERROR",
+          "Next": "CaptureMedCardOverview"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.VerifyDriversLicenseForManuallyEnteredDL.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.VerifyDriversLicenseForManuallyEnteredDL.response.checkResult",
+              "StringEquals": "IS_VALID"
+            }
+          ],
+          "Next": "CaptureMedCardOverview"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.VerifyDriversLicenseForManuallyEnteredDL.status",
+              "StringEquals": "RETRYABLE_ERROR"
+            },
+            {
+              "Variable": "$.VerifyDriversLicenseForManuallyEnteredDL.response.checkResult",
+              "StringEquals": "DEPENDENCY_ERROR"
+            }
+          ],
+          "Next": "CaptureMedCardOverview"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.VerifyDriversLicenseForManuallyEnteredDL.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.VerifyDriversLicenseForManuallyEnteredDL.response.checkResult",
+              "StringEquals": "NUMBER_MISMATCH"
+            }
+          ],
+          "Next": "DriversLicenseInvalidNumberMismatch"
+        }
+      ],
+      "Default": "DriversLicenseInternalError"
+    },
+    "HandleVerifyDriversLicenseResponse": {
+      "Comment": "Handle response from VerifyDriversLicense. TODO: Change default state to a new Task that publishes errors/alerts when we hit a default case. (applies to all states like this)",
+      "Type": "Choice",
+      "Choices": [
+        {  
+          "Variable": "$.VerifyDriversLicense.status",
+          "StringEquals": "UNRETRYABLE_ERROR",
+          "Next": "CaptureMedCardOverview"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.VerifyDriversLicense.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.VerifyDriversLicense.response.checkResult",
+              "StringEquals": "IS_VALID"
+            }
+          ],
+          "Next": "CaptureMedCardOverview"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.VerifyDriversLicense.status",
+              "StringEquals": "RETRYABLE_ERROR"
+            },
+            {
+              "Variable": "$.VerifyDriversLicense.response.checkResult",
+              "StringEquals": "DEPENDENCY_ERROR"
+            }
+          ],
+          "Next": "CaptureMedCardOverview"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.VerifyDriversLicense.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.VerifyDriversLicense.response.checkResult",
+              "StringEquals": "EXPIRED"
+            }
+          ],
+          "Next": "DriversLicenseInvalidExpired"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.VerifyDriversLicense.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.VerifyDriversLicense.response.checkResult",
+              "StringEquals": "NUMBER_MISMATCH"
+            }
+          ],
+          "Next": "DriversLicenseInvalidNumberMismatch"
+        }
+      ],
+      "Default": "DriversLicenseInternalError"
+    },
+    "CaptureMedCardOverview": {
+      "Comment": "This is the overview screen for CaptureMedCard",
+      "Type": "Task",
+      "Resource": "rabbit:compliance:Overview",
+      "Parameters": {
+        "docType": "US_DOT_MEDICAL_CARD"
+      },
+      "ResultPath": "$.CaptureMedCardOverview",
+      "Next": "CaptureMedCard"
+    },
+    "CaptureMedCard": {
+      "Comment": "Have the driver capture their DOT medical card",
+      "Type": "Task",
+      "Resource": "rabbit:compliance:CaptureMedCard",
+      "ResultPath": "$.CaptureMedCard",
+      "Next": "GetNetworkDetailsBeforeUploadingMedCard"
+    },
+    "GetNetworkDetailsBeforeUploadingMedCard": {
+      "Type": "Task",
+      "Resource": "rabbit:compliance:NetworkDetails",
+      "ResultPath": "$.GetNetworkDetailsBeforeUploadingMedCard",
+      "Next": "VerifyNetworkConnectedBeforeUploadingMedCard"
+    },
+    "VerifyNetworkConnectedBeforeUploadingMedCard": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.GetNetworkDetailsBeforeUploadingMedCard.hasDataConnectivity",
+          "BooleanEquals": true,
+          "Next": "GetMedCardUploadURL"
+        },
+        {
+          "Variable": "$.GetNetworkDetailsBeforeUploadingMedCard.wifiState",
+          "StringEquals": "DISABLED",
+          "Next": "CaptureMedCardOverviewNetworkDisabled"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.GetNetworkDetailsBeforeUploadingMedCard.wifiState",
+              "StringEquals": "ENABLED"
+            },
+            {
+              "Variable": "$.GetNetworkDetailsBeforeUploadingMedCard.wifiState",
+              "StringEquals": "UNKNOWN"
+            }
+          ],
+          "Next": "EndNetworkOutage"
+        }
+      ],
+      "Default": "MedCardInternalError"
+    },
+    "GetMedCardUploadURL": {
+      "Comment": "Gets URL to upload DOT Medical Card to. If the backend takes > 5 sec to respond or any other error occurs, skip uploading the med card. This should keep the UX snappy when running into lambda cold starts.",
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs": 20000,
+        "maxRetries": 0,
+        "message": {
+          "topic": "LMComplianceDocumentValidator.DotMedicalCard.GetPresignedUploadUrl.Request",
+          "messageContent": {
+            "sessionId.$": "$.sessionId",
+            "fileExtension": "jpg"
+          }
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "MaxAttempts": 2,
+          "IntervalSeconds": 1
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.GetMedCardUploadURL",
+          "Next": "EndAllRequiredDocumentsValid"
+        }
+      ],
+      "ResultPath": "$.GetMedCardUploadURL",
+      "Next": "HandleGetMedCardUploadURLResponse"
+    },
+    "HandleGetMedCardUploadURLResponse": {
+      "Comment": "Handle response from GetMedCardUploadURL. If there were any errors, assume the med card is valid.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.GetMedCardUploadURL.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.GetMedCardUploadURL.response.url",
+              "IsPresent": true
+            }
+          ],
+          "Next": "UploadMedCard"
+        }
+      ],
+      "Default": "EndAllRequiredDocumentsValid"
+    },
+    "UploadMedCard": {
+      "Comment": "Uploads the Med Card image captured earlier to the provided URL",
+      "Type": "Task",
+      "Resource": "rabbit:compliance:UploadImage",
+      "Parameters": {
+        "url.$": "$.GetMedCardUploadURL.response.url",
+        "base64EncodedJpeg.$": "$.CaptureMedCard.base64EncodedJpeg"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.UploadMedCard",
+          "Next": "EndAllRequiredDocumentsValid"
+        }
+      ],
+      "ResultPath": "$.UploadMedCard",
+      "Next": "HandleUploadMedCardResponse"
+    },
+    "HandleUploadMedCardResponse": {
+      "Comment": "Handle response from UploadMedCard. If we get a non-2xx response back, still consider med card validated. TODO: create an 'error but act like it worked' state for metrics.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.UploadMedCard.statusCode",
+              "NumericGreaterThanEquals": 200
+            },
+            {
+              "Variable": "$.UploadMedCard.statusCode",
+              "NumericLessThan": 300
+            }
+          ],
+          "Next": "EndAllRequiredDocumentsValid"
+        }
+      ],
+      "Default": "EndAllRequiredDocumentsValid"
+    },
+    "ScanDriversLicenseOverviewNetworkDisabled": {
+      "Comment": "This state matches 'ScanDriversLicenseOverview' but shows the network disabled message",
+      "Type": "Task",
+      "Resource": "rabbit:compliance:Overview",
+      "Parameters": {
+        "docType": "US_DRIVERS_LICENSE",
+        "showNetworkDisabledMessage": true
+      },
+      "ResultPath": "$.ScanDriversLicenseOverview",
+      "Next": "ScanDriversLicense"
+    },
+    "CaptureMedCardOverviewNetworkDisabled": {
+      "Comment": "This state matches 'CaptureMedCardOverview' but shows the network disabled message",
+      "Type": "Task",
+      "Resource": "rabbit:compliance:Overview",
+      "Parameters": {
+        "docType": "US_DOT_MEDICAL_CARD",
+        "showNetworkDisabledMessage": true
+      },
+      "ResultPath": "$.CaptureMedCardOverview",
+      "Next": "CaptureMedCard"
+    },
+    "EndAllRequiredDocumentsValid": {
+      "Type": "Pass",
+      "End": true,
+      "Result": {
+        "VerifyDocumentCompliance": {
+          "allRequiredDocumentsValid": true
+        }
+      },
+      "OutputPath": "$.VerifyDocumentCompliance"
+    },
+    "DriversLicenseInvalidExpired": {
+      "Type": "Pass",
+      "Result": {
+        "invalidDocumentCode": "DRIVERS_LICENSE_EXPIRED"
+      },
+      "ResultPath": "$.InvalidDocument",
+      "Next": "ShowInvalidDocumentReason"
+    },
+    "DriversLicenseInvalidNumberMismatch": {
+      "Type": "Pass",
+      "Result": {
+        "invalidDocumentCode": "DRIVERS_LICENSE_NUMBER_MISMATCH"
+      },
+      "ResultPath": "$.InvalidDocument",
+      "Next": "ShowInvalidDocumentReason"
+    },
+    "ShowInvalidDocumentReason": {
+      "Comment": "Shows the driver why their document is invalid",
+      "Type": "Task",
+      "Resource": "rabbit:compliance:InvalidDocument",
+      "Parameters": {
+        "invalidDocumentCode.$": "$.InvalidDocument.invalidDocumentCode"
+      },
+      "ResultPath": "$.ShowInvalidDocumentReason",
+      "Next": "EndInvalidDocument"
+    },
+    "EndInvalidDocument": {
+      "Type": "Pass",
+      "End": true,
+      "Result": {
+        "VerifyDocumentCompliance": {
+          "allRequiredDocumentsValid": false
+        }
+      },
+      "OutputPath": "$.VerifyDocumentCompliance"
+    },
+    "EndNetworkOutage": {
+      "Type": "Pass",
+      "End": true,
+      "Result": {
+        "VerifyDocumentCompliance": {
+          "Error": "NETWORK_OUTAGE"
+        }
+      },
+      "OutputPath": "$.VerifyDocumentCompliance"
+    },
+    "DriversLicenseInternalError": {
+      "Type": "Pass",
+      "End": true,
+      "Result": {
+        "VerifyDocumentCompliance": {
+          "Error": "DriversLicenseInternalError"
+        }
+      }
+    },
+    "MedCardInternalError": {
+      "Type": "Pass",
+      "End": true,
+      "Result": {
+        "VerifyDocumentCompliance": {
+          "Error": "MedCardInternalError"
+        }
+      }
+    }
+  }
+}

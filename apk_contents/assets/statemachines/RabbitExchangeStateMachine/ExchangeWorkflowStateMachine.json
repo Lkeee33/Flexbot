@@ -1,0 +1,1221 @@
+{
+  "Comment": "Exchange flow state machine",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "InitializeStrings"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "CANCEL_EXCHANGE",
+          "Next": "CalculateBuyBack"
+        }
+      ],
+      "Default": "CalculateBuyBack"
+    },
+    "CalculateBuyBack" : {
+      "Comment": "This state calculates buyback to regular value in case cancel exchange is selected from help menu",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "isHelpMenuCancelSelected": true
+      },
+      "Next": "PresentAvailableOptions",
+      "ResultPath": "$.exchangeResult",
+      "Resource": "rabbit:doorstepservices:CalculateEVCTask"
+    },
+    "InitializeResultModel": {
+      "Comment": "We may or may not keep this depending on the way we receive our input data, for now initialize result paths(transient data) that we expect to exist here. We should limit data placed here or consider moving this to standard input.",
+      "Type": "Pass",
+      "Result": {
+      },
+      "ResultPath": "$.results",
+      "Next": "InitializeStrings"
+    },
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Comment": "Listing string resource keys to be localized",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "summaryTitle",
+          "exchange_summary_delivery_title",
+          "swipe_to_finish_button_text"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Comment": "Localize strings used in this state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "InitializeFeatureFlags"
+    },
+    "InitializeFeatureFlags": {
+      "Type": "Task",
+      "Comment": "Initialize all EVC workflow feature flags",
+      "Resource": "rabbit:doorstepservices:GetFeatureFlagsTask",
+      "ResultPath": "$.featureFlags",
+      "Next": "EvaluateItemVerificationStatusForStopGating"
+    },
+    "EvaluateItemVerificationStatusForStopGating": {
+      "Type": "Choice",
+      "Comment": "Gates Fetching of Item Verification Status from Device Level Store Logic",
+      "Choices": [
+        {
+          "Variable": "$.featureFlags.exchangeDelinkingFeatureFlags.isExchangeDelinkingFixEnabled",
+          "BooleanEquals": true,
+          "Next": "GetItemVerificationStatusForStop"
+        }
+      ],
+      "Default": "TranslateExchangeStop"
+    },
+    "GetItemVerificationStatusForStop": {
+      "Type": "Task",
+      "Comment": "This will check the exchange status for the TRId for this stopId",
+      "Parameters": {
+        "operation": "GET",
+        "stopId.$": "$.stopId"
+      },
+      "ResultPath": "$.exchangeResult",
+      "Resource": "rabbit:doorstepservices:ExchangeItemVerificationStoreTask",
+      "Next": "EvaluateExchangeStatusOutput"
+    },
+    "EvaluateExchangeStatusOutput": {
+      "Type": "Choice",
+      "Comment": "Check what's the exchange status to initiate exchange workflow or not",
+      "Choices": [
+        {
+          "Variable": "$.exchangeResult.exchangeStatus",
+          "StringEquals": "COMPLETED",
+          "Next": "ExitExchangeWorkflow"
+        },
+        {
+          "Variable": "$.exchangeResult.exchangeStatus",
+          "StringEquals": "PENDING",
+          "Next": "TranslateExchangeStop"
+        }
+      ],
+      "Default": "TranslateExchangeStop"
+    },
+    "StartExchangeTimer": {
+      "Type": "Task",
+      "Parameters": {
+        "action": "START",
+        "eventName": "user_performed_exchange",
+        "workflowType": "EXCHANGE_PROCESS"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:TimedMetricTask",
+      "Next": "HaveItemsBeenVerified"
+    },
+    "EvaluateExchangePnvEligibility": {
+      "Type": "Choice",
+      "Comment": "Check if PNV should be launched before exchange overview",
+      "Choices": [
+        {
+          "Variable": "$.showPnv",
+          "BooleanEquals": true,
+          "Next": "LaunchExchangePnvStateMachine"
+        }
+      ],
+      "Default": "ExchangeOverview"
+    },
+    "LaunchExchangePnvStateMachine": {
+      "Type": "Task",
+      "Comment": "Launch StartPINVerification state machine for H2H exchange PNV",
+      "Parameters": {
+        "stateMachineName": "StartPINVerificationStateMachine",
+        "stateMachineInput": {
+          "stopId.$": "$.stopId",
+          "fulfillments.$": "$.models.fulfillments",
+          "addressBundle.$": "$.models.substops[0].addressBundle",
+          "substopBundles.$": "$.models.substops",
+          "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+          "workflowType": "EXCHANGE_DELIVERY",
+          "skipGuidance": true,
+          "skipCheckpoints": false,
+          "lastKDigitsToVerify": "4",
+          "hintPosition": "01",
+          "featureFlags": {
+            "useInAppChat.$": "$.useInAppChat"
+          }
+        }
+      },
+      "ResultPath": "$.pnvResult",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "EvaluateExchangePnvResult"
+    },
+    "EvaluateExchangePnvResult": {
+      "Type": "Choice",
+      "Comment": "Route based on PNV result - succeed/skipped continues, cancelled presents options, failed cancels exchange",
+      "Choices": [
+        {
+          "Variable": "$.pnvResult.result",
+          "StringEquals": "PIN_VALIDATION_SUCCEEDED",
+          "Next": "ExchangeOverview"
+        },
+        {
+          "Variable": "$.pnvResult.result",
+          "StringEquals": "PIN_VALIDATION_SKIPPED",
+          "Next": "ExchangeOverview"
+        },
+        {
+          "Variable": "$.pnvResult.result",
+          "StringEquals": "PIN_VALIDATION_CANCELLED",
+          "Next": "InitializePnvCancelContext"
+        }
+      ],
+      "Default": "CancelExchangeDeliveryAfterPnvFailure"
+    },
+    "InitializePnvCancelContext": {
+      "Type": "Task",
+      "Comment": "Initialize exchangeResult for PresentAvailableOptions after PNV cancel",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "isHelpMenuCancelSelected": true
+      },
+      "Next": "PresentAvailableOptions",
+      "ResultPath": "$.exchangeResult",
+      "Resource": "rabbit:doorstepservices:CalculateEVCTask"
+    },
+    "CancelExchangeDeliveryAfterPnvFailure": {
+      "Type": "Task",
+      "Comment": "Cancel exchange delivery with OTP_NOT_AVAILABLE reason after PNV failure",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.models.fulfillments[?(@.fulfillment.type=='EXCHANGE_DELIVERY')].fulfillment.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "OTP_NOT_AVAILABLE",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "CancelExchangePickupAfterPnvFailure"
+    },
+    "CancelExchangePickupAfterPnvFailure": {
+      "Type": "Task",
+      "Comment": "Cancel exchange pickup with CUSTOMER_UNAVAILABLE after PNV failure - consistent with existing OTP failure behavior",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.models.fulfillments[?(@.fulfillment.type=='EXCHANGE_PICKUP')].fulfillment.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "CUSTOMER_UNAVAILABLE",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "SetDefaultExchangeResultAfterPnvFailure"
+    },
+    "SetDefaultExchangeResultAfterPnvFailure": {
+      "Type": "Pass",
+      "Comment": "Initialize exchangeResult for downstream states after PNV failure",
+      "Result": {
+        "changedEvcValue": {
+          "adjustedVC": 0,
+          "convertToRegularPrice": 0,
+          "isEvcChanged": false
+        },
+        "exchangeResultType": "CANCEL_EXCHANGE",
+        "isHelpMenuCancelSelected": false,
+        "isNonVCQuestionFailed": false
+      },
+      "ResultPath": "$.exchangeResult",
+      "Next": "ReviewSummary"
+    },
+    "TranslateExchangeStop": {
+      "Type": "Task",
+      "Comment": "This will convert from the TR model for this stopId to the new flattened Itinerary model",
+      "Parameters": {
+        "stopId.$": "$.stopId"
+      },
+      "ResultPath": "$.models",
+      "Resource": "rabbit:doorstepservices:TranslateExchangeStopTask",
+      "Next": "ConvertModelBundles"
+    },
+    "ConvertModelBundles": {
+      "Comment": "This task converts and replaces flat itinerary models into Bundles",
+      "Type": "Task",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.models",
+      "Next": "SplitFulfillments"
+    },
+    "SplitFulfillments": {
+      "Comment": "Splits fulfillments into actionable and completed fulfillments and overrides current fulfillments",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED' || @.fulfillment.status=='COMPLETED')]"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:core:SplitFulfillmentsTask",
+      "Next": "CopyActionableFulfillments"
+    },
+    "CopyActionableFulfillments": {
+      "Comment": "Extract and copy actionable and completed fulfillments into models",
+      "Type": "Pass",
+      "Parameters": {
+        "substops.$": "$.models.substops",
+        "addresses.$": "$.models.addresses",
+        "packages.$": "$.models.packages",
+        "constraints.$": "$.models.constraints",
+        "groupConstraints.$": "$.models.groupConstraints",
+        "completedFulfillments.$": "$.models.fulfillments.completedFulfillments",
+        "fulfillments.$": "$.models.fulfillments.actionableFulfillments"
+      },
+      "ResultPath": "$.models",
+      "Next": "ExtractOrderMetadata"
+    },
+    "ExtractOrderMetadata": {
+      "Type": "Task",
+      "Comment": "Phase 2.1: Extracts order metadata from WorkflowConstructs - Resilient to fulfillment ordering",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments"
+      },
+      "Resource": "rabbit:doorstepservices:ExtractOrderMetaDataTask",
+      "ResultPath": "$.orderMetadata",
+      "Next": "EvaluateExchangePnvEligibility"
+    },
+    "FetchItemQuestions": {
+      "Comment": "Fetch verification questionnaire from fulfillment model",
+      "Type": "Task",
+      "Parameters" : {
+        "fulfillments.$": "$.models.fulfillments"
+      },
+      "Resource": "rabbit:doorstepservices:FetchItemQuestionsTask",
+      "ResultPath": "$.itemverification",
+      "Next": "GetRemainingExchangeItems"
+    },
+    "ExchangeOverview": {
+      "Comment": "It shows EVC flow overview",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "orderType.$": "$.orderMetadata.orderType",
+        "transportRequestIds.$": "$.models.fulfillments[*].fulfillment.externalRefId",
+        "isPreventReattemptItemVerificationEnabled.$": "$.featureFlags.preventReattemptItemVerificationFeatureFlags.isPreventReattemptItemVerificationEnabled"
+      },
+      "Resource": "rabbit:doorstepservices:ExchangeOverviewTask",
+      "ResultPath": "$.overview",
+      "Next": "ShouldResumePersistedAssessment"
+    },
+    "ShouldResumePersistedAssessment": {
+      "Comment": "Route an amount-only assessment restored from PTRS or local storage directly to the existing options screen.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.overview.isQuestionsChecked",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.overview.hasLocalQuestionResponses",
+              "BooleanEquals": false
+            },
+            {
+              "Variable": "$.overview.changedEvcValue.isEvcChanged",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.overview.exchangeResultType",
+              "StringEquals": "NONE"
+            }
+          ],
+          "Next": "GetPersistedAssessmentResult"
+        }
+      ],
+      "Default": "IsExchangePickupFinished"
+    },
+    "GetPersistedAssessmentResult": {
+      "Type": "Pass",
+      "Comment": "Copy the persisted EVC and B2R values without requiring question responses.",
+      "Parameters": {
+        "changedEvcValue.$": "$.overview.changedEvcValue",
+        "exchangeResultType.$": "$.overview.exchangeResultType",
+        "isHelpMenuCancelSelected.$": "$.overview.isHelpMenuCancelSelected",
+        "isNonVCQuestionFailed.$": "$.overview.isNonVCQuestionFailed"
+      },
+      "ResultPath": "$.exchangeResult",
+      "Next": "StartPersistedAssessmentExchangeTimer"
+    },
+    "StartPersistedAssessmentExchangeTimer": {
+      "Type": "Task",
+      "Comment": "Start the exchange timer before resuming an assessment so the terminal timer stop has a matching start.",
+      "Parameters": {
+        "action": "START",
+        "eventName": "user_performed_exchange",
+        "workflowType": "EXCHANGE_PROCESS"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:TimedMetricTask",
+      "Next": "PresentPersistedAssessmentOptions"
+    },
+    "PresentPersistedAssessmentOptions": {
+      "Comment": "Show the existing exchange options using the persisted EVC and B2R values.",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "transportRequestIds.$": "$.models.fulfillments[*].fulfillment.externalRefId",
+        "changedEvcValue.$": "$.exchangeResult.changedEvcValue",
+        "exchangeResultType.$": "$.exchangeResult.exchangeResultType",
+        "isHelpMenuCancelSelected.$": "$.exchangeResult.isHelpMenuCancelSelected",
+        "isNonVCQuestionFailed.$": "$.exchangeResult.isNonVCQuestionFailed",
+        "orderType.$": "$.orderMetadata.orderType"
+      },
+      "Resource": "rabbit:doorstepservices:ExchangeOptionsTaskHandlerBuilder",
+      "ResultPath": "$.exchangeResult",
+      "Next": "DecidingActionOfSelectedOption"
+    },
+    "IsExchangePickupFinished": {
+      "Comment": "Check if exchange stop's pickup has been finished",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.overview.exchangeResultType",
+          "StringEquals": "NONE",
+          "Next": "StartExchangeTimer"
+        }
+      ],
+      "Default": "GetExchangePickupResult"
+    },
+    "HaveItemsBeenVerified": {
+      "Comment": "Check if exchange stop's items have been verified, if verified skip the question verification flow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.overview.isQuestionsChecked",
+          "BooleanEquals": true,
+          "Next": "GetPreviousVerifiedResult"
+        }
+      ],
+      "Default": "FetchItemQuestions"
+    },
+    "GetRemainingExchangeItems": {
+      "Comment": "Pass list of exchangeItems to remainingExchangeItems object used to loop through all items",
+      "Type": "Pass",
+      "InputPath": "$.itemverification.exchangeItems[?(@.status=='UNCHECKED')]",
+      "ResultPath": "$.itemverification.remainingExchangeItems",
+      "Next": "HasMoreItemsToVerify"
+    },
+    "HasMoreItemsToVerify": {
+      "Comment": "Check if there is item which needs to verify",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.itemverification.remainingExchangeItems.length()",
+          "NumericGreaterThan": 0,
+          "Next": "CheckItemQuestionsSize"
+        }
+      ],
+      "Default": "CalculateEVC"
+    },
+    "CheckItemQuestionsSize": {
+      "Type": "Choice",
+      "Comment": "Check if there questions under current item is not empty. If empty send metrics",
+      "Choices": [
+        {
+          "Variable": "$.itemverification.remainingExchangeItems[0].questions.length()",
+          "NumericGreaterThan": 0,
+          "Next": "StartItemVerificationTimer"
+        }
+      ],
+      "Default": "ExchangeSucceed"
+    },
+    "StartItemVerificationTimer": {
+      "Type": "Task",
+      "Parameters": {
+        "action": "START",
+        "eventName": "user_verified_package",
+        "workflowType": "ITEM_VERIFICATION"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:TimedMetricTask",
+      "Next": "VerifyItemQuestions"
+    },
+    "VerifyItemQuestions": {
+      "Type": "Task",
+      "Parameters": {
+        "exchangeItem.$": "$.itemverification.remainingExchangeItems[0]"
+      },
+      "Comment": "Displays item verification question for user to answer and overwrites remainingExchangeItems after removing current item.",
+      "Resource": "rabbit:doorstepservices:VerifyItemQuestionsTask",
+      "ResultPath": "$.itemverification.exchangeItems[?(@.id==$.itemverification.remainingExchangeItems[0].id)]",
+      "Next": "GetUpdatingItem"
+    },
+    "GetUpdatingItem": {
+      "Type": "Pass",
+      "InputPath": "$.itemverification.exchangeItems[?(@.id==$.itemverification.remainingExchangeItems[0].id)]",
+      "ResultPath": "$.updatingItem",
+      "Next": "EvaluateGatingForUpdateItemQuestion"
+    },
+    "EvaluateGatingForUpdateItemQuestion": {
+      "Type": "Choice",
+      "Comment": "Gates the Updation of Item Status. Update in case of Exchange Cancel",
+      "Choices": [
+        {
+          "Variable": "$.featureFlags.exchangeDelinkingFeatureFlags.isExchangeDelinkingFixEnabled",
+          "BooleanEquals": true,
+          "Next": "GetUpdatingItemStatus"
+        }
+      ],
+      "Default": "UpdateItemQuestions"
+    },
+    "GetUpdatingItemStatus": {
+      "Type": "Pass",
+      "InputPath": "$.updatingItem[0].questions[?(@.status =='FAILURE')]",
+      "ResultPath": "$.cancelItem",
+      "Next": "CheckCancelItemSize"
+    },
+    "CheckCancelItemSize": {
+      "Type": "Choice",
+      "Comment": "Check if CancelItemSize is greater than zero",
+      "Choices": [
+        {
+          "Variable": "$.cancelItem.length()",
+          "NumericGreaterThan": 0,
+          "Next": "UpdateItemQuestions"
+        }
+      ],
+      "Default": "StopItemVerificationTimer"
+    },
+    "UpdateItemQuestions": {
+      "Type": "Task",
+      "Parameters": {
+        "context.$": "$.updatingItem[0].context",
+        "id.$": "$.updatingItem[0].id",
+        "title.$": "$.updatingItem[0].title",
+        "questions.$": "$.updatingItem[0].questions",
+        "status.$": "$.updatingItem[0].status"
+      },
+      "Comment": "Updates item questions' status through Itinerary Action",
+      "Resource": "rabbit:doorstepservices:UpdateItemQuestionsTask",
+      "ResultPath": "$.garbage",
+      "Next": "StopItemVerificationTimer"
+    },
+    "StopItemVerificationTimer": {
+      "Type": "Task",
+      "Parameters": {
+        "action": "STOP",
+        "eventName": "user_verified_package",
+        "workflowType": "ITEM_VERIFICATION",
+        "stopId.$": "$.stopId",
+        "itemId.$": "$.updatingItem[0].id",
+        "status.$": "$.updatingItem[0].status",
+        "transportRequestIds.$": ["$.updatingItem[0].context"],
+        "numOfQuestions.$": "$.updatingItem[0].questions.length()",
+        "numOfSkippedQuestions.$": "$.updatingItem[0].numOfSkippedQuestions"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:TimedMetricTask",
+      "Next": "GetRemainingExchangeItems"
+    },
+    "CalculateEVC": {
+      "Comment": "Calculates the new exchange value based on answers given by user",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "exchangeItems.$": "$.itemverification.exchangeItems[*]",
+        "isHelpMenuCancelSelected": false,
+        "orderType.$": "$.orderMetadata.orderType"
+      },
+      "Next": "UpdateEVCAmountSyncGating",
+      "ResultPath": "$.exchangeResult",
+      "Resource": "rabbit:doorstepservices:CalculateEVCTask"
+    },
+    "GetPreviousVerifiedResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "changedEvcValue.$": "$.overview.changedEvcValue",
+        "exchangeResultType.$": "$.overview.exchangeResultType",
+        "isHelpMenuCancelSelected.$": "$.overview.isHelpMenuCancelSelected",
+        "isNonVCQuestionFailed.$": "$.overview.isNonVCQuestionFailed"
+      },
+      "ResultPath": "$.exchangeResult",
+      "Next": "PrepareCurrentAssessmentForSync"
+    },
+    "PrepareCurrentAssessmentForSync": {
+      "Type": "Pass",
+      "Comment": "Restores the locally saved question responses before ensuring the assessment is synced to PTRS.",
+      "Parameters": {
+        "exchangeItems.$": "$.overview.itemQuestionsResult.exchangeItems"
+      },
+      "ResultPath": "$.itemverification",
+      "Next": "UpdateEVCAmountSyncGating"
+    },
+    "GetExchangePickupResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "changedEvcValue.$": "$.overview.changedEvcValue",
+        "exchangeResultType.$": "$.overview.exchangeResultType"
+      },
+      "ResultPath": "$.exchangeResult",
+      "Next": "ResumedExchangePickupCompletionGating"
+    },
+    "ResumedExchangePickupCompletionGating": {
+      "Type": "Choice",
+      "Comment": "Recover pickup completion only for piloted BuyBack orders.",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.featureFlags.preventReattemptItemVerificationFeatureFlags.isPreventReattemptItemVerificationEnabled",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.orderMetadata.orderType",
+              "StringEquals": "BUYBACK"
+            }
+          ],
+          "Next": "GetResumedExchangePickupFulfillments"
+        }
+      ],
+      "Default": "ExitExchangeWorkflow"
+    },
+    "GetResumedExchangePickupFulfillments": {
+      "Type": "Pass",
+      "Comment": "Materialize actionable exchange pickup fulfillments before checking whether pickup completion must be recovered.",
+      "InputPath": "$.models.fulfillments[?(@.fulfillment.type=='EXCHANGE_PICKUP')]",
+      "ResultPath": "$.resumedExchangePickupFulfillments",
+      "Next": "ShouldCompleteResumedExchangePickup"
+    },
+    "ShouldCompleteResumedExchangePickup": {
+      "Type": "Choice",
+      "Comment": "Complete a successful pickup whose assessment was persisted before its fulfillment update. Completed pickups are absent from the actionable fulfillment list.",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Or": [
+                {
+                  "Variable": "$.exchangeResult.exchangeResultType",
+                  "StringEquals": "EXCHANGE_SUCCESS"
+                },
+                {
+                  "Variable": "$.exchangeResult.exchangeResultType",
+                  "StringEquals": "BUYBACK_WITH_VC"
+                }
+              ]
+            },
+            {
+              "Variable": "$.resumedExchangePickupFulfillments.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "StartResumedExchangeCompletionTimer"
+        }
+      ],
+      "Default": "ExitExchangeWorkflow"
+    },
+    "StartResumedExchangeCompletionTimer": {
+      "Type": "Task",
+      "Comment": "Start the exchange timer before completing a successful resumed pickup.",
+      "Parameters": {
+        "action": "START",
+        "eventName": "user_performed_exchange",
+        "workflowType": "EXCHANGE_PROCESS"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:TimedMetricTask",
+      "Next": "ExchangeSucceed"
+    },
+    "UpdateEVCAmountSyncGating": {
+      "Type": "Choice",
+      "Comment": "Sync the immutable BuyBack EVC amounts before either summary experience is displayed.",
+      "Choices": [
+        {
+          "And": [
+            {"Variable": "$.featureFlags.preventReattemptItemVerificationFeatureFlags.isPreventReattemptItemVerificationEnabled", "BooleanEquals": true},
+            {"Variable": "$.orderMetadata.orderType", "StringEquals": "BUYBACK"}
+          ],
+          "Next": "UpdateEVCAmountSync"
+        }
+      ],
+      "Default": "DisplayExchangeConsolidatedSummaryGating"
+    },
+    "UpdateEVCAmountSync": {
+      "Type": "Task",
+      "Comment": "Shows a blocking loader and proceeds only after FIPS confirms the first-write-wins EVC amount update.",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "transportRequestIds.$": "$.models.fulfillments[?(@.fulfillment.type=='EXCHANGE_PICKUP')].fulfillment.externalRefId",
+        "currency.$": "$.orderMetadata.currency",
+        "changedEvcValue.$": "$.exchangeResult.changedEvcValue",
+        "exchangeResultType.$": "$.exchangeResult.exchangeResultType",
+        "isHelpMenuCancelSelected.$": "$.exchangeResult.isHelpMenuCancelSelected",
+        "isNonVCQuestionFailed.$": "$.exchangeResult.isNonVCQuestionFailed"
+      },
+      "Resource": "rabbit:doorstepservices:UpdateEVCAmountSyncTask",
+      "ResultPath": "$.updateEvcAmountSync",
+      "Next": "DisplayExchangeConsolidatedSummaryGating"
+    },
+    "DisplayExchangeConsolidatedSummaryGating": {
+      "Type": "Choice",
+      "Comment": "Phase 2.2 gating: route to the customer-choice summary flow when enabled, else fall back to the Phase 2.1 summary flow.",
+      "Choices": [
+        {
+          "And": [
+            {"Variable": "$.featureFlags", "IsPresent": true},
+            {"Variable": "$.featureFlags.improveDoorStepTransparencyFeatureFlag", "IsPresent": true},
+            {"Variable": "$.featureFlags.improveDoorStepTransparencyFeatureFlag.isDoorstepCustomerChoiceSummaryEnabled", "BooleanEquals": true}
+          ],
+          "Next": "DecideToDisplayExchangeSummary"
+        }
+      ],
+      "Default": "DecideToDisplayExchangeSummaryPhase2"
+    },
+    "DecideToDisplayExchangeSummary": {
+      "Type": "Choice",
+      "Comment": "Phase 2.2: BuyBack-specific summary display logic.",
+      "Choices": [
+        {
+          "Variable": "$.overview.isExchangeConsolidatedSummaryShown",
+          "BooleanEquals": true,
+          "Next": "DecideCustomerChoice"
+        },
+        {
+          "And": [
+            {"Variable": "$.orderMetadata.orderType", "StringEquals": "BUYBACK"},
+            {"Variable": "$.overview.isQuestionsChecked", "BooleanEquals": true}
+          ],
+          "Next": "CopyItemVerificationToRoot"
+        },
+        {
+          "And": [
+            {"Variable": "$.orderMetadata.orderType", "StringEquals": "BUYBACK"},
+            {"Variable": "$.overview.isExchangeConsolidatedSummaryShown", "BooleanEquals": false}
+          ],
+          "Next": "StartExchangeConsolidatedSummaryTimer"
+        }
+      ],
+      "Default": "DecidingItemVerificationResult"
+    },
+    "CopyItemVerificationToRoot": {
+      "Type": "Pass",
+      "Comment": "Phase 2.2: Map item verification for BuyBack orders on restart.",
+      "Parameters": {
+        "exchangeItems.$": "$.overview.itemQuestionsResult.exchangeItems"
+      },
+      "ResultPath": "$.itemverification",
+      "Next": "StartExchangeConsolidatedSummaryTimer"
+    },
+    "CopyItemVerificationToRootPhase2": {
+      "Type": "Pass",
+      "Comment": "Map item verification for BuyBack orders on restart",
+      "Parameters": {
+        "exchangeItems.$": "$.overview.itemQuestionsResult.exchangeItems"
+      },
+      "ResultPath": "$.itemverification",
+      "Next": "StartExchangeConsolidatedSummaryTimerPhase2"
+    },
+    "DecideToDisplayExchangeSummaryPhase2": {
+      "Type": "Choice",
+      "Comment": "BuyBack-specific summary display logic",
+      "Choices": [
+        {
+          "Variable": "$.overview.isExchangeConsolidatedSummaryShown",
+          "BooleanEquals": true,
+          "Next": "DecidingItemVerificationResult"
+        },
+        {
+          "And": [
+            {"Variable": "$.orderMetadata.orderType","StringEquals": "BUYBACK"},
+            {"Variable": "$.overview.isQuestionsChecked", "BooleanEquals": true}
+          ],
+          "Next": "CopyItemVerificationToRootPhase2"
+        },
+        {
+          "And": [
+            {"Variable": "$.orderMetadata.orderType", "StringEquals": "BUYBACK"},
+            {"Variable": "$.overview.isExchangeConsolidatedSummaryShown", "BooleanEquals": false}
+          ],
+          "Next": "StartExchangeConsolidatedSummaryTimerPhase2"
+        }
+      ],
+      "Default": "DecidingItemVerificationResult"
+    },
+    "StartExchangeConsolidatedSummaryTimerPhase2": {
+      "Type": "Task",
+      "Comment": "Start timing Phase 2.1 summary view",
+      "Parameters": {
+        "action": "START",
+        "eventName": "user_reviewed_workflow",
+        "workflowType": "EXCHANGE_CONSOLIDATED_SUMMARY_PHASE2POINT1"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:TimedMetricTask",
+      "Next": "DisplayExchangeConsolidatedSummaryPhase2"
+    },
+    "DisplayExchangeConsolidatedSummaryPhase2": {
+      "Type": "Task",
+      "Comment": "To show the consolidate assessment summary to exchange customers with QR code and notification for BuyBack",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "orderMetadata.$": "$.orderMetadata",
+        "country.$": "$.models.substops[0].addressBundle.address.country",
+        "exchangeItems.$": "$.itemverification.exchangeItems[*]",
+        "changedEvcValue.$": "$.exchangeResult.changedEvcValue",
+        "exchangeResultType.$": "$.exchangeResult.exchangeResultType",
+        "maxNotificationRetryAttempts.$": "$.featureFlags.improveDoorStepTransparencyFeatureFlag.maxNotificationRetryAttempts"
+      },
+      "Resource": "rabbit:doorstepservices:ExchangeConsolidatedSummaryPhase2Task",
+      "ResultPath": "$.exchangeSummaryResult",
+      "Next": "StopExchangeConsolidatedSummaryTimerPhase2"
+    },
+    "StopExchangeConsolidatedSummaryTimerPhase2": {
+      "Type": "Task",
+      "Comment": "Stop timing for summary view for phase 2.1",
+      "Parameters": {
+        "action": "STOP",
+        "eventName": "user_reviewed_workflow",
+        "workflowType": "EXCHANGE_CONSOLIDATED_SUMMARY_PHASE2POINT1",
+        "stopId.$": "$.stopId",
+        "transportRequestIds.$": "$.models.fulfillments[*].fulfillment.externalRefId",
+        "notificationAttempts.$": "$.exchangeSummaryResult.summaryNotificationResendAttemptCount",
+        "orderType.$": "$.orderMetadata.orderType"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:TimedMetricTask",
+      "Next": "DecidingItemVerificationResult"
+    },
+    "StartExchangeConsolidatedSummaryTimer": {
+      "Comment": "Phase 2.2: Start timing the summary view. TODO: drop the PHASE2POINT2 suffix back to EXCHANGE_CONSOLIDATED_SUMMARY once Phase 2.1 is cleaned up.",
+      "Type": "Task",
+      "Parameters": {
+        "action": "START",
+        "eventName": "user_reviewed_workflow",
+        "workflowType": "EXCHANGE_CONSOLIDATED_SUMMARY_PHASE2POINT2"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:TimedMetricTask",
+      "Next": "DisplayExchangeConsolidatedSummary"
+    },
+    "DisplayExchangeConsolidatedSummary": {
+      "Comment": "Phase 2.2: Summary screen with QR, listens for customer choice, timer-gated Continue.",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "orderMetadata.$": "$.orderMetadata",
+        "country.$": "$.models.substops[0].addressBundle.address.country",
+        "exchangeItems.$": "$.itemverification.exchangeItems[*]",
+        "changedEvcValue.$": "$.exchangeResult.changedEvcValue",
+        "exchangeResultType.$": "$.exchangeResult.exchangeResultType",
+        "maxNotificationRetryAttempts.$": "$.featureFlags.improveDoorStepTransparencyFeatureFlag.maxNotificationRetryAttempts",
+        "continueButtonDisabledDurationSeconds.$": "$.featureFlags.improveDoorStepTransparencyFeatureFlag.continueButtonElapsedTimeSeconds"
+      },
+      "Resource": "rabbit:doorstepservices:ExchangeConsolidatedSummaryTask",
+      "ResultPath": "$.exchangeSummaryResult",
+      "Next": "StopExchangeConsolidatedSummaryTimer"
+    },
+    "StopExchangeConsolidatedSummaryTimer": {
+      "Comment": "Phase 2.2: Stop timing the summary view. TODO: drop the PHASE2POINT2 suffix back to EXCHANGE_CONSOLIDATED_SUMMARY once Phase 2.1 is cleaned up.",
+      "Type": "Task",
+      "Parameters": {
+        "action": "STOP",
+        "eventName": "user_reviewed_workflow",
+        "workflowType": "EXCHANGE_CONSOLIDATED_SUMMARY_PHASE2POINT2",
+        "stopId.$": "$.stopId",
+        "transportRequestIds.$": "$.models.fulfillments[*].fulfillment.externalRefId",
+        "notificationAttempts.$": "$.exchangeSummaryResult.exchangeSummaryNotificationResendAttempt",
+        "customerChoice.$": "$.exchangeSummaryResult.customerChoice",
+        "orderType.$": "$.orderMetadata.orderType"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:TimedMetricTask",
+      "Next": "DecideCustomerChoice"
+    },
+    "DecideCustomerChoice": {
+      "Type": "Choice",
+      "Comment": "Phase 2.2: Route to the confirmation screen only when a customer choice exists (forward flow reads $.exchangeSummaryResult.customerChoice, restart reads $.overview.customerChoice). IsNull:false guards against the serialized-null key so an EVC-unchanged / fallback run falls through to the manual options / success path.",
+      "Choices": [
+        {
+          "And": [
+            {"Variable": "$.exchangeSummaryResult", "IsPresent": true},
+            {"Variable": "$.exchangeSummaryResult.customerChoice", "IsPresent": true},
+            {"Variable": "$.exchangeSummaryResult.customerChoice", "IsNull": false}
+          ],
+          "Next": "PresentCustomerChoiceConfirmation"
+        },
+        {
+          "And": [
+            {"Variable": "$.overview", "IsPresent": true},
+            {"Variable": "$.overview.customerChoice", "IsPresent": true},
+            {"Variable": "$.overview.customerChoice", "IsNull": false}
+          ],
+          "Next": "CopyItemVerificationForCustomerChoice"
+        }
+      ],
+      "Default": "DecidingItemVerificationResult"
+    },
+    "CopyItemVerificationForCustomerChoice": {
+      "Type": "Pass",
+      "Comment": "Phase 2.2: On restart, populate $.itemverification from the persisted overview so PresentCustomerChoiceConfirmation reads the same variable the forward flow sets.",
+      "Parameters": {
+        "exchangeItems.$": "$.overview.itemQuestionsResult.exchangeItems"
+      },
+      "ResultPath": "$.itemverification",
+      "Next": "CopyOverviewChoiceToResult"
+    },
+    "CopyOverviewChoiceToResult": {
+      "Type": "Pass",
+      "Comment": "Phase 2.2: On restart the customer choice lives in $.overview.customerChoice. Normalize it into $.exchangeSummaryResult.customerChoice so PresentCustomerChoiceConfirmation reads one canonical path for both flows.",
+      "Parameters": {
+        "customerChoice.$": "$.overview.customerChoice"
+      },
+      "ResultPath": "$.exchangeSummaryResult",
+      "Next": "PresentCustomerChoiceConfirmation"
+    },
+    "PresentCustomerChoiceConfirmation": {
+      "Type": "Task",
+      "Comment": "Phase 2.2: Confirm the customer's recorded choice (read-only display + DA Continue). Writes the chosen exchangeResultType to $.exchangeResult so the existing DecidingActionOfSelectedOption routes unchanged.",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "scannableIds.$": "$.itemverification.exchangeItems[*].scannableId",
+        "customerChoice.$": "$.exchangeSummaryResult.customerChoice",
+        "changedEvcValue.$": "$.exchangeResult.changedEvcValue",
+        "currencyCode.$": "$.orderMetadata.currency",
+        "orderType.$": "$.orderMetadata.orderType"
+      },
+      "Resource": "rabbit:doorstepservices:PresentCustomerChoiceConfirmationPhase2Point2Task",
+      "ResultPath": "$.exchangeResult",
+      "Next": "DecidingActionOfSelectedOption"
+    },
+    "DecidingItemVerificationResult": {
+      "Type": "Choice",
+      "Comment": "Check if evc is changed, if changed show buy back option if not CompleteStop.",
+      "Choices": [
+        {
+          "Variable": "$.exchangeResult.changedEvcValue.isEvcChanged",
+          "BooleanEquals": true,
+          "Next": "PresentAvailableOptions"
+        }
+      ],
+      "Default": "ExchangeSucceed"
+    },
+    "PresentAvailableOptions": {
+      "Comment": "It shows the available options based on changed EVC.",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "transportRequestIds.$": "$.models.fulfillments[*].fulfillment.externalRefId",
+        "changedEvcValue.$": "$.exchangeResult.changedEvcValue",
+        "exchangeResultType.$": "$.exchangeResult.exchangeResultType",
+        "isHelpMenuCancelSelected.$": "$.exchangeResult.isHelpMenuCancelSelected",
+        "isNonVCQuestionFailed.$": "$.exchangeResult.isNonVCQuestionFailed",
+        "itemQuestions.$": "$.itemverification",
+        "orderType.$": "$.orderMetadata.orderType"
+      },
+      "Type": "Task",
+      "Resource": "rabbit:doorstepservices:ExchangeOptionsTaskHandlerBuilder",
+      "ResultPath": "$.exchangeResult",
+      "Next": "DecidingActionOfSelectedOption"
+    },
+    "DecidingActionOfSelectedOption": {
+      "Type": "Choice",
+      "Comment": "Does the customer want to buy the device and pay the difference for the exchange If yes then the pickup stop is cancelled and delivery stop is maintained",
+      "Choices": [
+        {
+          "Variable": "$.exchangeResult.exchangeResultType",
+          "StringEquals": "BUYBACK_WITH_VC",
+          "Next": "ExchangeSucceed"
+        },
+        {
+          "Variable": "$.exchangeResult.exchangeResultType",
+          "StringEquals": "CONVERT_TO_REGULAR",
+          "Next": "ConvertToRegularOrder"
+        },
+        {
+          "Variable": "$.exchangeResult.exchangeResultType",
+          "StringEquals": "CANCEL_EXCHANGE",
+          "Next": "UpdateCancelExchangeDelivery"
+        }
+      ],
+      "Default": "ExitExchangeWorkflow"
+    },
+    "ConvertToRegularOrder": {
+      "Comment": "Convert to regular order if customer select to buy back at original price",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId"
+      },
+      "Resource": "rabbit:doorstepservices:BuybackToRegularTask",
+      "ResultPath": "$.garbage",
+      "Next": "UpdateCancelExchangePickup"
+    },
+    "UpdateCancelExchangePickup": {
+      "Comment": "If customer doesn't want to buy back on the changed price then current stop is cancelled and package needs to be returned to it's origin address",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.models.fulfillments[?(@.fulfillment.type=='EXCHANGE_PICKUP')].fulfillment.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "UNEXPECTED_ITEM",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "DetermineWorkflowAfterCancelPickup"
+    },
+    "UpdateCancelExchangeDelivery": {
+      "Comment": "If customer doesn't want to buy back on the changed price then current stop is cancelled and package needs to be returned to it's origin address",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.models.fulfillments[?(@.fulfillment.type=='EXCHANGE_DELIVERY' || @.fulfillment.type=='VAS_ATTENDED_DELIVERY')].fulfillment.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "EXCH_PICKUP_FAILED",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "UpdateCancelExchangePickup"
+    },
+    "DetermineWorkflowAfterCancelPickup": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.exchangeResult.exchangeResultType",
+          "StringEquals": "CONVERT_TO_REGULAR",
+          "Next": "EvaluateStoreExchangeStatusGating"
+        }
+      ],
+      "Default": "ReviewSummary"
+    },
+    "ReviewSummary": {
+      "Comment": "After completing the delivery, show the delivery summary",
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.strings.summaryTitle",
+          "reasonHeader.$": "$.strings.exchange_summary_delivery_title",
+          "primaryReasonTitle.$": "$.models.substops[0].addressBundle.address.name",
+          "primaryButtonTitle.$": "$.strings.swipe_to_finish_button_text"
+        },
+        "addAddressFeedback": false,
+        "childContract": {
+          "type": "ReviewExchangeDeliverySummaryContract",
+          "allowBackPress": false,
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments"
+        }
+      },
+      "ResultPath": "$.reviewSummary",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "StoreExchangeStates"
+    },
+    "ExchangeSucceed": {
+      "Comment": "The exchange pickup is successful and update pickup fulfillment. Note: the exchange delivery has been excluded from this state for now",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.models.fulfillments[?(@.fulfillment.type=='EXCHANGE_PICKUP')].fulfillment.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "NONE",
+        "completionStatus": "SUCCESS"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "DetermineWorkflowAfterExchangeSucceed"
+    },
+    "DetermineWorkflowAfterExchangeSucceed": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.featureFlags.exchangeDelinkingFeatureFlags.isExchangeDelinkingFixEnabled",
+          "BooleanEquals": true,
+          "Next": "EvaluateStoreExchangeStatusGating"
+        }
+      ],
+      "Default": "ExchangeInstructions"
+
+    },
+    "ExchangeInstructions": {
+      "Comment": "It shows exchange instructions once verification is succeeded.",
+      "Type": "Task",
+      "Parameters": {
+        "exchangeResultType.$": "$.exchangeResult.exchangeResultType"
+      },
+      "Resource": "rabbit:doorstepservices:ExchangeInstructions",
+      "ResultPath": "$.garbage",
+      "Next": "DetermineWorkflowAfterExchangeInstructions"
+    },
+    "DetermineWorkflowAfterExchangeInstructions": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.featureFlags.exchangeDelinkingFeatureFlags.isExchangeDelinkingFixEnabled",
+          "BooleanEquals": true,
+          "Next": "RecordExchangeMetrics"
+        }
+      ],
+      "Default": "StoreExchangeStates"
+    },
+    "EvaluateStoreExchangeStatusGating": {
+      "Comment": "Gates the Storing Logic. Store in cache if exchange status is not cancelled and Weblab is T1 and Srecon is Enabled",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Not": {
+                "Variable": "$.exchangeResult.exchangeResultType",
+                "StringEquals": "CANCEL_EXCHANGE"
+              }
+            },
+            {
+              "Variable": "$.featureFlags.exchangeDelinkingFeatureFlags.isExchangeDelinkingFixEnabled",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "IsUpdatingItemPresent"
+        }
+      ],
+      "Default": "StoreExchangeStates"
+    },
+    "IsUpdatingItemPresent": {
+      "Comment": "Checks whether the updatingItem is present and resultPath is not present",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.updatingItem",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.updatingItem.resultPath",
+              "IsPresent": false
+            }
+          ],
+          "Next": "SetResultPathAsUpdatingItem"
+        }
+      ],
+      "Default": "SetResultPathAsNull"
+    },
+    "SetResultPathAsUpdatingItem": {
+      "Type": "Pass",
+      "Comment" : "This State will set the resultPath as updatingItem[0]",
+      "Parameters": {
+        "resultPath.$": "$.updatingItem[0]"
+      },
+      "ResultPath": "$.updatingItem",
+      "Next": "StoreItemVerificationStatusForStop"
+    },
+    "SetResultPathAsNull": {
+      "Type": "Pass",
+      "Comment": "This State will set the resultPath as null",
+      "Result": {
+        "resultPath": null
+      },
+      "ResultPath": "$.updatingItem",
+      "Next": "StoreItemVerificationStatusForStop"
+    },
+    "StoreItemVerificationStatusForStop": {
+      "Type": "Task",
+      "Parameters": {
+        "updatingItem.$": "$.updatingItem.resultPath",
+        "operation": "SET",
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.stopId==$.stopId)].fulfillment",
+        "stopId.$": "$.stopId",
+        "changedEvcValue.$": "$.exchangeResult.changedEvcValue",
+        "exchangeResultType.$": "$.exchangeResult.exchangeResultType"
+      },
+      "Comment": "Store Exchange Item Status at device level against stopId",
+      "Resource": "rabbit:doorstepservices:ExchangeItemVerificationStoreTask",
+      "ResultPath": "$.garbage",
+      "Next": "DetermineWorkflowAfterStoreItemVerificationStatus"
+    },
+    "DetermineWorkflowAfterStoreItemVerificationStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.exchangeResult.exchangeResultType",
+              "StringEquals": "BUYBACK_WITH_VC"
+            },
+            {
+              "Variable": "$.exchangeResult.exchangeResultType",
+              "StringEquals": "EXCHANGE_SUCCESS"
+            }
+          ],
+          "Next": "ExchangeInstructions"
+        }
+      ],
+      "Default": "RecordExchangeMetrics"
+    },
+    "StoreExchangeStates": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:StoreExchnageStopTask",
+      "Next": "RecordExchangeMetrics"
+    },
+    "RecordExchangeMetrics": {
+      "Comment": "Record the metrics for fulfillment",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "stopType": "EXCHANGE",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "workflowType": "EXCHANGE_PROCESS",
+        "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+      },
+      "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+      "ResultPath": "$.garbage",
+      "Next": "StopExchangeTimer"
+    },
+    "ExitExchangeWorkflow": {
+      "Comment": "This state is to exit exchange SM",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "evcValue.$": "$.exchangeResult.changedEvcValue",
+        "exchangeResultType.$": "$.exchangeResult.exchangeResultType"
+      },
+      "ResultPath": "$.exitResult",
+      "Resource": "rabbit:doorstepservices:ExitExchangeTask",
+      "Next": "EndProcess"
+    },
+    "StopExchangeTimer": {
+      "Type": "Task",
+      "Parameters": {
+        "action": "STOP",
+        "eventName": "user_performed_exchange",
+        "workflowType": "EXCHANGE_PROCESS",
+        "stopId.$": "$.stopId",
+        "stopType": "EXCHANGE",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "status.$": "$.exchangeResult.exchangeResultType",
+        "transportRequestIds.$": "$.models.fulfillments[*].fulfillment.externalRefId",
+        "orderType.$": "$.orderMetadata.orderType"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:TimedMetricTask",
+      "Next": "ExitExchangeWorkflow"
+    },
+    "EndProcess": {
+      "Comment": "Pass method to simplify parsing workflow result output in state machine launcher",
+      "Type": "Pass",
+      "Parameters": {
+        "evcValue.$": "$.exitResult.evcValue",
+        "status.$": "$.exitResult.status"
+      },
+      "ResultPath": "$.workflowResult",
+      "End": true
+    }
+  }
+}

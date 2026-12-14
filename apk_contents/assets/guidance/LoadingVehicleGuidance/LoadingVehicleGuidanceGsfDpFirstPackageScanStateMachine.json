@@ -1,0 +1,136 @@
+{
+  "StartAt": "RetrieveGuidanceDocuments",
+  "States": {
+    "RetrieveGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for loading vehicle guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          { "id": "GsfDpFirstPackageScanLoadingVehicleCarouselGuidance", "type": "CarouselGuidance" }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidances",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it",
+      "Type": "Task",
+      "InputPath": "$.eligibleGuidances",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "GsfDpFirstPackageScanLoadingVehicleCarouselGuidance", "guidanceContent.$": "$.GsfDpFirstPackageScanLoadingVehicleCarouselGuidance"}
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidances"
+    },
+    "ShouldProcessGuidances": {
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [
+        {
+          "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+          "NumericGreaterThan": 0,
+          "Next": "ShowLoadingVehicleGuidance"
+        }
+      ],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "ShowLoadingVehicleGuidance": {
+      "Comment": "Show the loading vehicle guidance to the user",
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].GsfDpFirstPackageScanLoadingVehicleCarouselGuidance",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showLoadingVehicleGuidanceResult",
+      "Next": "PerformLoadingVehicleGuidanceAction"
+    },
+    "PerformLoadingVehicleGuidanceAction": {
+      "Comment": "Responding to the user action performed on the loading vehicle guidance",
+      "Type": "Choice",
+      "InputPath": "$.showLoadingVehicleGuidanceResult",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "Completed",
+          "Next": "UpdateGuidanceStatus"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "Dismissed",
+          "Next": "UpdateGuidanceStatus"
+        }
+      ],
+      "Default": "DefaultErrorState",
+      "ResultPath": "$.performLoadingVehicleGuidanceActionResult"
+    },
+    "UpdateGuidanceStatus": {
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Type": "Task",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "GsfDpFirstPackageScanLoadingVehicleCarouselGuidance",
+            "guidanceContent.$": "$.eligibleGuidances.GsfDpFirstPackageScanLoadingVehicleCarouselGuidance",
+            "guidanceStatus.$": "$.showLoadingVehicleGuidanceResult.status"
+          }
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForLoadingVehicleGuidance"
+    },
+    "ShouldUpdateRiseForLoadingVehicleGuidance": {
+      "Comment": "Decide if a RISe event is neccessary for loading vehicle guidance",
+      "Type": "Choice",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showLoadingVehicleGuidanceResult.status",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showLoadingVehicleGuidanceResult.status",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForLoadingVehicleGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "SendRiseEventForLoadingVehicleGuidance": {
+      "Comment": "Send RISe event for loading vehicle guidance. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId": "GsfDpFirstPackageScanLoadingVehicleCarouselGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGuidances.GsfDpFirstPackageScanLoadingVehicleCarouselGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGuidances.GsfDpFirstPackageScanLoadingVehicleCarouselGuidance.suggestionId",
+          "status.$": "$.showLoadingVehicleGuidanceResult.status",
+          "isTrainingEnabled.$": "$.isTrainingEnabled"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForLoadingVehicleGuidance",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    },
+    "DefaultErrorState": {
+      "Type": "Fail",
+      "Cause": "No Action Matches!"
+    }
+  }
+}

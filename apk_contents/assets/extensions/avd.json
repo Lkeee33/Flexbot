@@ -1,0 +1,46 @@
+{
+  "module": "doorstepservice",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.avd.taskhandlers.scanid",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:avd:ScanIdTask",
+        "builder": "com.amazon.rabbit.avd.presentation.scanid.ScanIdTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.avd.taskhandlers.donotdeliver",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:avd:DoNotDeliverTask",
+        "builder": "com.amazon.rabbit.avd.presentation.donotdeliver.DoNotDeliverBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.avd.taskhandlers.manualentry",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:avd:ManualEntryTask",
+        "builder": "com.amazon.rabbit.avd.presentation.enterrecipientinformation.EnterRecipientInformationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.avd.avdlocaldatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:avd:AVDLocalStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.avd.data.AVDLocalStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.avd.taskhandlers.AVDDataCleanup",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:avd:AVDDataCleanup",
+        "class": "com.amazon.rabbit.avd.presentation.avddatacleanup.AVDDataCleanupTaskHandler"
+      }
+    }
+  ]
+}

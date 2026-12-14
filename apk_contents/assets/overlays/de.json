@@ -1,0 +1,40 @@
+{
+  "v5": {
+    "constants": {
+      "units": {
+        "feet": "Fuß",
+        "miles": "Meilen",
+        "meters": "Meter",
+        "kilometers": "Kilometer"
+      }
+    },
+    "exit roundabout": {
+      "exit": {
+        "name": "Ausfahrt {exit_number} auf {way_name} nehmen"
+      }
+    },
+    "name": {
+      "exit": "Ausfahrt {exit}",
+      "unnamed": "Straße ohne Namen",
+      "tunnel": "Tunnel",
+      "roundabout": "Kreisverkehr",
+      "exit with street": "{exit} – {street}"
+    },
+    "tunnel": {
+      "default": {
+        "name": "In Tunnel fahren und auf {way_name} weiterfahren"
+      }
+    },
+    "use lane": {
+      "default": {
+        "left": "Links auf {way_name} bleiben",
+        "right": "Rechts auf {way_name} bleiben"
+      }
+    },
+    "continue": {
+      "uturn": {
+        "default": "Bei der nächsten Möglichkeit wenden"
+      }
+    }
+  }
+}

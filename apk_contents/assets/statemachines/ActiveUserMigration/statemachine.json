@@ -1,0 +1,29 @@
+{
+  "StartAt": "AccountMigrationNotice",
+  "States": {
+    "AccountMigrationNotice": {
+      "Type": "Task",
+      "Parameters": { },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:authentication:AccountMigrationNotice",
+      "Next": "SetPassword"
+    },
+    "SetPassword": {
+      "Type": "Task",
+      "Parameters": { },
+      "ResultPath": "$.password",
+      "Resource": "rabbit:platform:authentication:NewPasswordTask",
+      "Next": "SetSecurityQuestions"
+    },
+    "SetSecurityQuestions": {
+      "Type": "Task",
+      "Parameters": { },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:authentication:SecurityQuestionsTask",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Succeed"
+    }
+  }
+}

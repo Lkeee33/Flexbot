@@ -1,0 +1,172 @@
+{
+  "Comment": "This State Machine is an Navi Guidance for Open Box Delivery.",
+  "StartAt": "InitializeStrings",
+  "States": {
+    "InitializeStrings": {
+      "Comment": "Listing string resource keys to be localized",
+      "Type": "Pass",
+      "Next": "LocalizeStrings",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "complete_questionnaire",
+          "inspect_the_item_to_verify_condition",
+          "capture_photos_of_the_item",
+          "deliver_the_new_item",
+          "bullet_header_navi_description",
+          "navi_heading",
+          "error",
+          "loading",
+          "button_text_acknowledge"
+        ]
+      },
+      "ResultPath": "$.strings"
+    },
+    "LocalizeStrings": {
+      "Comment": "Get translated strings from the resource keys",
+      "Type": "Task",
+      "Next": "RetrieveLocalGuidance",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "ResultPath": "$.strings"
+    },
+    "RetrieveLocalGuidance": {
+      "Comment": "Fetch local document for local rush retail guidance",
+      "Type": "Pass",
+      "Next": "RetrievePendingGuidances",
+      "Parameters": {
+        "OpenBoxDeliverGuidance": {
+          "carouselGuidancePages": [{
+            "bulletListContent": {
+              "bullets.$": [
+                "$.strings.complete_questionnaire",
+                "$.strings.inspect_the_item_to_verify_condition",
+                "$.strings.capture_photos_of_the_item",
+                "$.strings.deliver_the_new_item"
+              ],
+              "headerText.$": "$.strings.bullet_header_navi_description"
+            },
+            "hasExitButton": false,
+            "header.$": "$.strings.navi_heading",
+            "mediaContent": {
+              "mediaData": {
+                "image": {
+                  "errorMessage.$": "$.strings.error",
+                  "loadingMessage.$": "$.strings.loading",
+                  "resourceId": "navi_o_b_d_header",
+                  "sizeList": [
+                    "X1",
+                    "X2",
+                    "X3"
+                  ],
+                  "type": "FIXED_ASSET"
+                }
+              },
+              "type": "IMAGE"
+            },
+            "primaryButtonText.$": "$.strings.button_text_acknowledge",
+            "textContentSections": []
+          }],
+          "carouselGuidanceType": "GENERIC",
+          "guidanceId": "OpenBoxDeliveryFirstTimePickup",
+          "suggestionId": "OpenBoxSuggestionID",
+          "type": "CarouselGuidance"
+        }
+      },
+      "ResultPath": "$.retrieveLocalGuidanceResult"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it.",
+      "Type": "Task",
+      "Next": "ShouldProcessGuidances",
+      "Parameters": {
+        "guidances": [{
+          "documentId": "OpenBoxDeliverGuidance",
+          "guidanceContent.$": "$.retrieveLocalGuidanceResult.OpenBoxDeliverGuidance",
+          "suggestionId.$": "$.retrieveLocalGuidanceResult.OpenBoxDeliverGuidance.suggestionId"
+        }]
+      },
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "ResultPath": "$.retrieveGuidanceStatusResult"
+    },
+    "ShouldProcessGuidances": {
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Type": "Choice",
+      "Choices": [{
+        "And": [{
+          "NumericGreaterThan": 0,
+          "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()"
+        }],
+        "Next": "GetNumberOfTimesToDisplay"
+      }],
+      "Default": "DefaultSuccessState"
+    },
+    "GetNumberOfTimesToDisplay": {
+      "Comment": "Use shared preference to get how many times the Navi needs to be viewed.",
+      "Type": "Task",
+      "Resource": "rabbit:common:GetTransporterScopedPreferenceTask",
+      "Parameters": {
+        "key": "OBDNaviDisplayCountLeft",
+        "defaultValue.$": "$.maxOBDNaviDisplayCount"
+      },
+      "ResultPath": "$.timesLeftToDisplayOBDNavi",
+      "Next": "ShowGuidance"
+    },
+    "ShowGuidance": {
+      "Comment": "Show the guidance for the OBD to the user",
+      "Type": "Task",
+      "Next": "CheckDisplayLimit",
+      "Parameters": {
+        "carouselGuidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].OpenBoxDeliverGuidance",
+        "isFullScreen": true,
+        "workflowType": "CarouselGuidance"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.carouselInputResult"
+    },
+    "CheckDisplayLimit": {
+      "Comment": "Check if the number of times to display the guidance has been exhausted.",
+      "Type": "Choice",
+      "Choices": [{
+        "StringLessThanEquals": "1",
+        "Variable": "$.timesLeftToDisplayOBDNavi",
+        "Next": "UpdateGuidanceStatus"
+      }],
+      "Default": "SetNumberOfTimesToDisplay"
+    },
+    "SetNumberOfTimesToDisplay": {
+      "Comment": "Update the shared preference with the decremented count",
+      "Type": "Task",
+      "Resource": "rabbit:common:SetTransporterScopedPreferenceTask",
+      "Parameters": {
+        "key": "OBDNaviDisplayCountLeft",
+        "value.$": "Rabbit.Task('rabbit:common:CountDecrementer', $.timesLeftToDisplayOBDNavi)"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DefaultSuccessState"
+    },
+    "UpdateGuidanceStatus": {
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Type": "Task",
+      "Next": "FilterResult",
+      "Parameters": {
+        "guidances": [{
+          "documentId": "OpenBoxDeliverGuidance",
+          "guidanceContent.$": "$.retrieveLocalGuidanceResult.OpenBoxDeliverGuidance",
+          "guidanceStatus.$": "$.carouselInputResult.status",
+          "suggestionId.$": "$.retrieveLocalGuidanceResult.OpenBoxDeliverGuidance.suggestionId"
+        }]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus"
+    },
+    "FilterResult": {
+      "Next": "DefaultSuccessState",
+      "Type": "Pass",
+      "OutputPath": "$.carouselInputResult"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "module": "NaviGuidances",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.naviguidance.taskhandlers.launchrequest.ProcessLaunchNaviGuidanceRequestTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:ProcessLaunchRequest",
+        "builder": "com.amazon.rabbit.naviguidance.taskhandlers.launchrequest.ProcessLaunchNaviGuidanceRequestTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.naviguidance.intrinsics.VerifyCarouselGuidanceModalEligibilityTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:guidance:isModalDialogApplicable",
+        "class": "com.amazon.rabbit.naviguidance.intrinsics.VerifyCarouselGuidanceModalEligibilityTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.naviguidance.NaviGuidanceStateMachineDataSync",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:guidance:NaviGuidanceDataSync",
+        "source": "com.amazon.rabbit.naviguidance.NaviGuidanceStateMachineDataSync"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.naviguidance.guidance.UnableToDeliverGuidanceInputCreatorTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:guidance:GetUnableToDeliverGuidanceInput",
+        "class": "com.amazon.rabbit.naviguidance.guidance.UnableToDeliverGuidanceInputCreatorTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.naviguidance.guidance.GetStopArrivalGuidanceInputCreatorTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:guidance:GetStopArrivalGuidanceInput",
+        "class": "com.amazon.rabbit.naviguidance.guidance.GetStopArrivalGuidanceInputCreatorTask"
+      }
+    }
+  ]
+}

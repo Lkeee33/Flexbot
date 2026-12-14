@@ -1,0 +1,273 @@
+{
+  "Comment": "Simple Sentinel state machine for testing only UI",
+  "StartAt": "Load_InstructionData",
+  "States": {
+    "Display_IntroInstructions": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:IntroInstructionsTask",
+      "Parameters": {},
+      "ResultPath": "$.garbage",
+      "Next": "Display_TakeSelfie_Manual"
+    },
+    "Receive_SelfieVerificationResult": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:SelfieResultReceiverTask",
+      "Parameters": {},
+      "ResultPath": "$.VerificationResult",
+      "Next": "Choice_VerificationResult"
+    },
+    "Load_InstructionData": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:InstructionLoaderTask",
+      "Parameters": {},
+      "ResultPath": "$.Instruction",
+      "Next": "Choice_InstructionState"
+    },
+    "Choice_InstructionState": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Instruction.backendInstructionStatus",
+          "StringEquals": "NOT_STARTED",
+          "Comment": "Not started",
+          "Next": "Display_IntroInstructions"
+        },
+        {
+          "Variable": "$.Instruction.backendInstructionStatus",
+          "StringEquals": "IN_PROGRESS",
+          "Comment": "In progress",
+          "Next": "Display_TakeSelfie_Manual"
+        },
+        {
+          "Variable": "$.Instruction.backendInstructionStatus",
+          "StringEquals": "PENDING",
+          "Comment": "Pending",
+          "Next": "Display_TakeSelfie_Manual"
+        },
+        {
+          "Variable": "$.Instruction.backendInstructionStatus",
+          "StringEquals": "REJECTED",
+          "Comment": "Rejected",
+          "Next": "Display_Blocked"
+        },
+        {
+          "Variable": "$.Instruction.backendInstructionStatus",
+          "StringEquals": "FAILED",
+          "Comment": "Failed",
+          "Next": "Error_Occurred"
+        },
+        {
+          "Variable": "$.Instruction.backendInstructionStatus",
+          "StringEquals": "COMPLETED",
+          "Comment": "Completed",
+          "Next": "Display_Success"
+        },
+        {
+          "Variable": "$.Instruction.backendInstructionStatus",
+          "StringEquals": "NOT_REQUIRED",
+          "Comment": "Not Required",
+          "Next": "End_Success"
+        }
+      ],
+      "Default": "Error_Occurred",
+      "Comment": "Check the instruction status"
+    },
+    "Choice_VerificationResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.VerificationResult.resultType",
+          "StringEquals": "success",
+          "Comment": "Check passed",
+          "Next": "Display_Success"
+        },
+        {
+          "Variable": "$.VerificationResult.resultType",
+          "StringEquals": "retry",
+          "Comment": "Retry requested",
+          "Next": "Display_TakeSelfie_Manual"
+        },
+        {
+          "Variable": "$.VerificationResult.resultType",
+          "StringEquals": "rejected",
+          "Comment": "Check failed",
+          "Next": "Display_Blocked"
+        },
+        {
+          "Variable": "$.VerificationResult.resultType",
+          "StringEquals": "failed",
+          "Comment": "Error occurred",
+          "Next": "Error_Occurred"
+        }
+      ],
+      "Default": "Error_Occurred",
+      "Comment": "Check the instruction status"
+    },
+    "Display_TakeSelfie_Manual": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:TakeManualSelfieTask",
+      "Parameters": {},
+      "ResultPath": "$.Sanity",
+      "Next": "Choice_PhotoSanityCheck"
+    },
+    "Display_SelfieReview": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:SelfieReviewTask",
+      "Parameters": {},
+      "ResultPath": "$.UserAction",
+      "Next": "Choice_RetakeSubmit"
+    },
+    "Display_SanityFailure": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:SanityFailureTask",
+      "Parameters": {},
+      "ResultPath": "$.garbage",
+      "Next": "Display_TakeSelfie_Manual"
+    },
+    "Choice_RetakeSubmit": {
+      "Type": "Choice",
+      "Comment": "Check whether user selected Submit or Retake",
+      "Choices": [
+        {
+          "Variable": "$.UserAction.resultType",
+          "StringEquals": "retakePhoto",
+          "Next": "Display_TakeSelfie_Manual",
+          "Comment": "Retake photo"
+        },
+        {
+          "Variable": "$.UserAction.resultType",
+          "StringEquals": "submitPhoto",
+          "Next": "Display_Pending",
+          "Comment": "Submit photo"
+        }
+      ],
+      "Default": "Error_Occurred"
+    },
+    "Choice_BlockingNonBlocking": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.ImageUpload.workflowType",
+          "StringEquals": "BLOCKING",
+          "Next": "Receive_SelfieVerificationResult",
+          "Comment": "Blocking"
+        },
+        {
+          "Variable": "$.ImageUpload.workflowType",
+          "StringEquals": "NON_BLOCKING",
+          "Next": "Display_Success",
+          "Comment": "Nonblocking"
+        }
+      ],
+      "Default": "Error_Occurred"
+    },
+    "Display_Pending": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:PendingTask",
+      "Parameters": {},
+      "ResultPath": "null",
+      "Next": "Perform_ImageUpload"
+    },
+    "Perform_ImageUpload": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:ImageUploaderTask",
+      "Parameters": {},
+      "ResultPath": "$.ImageUpload",
+      "Next": "Choice_UploadCompleted"
+    },
+    "Choice_UploadCompleted": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.ImageUpload.uploadSuccess",
+          "BooleanEquals": true,
+          "Next": "Choice_BlockingNonBlocking",
+          "Comment": "Success"
+        },
+        {
+          "Variable": "$.ImageUpload.uploadSuccess",
+          "BooleanEquals": false,
+          "Next": "Error_Occurred",
+          "Comment": "Error"
+        }
+      ],
+      "Default": "Error_Occurred"
+    },
+    "Display_Success": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:SuccessTask",
+      "Parameters": {},
+      "ResultPath": "null",
+      "Next": "End_Success"
+    },
+    "Display_Blocked": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:BlockedTask",
+      "Parameters": {},
+      "ResultPath": "null",
+      "Next": "Error_Occurred"
+    },
+    "Choice_PhotoSanityCheck": {
+      "Type": "Choice",
+      "Comment": "Check whether photo passed local sanity check",
+      "Choices": [
+        {
+          "Variable": "$.Sanity.resultType",
+          "StringEquals": "photoCaptured",
+          "Next": "Display_SelfieReview",
+          "Comment": "Passed"
+        },
+        {
+          "Variable": "$.Sanity.resultType",
+          "StringEquals": "photoCapturedWithError",
+          "Next": "Display_SanityFailure",
+          "Comment": "Failed sanity"
+        }
+      ],
+      "Default": "Error_Occurred"
+    },
+    "End_Success": {
+      "Type": "Pass",
+      "Parameters": {
+        "success": true
+      },
+      "ResultPath": "$.SentinelSelfieCheckResult",
+      "End": true
+    },
+    "Error_Occurred": {
+      "Type": "Pass",
+      "Comment": "Collection point state for all error paths.",
+      "Parameters": {},
+      "ResultPath": "$.garbage",
+      "Next": "Output_BlockOnErrorsWeblab"
+    },
+    "Output_BlockOnErrorsWeblab": {
+      "Type": "Task",
+      "Resource": "rabbit:sentinel:OutputDataStoreTask",
+      "Comment": "Injects dataStore values into the state machine. This state can safely be inserted anywhere to ensure the state machine has correct data.",
+      "ResultPath": "$.DataStore",
+      "Next": "Choice_BlockOnErrors",
+      "Parameters": {}
+    },
+    "Choice_BlockOnErrors": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.DataStore.weblabs.blockOnErrorsEnabled",
+          "BooleanEquals": true,
+          "Next": "Display_Blocked",
+          "Comment": "BlockOnErrors enabled"
+        }
+      ],
+      "Default": "End_Errored"
+    },
+    "End_Errored": {
+      "Type": "Pass",
+      "Parameters": {
+        "success": false
+      },
+      "ResultPath": "$.SentinelSelfieCheckResult",
+      "End": true
+    }
+  }
+}

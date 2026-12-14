@@ -1,0 +1,17 @@
+{
+   "Aspects": [
+      {
+         "Type": "Extension",
+         "Resource": "rabbit:platform:RuntimeSpinner",
+         "Parameters": {
+            "optout": true
+         },
+         "Extension": {
+            "integrationPoint": "Before",
+            "states": [
+               "TextCustomer"
+            ]
+         }
+      }
+   ]
+}

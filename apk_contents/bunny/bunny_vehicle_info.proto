@@ -1,0 +1,62 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.bunny;
+
+message BunnyVehicleInfo {
+    // Timestamp in seconds since Unix epoch
+    double timestamp = 1;
+
+    // Vehicle type
+    string van_type = 2;
+
+    // The current vehicle navigation state.
+    // Use this to determine if the vehicle is Navigating, Arriving, ParkedAtStop or other.
+    enum VehicleNavigationState {
+        VEHICLE_NAVIGATION_STATE_UNKNOWN = 0;
+        VEHICLE_NAVIGATION_STATE_NAVIGATING = 1;
+        VEHICLE_NAVIGATION_STATE_ARRIVING = 2;
+        VEHICLE_NAVIGATION_STATE_PARKED_AT_STOP = 3;
+        VEHICLE_NAVIGATION_STATE_OTHER = 4;
+        VEHICLE_NAVIGATION_STATE_SELECTED = 5;
+        VEHICLE_NAVIGATION_STATE_BREAK = 6;
+        VEHICLE_NAVIGATION_STATE_INITIALIZING = 7;
+        VEHICLE_NAVIGATION_STATE_READY = 8;
+    }
+    VehicleNavigationState vehicle_navigation_state = 3;
+
+    // The current driver proximity state.
+    // If this is ERROR, the robot will trigger a hardware-level halt.
+    enum DriverProximityState {
+        DRIVER_PROXIMITY_STATE_UNKNOWN = 0;
+        DRIVER_PROXIMITY_STATE_REMOTE = 1; // Driver is far from vehicle and key fob is not detected.
+        DRIVER_PROXIMITY_STATE_NEAR = 2; // Driver is near the vehicle and key fob is detected.
+        DRIVER_PROXIMITY_STATE_IMMEDIATE = 3; // Vehicle door opened and Driver is really close to the vehicle.
+        DRIVER_PROXIMITY_STATE_OCCUPIED = 4; // Driver is sitting in the driver seat.
+    }
+    DriverProximityState driver_proximity_state = 4;
+
+    // The current vehicle gear state.
+    // Use this to determine if the vehicle is park, drive or reverse.
+    enum VehicleGearState {
+        VEHICLE_GEAR_STATE_UNKNOWN = 0;
+        VEHICLE_GEAR_STATE_PARK = 1;
+        VEHICLE_GEAR_STATE_REVERSE = 2;
+        VEHICLE_GEAR_STATE_NEUTRAL = 3;
+        VEHICLE_GEAR_STATE_DRIVE = 4;
+        VEHICLE_GEAR_STATE_INVALID = 5;
+    }
+    VehicleGearState vehicle_gear_state = 5;
+
+    enum RabbitNavigationState {
+        RABBIT_NAVIGATION_STATE_UNKNOWN = 0;
+        RABBIT_NAVIGATION_STATE_ACTIVATE_STOP = 1;
+        RABBIT_NAVIGATION_STATE_REATTEMPT_STOP = 2;
+        RABBIT_NAVIGATION_STATE_START_NAVIGATION = 3;
+        RABBIT_NAVIGATION_STATE_ARRIVE_AT_STOP = 4;
+        RABBIT_NAVIGATION_STATE_UPDATE_STOP = 5;
+        RABBIT_NAVIGATION_STATE_IM_ALREADY_HERE = 6;
+    }
+    RabbitNavigationState rabbit_navigation_state = 6;
+
+    string stop_id = 7;
+}

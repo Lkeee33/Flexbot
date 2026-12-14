@@ -1,0 +1,73 @@
+{
+  "reminders": [
+    {
+      "returnLocation": {
+        "name": "DAU1 Amazon Delivery Station",
+        "geoCoordinates": { "latitude": 30.449305, "longitude": -97.707586 },
+        "addressLine1": "4616-6 W Howard Ln",
+        "addressLine2": "",
+        "addressLine3": "",
+        "city": "Austin",
+        "state": "TX",
+        "postalCode": "78728",
+        "country": "US"
+      },
+      "returnLocationId": "123",
+      "returnLocationRoadsideGeoCoordinates": { "latitude": 30.449305, "longitude": -97.707586 },
+      "operatingEntity": "ATREX",
+      "returnableItems": [
+        {
+          "itemType": "TR",
+          "trId": "1234",
+          "trObjectBoxSize": "BOX_SIZE_MEDIUM",
+          "trObjectBoxType": "BOX_TYPE_BOX",
+          "scannableId": "1234",
+          "driverAssist": "Joshua Tree",
+          "minimumRequiredAge": 0,
+          "returnDeadline": "1642169701",
+          "reservationId": "reservationId"
+        }
+      ]
+    },
+    {
+      "returnLocation": {
+        "name": "UWA3 Amazon Delivery Station",
+        "geoCoordinates": { "latitude": 47.608013, "longitude": -122.335167 },
+        "addressLine1": "600 Seattle Dr",
+        "addressLine2": "",
+        "addressLine3": "",
+        "city": "Seattle",
+        "state": "WA",
+        "postalCode": "98731",
+        "country": "US"
+      },
+      "returnLocationId": "456",
+      "returnLocationRoadsideGeoCoordinates": { "latitude": 47.608013, "longitude": -122.335167 },
+      "operatingEntity": "AMZL",
+      "returnableItems": [
+        {
+          "itemType": "TR",
+          "trId": "2222",
+          "trObjectBoxSize": "BOX_SIZE_LARGE",
+          "trObjectBoxType": "BOX_TYPE_BOX",
+          "scannableId": "2222",
+          "driverAssist": "San Diego",
+          "minimumRequiredAge": 21,
+          "returnDeadline": "1683322384",
+          "reservationId": "reservationId-2"
+        },
+        {
+          "itemType": "TR",
+          "trId": "3333",
+          "trObjectBoxSize": "BOX_SIZE_SMALL",
+          "trObjectBoxType": "BOX_TYPE_BOX",
+          "scannableId": "3333",
+          "driverAssist": "",
+          "minimumRequiredAge": 0,
+          "returnDeadline": "1683322384",
+          "reservationId": "reservationId-3"
+        }
+      ]
+    }
+  ]
+}

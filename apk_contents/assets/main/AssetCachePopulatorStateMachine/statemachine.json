@@ -1,0 +1,192 @@
+{
+    "Comment": "State Machine used to populate the asset cache store",
+    "StartAt": "SetMaxBatchSize",
+    "States": {
+        "SetMaxBatchSize": {
+            "Comment": "Sets max batch size for assets that can be downloaded in parallel",
+            "Type": "Pass",
+            "Parameters": {
+                "maxBatchSizeForDownload": 25
+            },
+            "ResultPath": "$.maxBatchSizeForDownloadResult",
+            "Next": "SetMaxCacheSize"
+        },
+        "SetMaxCacheSize": {
+            "Comment": "Sets the upper limit to the size on disk that assets of a particular type can be",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.assetType",
+                    "StringEquals": "GUIDANCE_IMAGE",
+                    "Next": "SetGuidanceImageMaxCacheSize"
+                },
+                {
+                    "Variable": "$.assetType",
+                    "StringEquals": "POD_VECTOR",
+                    "Next": "SetPodVectorMaxCacheSize"
+                },
+                {
+                    "Variable": "$.assetType",
+                    "StringEquals": "POLAROID_IMAGE",
+                    "Next": "SetPolaroidImageMaxCacheSize"
+                }
+            ],
+            "Default": "SetDefaultMaxCacheSize"
+        },
+        "SetGuidanceImageMaxCacheSize": {
+            "Comment": "Sets max cache size for Guidance image assets",
+            "Type": "Pass",
+            "Parameters": {
+                "maxCacheSizeForGuidanceImages": 250
+            },
+            "ResultPath": "$.maxCacheSizeForGuidanceImagesResult",
+            "Next": "SelectAllAssetsFromDataStore"
+        },
+        "SetPodVectorMaxCacheSize": {
+            "Comment": "Sets max cache size for POD vector assets",
+            "Type": "Pass",
+            "Parameters": {
+                "maxCacheSizeForPodVectors": 250
+            },
+            "ResultPath": "$.maxCacheSizeForPodVectorsResult",
+            "Next": "SelectAllAssetsFromDataStore"
+        },
+        "SetPolaroidImageMaxCacheSize": {
+            "Comment": "Sets max cache size for Polaroid image assets",
+            "Type": "Pass",
+            "Parameters": {
+                "maxCacheSizeForPolaroidImages": 250
+            },
+            "ResultPath": "$.maxCacheSizeForPolaroidImagesResult",
+            "Next": "SelectAllAssetsFromDataStore"
+        },
+        "SetDefaultMaxCacheSize": {
+            "Comment": "Sets default max cache size",
+            "Type": "Pass",
+            "Parameters": {
+                "defaultMaxCacheSize": 15
+            },
+            "ResultPath": "$.defaultMaxCacheSizeResult",
+            "Next": "SelectAllAssetsFromDataStore"
+        },
+        "SelectAllAssetsFromDataStore": {
+            "Comment": "Retrieve all asset records from data store to allow diff for downloads",
+            "Type": "Task",
+            "Parameters": {
+                "queries": [
+                    {
+                        "table": "asset"
+                    }
+                ]
+            },
+            "ResultPath": "$.dataStoreResponse",
+            "Resource": "rabbit:Select",
+            "Next": "SelectAssetRecordsOnDiskFromDataStoreResponse"
+        },
+        "SelectAssetRecordsOnDiskFromDataStoreResponse": {
+            "Comment": "Select array of asset records on disk from data store response",
+            "Type": "Pass",
+            "InputPath": "$.dataStoreResponse.records[0].data",
+            "ResultPath": "$.assetRecordsOnDisk",
+            "Next": "FilterAssetKeyRecordsToDownload"
+        },
+        "FilterAssetKeyRecordsToDownload": {
+            "Comment": "Filter all the asset ids for which a valid remote URL does not exist. Filtering needs to take into account asset URL record creation timestamp and asset URL validity duration. The output is the list asset records that need to be fetched using bulk asset request",
+            "Type": "Task",
+            "Parameters": {
+                "assetsRequired.$": "$.assetsRequired",
+                "assetRecordsOnDisk.$": "$.assetRecordsOnDisk"
+            },
+            "ResultPath": "$.assetKeyRecordsToDownload",
+            "Resource": "rabbit:assetManagement:FilterAssetsToDownloadTask",
+            "Next": "RetrieveAssetKeyRecords"
+        },
+        "RetrieveAssetKeyRecords": {
+            "Comment": "This task sends a request over message bus and receives a response",
+            "Type": "Task",
+            "Parameters": {
+                "assetsRequired.$": "$.assetsRequired",
+                "assetKeyRecordsToDownload.$": "$.assetKeyRecordsToDownload",
+                "transporterId.$": "$.transporterId"
+            },
+            "ResultPath": "$.bulkAssetDownloadResponseMessage",
+            "Resource": "rabbit:assetManagement:RetrieveAssetIdRecordsTask",
+            "Next": "UpdateAssetStoreWithRemoteURLs"
+        },
+        "UpdateAssetStoreWithRemoteURLs": {
+            "Comment": "This state updates the asset store with the BulkAssetDownloadResponseMessage",
+            "Type": "Task",
+            "Parameters": {
+                "records": [
+                    {
+                        "metadata": {
+                            "table": "asset"
+                        },
+                        "data.$": "$.bulkAssetDownloadResponseMessage.responses"
+                    }
+                ]
+            },
+            "ResultPath": null,
+            "Resource": "rabbit:Upsert",
+            "Next": "ReselectAllAssetsFromDataStore"
+        },
+        "ReselectAllAssetsFromDataStore": {
+            "Comment": "Retrieve all asset records from data store to allow diff for downloads",
+            "Type": "Task",
+            "Parameters": {
+                "queries": [
+                    {
+                        "table": "asset"
+                    }
+                ]
+            },
+            "ResultPath": "$.dataStoreResponse",
+            "Resource": "rabbit:Select",
+            "Next": "ReselectAssetRecordsOnDiskFromDataStoreResponse"
+        },
+        "ReselectAssetRecordsOnDiskFromDataStoreResponse": {
+            "Comment": "Select array of asset records on disk from data store response",
+            "Type": "Pass",
+            "InputPath": "$.dataStoreResponse.records[0].data",
+            "ResultPath": "$.assetRecordsOnDisk",
+            "Next": "GetPrioritizedAssetDownloadOrder"
+        },
+        "GetPrioritizedAssetDownloadOrder": {
+            "Comment": "This state is to accommodate any kind of prioritization that needs to be enforced when downloading the assets. Not needed at this time",
+            "Type": "Pass",
+            "Next": "GetConsolidatedAssetDownloadList"
+        },
+        "GetConsolidatedAssetDownloadList": {
+            "Comment": "This state consolidates the list of assets that need to be downloaded and returns a list of AssetKey to be downloaded. This would include newly fetched asset records using the bulk request as well as asset URLs that were downloaded but whose assets were not yet downloaded to disk",
+            "Type": "Task",
+            "Parameters": {
+                "assetsRequired.$": "$.assetsRequired",
+                "assetRecordsOnDisk.$": "$.assetRecordsOnDisk"
+            },
+            "ResultPath": "$.assetKeysToDownload",
+            "Resource": "rabbit:assetManagement:GetConsolidatedAssetDownloadListTask",
+            "Next": "DownloadAssets"
+        },
+        "DownloadAssets": {
+            "Comment": "Start download of assets that still need to be downloaded based on output of previous state. This task handler should also periodically trigger RabbitStopExecutionUpsertDataStateMachine programmatically to batch update asset records in the asset data store as the download of assets complete",
+            "Type": "Task",
+            "Parameters": {
+                "assetKeysToDownload.$": "$.assetKeysToDownload",
+                "assetsRequired.$": "$.assetsRequired",
+                "maxBatchSizeForDownload.$": "$.maxBatchSizeForDownloadResult.maxBatchSizeForDownload",
+                "maxCacheSizeForGuidanceImages.$": "$.maxCacheSizeForGuidanceImagesResult.maxCacheSizeForGuidanceImages",
+                "maxCacheSizeForPodVectors.$": "$.maxCacheSizeForPodVectorsResult.maxCacheSizeForPodVectors",
+                "maxCacheSizeForPolaroidImages.$": "$.maxCacheSizeForPolaroidImagesResult.maxCacheSizeForPolaroidImages",
+                "defaultMaxCacheSize.$": "$.defaultMaxCacheSizeResult.defaultMaxCacheSize"
+            },
+            "ResultPath": "$.downloadedAssets",
+            "Resource": "rabbit:assetManagement:DownloadAssetsTask",
+            "Next": "AssetCachePopulationComplete"
+        },
+        "AssetCachePopulationComplete": {
+            "Comment": "Final state of Bulk Asset Download",
+            "Type": "Pass",
+            "End": true
+        }
+    }
+}

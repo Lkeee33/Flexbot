@@ -1,0 +1,165 @@
+{
+  "StartAt": "ShouldShowDriverGuidance",
+  "States": {
+    "ShouldShowDriverGuidance": {
+      "Type": "Choice",
+      "Comment": "Only if the activity has access code and delivery note available, try to show guidance for that",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.deliveryNoteAvailable",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.accessCodeAvailable",
+            "BooleanEquals": true
+          }
+        ],
+        "Next": "RetrieveGuidanceDocuments"
+      }],
+      "Default": "DefaultSuccessState"
+    },
+    "RetrieveGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for access code and delivery note spotlight guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          { "id": "DeliveryNoteSpotlightGuidance", "type": "SpotlightGuidance"},
+          { "id": "AccessCodeSpotlightGuidance", "type": "SpotlightGuidance" }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidances",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it. Order of the guidances listed here is the order in which the spotlights will be shown",
+      "Type": "Task",
+      "InputPath": "$.eligibleGuidances",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "DeliveryNoteSpotlightGuidance", "guidanceContent.$": "$.DeliveryNoteSpotlightGuidance"},
+          { "documentId": "AccessCodeSpotlightGuidance", "guidanceContent.$": "$.AccessCodeSpotlightGuidance"}
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidances"
+    },
+    "ShouldProcessGuidances": {
+      "Type": "Choice",
+      "InputPath": "$",
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Choices": [{
+        "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "ShowSpotlightGuidance"
+      }],
+      "Default": "DefaultSuccessState"
+    },
+    "ShowSpotlightGuidance": {
+      "Type": "Task",
+      "Comment": "Show spotlight guidances to the user. This state *can* present multiple spotlights",
+      "Parameters": {
+        "guidanceDocuments.$": "$.retrieveGuidanceStatusResult.pendingGuidances",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:ShowSpotlight",
+      "ResultPath": "$.showSpotlightGuidanceResult",
+      "Next": "UpdateGuidanceStatus"
+    },
+    "UpdateGuidanceStatus": {
+      "Type": "Task",
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "DeliveryNoteSpotlightGuidance", "guidanceContent.$": "$.eligibleGuidances.DeliveryNoteSpotlightGuidance", "guidanceStatus.$": "$.showSpotlightGuidanceResult.spotlightCompletions.DeliveryNoteSpotlightGuidance"},
+          { "documentId": "AccessCodeSpotlightGuidance", "guidanceContent.$": "$.eligibleGuidances.AccessCodeSpotlightGuidance", "guidanceStatus.$": "$.showSpotlightGuidanceResult.spotlightCompletions.AccessCodeSpotlightGuidance"}
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForDeliveryNoteSpotlight"
+    },
+    "ShouldUpdateRiseForDeliveryNoteSpotlight": {
+      "Type": "Choice",
+      "Comment": "Decide if a RISe event is neccessary for delivery note spotlight suggestion. TODO; When support for 'Map' is available, the 'Choice' and 'Send' state will be modified to use 'Map' state",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showSpotlightGuidanceResult.spotlightCompletions.DeliveryNoteSpotlightGuidance",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showSpotlightGuidanceResult.spotlightCompletions.DeliveryNoteSpotlightGuidance",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForDeliveryNote"
+      }],
+      "Default": "ShouldUpdateRiseForAccessCodeSpotlight"
+    },
+    "SendRiseEventForDeliveryNote": {
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Comment": "Send RISe event for delivery note spotlight suggestion. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Parameters": {
+        "documentId": "DeliveryNotesSpotlightGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGuidances.DeliveryNoteSpotlightGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGuidances.DeliveryNoteSpotlightGuidance.suggestionId",
+          "experimentId.$": "$.eligibleGuidances.DeliveryNoteSpotlightGuidance.experimentId",
+          "status.$": "$.showSpotlightGuidanceResult.spotlightCompletions.DeliveryNoteSpotlightGuidance",
+          "isTrainingEnabled.$": "$.isTrainingEnabled"
+        },
+        "eventType": "SpotlightGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForDeliveryNoteResult",
+      "Next": "ShouldUpdateRiseForAccessCodeSpotlight"
+    },
+    "ShouldUpdateRiseForAccessCodeSpotlight": {
+      "Type": "Choice",
+      "Comment": "Decide if a RISe event is neccessary for access code spolight suggestion. TODO; When support for 'Map' is available, the 'Choice' and 'Send' state will be modified to use 'Map' state",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showSpotlightGuidanceResult.spotlightCompletions.AccessCodeSpotlightGuidance",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showSpotlightGuidanceResult.spotlightCompletions.AccessCodeSpotlightGuidance",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForAccessCode"
+      }],
+      "Default": "DefaultSuccessState"
+    },
+    "SendRiseEventForAccessCode": {
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Comment": "Send RISe event for access Code spotlight suggestion. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Parameters": {
+        "documentId": "AccessCodeSpotlightGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGuidances.AccessCodeSpotlightGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGuidances.AccessCodeSpotlightGuidance.suggestionId",
+          "experiment.$": "$.eligibleGuidances.AccessCodeSpotlightGuidance.experimentId",
+          "status.$": "$.showSpotlightGuidanceResult.spotlightCompletions.AccessCodeSpotlightGuidance",
+          "isTrainingEnabled.$": "$.isTrainingEnabled"
+        },
+        "eventType": "SpotlightGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForAccessCodeResult",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    }
+  }
+}

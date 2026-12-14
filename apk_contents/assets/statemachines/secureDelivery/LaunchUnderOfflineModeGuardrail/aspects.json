@@ -1,0 +1,14 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "ObserveDeviceConnectivity",
+      "Style": "ModalDialog"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "OfflineModeGuardrailDialog",
+      "Style": "ModalDialog"
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+    "Comment": "State machine for last hundred yards",
+    "Version": "1.0",
+    "StartAt": "CheckForHelpMenuRestart",
+    "States": {
+        "CheckForHelpMenuRestart": {
+            "Comment": "Check if we are returning from help menu",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.Lifecycle",
+                    "StringEquals": "Restart",
+                    "Next": "SetExceptionFulfillments"
+                }
+            ],
+            "Default": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+            "Comment": "TODO: https://issues.amazon.com/issues/RABBIT-14752. Remove this from state-machine once platform team supports resource access.",
+            "Type": "Task",
+            "Parameters": {
+                "stringResNames": [
+                    "selectReasonLockerIssue",
+                    "selectReasonAccessProblem",
+                    "returnItemsMissingTitle",
+                    "returnItemsDamagedTitle",
+                    "selectReasonShipmentNotReady",
+                    "selectReasonBusinessClosed",
+                    "selectReasonAddressNotFound"
+                ]
+            },
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "ResultPath": "$.localizedStrings",
+            "Next": "DetermineIfStagingScanIsNeeded"
+        },
+        "SetExceptionFulfillments": {
+            "Type": "Pass",
+            "InputPath": "$.helpMenuOutput.updatedFulfillments",
+            "ResultPath": "$.exceptionFulfillments",
+            "Next": "ConsolidateAndSaveUpdates"
+        },
+        "ConsolidateAndSaveUpdates": {
+            "Comment": "Consolidate fulfillments statuses and save updates to db",
+            "Type": "Task",
+            "Resource":"rabbit:platform:StateMachineLaunchTask",
+            "Parameters": {
+                "stateMachineName.$": "$.consolidateAndSaveUpdatesStateMachine",
+                "stateMachineInput": {
+                    "fulfillmentIds.$":"$.models.fulfillments[*].id",
+                    "fulfillmentUpdatesMap.$":"$.exceptionFulfillments"
+                },
+                "launchInBackground": true
+            },
+            "ResultPath": "$.consolidateAndSaveUpdatesResult",
+            "Next": "UpdatedInMemoryFulfillments"
+        },
+        "UpdatedInMemoryFulfillments": {
+            "Type": "Pass",
+            "InputPath": "$.consolidateAndSaveUpdatesResult.fulfillments",
+            "ResultPath": "$.models.fulfillments",
+            "Next": "EvaluateStopExecutionStatus"
+        },
+        "EvaluateStopExecutionStatus": {
+            "Comment": "Evaluate status of the stop",
+            "Type": "Task",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Parameters": {
+                "stateMachineName.$": "$.stopStatusEvaluator",
+                "stateMachineInput.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.models)",
+                "launchInBackground": true
+            },
+            "ResultPath": "$.stopExecutionStatusResult",
+            "Next": "CheckStopStatus"
+        },
+        "CheckStopStatus": {
+            "Comment": "Check if stop has pending work",
+            "Type": "Choice",
+            "InputPath": "$.stopExecutionStatusResult",
+            "Choices": [
+                {
+                    "Not": {
+                        "Variable": "$.status",
+                        "StringEquals": "EXECUTABLE"
+                    },
+                    "Next": "ExitWithErrorWithoutSelection"
+                }
+            ],
+            "Default": "DetermineIfStagingScanIsNeeded"
+        },
+        "DetermineIfStagingScanIsNeeded": {
+            "Comment": "Determine if any of the fulfillments still need staging scan. TODO: https://issues.amazon.com/issues/MILANO-248.",
+            "Type": "Pass",
+            "Result": {
+                "isScanNeeded": false
+            },
+            "ResultPath": "$.stagingScanResult",
+            "Next": "LastHundredYardsOverview"
+        },
+        "LastHundredYardsOverview": {
+            "Comment": "Show Last Hundred Yards Overview",
+            "Type": "Task",
+            "Resource": "rabbit:lasthundredyards:OverviewTask",
+            "Parameters": {
+                "stop.$":  "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllDataForStop)"
+            },
+            "ResultPath": "$.lastHundredYardsOverview",
+            "Next": "CheckIfStagingScanIsNeeded"
+        },
+        "CheckIfStagingScanIsNeeded": {
+            "Comment": "Route to appropriate state based on staging scan status",
+            "Type": "Choice",
+            "InputPath": "$.stagingScanResult",
+            "Choices": [
+                {
+                    "Variable": "$.isScanNeeded",
+                    "BooleanEquals": true,
+                    "Next": "PerformStagingScan"
+                }
+            ],
+            "Default": "ShowSubStopSelection"
+        },
+        "PerformStagingScan": {
+            "Comment": "Do stage scan for necessary packages. TODO: https://issues.amazon.com/issues/MILANO-248.",
+            "Type": "Pass",
+            "ResultPath": "$.performStagingScanResult",
+            "Next": "ShowSubStopSelection"
+        },
+        "ShowSubStopSelection": {
+            "Comment": "Show substop selection. Select all fulfillments for testing purpose before replacing with actual state. TODO: https://issues.amazon.com/issues/MILANO-248.",
+            "Type": "Pass",
+            "InputPath": "$.models.fulfillments[*]",
+            "ResultPath": "$.selectedFulfillments",
+            "Next": "DetermineFulfillmentStateMachineToExecute"
+        },
+        "DetermineFulfillmentStateMachineToExecute": {
+            "Comment": "Determine FSM to execute for selected fulfillments. TODO: https://issues.amazon.com/issues/MILANO-248.",
+            "Type": "Pass",
+            "Result": {
+                "statemachine": "CounterWorkflowStateMachine"
+            },
+            "ResultPath": "$.determineFulfillmentStateMachineResult",
+            "Next": "GeofenceIfNecessary"
+        },
+        "GeofenceIfNecessary": {
+            "Comment": "Geofence if required and not geofenced. TODO: https://issues.amazon.com/issues/MILANO-248.",
+            "Type": "Pass",
+            "ResultPath": "$.geofenceResult",
+            "Next": "DetermineCompletionStatus"
+        },
+        "DetermineCompletionStatus": {
+            "Comment": "Determine status based on exception fulfillments",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.exceptionFulfillments",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.exceptionFulfillments.length()",
+                            "NumericGreaterThan": 0
+                        }
+                    ],
+                    "Next": "ExitWithError"
+                }
+            ],
+            "Default": "ExitWithoutError"
+        },
+        "ExitWithErrorWithoutSelection": {
+            "Comment": "Pass state to exit with error and without selection",
+            "Type": "Pass",
+            "Parameters": {
+                "status": "COMPLETED_WITH_EXCEPTIONS"
+            },
+            "End": true
+        },
+        "ExitWithError": {
+            "Comment": "Pass state to exit with error",
+            "Type": "Pass",
+            "Parameters": {
+                "status": "COMPLETED_WITH_EXCEPTIONS",
+                "selectedFulfillmentIds.$": "$.selectedFulfillments[*].id",
+                "stateMachineName.$": "$.determineFulfillmentStateMachineResult.statemachine"
+            },
+            "End": true
+        },
+        "ExitWithoutError": {
+            "Comment": "Pass state to exit without error",
+            "Type": "Pass",
+            "Parameters": {
+                "status": "COMPLETED_WITHOUT_EXCEPTIONS",
+                "selectedFulfillmentIds.$": "$.selectedFulfillments[*].id",
+                "stateMachineName.$": "$.determineFulfillmentStateMachineResult.statemachine"
+            },
+            "End": true
+        }
+    }
+}

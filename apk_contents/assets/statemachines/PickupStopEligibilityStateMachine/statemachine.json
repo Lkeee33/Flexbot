@@ -1,0 +1,225 @@
+{
+    "Comment": "SM to evaluate fulfillment data and other input to determine if Pickup Workflow will support execution for the given stop",
+    "Version": "1.0",
+    "StartAt": "PrepareOutputFormat",
+    "States": {
+        "PrepareOutputFormat": {
+            "Type": "Pass",
+            "Parameters": {
+                "isSupported": false,
+                "isSupportedMetricValue": 0.0,
+                "pickupType": "",
+                "error": ""
+            },
+            "ResultPath": "$.result",
+            "Next": "ValidateInput"
+        },
+        "ValidateInput": {
+            "Comment": "Ensure that the input data is valid. Should have a transpoter type and stop ID for the pickup stop.",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.stopId",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.transporterType",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.transporterType",
+                            "StringEquals": "DA"
+                        },
+                        {
+                            "Variable": "$.pickupVersion",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.pickupVersion",
+                            "StringEquals": "V1"
+                        }
+                    ],
+                    "Next": "FetchMarketTypeIds"
+                },
+                {
+                    "And": [
+                        {
+                            "Variable": "$.stopId",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.pickupVersion",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.pickupVersion",
+                            "StringEquals": "CONTROL"
+                        }
+                    ],
+                    "Next": "NotSupportedByVersion"
+                }
+            ],
+            "Default": "HandleInvalidInput"
+        },
+        "FetchMarketTypeIds": {
+            "Comment": "Select marketTypeId/clientAccountId",
+            "Type": "Pass",
+            "Parameters": {
+                "records.$": "$$.extension.datastore.FetchMarketTypeIdForFulfillmentsInStop"
+            },
+            "ResultPath": "$.fetchedData",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "HandleNoFulfillmentData"
+                }
+            ],
+            "Next": "CheckRecordSets"
+        },
+        "CheckRecordSets": {
+            "Comment": "Check if recordSets are present",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.fetchedData.records[0].data[0].clientMetaData.externalAccountId",
+                    "StringEquals": "SPEC_AMZL",
+                    "Next": "HandleAmzlMarketType"
+                },
+                {
+                    "Variable": "$.fetchedData.records[0].data[0].clientMetaData.externalAccountId",
+                    "StringEquals": "COMP",
+                    "Next": "HandleAmzlMarketType"
+                },
+                {
+                    "Variable": "$.fetchedData.records[0].data[0].clientMetaData",
+                    "IsPresent": true,
+                    "Next": "HandleNotSupportedPickup"
+                }
+            ],
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "HandleNoFulfillmentData"
+                }
+            ],
+            "Default": "HandleNoFulfillmentData"
+        },
+        "HandleInvalidInput": {
+            "Type": "Pass",
+            "Result": {
+                "isSupported": false,
+                "isSupportedMetricValue": 0.0,
+                "pickupType": "",
+                "error": "INVALID_INPUT"
+            },
+            "ResultPath": "$.result",
+            "Next": "CheckLegacyPickupType"
+        },
+        "NotSupportedByVersion": {
+            "Type": "Pass",
+            "Result": {
+                "isSupported": false,
+                "isSupportedMetricValue": 0.0,
+                "pickupType": "",
+                "error": "STOP_NOT_SUPPORTED_BY_VERSION"
+            },
+            "ResultPath": "$.result",
+            "Next": "CheckLegacyPickupType"
+        },
+        "HandleNoFulfillmentData": {
+            "Type": "Pass",
+            "Result": {
+                "isSupported": false,
+                "isSupportedMetricValue": 0.0,
+                "pickupType": "",
+                "error": "NO_FULFILLMENT_DATA"
+            },
+            "ResultPath": "$.result",
+            "Next": "CheckLegacyPickupType"
+        },
+        "HandleAmzlMarketType": {
+            "Type": "Pass",
+            "Result": "AMZL_DA_BULK_PICKUP",
+            "ResultPath": "$.pickupType",
+            "Next": "HandleSupportedPickup"
+        },
+        "HandleSupportedPickup": {
+            "Type": "Pass",
+            "Parameters": {
+                "isSupported": true,
+                "isSupportedMetricValue": 1.0,
+                "pickupType.$": "$.pickupType",
+                "error": ""
+            },
+            "ResultPath": "$.result",
+            "Next": "CheckLegacyPickupType"
+        },
+        "HandleNotSupportedPickup": {
+            "Type": "Pass",
+            "Parameters": {
+                "isSupported": false,
+                "isSupportedMetricValue": 0.0,
+                "pickupType.$": "$.fetchedData.records[0].data[0].clientMetaData",
+                "error": "UNSUPPORTED_MARKET_TYPE"
+            },
+            "ResultPath": "$.result",
+            "Next": "CheckLegacyPickupType"
+        },
+        "CheckLegacyPickupType": {
+            "Type":"Choice",
+            "Choices": [
+                {
+                    "Variable": "$.legacyPickupType",
+                    "IsPresent": true,
+                    "Next": "RecordMetricForStopSupportResult"
+                }
+            ],
+            "Default": "SetUnknownLegacyPickupType"
+        },
+        "SetUnknownLegacyPickupType": {
+            "Type": "Pass",
+            "Result": "UNKNOWN",
+            "ResultPath": "$.legacyPickupType",
+            "Next": "RecordMetricForStopSupportResult"
+        },
+        "RecordMetricForStopSupportResult": {
+            "Type": "Task",
+            "Comment": "Record user_updated_workflow metric",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "user_updated_workflow",
+                        "attributes": {
+                            "WORKFLOW_TYPE": "determine_pickup_support",
+                            "VERSION.$": "$.pickupVersion",
+                            "ACTION_TYPE": "fulfillment_pickup_type",
+                            "TRANSPORTER_TYPE": "DA",
+                            "PICKUP_TYPE.$": "$.result.pickupType",
+                            "FAILURE_REASON.$": "$.result.error",
+                            "DESCRIPTION.$": "$.legacyPickupType"
+                        },
+                        "metrics": {
+                            "IS_ENABLED.$": "$.result.isSupportedMetricValue"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "ExitWithResult"
+        },
+        "ExitWithResult": {
+            "Type": "Pass",
+            "OutputPath": "$.result",
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "Comment": "Fetch the AWF config and return it to the orchestrator",
+  "Version": "1.0",
+  "StartAt": "FetchAWFConfigForReservation",
+  "States": {
+    "FetchAWFConfigForReservation": {
+      "Type": "Task",
+      "Comment": "A headless task to fetch the AWF config and return it to the orchestrator",
+      "Resource": "rabbit:routeassignment:FetchAWFConfigForReservation",
+      "Parameters": {
+        "providerReservationId.$": "$.providerReservationId",
+        "sessionId": "$.sessionId",
+        "expectedWorkflowType": "UNIFIED_AUTO_ASSIGN"
+      },
+      "ResultPath": "$.awfConfigItem",
+      "OutputPath": "$.awfConfigItem",
+      "End": true
+    }
+  }
+}

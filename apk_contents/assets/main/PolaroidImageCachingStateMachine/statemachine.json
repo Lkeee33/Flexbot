@@ -1,0 +1,292 @@
+{
+    "Comment": "State Machine used to download and cache Polaroid images",
+    "StartAt": "ProcessAllImages",
+    "States": {
+        "ProcessAllImages": {
+            "Comment": "Calls the SM defined in ItemProcessor on input array of photoIds to download each photo",
+            "Type": "Map",
+            "MaxConcurrency": 2,
+            "ItemsPath": "$.photoData",
+            "ItemSelector": {
+                "transporterId.$": "$.transporterId",
+                "stopId.$": "$.stopId",
+                "addressId.$": "$.addressId",
+                "photoTag.$": "$$Map.Item.Value.photoTag",
+                "photoId.$": "$$Map.Item.Value.photoId"
+            },
+            "ItemProcessor": {
+                "StartAt": "RetrievePhotoIdFromDB",
+                "States": {
+                    "RetrievePhotoIdFromDB": {
+                        "Comment": "Attempt to retrieve the photoId and photoPath from DB to avoid duplicate downloads",
+                        "Type": "Task",
+                        "Resource": "rabbit:Select",
+                        "Parameters": {
+                            "queries": [
+                                {
+                                    "table": "polaroidImages",
+                                    "fields": [
+                                        "photoPath"
+                                    ],
+                                    "predicates": [
+                                        {
+                                            "operands": [
+                                                "photoId",
+                                                "$.photoId"
+                                            ],
+                                            "type": "eq"
+                                        }
+                                    ],
+                                    "type": ""
+                                }
+                            ]
+                        },
+                        "ResultPath": "$.retrievedPhotoPath",
+                        "Next": "DoesDBEntryExist"
+                    },
+                    "DoesDBEntryExist": {
+                        "Comment": "Determines whether the DB already has a photoPath saved for the photoId",
+                        "Type": "Choice",
+                        "Choices": [
+                            {
+                                "And": [
+                                    {
+                                        "Variable": "$.retrievedPhotoPath.records",
+                                        "IsPresent": true
+                                    },
+                                    {
+                                        "Variable": "$.retrievedPhotoPath.records.length()",
+                                        "NumericGreaterThan": 0
+                                    },
+                                    {
+                                        "Variable": "$.retrievedPhotoPath.records.data",
+                                        "IsPresent": true
+                                    },
+                                    {
+                                        "Variable": "$.retrievedPhotoPath.records.data.length()",
+                                        "NumericGreaterThan": 0
+                                    },
+                                    {
+                                        "Variable": "$.retrievedPhotoPath.records.data[0].photoPath",
+                                        "IsPresent": true
+                                    },
+                                    {
+                                        "Variable": "$.retrievedPhotoPath.records.data[0].photoPath.length()",
+                                        "NumericGreaterThan": 0
+                                    }
+                                ],
+                                "Next": "PhotoDownloadCompletionState"
+                            }
+                        ],
+                        "Default": "GetPhotoURL"
+                    },
+                    "GetPhotoURL": {
+                        "Comment": "Calls SPSS to get download URL for a given photoId",
+                        "Type": "Task",
+                        "Resource": "rabbit:polaroid:GetPhotoUrlTaskHandler",
+                        "InputPath": "$.photoId",
+                        "ResultPath": "$.photoUrl",
+                        "Catch": [
+                            {
+                                "ErrorEquals": [
+                                    "States.ALL"
+                                ],
+                                "ResultPath": "$.errorInfo",
+                                "Next": "RecordURLRetrievalFailureMetric"
+                            }
+                        ],
+                        "Next": "RecordURLRetrievalSuccessMetric"
+                    },
+                    "RecordURLRetrievalFailureMetric": {
+                        "Comment": "Records failure metric if photo URL can't be retrieved from SPSS",
+                        "Type": "Task",
+                        "Resource": "rabbit:common:RecordMetricsTask",
+                        "Parameters": {
+                            "events": [
+                                {
+                                    "eventName": "app_downloaded_content",
+                                    "attributes": {
+                                        "DOWNLOAD_TYPE": "PolaroidURLRetrieval",
+                                        "APP_GENERAL_WORKFLOW_ERROR": "$.errorInfo.Error",
+                                        "DESCRIPTION": "$.errorInfo.Cause",
+                                        "FILE_NAME": "$.photoId",
+                                        "STOP_ID": "$.stopId",
+                                        "TRANSPORTER_ID": "$.transporterId"
+                                    },
+                                    "metrics": {
+                                        "SUCCESS.$": 0.0
+                                    }
+                                }
+                            ]
+                        },
+                        "ResultPath": null,
+                        "Next": "PhotoDownloadCompletionState"
+                    },
+                    "RecordURLRetrievalSuccessMetric": {
+                        "Comment": "Records metric for successful retrieval of photo URL from SPSS",
+                        "Type": "Task",
+                        "Resource": "rabbit:common:RecordMetricsTask",
+                        "Parameters": {
+                            "events": [
+                                {
+                                    "eventName": "app_downloaded_content",
+                                    "attributes": {
+                                        "DOWNLOAD_TYPE": "PolaroidURLRetrieval",
+                                        "FILE_NAME": "$.photoId",
+                                        "STOP_ID": "$.stopId",
+                                        "TRANSPORTER_ID": "$.transporterId"
+                                    },
+                                    "metrics": {
+                                        "SUCCESS.$": 1.0
+                                    }
+                                }
+                            ]
+                        },
+                        "ResultPath": null,
+                        "Next": "DownloadPhoto"
+                    },
+                    "DownloadPhoto": {
+                        "Comment": "Downloads photo corresponding to photoId from given URL and stores to disk",
+                        "Type": "Task",
+                        "Resource": "rabbit:polaroid:DownloadPhotoTaskHandler",
+                        "Parameters": {
+                            "addressId.$": "$.addressId",
+                            "photoId.$": "$.photoId",
+                            "photoUrl.$": "$.photoUrl"
+                        },
+                        "ResultPath": "$.photoPath",
+                        "Catch": [
+                            {
+                                "ErrorEquals": [
+                                    "States.ALL"
+                                ],
+                                "ResultPath": "$.errorInfo",
+                                "Next": "RecordDownloadFailureMetric"
+                            }
+                        ],
+                        "Next": "RecordDownloadSuccessMetric"
+                    },
+                    "RecordDownloadFailureMetric": {
+                        "Comment": "Records failure metric when downloading photo fails",
+                        "Type": "Task",
+                        "Resource": "rabbit:common:RecordMetricsTask",
+                        "Parameters": {
+                            "events": [
+                                {
+                                    "eventName": "app_downloaded_content",
+                                    "attributes": {
+                                        "DOWNLOAD_TYPE": "PolaroidPhotoDownload",
+                                        "APP_GENERAL_WORKFLOW_ERROR": "$.errorInfo.Error",
+                                        "DESCRIPTION": "$.errorInfo.Cause",
+                                        "FILE_NAME": "$.photoId",
+                                        "STOP_ID": "$.stopId",
+                                        "TRANSPORTER_ID": "$.transporterId"
+                                    },
+                                    "metrics": {
+                                        "SUCCESS.$": 0.0
+                                    }
+                                }
+                            ]
+                        },
+                        "ResultPath": null,
+                        "Next": "PhotoDownloadCompletionState"
+                    },
+                    "RecordDownloadSuccessMetric": {
+                        "Comment": "Records metric when downloading and saving photo succeeds",
+                        "Type": "Task",
+                        "Resource": "rabbit:common:RecordMetricsTask",
+                        "Parameters": {
+                            "events": [
+                                {
+                                    "eventName": "app_downloaded_content",
+                                    "attributes": {
+                                        "DOWNLOAD_TYPE": "PolaroidPhotoDownload",
+                                        "FILE_NAME": "$.photoId",
+                                        "STOP_ID": "$.stopId",
+                                        "TRANSPORTER_ID": "$.transporterId"
+                                    },
+                                    "metrics": {
+                                        "SUCCESS.$": 1.0
+                                    }
+                                }
+                            ]
+                        },
+                        "ResultPath": null,
+                        "Next": "StorePhoto"
+                    },
+                    "StorePhoto": {
+                        "Comment": "Store platform specific disk path to photo in SM DB",
+                        "Type": "Task",
+                        "Resource": "rabbit:Upsert",
+                        "Parameters": {
+                            "records": [
+                                {
+                                    "metadata": {
+                                        "table": "polaroidImages"
+                                    },
+                                    "data": [
+                                        {
+                                            "id.$": "States.Format('{}/{}/{}, $.addressId, $photoId, $.photoPath)",
+                                            "stopId.$": "$.stopId",
+                                            "addressId.$": "$.addressId",
+                                            "photoId.$": "$.photoId",
+                                            "photoTag.$": "$.photoTag",
+                                            "photoPath.$": "$.photoPath"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ResultPath": null,
+                        "Next": "PhotoDownloadCompletionState"
+                    },
+                    "PhotoDownloadCompletionState": {
+                        "Comment": "Final state of the internal photo download SM",
+                        "Type": "Pass",
+                        "End": true
+                    }
+                }
+            },
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.errorInfo",
+                    "Next": "RecordAllPhotosDownloadFailureMetric"
+                }
+            ],
+            "Next": "AllPhotosDownloadCompletionState"
+        },
+        "RecordAllPhotosDownloadFailureMetric": {
+            "Comment": "Reports metrics if the Map state fails for any reason",
+            "Type": "Task",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "app_downloaded_content",
+                        "attributes": {
+                            "DOWNLOAD_TYPE": "PolaroidImageCachingSM",
+                            "APP_GENERAL_WORKFLOW_ERROR": "$.errorInfo.Error",
+                            "DESCRIPTION": "$.errorInfo.Cause",
+                            "FILE_NAME": "States.JsonToString($.photoIds)",
+                            "STOP_ID": "$.stopId",
+                            "TRANSPORTER_ID": "$.transporterId"
+                        },
+                        "metrics": {
+                            "SUCCESS.$": 0.0
+                        }
+                    }
+                ]
+            },
+            "ResultPath": null,
+            "Next": "AllPhotosDownloadCompletionState"
+        },
+        "AllPhotosDownloadCompletionState": {
+            "Comment": "Default end state for SM",
+            "Type": "Pass",
+            "End": true
+        }
+    }
+}

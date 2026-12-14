@@ -1,0 +1,14 @@
+{
+  "module" : "com.amazon.rabbit.workload.feedback",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.workload.feedback.StateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:workload:feedback:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.android.workload.feedback.WorkloadFeedbackStateMachineDataSynchronizer"
+      }
+    }
+  ]
+}

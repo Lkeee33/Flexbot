@@ -1,0 +1,596 @@
+{
+  "Comment": "This state machine handled the workflow for picking up customer returns for Project 180",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "SpanStart_FirstTimeLaunch_PresentInstructions"
+    },
+    "SpanStart_FirstTimeLaunch_PresentInstructions": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "P180UnifiedPickupFirstTimeLaunchPresentInstructions"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanStartTask",
+      "Next": "SpanTimeStart_FirstTimeLaunch_PresentInstructions"
+    },
+    "SpanTimeStart_FirstTimeLaunch_PresentInstructions": {
+      "Type": "Pass",
+      "Parameters": {
+        "miliseconds.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.spanStartTime_FirstTimeLaunch_PresentInstructions",
+      "Next": "SetWorkflowKey"
+    },
+    "SetWorkflowKey": {
+      "Type": "Pass",
+      "Parameters": {
+        "key": "GENERIC_LABEL_CUSTOMER_RETURN"
+      },
+      "ResultPath": "$.workflowKey",
+      "Next": "InitializeResultModel"
+    },
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Comment": "Initialize the result object that will be the output of this FSM.",
+      "Result": {
+        "workflowUpdates": {
+          "updatedFulfillments": {}
+        },
+        "scanResults": {},
+        "exceptionFulfillmentUpdates": {}
+      },
+      "ResultPath": "$.results",
+      "Next": "ConvertModelBundles"
+    },
+    "ConvertModelBundles": {
+      "Type": "Task",
+      "Comment": "This task converts and replaces flat itinerary models, e.g. substops, into hierarchal models, e.g. SubstopBundles, in the input file",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.models",
+      "Next": "EvaluatePendingInputFulfillments"
+    },
+    "EvaluatePendingInputFulfillments": {
+      "Type": "Pass",
+      "Comment": "Evaluate the subset of fulfillments passed to this FSM, which are either IN_PROGRESS or NOT_STARTED. Note COMPLETED fulfillments can be passed to the FSM in the case of partial reattempts.",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED')]"
+      },
+      "ResultPath": "$.pendingInputFulfillments",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames": [
+          "unifiedPickupCollectReturnTitle",
+          "unifiedPickupCollectReturnHeader",
+          "unifiedPickupCollectReturnBody",
+          "unifiedPickupScanGenericLabelsTitle",
+          "unifiedPickupCollectReturnAMXLAttendedBody",
+          "unifiedPickupCollectReturnAMXLUnattendedBody",
+          "scanButtonContinue",
+          "stopSummaryPickupOperationTitle",
+          "swipeToFinish",
+          "accessCodeTitle",
+          "accessCodeSubtitle",
+          "accessCodeHint",
+          "businessHoursTitle",
+          "businessHoursSubtitle",
+          "save",
+          "saveAndFinish",
+          "reason_damaged",
+          "reason_unexpected_item",
+          "reason_improperly_packaged",
+          "reason_customer_unavailable",
+          "reason_out_of_labels",
+          "reason_oversized",
+          "reason_overweight",
+          "reason_pickup_declined"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "LocalizePlurals"
+    },
+    "LocalizePlurals": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": [
+          {
+            "stringResName": "unifiedPickupCollectReturnContinue",
+            "determinantQuantity.$": "$.pendingInputFulfillments.fulfillments.length()",
+            "quantities.$": "States.Array($.pendingInputFulfillments.fulfillments.length())"
+          }
+        ]
+      },
+      "ResultPath": "$.plurals",
+      "Resource": "rabbit:common:LocalizePluralStringsTask",
+      "Next": "EvaluateShouldSkipSummary"
+    },
+    "EvaluateShouldSkipSummary": {
+      "Type": "Task",
+      "Comment": "Check if review summary should be skipped based on fulfillment types",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.pendingInputFulfillments.fulfillments"
+      },
+      "ResultPath": "$.shouldSkipSummaryResult",
+      "Resource": "rabbit:unifiedpickups:ShouldSkipReviewSummary",
+      "Next": "EvaluateShouldUsePartialPickup"
+    },
+    "EvaluateShouldUsePartialPickup": {
+      "Type": "Task",
+      "Comment": "Gate deciding whether to route to the native partial-pickup subflow instead of the legacy generic-label scanner. Evaluated before presenting the instructions screen so the help menu can branch its title (Problem with package vs Unable to pickup) on the gate. Hardcoded on for now.",
+      "Parameters": {},
+      "ResultPath": "$.partialPickupGate",
+      "Resource": "rabbit:unifiedpickups:ShouldUsePartialPickup",
+      "Next": "DecideInstructionModelEvaluationFlow"
+    },
+    "DecideInstructionModelEvaluationFlow": {
+      "Type": "Choice",
+      "Comment": "When partial pickup is enabled, skip instructions model evaluation since the native subflow owns its own instructions screen.",
+      "Choices": [
+        {
+          "Variable": "$.partialPickupGate.shouldUsePartialPickup",
+          "BooleanEquals": true,
+          "Next": "SpanTimeEnd_FirstTimeLaunch_PresentInstructions"
+        }
+      ],
+      "Default": "SetInstructionsBody"
+    },
+    "SetInstructionsBody": {
+      "Type": "Task",
+      "Resource": "rabbit:unifiedpickups:SetInstructionsBody",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.pendingInputFulfillments.fulfillments",
+        "shouldUsePartialPickup.$": "$.partialPickupGate.shouldUsePartialPickup"
+      },
+      "ResultPath": "$.instructions",
+      "Next": "SpanTimeEnd_FirstTimeLaunch_PresentInstructions"
+    },
+    "SpanTimeEnd_FirstTimeLaunch_PresentInstructions": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')",
+        "value2.$": "$.spanStartTime_FirstTimeLaunch_PresentInstructions.miliseconds"
+      },
+      "ResultPath": "$.spanDurationParams_FirstTimeLaunch_PresentInstructions",
+      "Next": "SpanEnd_FirstTimeLaunch_PresentInstructions"
+    },
+    "SpanEnd_FirstTimeLaunch_PresentInstructions": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "P180UnifiedPickupFirstTimeLaunchPresentInstructions",
+        "success": true,
+        "durationInMillis.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.spanDurationParams_FirstTimeLaunch_PresentInstructions)"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Next": "DecideInstructionFlow"
+    },
+    "DecideInstructionFlow": {
+      "Type": "Choice",
+      "Comment": "Route to the native customer-return subflow when gated on, otherwise the legacy instructions + scanner path. Evaluated BEFORE the instructions screen: the native subflow owns its own instructions screen, so the legacy PresentCollectReturnInstructions is only reached on the (gated-off) legacy path.",
+      "Choices": [
+        {
+          "Variable": "$.partialPickupGate.shouldUsePartialPickup",
+          "BooleanEquals": true,
+          "Next": "SpanStart_CustomerReturnPickupScan"
+        }
+      ],
+      "Default": "PresentCollectReturnInstructions"
+    },
+    "PresentCollectReturnInstructions": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.unifiedPickupCollectReturnTitle",
+        "image.$": "$.instructions.instructionsBodyImage",
+        "imagePadding": [
+          "START",
+          "TOP",
+          "END",
+          "BOTTOM"
+        ],
+        "header.$": "$.strings.unifiedPickupCollectReturnHeader",
+        "headerType": "LARGE",
+        "body.$": "$.instructions.instructionsBodyText",
+        "primaryButtonTitle.$": "$.plurals.unifiedPickupCollectReturnContinue",
+        "hasBackButton": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:DisplayLocalImageWithActionableTextTask",
+      "Next": "ScanGenericLabels"
+    },
+    "SpanStart_CustomerReturnPickupScan": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "CustomerReturnPickupScan"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanStartTask",
+      "Next": "SpanTimeStart_CustomerReturnPickupScan"
+    },
+    "SpanTimeStart_CustomerReturnPickupScan": {
+      "Type": "Pass",
+      "Parameters": {
+        "miliseconds.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.spanStartTime_CustomerReturnPickupScan",
+      "Next": "NativeCustomerReturn"
+    },
+    "NativeCustomerReturn": {
+      "Type": "Task",
+      "Comment": "Native customer-return subflow shim. Receives the direct (bundled) models and returns successful scans plus per-package exception updates (Unable to pick up). Its output is distributed below to mirror the legacy help-menu exception path, so the converged downstream flow is unchanged.",
+      "InputPath": "$.models",
+      "Resource": "rabbit:unifiedpickups:CustomerReturnTask",
+      "ResultPath": "$.nativeReturnResult",
+      "Next": "SpanTimeEnd_CustomerReturnPickupScan"
+    },
+    "SpanTimeEnd_CustomerReturnPickupScan": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')",
+        "value2.$": "$.spanStartTime_CustomerReturnPickupScan.miliseconds"
+      },
+      "ResultPath": "$.spanDurationParams_CustomerReturnPickupScan",
+      "Next": "SpanEnd_CustomerReturnPickupScan"
+    },
+    "SpanEnd_CustomerReturnPickupScan": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "CustomerReturnPickupScan",
+        "success.$": "$.nativeReturnResult.wasAnyFulfillmentPickedUp",
+        "durationInMillis.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.spanDurationParams_CustomerReturnPickupScan)"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Next": "ApplyNativeReturnFulfillmentBundles",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "ApplyNativeReturnFulfillmentBundles"
+        }
+      ]
+    },
+    "ApplyNativeReturnFulfillmentBundles": {
+      "Type": "Pass",
+      "Comment": "Replace the FSM fulfillment bundles with the feature's updated bundles so packages marked Unable to pick up are moved off pending status (COMPLETED/FAILED) and are NOT auto-marked PICKED_UP downstream. Mirrors the legacy UpdateExceptionFulfillmentBundles state.",
+      "InputPath": "$.nativeReturnResult.updatedFulfillmentBundles",
+      "ResultPath": "$.models.fulfillments",
+      "Next": "ApplyNativeReturnScanResults"
+    },
+    "ApplyNativeReturnScanResults": {
+      "Type": "Pass",
+      "Comment": "Record the successful scans (generic labels) for the downstream CreateFulfillmentUpdates step. Mirrors the legacy FilterScanResults state.",
+      "InputPath": "$.nativeReturnResult.scannedGenericLabels",
+      "ResultPath": "$.results.scanResults.scannedGenericLabels",
+      "Next": "ApplyNativeReturnExceptionUpdates"
+    },
+    "ApplyNativeReturnExceptionUpdates": {
+      "Type": "Pass",
+      "Comment": "Record the CASU-ready exception fulfillment updates to be merged with the successful updates in MergeFulfillmentUpdates. Mirrors the legacy FilterExceptionResults state.",
+      "InputPath": "$.nativeReturnResult.exceptionFulfillmentUpdates",
+      "ResultPath": "$.results.exceptionFulfillmentUpdates",
+      "Next": "ApplyNativeReturnCapturedPhotos"
+    },
+    "ApplyNativeReturnCapturedPhotos": {
+      "Type": "Pass",
+      "Comment": "Store captured photo metadata per fulfillment so ReviewCustomerPickupSummary can display proof-of-collection photos.",
+      "InputPath": "$.nativeReturnResult.fulfillmentCapturedPhotos",
+      "ResultPath": "$.results.fulfillmentCapturedPhotos",
+      "Next": "EvaluatePendingFulfillmentBundles"
+    },
+    "ScanGenericLabels": {
+      "Type": "Task",
+      "Comment": "Onroad scanner task, launched with SCAN_FULFILLMENT_WITH_GENERIC_LABEL helper which collects generic labels instead of the standard TR scannable ids.",
+      "Parameters": {
+        "title.$": "$.strings.unifiedPickupScanGenericLabelsTitle",
+        "helperType": "SCAN_FULFILLMENT_WITH_GENERIC_LABEL",
+        "helperContract": {
+          "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED')]",
+          "buttonText.$": "$.strings.scanButtonContinue",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "workflowKey.$": "$.workflowKey.key"
+        },
+        "buttonStyle": "PRIMARY"
+      },
+      "ResultPath": "$.results.scanResults",
+      "Resource": "rabbit:onroad:ScanPackagesTask",
+      "Next": "EvaluatePendingFulfillmentBundles"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "PACKAGE_UPDATE",
+          "Next": "UpdateExceptionFulfillmentBundles"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "UNABLE_TO_COMPLETE_STOP",
+          "Next": "CheckUnableToCompleteType"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "UNSCAN_PACKAGES",
+          "Next": "DecideInstructionFlow"
+        }
+      ],
+      "Default": "RecordUnknownHelpMenuRestart"
+    },
+    "RecordUnknownHelpMenuRestart": {
+      "Type": "Task",
+      "Comment": "Record metric for unexpected helpMenu restartType.",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "app_general_workflow_error",
+            "attributes": {
+              "ERROR_TYPE": "UNEXPECTED_HELP_MENU_RESTART",
+              "WORKFLOW_TYPE.$": "$.workflowKey.key",
+              "DESCRIPTION.$": "$.helpMenu.restartType"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "FinishWithFailure"
+    },
+    "UpdateExceptionFulfillmentBundles": {
+      "Type": "Pass",
+      "Comment": "Expire the local FSM fulfillment bundles, and replace them with the updated fulfillment bundles provided by the exception state machine.",
+      "InputPath": "$.helpMenu.updatedFulfillmentBundles",
+      "ResultPath": "$.models.fulfillments",
+      "Next": "FilterScanResults"
+    },
+    "FilterScanResults": {
+      "Type": "Pass",
+      "Comment": "Filter out the scanned results from the exception state machine output, to be used by the rabbit:onroad:CreateFulfillmentUpdates task further downstream.",
+      "InputPath": "$.helpMenu.scanResults",
+      "ResultPath": "$.results.scanResults",
+      "Next": "FilterExceptionResults"
+    },
+    "FilterExceptionResults": {
+      "Type": "Pass",
+      "Comment": "Filter out the CASU-ready fulfillment updates from exception state machine output, to be merged with the successful fulfillment updates further down this FSM and output-ed from the FSM.",
+      "InputPath": "$.helpMenu.updatedFulfillments",
+      "ResultPath": "$.results.exceptionFulfillmentUpdates",
+      "Next": "EvaluatePendingFulfillmentBundles"
+    },
+    "EvaluatePendingFulfillmentBundles": {
+      "Type": "Pass",
+      "Comment": "Evaluate pending fulfillments. Note at this point any applicable exception updates have been recorded, so remaining pending fulfillments are the successful ones for which generic labels have been scanned/collected.",
+      "Parameters": {
+        "bundles.$": "$.models.fulfillments[?(@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED')]"
+      },
+      "ResultPath": "$.pendingFulfillmentBundles",
+      "Next": "HandleSuccessfulFulfillmentsIfApplicable"
+    },
+    "HandleSuccessfulFulfillmentsIfApplicable": {
+      "Type": "Choice",
+      "Comment": "If there are pending (to be marked as successful) fulfillments, then proceed to update/close those fulfillment bundles and create CASU-ready fulfillment updates.",
+      "Choices": [
+        {
+          "Variable": "$.pendingFulfillmentBundles.bundles.length()",
+          "NumericGreaterThan": 0,
+          "Next": "CreateSuccessfulFulfillmentUpdates"
+        }
+      ],
+      "Default": "MergeFulfillmentUpdates"
+    },
+    "CreateSuccessfulFulfillmentUpdates": {
+      "Type": "Task",
+      "Comment": "Creates CASU-ready fulfillment udpates for all fulfillments that are still not completed. This covers all fuflillments for which a generic label has succesfully been collected and no exception reason has been selected from help menu.",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.pendingFulfillmentBundles.bundles",
+        "status": "COMPLETED",
+        "reason": "PICKED_UP",
+        "completionStatus": "SUCCESS",
+        "computeTypeDataForFulfillment": true,
+        "workflowDataMap": {
+          "ASSOCIATE_LABEL_WORKFLOW_KEY.$": "$.results.scanResults.scannedGenericLabels"
+        }
+      },
+      "ResultPath": "$.results.workflowUpdates.updatedFulfillments",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "UpdateSuccessfulFulfillmentBundles"
+    },
+    "UpdateSuccessfulFulfillmentBundles": {
+      "Type": "Task",
+      "Comment": "Close all remaining fulfillments that are still not completed.",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.pendingFulfillmentBundles.bundles[*].fulfillment.id",
+        "fulfillments.$": "$.models.fulfillments",
+        "status": "COMPLETED",
+        "reason": "PICKED_UP",
+        "completionStatus": "SUCCESS"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "MergeFulfillmentUpdates"
+    },
+    "MergeFulfillmentUpdates": {
+      "Type": "Pass",
+      "Comment": "Merges successful and unsuccessful CASU-ready fulfillment updates json objects under updatedFulfillments key. Also, adds the modified/updated list of fulfillment bundles at the time of finishing this state machine under updatedFulfillmentBundles key, in case parent workflow finds it useful.",
+      "Parameters": {
+        "updatedFulfillments.$": "States.JsonMerge($.results.workflowUpdates.updatedFulfillments, $.results.exceptionFulfillmentUpdates, false)",
+        "updatedFulfillmentBundles.$": "$.models.fulfillments"
+      },
+      "ResultPath": "$.results.workflowUpdates",
+      "Next": "DecideCompletionFlow"
+    },
+    "DecideCompletionFlow": {
+      "Type": "Choice",
+      "Comment": "Route to appropriate completion flow based on skip review summary result",
+      "Choices": [
+        {
+          "Variable": "$.shouldSkipSummaryResult.shouldSkipSummary",
+          "BooleanEquals": true,
+          "Next": "FinishSuccessfully"
+        }
+      ],
+      "Default": "ReviewSummary"
+    },
+    "ReviewSummary": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.strings.stopSummaryPickupOperationTitle",
+          "reasonHeader.$": "$.models.substops[0].addressBundle.address.name",
+          "primaryReasonTitle.$": "$.models.substops[0].addressBundle.address.line1",
+          "primaryButtonTitle.$": "$.strings.swipeToFinish"
+        },
+        "addAddressFeedback": true,
+        "childContract": {
+          "type": "ReviewCustomerPickupSummaryContract",
+          "allowBackPress.$": "$.partialPickupGate.shouldUsePartialPickup",
+          "fulfillments.$": "$.models.fulfillments",
+          "scannedGenericLabels.$": "$.results.scanResults.scannedGenericLabels",
+          "showProductDetails.$": "$.partialPickupGate.shouldUsePartialPickup",
+          "fulfillmentCapturedPhotos.$": "$.results.fulfillmentCapturedPhotos"
+        }
+      },
+      "ResultPath": "$.reviewSummary",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "DecidingConfirmationAction"
+    },
+    "DecidingConfirmationAction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.reviewSummary",
+          "StringEquals": "ACCESS_CODES",
+          "Next": "AddAccessCodes"
+        },
+        {
+          "Variable": "$.reviewSummary",
+          "StringEquals": "BUSINESS_HOURS",
+          "Next": "AddBusinessHours"
+        },
+        {
+          "Variable": "$.reviewSummary",
+          "StringEquals": "PRIMARY_BUTTON",
+          "Next": "RecordMetrics"
+        }
+      ]
+    },
+    "AddAccessCodes": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.strings.accessCodeTitle",
+          "headerTitle.$": "$.strings.accessCodeSubtitle",
+          "textEntryHint.$": "$.strings.accessCodeHint",
+          "minCharEntry": 3,
+          "primaryButtonText.$": "$.strings.save"
+        },
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "addressIdType": "AAS_ADDRESS_ID"
+      },
+      "Resource": "rabbit:onroad:AddAccessCodeTask",
+      "ResultPath": "$.addAccessCodes",
+      "Next": "PersistAccessCodes"
+    },
+    "PersistAccessCodes": {
+      "Type": "Task",
+      "Parameters": {
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "accessCode.$": "$.addAccessCodes.accessCode"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:StoreStopTask",
+      "Next": "ReviewSummary"
+    },
+    "AddBusinessHours": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.businessHoursTitle",
+        "subheader.$": "$.strings.businessHoursSubtitle",
+        "businessHours.$": "$.models.substops[0].addressBundle.address.existingBusinessHours",
+        "defaultOpenHours": "09:00",
+        "defaultCloseHours": "17:00",
+        "saveHoursButtonText.$": "$.strings.saveAndFinish",
+        "editHoursButtonText.$": "$.strings.save",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "addressIdType": "AAS_ADDRESS_ID"
+      },
+      "Resource": "rabbit:onroad:AddBusinessHoursTask",
+      "ResultPath": "$.addBusinessHours",
+      "Next": "PersistBusinessHours"
+    },
+    "PersistBusinessHours": {
+      "Type": "Task",
+      "Parameters": {
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "businessHours.$": "$.addBusinessHours.businessHours"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:StoreStopTask",
+      "Next": "ReviewSummary"
+    },
+    "CheckUnableToCompleteType": {
+      "Comment": "FIXME placeholder",
+      "Type": "Pass",
+      "Next": "RecordMetrics"
+    },
+    "RecordMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "stopType": "PICKUP",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "workflowType": "CUSTOMER_PICKUP",
+        "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+      "Next": "UploadCapturedPhotos"
+    },
+    "UploadCapturedPhotos": {
+      "Type": "Task",
+      "Comment": "Fire-and-forget upload of captured photos for proof-of-collection via LaunchPhotoUploadStateMachineShim.",
+      "Parameters": {
+        "fulfillmentCapturedPhotos.$": "$.results.fulfillmentCapturedPhotos",
+        "fulfillments.$": "$.models.fulfillments"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:unifiedpickups:UploadCapturedPhotos",
+      "Next": "FinishSuccessfully",
+      "Catch": [{
+        "ErrorEquals": ["States.ALL"],
+        "ResultPath": "$.garbage",
+        "Next": "FinishSuccessfully"
+      }]
+    },
+    "FinishSuccessfully": {
+      "Type": "Succeed",
+      "InputPath": "$.results.workflowUpdates"
+    },
+    "FinishWithFailure": {
+      "Type": "Fail"
+    }
+  }
+}

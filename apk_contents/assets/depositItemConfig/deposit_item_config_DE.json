@@ -1,0 +1,160 @@
+{
+  "depositItems": [
+    {
+      "id": "BRC-00005",
+      "category": "CRATE",
+      "name": "Normaler Kasten",
+      "description": "Normaler Kasten, der verschieden viele Flaschen halten kann. Ist ein Stück und kann nicht aus einander genommen werden.",
+      "additionalAttributes": {
+        "imageName": "brc_00005"
+      },
+      "refundAmount": {
+        "value": 1.5,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00002",
+      "category": "CRATE",
+      "name": "Kasten für Milchprodukte",
+      "description": "Kleinere Kästen für Milchflaschen, Sahne und Joghurtgläser",
+      "additionalAttributes": {
+        "imageName": "brc_00002"
+      },
+      "refundAmount": {
+        "value": 1.5,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00012",
+      "category": "CRATE",
+      "name": "Adelholzener Premiumkasten",
+      "description": "Kasten der Firma Adelholzener, der aus zwei Hälften besteht, die voneinander getrennt werden können.",
+      "additionalAttributes": {
+        "imageName": "brc_00012"
+      },
+      "refundAmount": {
+        "value": 3,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00007",
+      "category": "CRATE",
+      "name": "Halber Kasten",
+      "description": "Kasten, der aus zwei Hälften besteht, die voneinander getrennt werden können. Ist NICHT von der Marke Adelholzener. Diese Kategorie ist EINE Hälfte. Wenn zwei Hälften abgegeben werden, zwei einbuchen.",
+      "additionalAttributes": {
+        "imageName": "brc_00007"
+      },
+      "refundAmount": {
+        "value": 0.75,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00006",
+      "category": "BOTTLE",
+      "name": "Einweg Flaschen",
+      "description": "Einweg Flaschen haben immer ein Einwegflaschen Symbol (blaues Symbol, siehe Bilder). Einweg Flaschen und Dosen sind aus weichem Plastik oder Aluminium.",
+      "additionalAttributes": {
+        "imageName": "brc_00006"
+      },
+      "refundAmount": {
+        "value": 0.25,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00010",
+      "category": "BOTTLE",
+      "name": "Glas oder Hartplastik (PET) - Schraubdeckel",
+      "description": "Flaschen aus hartem Plastik oder Glas mit einem Deckel der geschraubt wird. ",
+      "additionalAttributes": {
+        "imageName": "brc_00010"
+      },
+      "refundAmount": {
+        "value": 0.15,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00003",
+      "category": "BOTTLE",
+      "name": "Glas – Kronkorken",
+      "description": "Flasche mit Kronkorken Verschluss. Verschluss der mit einem Flaschenöffner geöffnet wird. ",
+      "additionalAttributes": {
+        "imageName": "brc_00003"
+      },
+      "refundAmount": {
+        "value": 0.08,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00011",
+      "category": "BOTTLE",
+      "name": "Glas – Kronkorken CocaCola Company/Thomas Henry",
+      "description": "Glasflaschen von den Marken CocaCola und Thomas Henry (Fanta, Sprite, CocaCola, Thomas Henry..)",
+      "additionalAttributes": {
+        "imageName": "brc_00011"
+      },
+      "refundAmount": {
+        "value": 0.15,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00001",
+      "category": "BOTTLE",
+      "name": "Glas Milchprodukte",
+      "description": "Gläser und Flaschen für Milchprodukte (Joghurt, Sahne, Milch...)",
+      "additionalAttributes": {
+        "imageName": "brc_00001"
+      },
+      "refundAmount": {
+        "value": 0.15,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00004",
+      "category": "BOTTLE",
+      "name": "Glas – Bügelverschluss",
+      "description": "Flasche mit Bügelverschluss. Verschluss der mit Draht an der Flasche befestigt ist.",
+      "additionalAttributes": {
+        "imageName": "brc_00004"
+      },
+      "refundAmount": {
+        "value": 0.15,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00009",
+      "category": "BOTTLE",
+      "name": "Glas Kronkorken Schweppes",
+      "description": "Kleine Glasflaschen der Marke Schweppes (Tonic Water, Ginger Ale, Tonica etc). Diese Flaschen haben einen Kronkorken Verschluss.",
+      "additionalAttributes": {
+        "imageName": "brc_00009"
+      },
+      "refundAmount": {
+        "value": 0.1,
+        "unit": "EUR"
+      }
+    },
+    {
+      "id": "BRC-00013",
+      "category": "BOTTLE",
+      "name": "Aluminium CO2 canister",
+      "description": "60l aluminium CO2 canister compatible with Sodastream makers to make sparkling water.",
+      "additionalAttributes": {
+        "imageName": "brc_00013"
+      },
+      "refundAmount": {
+        "value": 13,
+        "unit": "EUR"
+      }
+    }
+  ]
+}

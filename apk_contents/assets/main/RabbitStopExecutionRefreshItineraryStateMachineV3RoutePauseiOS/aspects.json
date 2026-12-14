@@ -1,0 +1,19 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:StateMachineLaunch",
+      "Extension": {
+        "states": [
+          "UpdatesComplete"
+        ]
+      },
+      "Parameters": {
+        "launchInBackground": true,
+        "resultPath": "$.garbage",
+        "stateMachineName": "RabbitRoutePauseLaunchParallelStateMachineiOS",
+        "stateMachineInput.$": "$.routePauseInput"
+      }
+    }
+  ]
+}

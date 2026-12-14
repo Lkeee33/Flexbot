@@ -1,0 +1,28 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchPhotoCapture",
+            "Style": "Default"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchInstacheckLoadModel",
+            "Style": "Modal"
+        },
+        {
+            "Type": "Extension",
+            "Comment": "Release the Bodhi model when capture ends in an error instead of completing - notably a back press from a caller that leaves emitBackPressResult false, which surfaces as a StateMachineRedirectException and so cannot be covered by a state. The success path is covered by the CleanUpInstacheckModel state instead.",
+            "Resource": "rabbit:instacheck:CleanUpInstacheckModelAspect",
+            "Extension": {
+                "integrationPoint": "AfterError",
+                "states": [
+                    "LaunchPhotoCaptureAndLoadInstacheckModel"
+                ]
+            },
+            "Parameters": {
+                "stopId.$": "$.stopId"
+            }
+        }
+    ]
+}

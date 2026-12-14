@@ -1,0 +1,31 @@
+{
+  "Comment": "This is the state machine to read SWA pickup workflow construct from the fulfillment database",
+  "Version": "1.0",
+  "StartAt": "ReadWorkflowConstructsFromDatabase",
+  "States": {
+    "ReadWorkflowConstructsFromDatabase": {
+      "Type": "Task",
+      "InputPath": "$.workflowConstructList",
+      "Parameters": {
+        "queries": [{
+          "table": "workflowConstruct",
+          "predicates": [{
+            "operands.$": "States.Array('type', $)",
+            "type": "IN"
+          }]
+        }]
+      },
+      "ResultPath": "$.workflowConstructResult",
+      "Resource": "rabbit:Select",
+      "Next": "ProcessResults"
+    },
+    "ProcessResults": {
+      "Type": "Pass",
+      "Parameters": {
+        "result.$": "$.workflowConstructResult.records[0].data"
+      },
+      "ResultPath": "$.result",
+      "End": true
+    }
+  }
+}

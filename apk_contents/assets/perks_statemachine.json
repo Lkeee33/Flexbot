@@ -1,0 +1,19 @@
+{
+  "Comment": "State machine for the DSP Workforce perks/coupons page. Reuses the DAStandings WebView BRIC (MAP-SSO WebView vehicle) but lands on the coupons page (pageId=inapp_metrics_coupons, the same destination the DAS overview perk tile links to) instead of the DAS overview, via the portalPath parameter. da/companyId are resolved server-side from the MAP session. closeOnPortalPathExit is forward-looking: the DAS WebView contract on mainline does not read it yet (the contract is Gson-deserialized and unknown Parameters keys are ignored), so today the coupon page's back/X control navigates to the DAS overview as it always has. Once DSPPerformanceDAS-Android's contract supports the flag, that same navigation completes this task instead and the DA returns to the native screen they launched from (the Breaks page), with no change needed here.",
+  "Version": "1.0",
+  "StartAt": "PerksWebView",
+  "States": {
+    "PerksWebView": {
+      "Comment": "Open the DA perks/coupons page in the MAP-SSO WebView (closes to the caller on portal exit only once the DAS contract honors closeOnPortalPathExit)",
+      "Resource": "rabbit:DAStandings:DASWebView",
+      "Type": "Task",
+      "Parameters": {
+        "str": "",
+        "portalPath": "/workforce/das?pageId=inapp_metrics_coupons",
+        "closeOnPortalPathExit": true
+      },
+      "ResultPath": "$.garbage",
+      "End": true
+    }
+  }
+}

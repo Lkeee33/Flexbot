@@ -1,0 +1,38 @@
+{
+  "Aspects": [
+    {
+      "Comment": "Call support, available on all screens",
+      "Type": "HelpMenu",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 10,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "AlternateDropoffLocationWorkflow"
+      ],
+      "Predicate": {
+        "Variable": "$.workflowType",
+        "StringEquals": "SYNCHRONOUS"
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": []
+    }
+  ]
+}

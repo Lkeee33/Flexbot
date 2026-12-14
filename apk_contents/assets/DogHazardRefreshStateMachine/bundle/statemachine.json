@@ -1,0 +1,95 @@
+{
+  "Comment": "This is the state machine used for fetching dog hazard refresh workflow constructs",
+  "Version": "1.0",
+  "StartAt": "SelectFromWorkflowConstructs",
+  "States": {
+    "SelectFromWorkflowConstructs": {
+      "Comment": "Select dogHazardRefresh WorkflowConstruct",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "workflowConstruct",
+            "predicates": [{
+              "operands": ["type", "DOG_HAZARD_REFRESH"],
+              "type": "eq"
+            }]
+          }
+        ]
+      },
+      "ResultPath": "$.selectedOutput",
+      "Resource": "rabbit:Select",
+      "Next": "CheckRecordSets"
+    },
+    "CheckRecordSets": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.selectedOutput.records.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.selectedOutput.records[0].data",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.selectedOutput.records[0].data.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.selectedOutput.records[0].data[0].length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "ParseRecordSets"
+        }
+      ],
+      "Default": "SetEmptyResult"
+    },
+    "ParseRecordSets": {
+      "Type": "Pass",
+      "Parameters": {
+        "workflowConstructs.$": "$.selectedOutput.records[?(@.metadata.table == 'workflowConstruct')].data[0]"
+      },
+      "ResultPath": "$.selectedOutput",
+      "Next": "DetermineIfDataPresent"
+    },
+    "DetermineIfDataPresent": {
+      "Comment": "WorkflowConstruct dictates if the dog hazard refresh modal should be shown",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.selectedOutput.workflowConstructs[0]",
+          "IsPresent": true,
+          "Next": "FetchDogHazardRefreshData"
+        }
+      ],
+      "Default": "SetEmptyResult"
+    },
+    "FetchDogHazardRefreshData": {
+      "Comment": "Pull itinerary-level workflow construct to get dog hazard refresh data",
+      "Type": "Pass",
+      "Parameters": {
+        "tasksDueForRefresh.$" : "$.selectedOutput.workflowConstructs[0].data.tasksDueForRefresh"
+      },
+      "ResultPath": "$.workflowResult",
+      "Next": "ExitWithResult"
+    },
+    "SetEmptyResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "tasksDueForRefresh.$": []
+      },
+      "ResultPath": "$.workflowResult",
+      "Next": "ExitWithResult"
+    },
+    "ExitWithResult": {
+      "Comment": "Exit and report $.result",
+      "Type": "Pass",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    }
+  }
+}

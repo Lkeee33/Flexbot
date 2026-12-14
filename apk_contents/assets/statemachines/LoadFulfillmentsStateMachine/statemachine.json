@@ -1,0 +1,30 @@
+{
+  "Version": "1.0",
+  "StartAt": "LoadStopDataFromDatabase",
+  "States": {
+    "LoadStopDataFromDatabase": {
+      "Comment": "load stop models from database.",
+      "Type": "Pass",
+      "Parameters": {
+        "data.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.ReadAllDataForStop)",
+        "dependencyStatusReasonMap": {}
+      },
+      "ResultPath": "$.loadStopDataFromDatabaseResult",
+      "Next": "AppendEmptyDependencyStatusReasonMap"
+    },
+    "AppendEmptyDependencyStatusReasonMap": {
+      "Comment": "Append empty dependencyStatusReasonMap as default",
+      "Type": "Pass",
+      "InputPath": "$.loadStopDataFromDatabaseResult.dependencyStatusReasonMap",
+      "ResultPath": "$.loadStopDataFromDatabaseResult.data.dependencyStatusReasonMap",
+      "Next": "ExtractModelsFromResult"
+    },
+    "ExtractModelsFromResult": {
+      "Comment": "load stop models from database",
+      "Type": "Pass",
+      "InputPath": "$.loadStopDataFromDatabaseResult.data",
+      "ResultPath": "$.models",
+      "End": true
+    }
+  }
+}

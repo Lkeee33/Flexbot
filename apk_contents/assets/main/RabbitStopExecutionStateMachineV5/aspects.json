@@ -1,0 +1,46 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchNavigationStateMachine",
+            "Style": "Default",
+            "Comment": "TODO: https://issues.amazon.com/issues/RABBIT-17576. Remove explicit way of setting `Default` style once platform team supports it implicitly."
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchLastHundredYardsStateMachine",
+            "Style": "Default",
+            "Comment": "TODO: https://issues.amazon.com/issues/RABBIT-17576. Remove explicit way of setting `Default` style once platform team supports it implicitly."
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchFulfillmentStateMachine",
+            "Style": "Default",
+            "Comment": "TODO: https://issues.amazon.com/issues/RABBIT-17576. Remove explicit way of setting `Default` style once platform team supports it implicitly."
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "ViewStopSummary"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 1.0,
+                    "RestartOnResume": false,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachine",
+                            "Parameters": {
+                                "address.$": "Rabbit.Task('rabbit:onroad:StopAddressBundleCreator', $.models)",
+                                "orderIds.$": "$.models.workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                                "packages.$": "$.models.packages"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

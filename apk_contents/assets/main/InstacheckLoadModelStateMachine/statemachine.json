@@ -1,0 +1,96 @@
+{
+    "StartAt": "IsInstaCheckEnabled",
+    "Comment": "Instacheck Machine learning flow",
+    "States": {
+        "IsInstaCheckEnabled": {
+            "Type": "Choice",
+            "Comment": "Check which model, if any, needs to be loaded",
+            "Choices": [
+                {
+                    "Variable": "$.featureFlags.isBodhiModelEnabled",
+                    "BooleanEquals": true,
+                    "Next": "SetBodhiModelType"
+                }
+            ],
+            "Default": "EndLoadModel"
+        },
+        "SetBodhiModelType": {
+            "Type": "Pass",
+            "Parameters": {
+                "type": "BODHI"
+            },
+            "ResultPath": "$.model",
+            "Next": "LoadModel"
+        },
+        "LoadModel": {
+            "Type": "Task",
+            "Comment": "Load ML model in background when POD is running",
+            "Parameters": {
+                "stopId.$": "$.stopId",
+                "modelType.$": "$.model.type"
+            },
+            "Resource": "rabbit:instacheck:EgregiousDeliveryLoadModelTask",
+            "ResultPath": "$.loadModelResult",
+            "Next": "RecordLoadModelMetric"
+        },
+        "RecordLoadModelMetric": {
+            "Type": "Task",
+            "Comment": "Record app_loaded_ml_model metric",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "APP_LOADED_ML_MODEL",
+                        "attributes": {
+                            "STOP_ID.$": "$.stopId",
+                            "ERROR_TYPE.$": "$.loadModelResult.resultString",
+                            "VERSION.$": "$.loadModelResult.modelVersion",
+                            "WORKFLOW_TYPE.$": "$.model.type",
+                            "ACTION_SOURCE.$": "$.source"
+                        },
+                        "metrics": {
+                            "DURATION.$": "$.loadModelResult.duration",
+                            "SUCCESS.$": "$.loadModelResult.resultIndicator"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "CreateLoadModelResultMessage"
+        },
+        "CreateLoadModelResultMessage": {
+            "Type": "Pass",
+            "Comment": "Create shared message from model side",
+            "Parameters": {
+                "id.$": "$.stopId",
+                "modelLoadResult.$": "$.loadModelResult.resultString",
+                "modelCacheKey.$": "$.loadModelResult.modelCacheKey",
+                "modelVersion.$": "$.loadModelResult.modelVersion"
+            },
+            "ResultPath": "$.loadModelResultMessage",
+            "Next": "SendLoadModelResultMessage"
+        },
+        "SendLoadModelResultMessage": {
+            "Type": "Task",
+            "Comment": "Sends the ML load model result back to the UI flow.",
+            "Parameters": {
+                "records": [
+                    {
+                        "metadata": {
+                            "table": "egregiousModel"
+                        },
+                        "data.$": "States.Array($.loadModelResultMessage)"
+                    }
+                ]
+            },
+            "Resource": "rabbit:Upsert",
+            "ResultPath": "$.unused",
+            "Next": "EndLoadModel"
+        },
+        "EndLoadModel": {
+            "Type": "Pass",
+            "Parameters": {},
+            "End": true
+        }
+    }
+}

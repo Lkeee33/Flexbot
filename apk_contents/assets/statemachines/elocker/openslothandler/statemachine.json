@@ -1,0 +1,1319 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "Comment": "This state machine is a child machine called directly from the elocker workflow, meant to handle both pickup and delivery open slot results",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "CheckOpenSlotInProgressStatus"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "OPEN_SLOT_REATTEMPT",
+          "Next": "CheckActivityType"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "EXIT_STATE_MACHINE",
+          "Next": "PassExitStateMachineTransition"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "RECONNECT",
+          "Next": "PassReconnectTransition"
+        }
+      ]
+    },
+    "CheckActivityType": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.type",
+          "StringEquals": "ELOCKER_DELIVERY",
+          "Next": "UpdateActivityTypeDelivery"
+        },
+        {
+          "Variable": "$.type",
+          "StringEquals": "ELOCKER_PICKUP",
+          "Next": "UpdateActivityTypePickup"
+        }
+      ]
+    },
+    "UpdateActivityTypeDelivery": {
+      "Type": "Pass",
+      "Parameters": {
+        "activityType": "PACKAGE_DELIVERY"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "GetLockerSlotStatus"
+    },
+    "UpdateActivityTypePickup": {
+      "Type": "Pass",
+      "Parameters": {
+        "activityType": "PACKAGE_PICKUP"
+      },
+      "ResultPath": "$.persistData",
+      "Next": "GetLockerSlotStatus"
+    },
+    "GetLockerSlotStatus": {
+      "Comment": "Task to retrieve the slot and request status",
+      "Type": "Task",
+      "Parameters": {
+        "activityType.$": "$.persistData.activityType"
+      },
+      "ResultPath": "$.lockerData",
+      "Resource": "rabbit:accesspoints:GetELockerStatusTask",
+      "Next": "CopySlotLockerStatus"
+    },
+    "CopySlotLockerStatus": {
+      "Comment": "Copy the cached slot locker status and pass failure reason as none since we are dealing with a reattemptReason",
+      "Type": "Pass",
+      "Parameters": {
+        "lockerStatus.$": "$.lockerData",
+        "failureReason": "NONE"
+      },
+      "ResultPath": "$.openSlotResult",
+      "Next": "CopyReattemptReason"
+    },
+    "CopyReattemptReason": {
+      "Comment": "State to copy reattemptReason that is propagated by a help menu aspect",
+      "Type": "Pass",
+      "InputPath": "$.helpMenu.reattemptReason",
+      "ResultPath": "$.reattemptReason",
+      "Next": "CheckForUnexpectedItemReason"
+    },
+    "CheckForUnexpectedItemReason": {
+      "Comment": "Checks if help menu restart contains unexpected item reattemptReason",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.reattemptReason",
+          "StringEquals": "UNEXPECTED_ITEM",
+          "Next": "CopyUnexpectedItemUpdateData"
+        }
+      ],
+      "Default": "CheckOpenSlotInProgressStatus"
+    },
+    "CopyUnexpectedItemUpdateData": {
+      "Comment": "Copies the result output from the unexpected item state machine",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentUpdateData": {
+          "completionStatus.$": "$.helpMenu.completionStatus",
+          "fulfillmentReason.$": "$.helpMenu.reason",
+          "sdkPackageReason.$": "$.helpMenu.sdkPackageReason"
+        }
+      },
+      "ResultPath": "$.result",
+      "Next": "CopyLockerConnection"
+    },
+    "CheckOpenSlotInProgressStatus": {
+      "Comment": "This state checks if we have a request in progress and SDK has not sent a status",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.openSlotResult.lockerStatus.isRequestInProgress",
+          "BooleanEquals": true,
+          "Next": "WaitForOpenSlotResponse"
+        }
+      ],
+      "Default": "CheckReattemptReason"
+    },
+    "WaitForOpenSlotResponse": {
+      "Type": "Task",
+      "Parameters": {
+        "resources.$": "$.resources.openSlot",
+        "inProgressResources.$": "$.resources.pleaseWait",
+        "didCompleteResources.$": "$.resources.didCompleteResources",
+        "scannableId.$": "$.scannableId",
+        "fulfillmentType.$": "$.type",
+        "closedLockerButtonTitle.$": "$.resources.closedLockerButtonTitle"
+      },
+      "ResultPath": "$.openSlotResult",
+      "Resource": "rabbit:accesspoints:OpenELockerSlotTask",
+      "Next": "CheckOpenSlotStatus",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassExitStateMachineTransition"
+        },
+        {
+          "ErrorEquals": [
+            "ELockerReconnectException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassReconnectTransition"
+        }
+      ]
+    },
+    "CheckReattemptReason": {
+      "Comment": "State to deal with reattempt reasons propagated by a help menu aspect, or passed as past of this state input",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.reattemptReason",
+          "StringEquals": "NEED_LARGER_LOCKER",
+          "Next": "PassReattemptOpenSlotDelivery"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.reattemptReason",
+              "StringEquals": "DOOR_DID_NOT_OPEN"
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_PICKUP"
+            }
+          ],
+          "Next": "DisplaySkipFulfillmentNonRedirectable"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.reattemptReason",
+              "StringEquals": "DOOR_DID_NOT_OPEN"
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_DELIVERY"
+            }
+          ],
+          "Next": "SetDoorDidNotOpenReattemptReason"
+        }
+      ],
+      "Default": "CheckOpenSlotStatus"
+    },
+    "CheckOpenSlotStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "If failureReason is not NONE then need to handle failure",
+          "Not": {
+            "Variable": "$.openSlotResult.failureReason",
+            "StringEquals": "NONE"
+          },
+          "Next": "HandleError"
+        },
+        {
+          "Comment": "If the slot is open",
+          "Variable": "$.openSlotResult.lockerStatus.isOpen",
+          "BooleanEquals": true,
+          "Next": "ResolveIsOpenError"
+        },
+        {
+          "Comment": "If the slot is empty and it is a switcheroo",
+          "And": [
+            {
+              "Variable": "$.openSlotResult.lockerStatus.isEmpty",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.reattemptReason",
+              "StringEquals": "SWITCHEROO_CORRECTION"
+            }
+          ],
+          "Next": "HandleSuccessAfterSwitcheroo"
+        },
+        {
+          "Comment": "If the slot is not empty and it is a switcheroo",
+          "And": [
+            {
+              "Variable": "$.openSlotResult.lockerStatus.isEmpty",
+              "BooleanEquals": false
+            },
+            {
+              "Variable": "$.reattemptReason",
+              "StringEquals": "SWITCHEROO_CORRECTION"
+            }
+          ],
+          "Next": "OpenLockerIsIncompleteSwitcheroo"
+        },
+        {
+          "Comment": "If the slot is empty and its a delivery",
+          "And": [
+            {
+              "Variable": "$.openSlotResult.lockerStatus.isEmpty",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_DELIVERY"
+            }
+          ],
+          "Next": "CheckReattemptDataBeforePNDWorkflow"
+        },
+        {
+          "Comment": "If the slot is full and its a pickup",
+          "And": [
+            {
+              "Variable": "$.openSlotResult.lockerStatus.isEmpty",
+              "BooleanEquals": false
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_PICKUP"
+            }
+          ],
+          "Next": "UpdateReattemptReasonForIncompletePickup"
+        }
+      ],
+      "Default": "ChooseSuccessReason"
+    },
+    "HandleError": {
+      "Comment": "This choice state is responsible for mapping each failure reason returned by the SDK open slot API",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.openSlotResult.failureReason",
+              "StringEquals": "NO_FREE_LOCKER"
+            },
+            {
+              "Variable": "$.openSlotResult.failureReason",
+              "StringEquals": "SKIP_PACKAGE"
+            },
+            {
+              "Variable": "$.openSlotResult.failureReason",
+              "StringEquals": "ELOCKER_ERROR"
+            },
+            {
+              "Variable": "$.openSlotResult.failureReason",
+              "StringEquals": "FAILED_ITINERARY"
+            },
+            {
+              "Variable": "$.openSlotResult.failureReason",
+              "StringEquals": "PACKAGE_TOO_BIG"
+            },
+            {
+              "Variable": "$.openSlotResult.failureReason",
+              "StringEquals": "SLOT_ALREADY_EMPTY"
+            },
+            {
+              "Variable": "$.openSlotResult.failureReason",
+              "StringEquals": "PACKAGE_NOT_FOUND_IN_ITINERARY"
+            }
+          ],
+          "Next": "ShouldDisplaySkipFulfillmentRedirectable"
+        },
+        {
+          "Variable": "$.openSlotResult.failureReason",
+          "StringEquals": "MULTIPLE_PACKAGES_INSIDE"
+        },
+        {
+          "Variable": "$.openSlotResult.failureReason",
+          "StringEquals": "BLUETOOTH_TURNED_OFF"
+        },
+        {
+          "Variable": "$.openSlotResult.failureReason",
+          "StringEquals": "LOCKER_BUSY"
+        },
+        {
+          "Variable": "$.openSlotResult.failureReason",
+          "StringEquals": "CONNECTION_TIMEOUT"
+        },
+        {
+          "Variable": "$.openSlotResult.failureReason",
+          "StringEquals": "PACKAGE_ALREADY_PICKED"
+        }
+      ],
+      "Default": "PassExitStateMachineTransition"
+    },
+    "ShouldDisplaySkipFulfillmentRedirectable": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isRedirectableFlow",
+          "BooleanEquals": true,
+          "Next": "DisplaySkipFulfillmentRedirectable"
+        }
+      ],
+      "Default": "DisplaySkipFulfillmentNonRedirectable"
+    },
+    "DisplaySkipFulfillmentRedirectable": {
+      "Comment": "Disconnected workflow does not support updating fulfillment with reason failure so just exit the workflow",
+      "Type": "Task",
+      "InputPath": "$.resources.redirectableSkipGenericIssue",
+      "Resource": "rabbit:accesspoints:DisplayELockerLocalImageWithActionableTextTask",
+      "ResultPath": "$.garbage",
+      "Next": "ChooseFulfillmentReason",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassExitStateMachineTransition"
+        }
+      ]
+    },
+    "DisplaySkipFulfillmentNonRedirectable": {
+      "Comment": "Disconnected workflow does not support updating fulfillment with reason failure so just exit the workflow",
+      "Type": "Task",
+      "InputPath": "$.resources.skip",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerTask",
+      "ResultPath": "$.garbage",
+      "Next": "ChooseFulfillmentReason",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassExitStateMachineTransition"
+        }
+      ]
+    },
+    "ChooseFulfillmentReason": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.reattemptReason",
+              "StringEquals": "DOOR_DID_NOT_OPEN"
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_PICKUP"
+            }
+          ],
+          "Next": "SetLockerIssueReason"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.openSlotResult.failureReason",
+              "StringEquals": "NO_FREE_LOCKER"
+            },
+            {
+              "And": [
+                {
+                  "Variable": "$.openSlotResult.failureReason",
+                  "StringEquals": "PACKAGE_TOO_BIG"
+                },
+                {
+                  "Variable": "$.isRedirectableFlow",
+                  "BooleanEquals": true
+                }
+              ]
+            }
+          ],
+          "Next": "SetFullReason"
+        },
+        {
+          "Variable": "$.openSlotResult.failureReason",
+          "StringEquals": "SKIP_PACKAGE",
+          "Next": "PassELockerSkipFulfillmentReason"
+        },
+        {
+          "Variable": "$.openSlotResult.failureReason",
+          "StringEquals": "ELOCKER_ERROR",
+          "Next": "PassELockerSdkErrorReason"
+        },
+        {
+          "Variable": "$.openSlotResult.failureReason",
+          "StringEquals": "PACKAGE_TOO_BIG",
+          "Next": "SetSpaceTooSmallReason"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.openSlotResult.failureReason",
+              "StringEquals": "FAILED_ITINERARY"
+            },
+            {
+              "Variable": "$.openSlotResult.failureReason",
+              "StringEquals": "PACKAGE_NOT_FOUND_IN_ITINERARY"
+            }
+          ],
+          "Next": "PassLockerIssueReason"
+        },
+        {
+          "Variable": "$.openSlotResult.failureReason",
+          "StringEquals": "SLOT_ALREADY_EMPTY",
+          "Next": "SetPickedUpByOtherReason"
+        }
+      ]
+    },
+    "SetPickedUpByOtherReason": {
+      "Comment": "Sets picked up by other fulfillment reason when API returns slot already empty",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentReason": "PICKED_UP_BY_OTHER"
+      },
+      "ResultPath": "$.result",
+      "Next": "HandleFailure"
+    },
+    "SetFullReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentReason": "DELIVERY_SPACE_FULL"
+      },
+      "ResultPath": "$.result",
+      "Next": "HandleFailure"
+    },
+    "PassLockerIssueReason": {
+      "Comment": "Passes Locker Issue as fulfillment reason and propagates failure",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentReason": "LOCKER_ISSUE"
+      },
+      "ResultPath": "$.result",
+      "Next": "HandleFailure"
+    },
+    "PassPackageNotDetectedFailure": {
+      "Comment": "Create fulfillment data with completionStatus as FAILED and fulfillmentReason as LOCKER_ISSUE while skiping the package due to PND failure",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentUpdateData": {
+          "completionStatus": "FAILED",
+          "fulfillmentReason": "LOCKER_ISSUE",
+          "sdkPackageReason": "NONE"
+        }
+      },
+      "ResultPath": "$.result",
+      "Next": "CopyLockerConnection"
+    },
+    "PassELockerSkipFulfillmentReason": {
+      "Comment": "Create fulfillment data with SKIP PACKAGE SDK reason",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentUpdateData": {
+          "completionStatus": "FAILED",
+          "fulfillmentReason": "LOCKER_ISSUE",
+          "sdkPackageReason": "SKIP_PACKAGE"
+        }
+      },
+      "ResultPath": "$.result",
+      "Next": "CopyLockerConnection"
+    },
+    "PassELockerSdkErrorReason": {
+      "Comment": "Create fulfillment data with ELOCKER SDK ERROR reason",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentUpdateData": {
+          "completionStatus": "FAILED",
+          "fulfillmentReason": "LOCKER_ISSUE",
+          "sdkPackageReason": "ELOCKER_SDK_ERROR",
+          "sdkFailurePackageSubState.$": "$.openSlotResult.failureSubState"
+        }
+      },
+      "ResultPath": "$.result",
+      "Next": "CopyLockerConnection"
+    },
+    "SetSpaceTooSmallReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentReason": "SPACE_TOO_SMALL"
+      },
+      "ResultPath": "$.result",
+      "Next": "HandleFailure"
+    },
+    "SetLockerIssueReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentReason": "LOCKER_ISSUE",
+        "sdkPackageReason": "DOOR_DID_NOT_OPEN"
+      },
+      "ResultPath": "$.result",
+      "Next": "HandleFailure"
+    },
+    "SetDoorDidNotOpenReattemptReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason": "DOOR_DID_NOT_OPEN"
+      },
+      "ResultPath": "$.result",
+      "Next": "CheckReattemptDataBeforeReattemptOpenSlot"
+    },
+    "IsLockerDoorOpen": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.openSlotResult.lockerStatus.isOpen",
+          "BooleanEquals": true,
+          "Next": "CloseSlot"
+        }
+      ],
+      "Default": "CheckReattemptDataBeforeReattemptOpenSlot"
+    },
+    "CloseSlot": {
+      "Comment": "No catcher for disconnected here since we detected an open slot and we do not throw an exception",
+      "Type": "Task",
+      "Parameters": {
+        "resources.$": "$.resources.closeSlot",
+        "scannableId.$": "$.scannableId",
+        "fulfillmentType.$": "$.type",
+        "closedLockerButtonTitle.$": "$.resources.closedLockerButtonTitle"
+      },
+      "ResultPath": "$.closeSlot",
+      "Resource": "rabbit:accesspoints:OpenELockerSlotTask",
+      "Next": "CheckLockerConnectionAfterCloseSlot",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassExitStateMachineTransition"
+        }
+      ]
+    },
+    "CheckLockerConnectionAfterCloseSlot": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.closeSlot.isLockerConnected",
+          "BooleanEquals": false,
+          "Next": "PassExitStateMachineTransition"
+        }
+      ],
+      "Default": "CheckReattemptDataBeforeReattemptOpenSlot"
+    },
+    "CheckReattemptDataBeforeReattemptOpenSlot": {
+      "Comment": "Reset reattempt count for weblab treatment T1 before reattempting to open the slot",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.packageNotDetectedWeblab",
+          "IsPresent": false,
+          "Next": "ReattemptOpenSlot"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.packageNotDetectedWeblab.treatment",
+              "StringEquals": "T1"
+            },
+            {
+              "Variable": "$.reattemptData",
+              "IsPresent": true
+            }
+          ],
+          "Next": "ResetReattemptDataBeforeReattemptOpenSlot"
+        }
+      ],
+      "Default": "ReattemptOpenSlot"
+    },
+    "ResetReattemptDataBeforeReattemptOpenSlot": {
+      "Comment": "Reset reattemptCount so that the reattemptCount value for previous slot will not carry forward to the new slot",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptCount": {
+          "packageNotDetected": 0
+        }
+      },
+      "ResultPath": "$.reattemptData",
+      "Next": "ReattemptOpenSlot"
+    },
+    "ReattemptOpenSlot": {
+      "Comment": "Here we catch a disconnect exception and exit otherwise rest of our logic already handles open slot and disconnect workflow",
+      "Type": "Task",
+      "Parameters": {
+        "resources.$": "$.resources.openSlot",
+        "inProgressResources.$": "$.resources.openingLocker",
+        "didCompleteResources.$": "$.resources.didCompleteResources",
+        "scannableId.$": "$.scannableId",
+        "fulfillmentType.$": "$.type",
+        "reattemptReason.$": "$.result.reattemptReason",
+        "closedLockerButtonTitle.$": "$.resources.closedLockerButtonTitle"
+      },
+      "ResultPath": "$.openSlotResult",
+      "Resource": "rabbit:accesspoints:OpenELockerSlotTask",
+      "Next": "CheckOpenSlotStatus",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassExitStateMachineTransition"
+        },
+        {
+          "ErrorEquals": [
+            "ELockerReconnectException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassReconnectTransition"
+        }
+      ]
+    },
+    "ReattemptOpenSlotWithAttemptCount": {
+      "Comment": "Here we catch a disconnect exception and exit otherwise rest of our logic already handles open slot and disconnect workflow",
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "header.$": "$.resources.openSlotForPackageNotDetectedFormattedHeader.header",
+          "title.$": "$.resources.openedSlotForPackageNotDetected.title",
+          "mediaResourceUri.$": "$.resources.openedSlotForPackageNotDetected.mediaResourceUri",
+          "body.$": "$.resources.openedSlotForPackageNotDetected.body"
+        },
+        "inProgressResources.$": "$.resources.openingLocker",
+        "didCompleteResources.$": "$.resources.didCompleteResources",
+        "scannableId.$": "$.scannableId",
+        "reattemptReason.$": "$.result.reattemptReason",
+        "fulfillmentType": "ELOCKER_DELIVERY",
+        "closedLockerButtonTitle.$": "$.resources.closedLockerButtonTitle"
+      },
+      "ResultPath": "$.openSlotResult",
+      "Resource": "rabbit:accesspoints:OpenELockerSlotTask",
+      "Next": "CheckOpenSlotStatus",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassExitStateMachineTransition"
+        },
+        {
+          "ErrorEquals": [
+            "ELockerReconnectException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassReconnectTransition"
+        }
+      ]
+    },
+    "UpdateReattemptReasonForIncompletePickup": {
+      "Comment": "State to update reattemptReason to another object to use for reset",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason": "NONE"
+      },
+      "ResultPath": "$.updatedReattemptReason",
+      "Next": "ResetReattemptReasonForIncompletePickup"
+    },
+    "ResetReattemptReasonForIncompletePickup": {
+      "Comment": "State to reset reattemptReason that before opening locker again",
+      "Type": "Pass",
+      "InputPath": "$.updatedReattemptReason.reattemptReason",
+      "ResultPath": "$.reattemptReason",
+      "Next": "OpenLockerIsIncompletePickup"
+    },
+    "OpenLockerIsIncompletePickup": {
+      "Comment": "TODO update disconnected exception workflow since we are still closing on IR sensor open questions ELKR 769",
+      "Type": "Task",
+      "Parameters": {
+        "resources.$": "$.resources.isIncomplete",
+        "inProgressResources.$": "$.resources.openingLocker",
+        "didCompleteResources.$": "$.resources.didCompleteResources",
+        "scannableId.$": "$.scannableId",
+        "reattemptReason": "PACKAGE_NOT_PICKEDUP",
+        "fulfillmentType": "ELOCKER_PICKUP",
+        "closedLockerButtonTitle.$": "$.resources.closedLockerButtonTitle"
+      },
+      "ResultPath": "$.openSlotResult",
+      "Resource": "rabbit:accesspoints:OpenELockerSlotTask",
+      "Next": "IsIncomplete",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassExitStateMachineTransition"
+        },
+        {
+          "ErrorEquals": [
+            "ELockerReconnectException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassReconnectTransition"
+        }
+      ]
+    },
+    "OpenLockerIsIncompleteSwitcheroo": {
+      "Type": "Task",
+      "Parameters": {
+        "resources.$": "$.resources.isIncomplete",
+        "inProgressResources.$": "$.resources.openingLocker",
+        "didCompleteResources.$": "$.resources.didCompleteResources",
+        "scannableId.$": "$.scannableId",
+        "reattemptReason": "PACKAGE_NOT_PICKEDUP",
+        "fulfillmentType": "ELOCKER_DELIVERY",
+        "closedLockerButtonTitle.$": "$.resources.closedLockerButtonTitle"
+      },
+      "ResultPath": "$.openSlotResult",
+      "Resource": "rabbit:accesspoints:OpenELockerSlotTask",
+      "Next": "IsIncomplete",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassExitStateMachineTransition"
+        },
+        {
+          "ErrorEquals": [
+            "ELockerReconnectException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassReconnectTransition"
+        }
+      ]
+    },
+    "IsIncomplete": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "If the slot is not empty and it is a switcheroo",
+          "And": [
+            {
+              "Variable": "$.openSlotResult.lockerStatus.isEmpty",
+              "BooleanEquals": false
+            },
+            {
+              "Variable": "$.reattemptReason",
+              "StringEquals": "SWITCHEROO_CORRECTION"
+            }
+          ],
+          "Next": "ResolveStillIncomplete"
+        },
+        {
+          "Comment": "If the slot is empty and it is a switcheroo",
+          "And": [
+            {
+              "Variable": "$.openSlotResult.lockerStatus.isEmpty",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.reattemptReason",
+              "StringEquals": "SWITCHEROO_CORRECTION"
+            }
+          ],
+          "Next": "HandleSuccessAfterSwitcheroo"
+        },
+        {
+          "Comment": "If the slot is empty and its a delivery",
+          "And": [
+            {
+              "Variable": "$.openSlotResult.lockerStatus.isEmpty",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_DELIVERY"
+            }
+          ],
+          "Next": "ResolveStillIncomplete"
+        },
+        {
+          "Comment": "If the slot is full and its a pickup",
+          "And": [
+            {
+              "Variable": "$.openSlotResult.lockerStatus.isEmpty",
+              "BooleanEquals": false
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_PICKUP"
+            }
+          ],
+          "Next": "ResolveStillIncomplete"
+        }
+      ],
+      "Default": "ChooseSuccessReason"
+    },
+    "ResolveStillIncomplete": {
+      "Comment": "TODO update disconnected exception workflow since we are still closing on IR sensor open questions ELKR 769",
+      "Type": "Task",
+      "InputPath": "$.resources.stillIncomplete",
+      "ResultPath": "$.stillIncomplete",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerTask",
+      "Next": "DetermineIsIncompleteButtonAction"
+    },
+    "DetermineIsIncompleteButtonAction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "If the secondary button was clicked and its a delivery with switcheroo correction",
+          "And": [
+            {
+              "Variable": "$.stillIncomplete",
+              "StringEquals": "SECONDARY_BUTTON_CLICKED"
+            },
+            {
+              "Variable": "$.reattemptReason",
+              "StringEquals": "SWITCHEROO_CORRECTION"
+            }
+          ],
+          "Next": "HandleIRExceptionAfterSwitcheroo"
+        },
+        {
+          "Variable": "$.reattemptReason",
+          "StringEquals": "SWITCHEROO_CORRECTION",
+          "Next": "PassIRSensorReattemptForPickup"
+        },
+        {
+          "Comment": "If the secondary button was clicked and its a delivery",
+          "And": [
+            {
+              "Variable": "$.stillIncomplete",
+              "StringEquals": "SECONDARY_BUTTON_CLICKED"
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_DELIVERY"
+            }
+          ],
+          "Next": "PassReattemptOpenSlotDelivery"
+        },
+        {
+          "Comment": "If the secondary button was clicked and its a pickup",
+          "And": [
+            {
+              "Variable": "$.stillIncomplete",
+              "StringEquals": "SECONDARY_BUTTON_CLICKED"
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_PICKUP"
+            }
+          ],
+          "Next": "PassPickUpSuccessWithIRException"
+        },
+        {
+          "Variable": "$.type",
+          "StringEquals": "ELOCKER_DELIVERY",
+          "Next": "PassIRSensorReattemptForDelivery"
+        },
+        {
+          "Variable": "$.type",
+          "StringEquals": "ELOCKER_PICKUP",
+          "Next": "PassIRSensorReattemptForPickup"
+        }
+      ]
+    },
+    "CheckReattemptDataBeforePNDWorkflow": {
+      "Comment": "Check if reattemptData is already present. If it does then skip the initializing step, else go to initialization step",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.reattemptData",
+          "IsPresent": false,
+          "Next": "InitReattemptDataForPackageNotDetected"
+        }
+      ],
+      "Default": "CheckIfDriverAlreadyPlacedThePackageInLocker"
+    },
+    "InitReattemptDataForPackageNotDetected": {
+      "Comment": "Initializes a count variable to determine the times driver attempts to deliver package in the slot with reattemptReason as PACKAGE_NOT_DETECTED",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptCount": {
+          "packageNotDetected": 0
+        }
+      },
+      "ResultPath": "$.reattemptData",
+      "Next": "CheckIfDriverAlreadyPlacedThePackageInLocker"
+    },
+    "CheckIfDriverAlreadyPlacedThePackageInLocker": {
+      "Comment": "Before opening the slot again, asking the driver if he already placed the package in the slot or not",
+      "Type": "Task",
+      "InputPath": "$.resources.isPackagePlacedInLocker",
+      "ResultPath": "$.isPackagePlacedInLocker",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerTask",
+      "Next": "DetermineIfDriverAlreadyPlacedThePackageAction"
+    },
+    "DetermineIfDriverAlreadyPlacedThePackageAction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "If the primary button was clicked",
+          "Variable": "$.isPackagePlacedInLocker",
+          "StringEquals": "PRIMARY_BUTTON_CLICKED",
+          "Next": "IncrementPackageNotDetectedReattemptCount"
+        }
+      ],
+      "Default": "RecordMetricForDriverNotYetPlacedPackage"
+    },
+    "RecordMetricForDriverNotYetPlacedPackage": {
+      "Type": "Task",
+      "Comment": "Record metric whenever the driver indicates the package has not yet been placed and the slot is reopened without incrementing the PACKAGE_NOT_DETECTED reattempt count",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "app_performed_sdk_action",
+            "attributes": {
+              "SCANNABLE_ID.$": "$.scannableId",
+              "ACTION_TYPE": "ELOCKER_PND_PACKAGE_NOT_YET_PLACED_REATTEMPT"
+            },
+            "metrics": {
+              "SUCCESS": 1.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "PassIRSensorReattemptForDelivery"
+    },
+    "IncrementPackageNotDetectedReattemptCount": {
+      "Type": "Pass",
+      "Comment": "Increment package not detected reattempt count by 1",
+      "Parameters": {
+        "packageNotDetected.$": "States.MathAdd($.reattemptData.reattemptCount.packageNotDetected, 1)"
+      },
+      "ResultPath": "$.reattemptData.reattemptCount",
+      "Next": "CheckPackageNotDetectedReattemptCount"
+    },
+    "CheckPackageNotDetectedReattemptCount": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.reattemptData.reattemptCount.packageNotDetected",
+          "NumericGreaterThan": 2,
+          "Next": "RecordMetricForDeliveryFailureDueToPackageNotDetected"
+        }
+      ],
+      "Default": "ShowDeliveryInstructionsWhenPackageNotDetected"
+    },
+    "ShowDeliveryInstructionsWhenPackageNotDetected": {
+      "Comment": "Show driver the instructions along with gif about how to deliver the package correctly towards the wall of the slot",
+      "Type": "Task",
+      "InputPath": "$.resources.openSlotForPackageNotDetected",
+      "ResultPath": "$.showDeliveryInstructionsWhenPackageNotDetected",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerTask",
+      "Next": "RecordMetricForDriverAcknowledgedPackageNotDetectedDeliveryInstructions"
+    },
+    "RecordMetricForDriverAcknowledgedPackageNotDetectedDeliveryInstructions": {
+      "Type": "Task",
+      "Comment": "Record metric whenever driver acknowledged PACKAGE_NOT_DETECTED gif",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "app_performed_sdk_action",
+            "attributes": {
+              "SCANNABLE_ID.$": "$.scannableId",
+              "ACTION_TYPE": "ELOCKER_USER_ACKNOWLEDGED_PND_GIF"
+            },
+            "metrics": {
+              "SUCCESS": 1.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "WriteReattemptCountJsonObject"
+    },
+    "RecordMetricForDeliveryFailureDueToPackageNotDetected": {
+      "Type": "Task",
+      "Comment": "Record metric whenever there is delivery failure due to PACKAGE_NOT_DETECTED",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "app_performed_sdk_action",
+            "attributes": {
+              "SCANNABLE_ID.$": "$.scannableId",
+              "ACTION_TYPE": "PACKAGE_NOT_DETECTED_DELIVERY_FAILURE"
+            },
+            "metrics": {
+              "SUCCESS": 0.0
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "TakeItemToStation"
+    },
+    "TakeItemToStation": {
+      "Comment": "Skip the package and direct the driver to take package back to the station",
+      "Type": "Task",
+      "InputPath": "$.resources.openSlotToTakeItemToStation",
+      "ResultPath": "$.openSlotToTakeItemToStation",
+      "Resource": "rabbit:accesspoints:PresentGenericELockerTask",
+      "Next": "OpenSlotToTakeItemToStation"
+    },
+    "OpenSlotToTakeItemToStation": {
+      "Comment": "Open the slot for driver to takeout the package from slot and take it back to the station",
+      "Type": "Task",
+      "Parameters": {
+        "resources.$": "$.resources.openedSlotToTakeItemToStation",
+        "inProgressResources.$": "$.resources.openingLocker",
+        "didCompleteResources.$": "$.resources.didCompleteResources",
+        "scannableId.$": "$.scannableId",
+        "reattemptReason": "PACKAGE_NOT_DETECTED",
+        "fulfillmentType": "ELOCKER_DELIVERY",
+        "closedLockerButtonTitle.$": "$.resources.closedLockerButtonTitle"
+      },
+      "ResultPath": "$.openSlotResult",
+      "Resource": "rabbit:accesspoints:OpenELockerSlotTask",
+      "Next": "PassPackageNotDetectedFailure",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "ELockerStatusFailureException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassExitStateMachineTransition"
+        },
+        {
+          "ErrorEquals": [
+            "ELockerReconnectException"
+          ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PassReconnectTransition"
+        }
+      ]
+    },
+    "PassReattemptOpenSlotDelivery": {
+      "Comment": "Pass state to pass a reattempt reason for a delivery in order to reopen a slot",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason": "NEED_LARGER_LOCKER"
+      },
+      "ResultPath": "$.result",
+      "Next": "IsLockerDoorOpen"
+    },
+    "WriteReattemptCountJsonObject": {
+      "Type": "Pass",
+      "Parameters": {
+        "formatString.$": "$.resources.openedSlotForPackageNotDetected.header",
+        "arguments.$": ["$.reattemptData.reattemptCount.packageNotDetected", 2]
+      },
+      "ResultPath": "$.reattemptCountJsonObject",
+      "Next": "UpdateReattemptCountOnGif"
+    },
+    "UpdateReattemptCountOnGif": {
+      "Comment": "Update reattempt count in header of the GIF screen",
+      "Type": "Pass",
+      "Parameters": {
+        "header.$": "Rabbit.Task('rabbit:common:StringFormatterTask', $.reattemptCountJsonObject)"
+      },
+      "ResultPath": "$.resources.openSlotForPackageNotDetectedFormattedHeader",
+      "Next": "PassIRSensorReattemptWhenPackageNotDetected"
+    },
+    "PassIRSensorReattemptWhenPackageNotDetected": {
+      "Comment": "Pass state to pass a reattempt reason in order to reopen a slot. This is also correcting reattemptReason for the CheckReattemptReason state",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason": "PACKAGE_NOT_DETECTED"
+      },
+      "ResultPath": "$.result",
+      "Next": "ReattemptOpenSlotWithAttemptCount"
+    },
+    "PassIRSensorReattemptForDelivery": {
+      "Comment": "Pass state to pass a reattempt reason in order to reopen a slot",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason": "PACKAGE_NOT_DETECTED"
+      },
+      "ResultPath": "$.result",
+      "Next": "ReattemptOpenSlot"
+    },
+    "PassIRSensorReattemptForPickup": {
+      "Comment": "Pass state to pass a reattempt reason in order to reopen a slot",
+      "Type": "Pass",
+      "Parameters": {
+        "reattemptReason": "PACKAGE_NOT_PICKEDUP"
+      },
+      "ResultPath": "$.result",
+      "Next": "ReattemptOpenSlot"
+    },
+    "PassPickUpSuccessWithIRException": {
+      "Comment": "Create fulfillment data with IR SENSOR ISSUE SDK update exception",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentUpdateData": {
+          "completionStatus": "SUCCESS",
+          "fulfillmentReason": "PICKED_UP",
+          "sdkPackageReason": "IR_SENSOR_ISSUE"
+        }
+      },
+      "ResultPath": "$.result",
+      "Next": "CopyLockerConnection"
+    },
+    "ResolveIsOpenError": {
+      "Type": "Fail",
+      "Error": "SlotOpenWithoutFailureReason",
+      "Cause": "Locker cannot be open without a failureReason"
+    },
+    "ChooseSuccessReason": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.sdkPackageReason",
+              "StringEquals": "CONNECTIVITY_ISSUE"
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_DELIVERY"
+            }
+          ],
+          "Next": "PassFulfillmentUpdateData"
+        },
+        {
+          "Variable": "$.type",
+          "StringEquals": "ELOCKER_DELIVERY",
+          "Next": "UpdateSuccessReasonDelivery"
+        },
+        {
+          "Comment": "If the reattemptReason is UNEXPECTED_ITEM we should propate the previous reason",
+          "And": [
+            {
+              "Variable": "$.reattemptReason",
+              "StringEquals": "UNEXPECTED_ITEM"
+            },
+            {
+              "Variable": "$.type",
+              "StringEquals": "ELOCKER_PICKUP"
+            }
+          ],
+          "Next": "PassFulfillmentUpdateData"
+        },
+        {
+          "Variable": "$.type",
+          "StringEquals": "ELOCKER_PICKUP",
+          "Next": "UpdateSuccessReasonPickup"
+        }
+      ]
+    },
+    "UpdateSuccessReasonDelivery": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentReason": "LOCKER"
+      },
+      "ResultPath": "$.result",
+      "Next": "HandleSuccess"
+    },
+    "PassFulfillmentUpdateData": {
+      "Comment": "Pass state to populate fulfillmentUpdateData with values that were passed with this state machine input",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentUpdateData": {
+          "fulfillmentReason.$": "$.fulfillmentReason",
+          "completionStatus.$": "$.fulfillmentStatus",
+          "sdkPackageReason.$": "$.sdkPackageReason"
+        }
+      },
+      "ResultPath": "$.result",
+      "Next": "CopyLockerConnection"
+    },
+    "UpdateSuccessReasonPickup": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentReason": "PICKED_UP"
+      },
+      "ResultPath": "$.result",
+      "Next": "HandleSuccess"
+    },
+    "HandleIRExceptionAfterSwitcheroo": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentUpdateData": {
+          "fulfillmentReason": "NONE",
+          "status": "IN_PROGRESS",
+          "sdkPackageReason": "SWITCHEROO_WITH_IR_EXCEPTION"
+        }
+      },
+      "ResultPath": "$.result",
+      "Next": "CopyLockerConnection"
+    },
+    "HandleSuccessAfterSwitcheroo": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentUpdateData": {
+          "fulfillmentReason": "NONE",
+          "status": "IN_PROGRESS",
+          "sdkPackageReason": "SWITCHEROO_CORRECTED"
+        }
+      },
+      "ResultPath": "$.result",
+      "Next": "CopyLockerConnection"
+    },
+    "HandleSuccess": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentUpdateData": {
+          "completionStatus": "SUCCESS",
+          "fulfillmentReason.$": "$.result.fulfillmentReason",
+          "sdkPackageReason.$": "$.result.sdkPackageReason",
+          "sdkFailurePackageSubState.$": "$.result.sdkFailurePackageSubState"
+        }
+      },
+      "ResultPath": "$.result",
+      "Next": "CopyLockerConnection"
+    },
+    "HandleFailure": {
+      "Type": "Pass",
+      "Parameters": {
+        "completionStatus": "FAILED",
+        "fulfillmentReason.$": "$.result.fulfillmentReason",
+        "sdkPackageReason.$": "$.result.sdkPackageReason",
+        "sdkFailurePackageSubState.$": "$.result.sdkFailurePackageSubState"
+      },
+      "ResultPath": "$.result.fulfillmentUpdateData",
+      "Next": "CopyLockerConnection"
+    },
+    "FailUnhandledFailureReason": {
+      "Type": "Fail",
+      "Error": "UnhandledFailureReason",
+      "Cause": "Unhandled failure reason returned from Open Slot with value $.openSlotResult.failureReason"
+    },
+    "CopyLockerConnection": {
+      "Comment": "Pass state to copy our locker connection status flag to determine if we need to persist the completed fulfillment in our local db",
+      "Type": "Pass",
+      "Parameters": {
+        "completionStatus.$": "$.result.fulfillmentUpdateData.completionStatus",
+        "fulfillmentReason.$": "$.result.fulfillmentUpdateData.fulfillmentReason",
+        "sdkPackageReason.$": "$.result.fulfillmentUpdateData.sdkPackageReason",
+        "sdkFailurePackageSubState.$": "$.result.fulfillmentUpdateData.sdkFailurePackageSubState",
+        "isLockerConnected.$": "$.openSlotResult.isLockerConnected",
+        "status.$": "$.result.fulfillmentUpdateData.status",
+        "scannableIdsInSlot.$": "$.openSlotResult.scannableIdsInSlot"
+      },
+      "ResultPath": "$.result.fulfillmentUpdateData",
+      "Next": "PropagateOutput"
+    },
+    "PropagateOutput": {
+      "Type": "Pass",
+      "InputPath": "$.result.fulfillmentUpdateData",
+      "ResultPath": "$.result",
+      "Next": "PropagateResult"
+    },
+    "PassExitStateMachineTransition": {
+      "Comment": "Pass state to set an exit transition to force exit main workflow",
+      "Type": "Pass",
+      "Parameters": {
+        "transitionType": "EXIT_STATE_MACHINE"
+      },
+      "ResultPath": "$.result",
+      "Next": "PropagateResult"
+    },
+    "PassReconnectTransition": {
+      "Comment": "Pass state to set a reconnect transition in order to launch reconnect state machine in main state machine",
+      "Type": "Pass",
+      "Parameters": {
+        "transitionType": "RECONNECT"
+      },
+      "ResultPath": "$.result",
+      "Next": "PropagateResult"
+    },
+    "PropagateResult": {
+      "Type": "Pass",
+      "OutputPath": "$.result",
+      "End": true
+    }
+  }
+}

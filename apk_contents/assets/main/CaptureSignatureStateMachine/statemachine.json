@@ -1,0 +1,25 @@
+{
+    "StartAt": "CaptureSignature",
+    "States": {
+        "CaptureSignature": {
+            "Type": "Task",
+            "Comment": "Present Capture Signature View",
+            "Parameters": {
+                "title.$": "$.title",
+                "recipientName.$": "$.recipientName",
+                "stopId.$": "$.stopId",
+                "substopId.$": "$.substopId",
+                "shouldAllowBackTrack.$": "$.shouldAllowBackTrack",
+                "imageType": "CUSTOMER_SIGNATURE",
+                "contractIds.$": "$.contractIds",
+                "selectedReasonCode.$": "$.selectedReasonCode",
+                "addressId.$": "$.addressId",
+                "placeId.$": "$.placeId"
+            },
+            "ResultPath": "$.signatureResult",
+            "OutputPath": "$.signatureResult",
+            "Resource": "rabbit:standarddelivery:CaptureSignatureTask",
+            "End": true
+        }
+    }
+}

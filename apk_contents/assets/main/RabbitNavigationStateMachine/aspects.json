@@ -1,0 +1,79 @@
+{
+    "Aspects": [
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "RoutePreviewAndTurnByTurn"
+            ],
+            "Comment": "GPS not working help option has been migrated to the corresponding state (RoutePreviewAndTurnByTurn) in the associated SM. See RABBIT-18207",
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 5.0,
+                    "RestartOnResume": false,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachine",
+                            "Parameters": {
+                                "address.$": "Rabbit.Task('rabbit:onroad:StopAddressBundleCreator', $.models)",
+                                "orderIds.$": "$.models.workflowConstructs[?(@.type == 'ORDER_ID')]",
+                                "packages.$": "$.models.packages"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuUnableToDeliverOrPickupTitle",
+                    "Priority": 2.0,
+                    "RestartOnResume": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitMarkExceptionStateMachine",
+                            "Parameters": {
+                                "stopType": "COMMINGLED",
+                                "addressBundle.$": "Rabbit.Task('rabbit:onroad:StopAddressBundleCreator', $.models)",
+                                "geocode.$": "$.models.stop.roadEntryGeocode",
+                                "fulfillmentBundles.$": "Rabbit.Task('rabbit:onroad:FulfillmentBundlesWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                                "reasonToDisplayStringMap": {
+                                    "INACCESSIBLE.$": "$.localizedStrings.selectReasonAccessProblem",
+                                    "ADDRESS_NOT_FOUND.$": "$.localizedStrings.selectReasonAddressNotFound"
+                                },
+                                "childContract": {
+                                    "type": "ReviewCounterSummaryContract",
+                                    "address.$": "Rabbit.Task('rabbit:onroad:StopAddressCreator', $.models)",
+                                    "fulfillments.$": "$.models.fulfillments",
+                                    "allowBackPress": true
+                                }
+                            },
+                            "Output": "$.helpMenuOutput"
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuProblemWithPackageTitle",
+                    "Priority": 1.0,
+                    "RestartOnResume": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitReturnPackagesStateMachine",
+                            "Parameters": {
+                                "stopType": "COMMINGLED",
+                                "addressBundle.$": "Rabbit.Task('rabbit:onroad:StopAddressBundleCreator', $.models)",
+                                "fulfillmentBundles.$": "Rabbit.Task('rabbit:onroad:FulfillmentBundlesWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                                "reasonToDisplayStringMap": {
+                                    "MISSING.$": "$.localizedStrings.returnItemsMissingTitle",
+                                    "DAMAGED.$": "$.localizedStrings.returnItemsDamagedTitle",
+                                    "PICKUP_NOT_READY.$": "$.localizedStrings.selectReasonShipmentNotReady"
+                                }
+                            },
+                            "Output": "$.helpMenuOutput"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

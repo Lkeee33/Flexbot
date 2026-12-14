@@ -1,0 +1,111 @@
+{
+  "StartAt": "GetSecureDeliveryGarageCarouselGuidanceLaunchRequest",
+  "States": {
+    "GetSecureDeliveryGarageCarouselGuidanceLaunchRequest": {
+      "Comment": "Fetch the Launch Request",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:GetSecureDeliveryGarageCarouselGuidanceLaunchRequestTask",
+      "Parameters": {
+        "workflowType.$": "$.workflowType"
+      },
+      "ResultPath": "$.launchNaviGuidanceRequest",
+      "Next": "CheckWorkflowType"
+    },
+    "CheckWorkflowType": {
+      "Type": "Choice",
+      "Comment": "Check workflow type to determine next step",
+      "Choices": [
+        {
+          "Variable": "$.workflowType",
+          "StringEquals": "SECURE_PICKUP",
+          "Next": "GetSecurePickupGuidanceDisplayCount"
+        }
+      ],
+      "Default": "LaunchNaviGuidanceIngressStateMachine"
+    },
+    "GetSecurePickupGuidanceDisplayCount": {
+      "Type": "Task",
+      "Comment": "Use shared preference to get how many times the secure pickup guidance needs to be viewed.",
+      "Resource": "rabbit:common:GetTransporterScopedPreferenceTask",
+      "Parameters": {
+        "key": "SecurePickupGuidanceDisplayCountLeft",
+        "defaultValue": "1"
+      },
+      "ResultPath": "$.securePickupGuidanceDisplayCountLeft",
+      "Next": "CheckSecurePickupGuidanceDisplayLimit"
+    },
+    "CheckSecurePickupGuidanceDisplayLimit": {
+      "Type": "Choice",
+      "Comment": "Check if the number of times to display the secure pickup guidance has been exhausted.",
+      "Choices": [
+        {
+          "Variable": "$.securePickupGuidanceDisplayCountLeft",
+          "StringLessThanEquals": "0",
+          "Next": "GuidanceWasNotShown"
+        }
+      ],
+      "Default": "ShowCarouselGuidanceForPickup"
+    },
+    "GuidanceWasNotShown": {
+      "Type": "Pass",
+      "Parameters": {
+        "carouselGuidanceStateMachineResult": {
+          "wasGuidanceShown": false
+        }
+      },
+      "ResultPath": "$.secureDeliveryGarageFtuxCarouselGuidanceStateMachineResult",
+      "Next": "DefaultSuccessState"
+    },
+    "LaunchNaviGuidanceIngressStateMachine": {
+      "Comment": "Launch NaviGuidanceIngress StateMachine",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "NaviGuidanceIngress",
+        "stateMachineInput": {
+          "launchNaviGuidanceRequest.$": "$.launchNaviGuidanceRequest"
+        }
+      },
+      "ResultPath": null,
+      "Next": "GuidanceWasShown"
+    },
+    "ShowCarouselGuidanceForPickup": {
+      "Type": "Task",
+      "Comment": "Directly launch FTUX for pickup, do not check Navi backend",
+      "Parameters": {
+        "stateMachineName": "NaviGuidanceCarouselWrapper",
+        "stateMachineInput": {
+          "guidanceContent.$": "$.launchNaviGuidanceRequest.guidanceContent"
+        }
+      },
+      "Resource":"rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.carouselGuidanceResult",
+      "Next": "DecrementSecurePickupGuidanceDisplayCount"
+    },
+    "DecrementSecurePickupGuidanceDisplayCount": {
+      "Comment": "Update the shared preference with the decremented count",
+      "Type": "Task",
+      "Resource": "rabbit:common:SetTransporterScopedPreferenceTask",
+      "Parameters": {
+        "key": "SecurePickupGuidanceDisplayCountLeft",
+        "value.$": "Rabbit.Task('rabbit:common:CountDecrementer', $.securePickupGuidanceDisplayCountLeft)"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "GuidanceWasShown"
+    },
+    "GuidanceWasShown": {
+      "Type": "Pass",
+      "Parameters": {
+        "carouselGuidanceStateMachineResult": {
+          "wasGuidanceShown": false
+        }
+      },
+      "ResultPath": "$.secureDeliveryGarageFtuxCarouselGuidanceStateMachineResult",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "OutputPath": "$.secureDeliveryGarageFtuxCarouselGuidanceStateMachineResult"
+    }
+  }
+}

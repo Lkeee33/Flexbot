@@ -1,0 +1,54 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.poi;
+
+import "itinerary/address.proto";
+
+message TripOption {
+    PointOfInterest pointOfInterest = 1;
+    TravelDetails travelDetails = 2;
+}
+
+message PointOfInterest {
+    string id = 1;
+    string name = 2;
+    com.amazon.bunny.datamodels.itinerary.Address address = 3;
+    repeated OpenHours openHours = 4;
+    repeated Amenity amenities = 5;
+}
+
+message TravelDetails {
+    double distanceInMeters = 1;
+    double drivingDistanceInMeters = 2;
+    int32 drivingTimeInSeconds = 3;
+}
+
+message OpenHours {
+    repeated Day days = 1;
+    ClockTime openTime = 2;
+    ClockTime closeTime = 3;
+}
+
+message ClockTime {
+    int32 hour = 1;
+    int32 minute = 2;
+}
+
+enum Day {
+    UNKNOWN_DAY = 0;
+    MONDAY = 1;
+    TUESDAY = 2;
+    WEDNESDAY = 3;
+    THURSDAY = 4;
+    FRIDAY = 5;
+    SATURDAY = 6;
+    SUNDAY = 7;
+}
+
+enum Amenity {
+    UNKNOWN_AMENITY = 0;
+    GAS_STATION = 1;
+    CONVENIENCE_STORE = 2;
+    FOOD_DRINK = 3;
+    SHOPPING = 4;
+    RESTROOM = 5;
+}

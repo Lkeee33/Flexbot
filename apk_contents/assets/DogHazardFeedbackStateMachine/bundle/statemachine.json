@@ -1,0 +1,9 @@
+{
+  "StartAt": "IrisIngress",
+  "States": {
+    "IrisIngress": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

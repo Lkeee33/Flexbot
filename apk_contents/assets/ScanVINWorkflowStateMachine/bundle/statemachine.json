@@ -1,0 +1,103 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "CheckEnterVINResult"
+        }
+      ],
+      "Default": "ScanVINOverview"
+    },
+    "CheckEnterVINResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.ManuallyEnterVIN.enterVINResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "TransformOutputPath"
+        },
+        {
+          "Variable": "$.ManuallyEnterVIN.enterVINResult.taskStatus",
+          "StringEquals": "NETWORK_OUTAGE",
+          "Next": "TransformOutputPath"
+        }
+      ],
+      "Default": "ScanVIN"
+    },
+    "TransformOutputPath": {
+      "Type": "Pass",
+      "Parameters": {
+        "scanVINResult.$": "$.ManuallyEnterVIN.enterVINResult"
+      },
+      "ResultPath": "$.ScanVIN",
+      "Next": "TerminateOnResult"
+    },
+    "ScanVINOverview": {
+      "Comment": "This is the overview screen for Scan VIN",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:ScanVINOverview",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "rescanError.$": "$.rescanError"
+      },
+      "ResultPath": "$.ScanVIN",
+      "Next": "ScanVIN"
+    },
+    "ScanVIN": {
+      "Comment": "Let the driver scan barcode or enter vin",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:DVICScanVIN",
+      "Parameters": {
+        "enterVINResult.$": "$.ManuallyEnterVIN"
+      },
+      "ResultPath": "$.ScanVIN",
+      "Next": "TerminateOnResult"
+    },
+    "TerminateOnResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.ScanVIN.scanVINResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "ScanVINSucceeded"
+        },
+        {
+          "Variable": "$.ScanVIN.scanVINResult.taskStatus",
+          "StringEquals": "OFFLINE",
+          "Next": "PassNetworkConnectionError"
+        },
+        {
+          "Variable": "$.ScanVIN.scanVINResult.taskStatus",
+          "StringEquals": "NETWORK_OUTAGE",
+          "Next": "EndForNetworkOutage"
+        }
+      ],
+      "Default": "ScanVINFailed"
+    },
+    "PassNetworkConnectionError": {
+      "Type": "Pass",
+      "Result": {
+        "rescanErrorType": "NetworkConnectionError"
+      },
+      "ResultPath": "$.rescanError",
+      "Next": "ScanVINOverview"
+    },
+    "ScanVINFailed": {
+      "Type": "Fail",
+      "Error": "ScanVINFailedWithInternalError"
+    },
+    "ScanVINSucceeded": {
+      "Type": "Succeed",
+      "OutputPath": "$.ScanVIN"
+    },
+    "EndForNetworkOutage": {
+      "Type": "Pass",
+      "End": true,
+      "OutputPath": "$.ScanVIN"
+    }
+  }
+}

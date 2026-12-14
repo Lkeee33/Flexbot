@@ -1,0 +1,55 @@
+{
+  "Comment": "This is the state machine used to check if a stop id exists in the datastore",
+  "Version": "1.0",
+  "StartAt": "SelectStop",
+  "States": {
+    "SelectStop": {
+      "Comment": "Performs a select on the stops table to retrieve the stop specified in the input $.stopId",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "stop",
+            "fields": ["id"],
+            "predicates": [{
+              "operands.$": "States.Array('id', $.stopId)",
+              "type": "eq"
+            }],
+            "type": ""
+          }
+        ]
+      },
+      "ResultPath": "$.selectOutput",
+      "Resource": "rabbit:Select",
+      "Next": "CheckOutput"
+    },
+    "CheckOutput": {
+      "Comment": "We can verify if the stop was successful by checking for a field in the stop model",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.selectOutput.records[0].data[0].id",
+          "IsPresent": true,
+          "Next": "ReturnSuccess"
+        }
+      ],
+      "Default": "ReturnFailed"
+    },
+    "ReturnSuccess": {
+      "Comment": "Pass state to exit success",
+      "Type": "Pass",
+      "Parameters": {
+        "result": true
+      },
+      "End": true
+    },
+    "ReturnFailed": {
+      "Comment": "Pass state to exit failed",
+      "Type": "Pass",
+      "Parameters": {
+        "result": false
+      },
+      "End": true
+    }
+  }
+}

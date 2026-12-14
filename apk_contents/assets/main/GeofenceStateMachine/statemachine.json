@@ -1,0 +1,356 @@
+{
+    "StartAt": "CheckForHelpMenuRestart",
+    "States": {
+        "CheckForHelpMenuRestart": {
+            "Type": "Choice",
+            "Comment": "Checks whether the state machine is starting because of overrideo completing",
+            "Choices": [
+                {
+                    "Variable": "$.Lifecycle",
+                    "StringEquals": "Restart",
+                    "Next": "HandleHelpMenuRestart"
+                }
+            ],
+            "Default": "RetrieveGeofenceShownResult"
+        },
+        "HandleHelpMenuRestart": {
+            "Comment": "If help menu restarted by return/UTD, finish SM with special output",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.helpMenu.restartType",
+                            "StringEquals": "WRITE_FULFILLMENT_UPDATES"
+                        },
+                        {
+                            "Variable": "$.helpMenu.restartType",
+                            "StringEquals": "PACKAGE_UPDATE"
+                        }
+                    ],
+                    "Next": "CompileHelpMenuRestartResult"
+                },
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.helpMenu.restartType",
+                            "StringEquals": "ADDED_ACCESS_CODES"
+                        },
+                        {
+                            "Variable": "$.helpMenu.restartType",
+                            "StringEquals": "ADDED_BUSINESS_HOURS"
+                        }
+                    ],
+                    "Next": "RetrieveGeofenceShownResult"
+                },
+                {
+                    "Variable": "$.helpMenu.geofenceOverride",
+                    "IsPresent": true,
+                    "Next": "SendOverrideGeofenceMessage"
+                }
+            ],
+            "Default": "UnrecognizedHelpMenuRestart"
+        },
+        "UnrecognizedHelpMenuRestart": {
+            "Type": "Fail",
+            "Error": "UNRECOGNIZED_HELP_MENU_RESTART",
+            "Cause": "Received an unknown help menu restart type."
+        },
+        "SendOverrideGeofenceMessage": {
+            "Type": "Task",
+            "Comment": "Update override geofence value in memory cache",
+            "Parameters": {
+                "key.$": "$.stopId"
+            },
+            "Resource": "rabbit:geofence:PutGeofenceShownStatus",
+            "ResultPath": "$.unused",
+            "Next": "CompileGeofencePassResult"
+        },
+        "RetrieveGeofenceShownResult": {
+            "Comment": "Retrieve isGeofenceShown value from cache",
+            "Type": "Task",
+            "Parameters": {
+                "key.$": "$.stopId"
+            },
+            "Resource": "rabbit:geofence:GetGeofenceShownStatus",
+            "ResultPath": "$.geofenceShownResult",
+            "Next": "CheckGeofenceShownIsPresent"
+        },
+        "CheckGeofenceShownIsPresent": {
+            "Type": "Choice",
+            "Comment": "Check if isGeofenceShown from data store is present",
+            "Choices": [
+                {
+                    "Variable": "$.geofenceShownResult",
+                    "BooleanEquals": true,
+                    "Next": "CompileGeofenceExceptionResult"
+                }
+            ],
+            "Default": "CheckReasonCodeForSoftblock"
+        },
+        "CheckReasonCodeForSoftblock": {
+            "Type": "Choice",
+            "Comment": "Checks if current reason code is Neighbor reason code",
+            "Choices": [
+                {
+                    "Variable": "$.selectedReasonCode",
+                    "StringEquals": "DELIVERED_TO_NEIGHBOR",
+                    "Next": "CheckGeofenceRadiusForNeighborReasonCodeNotZero"
+                }
+            ],
+            "Default": "CheckGeofenceEnforcement"
+        },
+        "CheckGeofenceRadiusForNeighborReasonCodeNotZero": {
+            "Type": "Choice",
+            "Comment": "Only use Neighbor geofence radius if it is non-zero, otherwise we pass in null for $.geofenceRadius as the calculation will be handled in bric by default",
+            "Choices": [
+                {
+                    "Variable": "$.staticSoftblockNeighborRadius",
+                    "NumericEquals": 0,
+                    "Next": "CheckGeofenceEnforcement"
+                }
+            ],
+            "Default": "SetGeofenceRadiusForNeighborReasonCode"
+        },
+        "SetGeofenceRadiusForNeighborReasonCode": {
+            "Type": "Pass",
+            "Comment": "Set geofence radius for Neighbor reason code from SreCon",
+            "InputPath": "$.staticSoftblockNeighborRadius",
+            "ResultPath": "$.geofenceRadius",
+            "Next": "CheckGeofenceEnforcement"
+        },
+        "CheckGeofenceEnforcement": {
+            "Type": "Task",
+            "Comment": "Show the UI for Geofence Hardblock and Softblock",
+            "Parameters": {
+                "addressId.$": "$.addressId",
+                "placeId.$": "$.placeId",
+                "selectedReasonCode.$": "$.selectedReasonCode",
+                "stopBundle.$": "$.stopBundle",
+                "workflowType.$": "$.workflowType",
+                "actionSource.$": "$.actionSource",
+                "radius.$": "$.geofenceRadius",
+                "geofenceFeatureFlags.$": "$.geofenceFeatureFlags"
+            },
+            "ResultPath": "$.geofenceEnforcementResult",
+            "Resource": "rabbit:geofence:CheckGeofenceEnforcementTask",
+            "Next": "CheckGeofenceEnforcementResult"
+        },
+        "CheckGeofenceEnforcementResult": {
+            "Type": "Choice",
+            "Comment": "Checks whether geofence should be disabled or not",
+            "Choices": [
+                {
+                    "Variable": "$.geofenceEnforcementResult.shouldEnforceGeofence",
+                    "BooleanEquals": false,
+                    "Next": "CompileGeofenceExceptionResult"
+                }
+            ],
+            "Default": "GetStartTime"
+        },
+        "GetStartTime": {
+            "Type": "Pass",
+            "Parameters": {
+                "value2.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+            },
+            "ResultPath": "$.metricTimer",
+            "Next": "DisplayGuidance"
+        },
+        "DisplayGuidance": {
+            "Type": "Task",
+            "Comment": "Display Navi guidance for Geofence",
+            "Parameters": {
+                "stateMachineName": "DeliveryGeofenceGuidanceStateMachine",
+                "stateMachineInput": {
+                    "address.$": "States.Format('{} {} {}', $.stopBundle.addressBundle.address.line1, $.stopBundle.addressBundle.address.line2, $.stopBundle.addressBundle.address.line3)",
+                    "deliveryNotes.$": "Rabbit.Task('rabbit:delivery:GetNotesForGuidance', $.stopBundle.substopBundles)",
+                    "deliveryLatitude.$": "$.stopBundle.substopBundles[0].substop.doorstepGeocode.latitude",
+                    "deliveryLongitude.$": "$.stopBundle.substopBundles[0].substop.doorstepGeocode.longitude",
+                    "deliveryOrdinal.$": "$.sequenceNumber"
+                }
+            },
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "ResultPath": "$.garbage",
+            "Next": "DisplayGeofenceView"
+        },
+        "DisplayGeofenceView": {
+            "Type": "Task",
+            "Comment": "Show the UI for Geofence Hardblock and Softblock",
+            "Parameters": {
+                "addressId.$": "$.addressId",
+                "placeId.$": "$.placeId",
+                "selectedReasonCode.$": "$.selectedReasonCode",
+                "stopBundle.$": "$.stopBundle",
+                "title.$": "$.title",
+                "workflowType.$": "$.workflowType",
+                "actionSource.$": "$.actionSource",
+                "radius.$": "$.geofenceRadius",
+                "geofenceFeatureFlags.$": "$.geofenceFeatureFlags"
+            },
+            "ResultPath": "$.geofenceUiResult",
+            "Resource": "rabbit:geofence:DisplayGeofenceTask",
+            "Next": "CheckGeofenceResult"
+        },
+        "CheckGeofenceResult": {
+            "Type": "Choice",
+            "Comment": "Check Geofence result to determine the next step",
+            "Choices": [
+                {
+                    "Variable": "$.geofenceUiResult.result",
+                    "StringEquals": "PASS",
+                    "Next": "GetFinishGeofenceTime"
+                },
+                {
+                    "Variable": "$.geofenceUiResult.result",
+                    "StringEquals": "CORRECTED",
+                    "Next": "SaveGeofenceShownResult"
+                },
+                {
+                    "Variable": "$.geofenceUiResult.result",
+                    "StringEquals": "DISPLAY_GALLERY",
+                    "Next": "LaunchGalleryStateMachine"
+                }
+            ],
+            "Default": "CompileGeofenceExceptionResult"
+
+        },
+        "SaveGeofenceShownResult": {
+            "Type": "Task",
+            "Comment": "Update geofence shown value in data store to include corrected status",
+            "Parameters": {
+                "key.$": "$.stopId"
+            },
+            "Resource": "rabbit:geofence:PutGeofenceShownStatus",
+            "ResultPath": "$.unused",
+            "Next": "GetIrisSoftblockFeedbackWeblabTreatment"
+        },
+        "GetIrisSoftblockFeedbackWeblabTreatment": {
+            "Type": "Pass",
+            "Comment": "Get weblab treatment for Iris softblock feedback",
+            "Parameters": {
+                "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"RABBIT_IRIS_SOFTBLOCK_FEEDBACK_BRIC\"}'))"
+            },
+            "ResultPath": "$.irisSoftblockFeedbackWeblab",
+            "Next": "CheckIrisSoftblockFeedbackEnabled"
+        },
+        "CheckIrisSoftblockFeedbackEnabled": {
+            "Type": "Choice",
+            "Comment": "If weblab treatment is enabled, publish softblock feedback with Iris",
+            "Choices": [
+                {
+                    "Variable": "$.irisSoftblockFeedbackWeblab.treatment",
+                    "StringEquals": "T1",
+                    "Next": "PrepareIrisSoftblockFeedback"
+                }
+            ],
+            "Default": "GetFinishGeofenceTime"
+        },
+        "PrepareIrisSoftblockFeedback": {
+            "Type": "Task",
+            "Comment": "Prepare softblock geofence feedback input for Iris state machine",
+            "Parameters": {
+                "addressId.$": "$.addressId",
+                "correctedLatitude.$": "$.geofenceUiResult.geocodeCorrectionAttributes.latitude",
+                "correctedLongitude.$": "$.geofenceUiResult.geocodeCorrectionAttributes.longitude",
+                "stopBundle.$": "$.stopBundle"
+            },
+            "ResultPath": "$.irisSoftblockFeedback",
+            "Resource": "rabbit:geofence:PrepareSoftblockFeedback",
+            "Next": "PublishSoftblockFeedback"
+        },
+        "PublishSoftblockFeedback": {
+            "Type": "Task",
+            "Comment": "Publish geocode correction as headless feedback with Iris state machine",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Parameters": {
+                "stateMachineName": "IrisStateMachine",
+                "stateMachineInput.$": "$.irisSoftblockFeedback",
+                "launchInBackground": true
+            },
+            "ResultPath": "$.feedbackResult",
+            "Next": "GetFinishGeofenceTime"
+        },
+        "LaunchGalleryStateMachine": {
+            "Type": "Task",
+            "Parameters": {
+                "stateMachineName": "GalleryStateMachine",
+                "stateMachineInput": {
+                    "addressId.$": "$.geofenceUiResult.photoGalleryStateMachineAttributes.addressId",
+                    "stopId.$": "$.geofenceUiResult.photoGalleryStateMachineAttributes.stopId",
+                    "galleryLoadedFrom.$": "$.geofenceUiResult.photoGalleryStateMachineAttributes.galleryLoadedFrom",
+                    "photoAttributeType.$": "$.geofenceUiResult.photoGalleryStateMachineAttributes.photoAttributeType",
+                    "galleryMode.$": "$.geofenceUiResult.photoGalleryStateMachineAttributes.galleryMode",
+                    "galleryModels.$": "$.geofenceUiResult.photoGalleryStateMachineAttributes.galleryModelList"
+                }
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "DisplayGeofenceView"
+        },
+        "GetFinishGeofenceTime": {
+            "Type": "Pass",
+            "Parameters": {
+                "operation": "SUBTRACT",
+                "value2.$": "$.metricTimer.value2",
+                "value1.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+            },
+            "ResultPath": "$.metricTimer",
+            "Next": "RecordMetricSuccess"
+        },
+        "RecordMetricSuccess": {
+            "Type": "Task",
+            "Comment": "Record user pass geofence metric with success",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "user_exited_geofence",
+                        "attributes": {
+                            "STOP_ID.$": "$.stopId",
+                            "ADDRESS_ID.$": "$.addressId",
+                            "REASON_CODE.$": "$.selectedReasonCode"
+                        },
+                        "metrics": {
+                            "DURATION.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.metricTimer)"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "CompileGeofencePassResult"
+        },
+        "CompileGeofenceExceptionResult": {
+            "Type": "Pass",
+            "Comment": "Set SUCCESS_GEOFENCE_ALREADY_BYPASSED result from Geofence State machine when Geofence is not shown or when enforcement is not needed",
+            "Parameters": {
+                "result": "SUCCESS_GEOFENCE_ALREADY_BYPASSED"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "CompileGeofencePassResult": {
+            "Type": "Pass",
+            "Comment": "Set SUCCESS result from Geofence State machine when user successfully passes Geofence check",
+            "Parameters": {
+                "result": "SUCCESS"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "CompileHelpMenuRestartResult": {
+            "Type": "Pass",
+            "Comment": "Forward mark exception and return packages help menu output to parent state machine",
+            "Parameters": {
+                "helpMenuResult.$": "$.helpMenu",
+                "action": "HELP_MENU_RESTART"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

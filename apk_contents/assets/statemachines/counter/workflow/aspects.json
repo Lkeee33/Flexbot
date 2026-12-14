@@ -1,0 +1,619 @@
+{
+  "Aspects": [
+    {
+      "Comment": "Call support, available on all screens",
+      "Type": "HelpMenu",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 10,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "PresentDeliveryInstructions",
+        "ScanQRCode",
+        "EnterCodeManually"
+      ],
+      "Predicate": {
+        "Variable": "$.workflowType",
+        "StringEquals": "SYNCHRONOUS"
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToDeliverTitle",
+          "Priority": 3,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "CounterSelectExceptionOptionStateMachineV2",
+              "Parameters": {
+                "stopType": "COUNTER_DELIVERY",
+                "models.$": "$.models",
+                "title.$": "$.resources.reportProblemTitle",
+                "subtitle.$": "$.resources.counterWhatsTheProblem",
+                "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                "options": [
+                  {
+                    "option": "BUSINESS_CLOSED",
+                    "title.$": "$.resources.selectReasonBusinessClosed",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  },
+                  {
+                    "option": "INACCESSIBLE",
+                    "title.$": "$.resources.selectReasonAccessProblem",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  },
+                  {
+                    "option": "CANT_FIND_LOCATION_OR_ASSOCIATE",
+                    "title.$": "$.resources.counterCantFindLocationOrAssociate",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  }
+                ],
+                "optionsWithGeofence": [
+                  {
+                    "option": "BUSINESS_CLOSED",
+                    "title.$": "$.resources.selectReasonBusinessClosed",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  },
+                  {
+                    "option": "INACCESSIBLE",
+                    "title.$": "$.resources.selectReasonAccessProblem",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  },
+                  {
+                    "option": "CANT_FIND_LOCATION_OR_ASSOCIATE",
+                    "title.$": "$.resources.counterCantFindLocationOrAssociate",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  }
+                ]
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "Priority": 2,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitReturnPackagesStateMachine",
+              "Parameters": {
+                "stopType": "COUNTER_DELIVERY",
+                "addressBundle.$": "$.models.substops[0].addressBundle",
+                "fulfillmentBundles.$": "$.models.fulfillments[?(@.fulfillment.type=='COUNTER_DELIVERY' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))]",
+                "reasonToDisplayStringMap": {
+                  "MISSING.$": "$.resources.returnItemsMissingTitle",
+                  "DAMAGED.$": "$.resources.returnItemsDamagedTitle"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "PresentDeliveryInstructions",
+        "ScanQRCode",
+        "EnterCodeManually"
+      ],
+      "Predicate": {
+        "Variable": "$.workflowType",
+        "StringEquals": "ASYNCHRONOUS"
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToDeliverTitle",
+          "Priority": 3,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "CounterSelectExceptionOptionStateMachineV2",
+              "Parameters": {
+                "stopType": "COUNTER_DELIVERY",
+                "models.$": "$.models",
+                "title.$": "$.resources.reportProblemTitle",
+                "subtitle.$": "$.resources.counterWhatsTheProblem",
+                "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                "options": [
+                  {
+                    "option": "BUSINESS_CLOSED",
+                    "title.$": "$.resources.selectReasonBusinessClosed",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  },
+                  {
+                    "option": "INACCESSIBLE",
+                    "title.$": "$.resources.selectReasonAccessProblem",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  },
+                  {
+                    "option": "CANT_FIND_LOCATION",
+                    "title.$": "$.resources.counterCantFindCounterLocation",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  },
+                  {
+                    "option": "DAMAGED_QR_CODE",
+                    "title.$": "$.resources.counterDamagedQRCodeOrNumericalCode",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  }
+                ],
+                "optionsWithGeofence": [
+                  {
+                    "option": "BUSINESS_CLOSED",
+                    "title.$": "$.resources.selectReasonBusinessClosed",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  },
+                  {
+                    "option": "INACCESSIBLE",
+                    "title.$": "$.resources.selectReasonAccessProblem",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  },
+                  {
+                    "option": "CANT_FIND_LOCATION",
+                    "title.$": "$.resources.counterCantFindCounterLocation",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  },
+                  {
+                    "option": "DAMAGED_QR_CODE",
+                    "title.$": "$.resources.counterDamagedQRCodeOrNumericalCode",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  }
+                ]
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "Priority": 2,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitReturnPackagesStateMachine",
+              "Parameters": {
+                "stopType": "COUNTER_DELIVERY",
+                "addressBundle.$": "$.models.substops[0].addressBundle",
+                "fulfillmentBundles.$": "$.models.fulfillments[?(@.fulfillment.type=='COUNTER_DELIVERY' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))]",
+                "reasonToDisplayStringMap": {
+                  "MISSING.$": "$.resources.returnItemsMissingTitle",
+                  "DAMAGED.$": "$.resources.returnItemsDamagedTitle"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "ScanPackagesForDelivery"
+      ],
+      "Predicate": {
+        "Variable": "$.workflowType",
+        "StringEquals": "NONE"
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToDeliverTitle",
+          "Priority": 3,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "CounterSelectExceptionOptionStateMachineV2",
+              "Parameters": {
+                "stopType": "COUNTER_DELIVERY",
+                "models.$": "$.models",
+                "title.$": "$.resources.reportProblemTitle",
+                "subtitle.$": "$.resources.counterWhatsTheProblem",
+                "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                "options": [
+                  {
+                    "option": "BUSINESS_CLOSED",
+                    "title.$": "$.resources.selectReasonBusinessClosed",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  },
+                  {
+                    "option": "INACCESSIBLE",
+                    "title.$": "$.resources.selectReasonAccessProblem",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  },
+                  {
+                    "option": "ADDRESS_NOT_FOUND",
+                    "title.$": "$.resources.selectReasonAddressNotFound",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  }
+                ],
+                "optionsWithGeofence": [
+                  {
+                    "option": "BUSINESS_CLOSED",
+                    "title.$": "$.resources.selectReasonBusinessClosed",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  },
+                  {
+                    "option": "INACCESSIBLE",
+                    "title.$": "$.resources.selectReasonAccessProblem",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  },
+                  {
+                    "option": "ADDRESS_NOT_FOUND",
+                    "title.$": "$.resources.selectReasonAddressNotFound",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  }
+                ]
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "ScanPackagesForDelivery"
+      ],
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "Priority": 2,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitReturnPackagesStateMachine",
+              "Parameters": {
+                "stopType": "COUNTER_DELIVERY",
+                "addressBundle.$": "$.models.substops[0].addressBundle",
+                "fulfillmentBundles.$": "$.models.fulfillments[?(@.fulfillment.type=='COUNTER_DELIVERY' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))]",
+                "reasonToDisplayStringMap": {
+                  "MISSING.$": "$.resources.returnItemsMissingTitle",
+                  "DAMAGED.$": "$.resources.returnItemsDamagedTitle"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "PresentPickupsOnlyInstructions",
+        "ScanPackagesForPickup"
+      ],
+      "Predicate": {
+        "Variable": "$.commingledState.state",
+        "StringEquals": "PICKUP"
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToPickupTitle",
+          "Priority": 3,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "CounterSelectExceptionOptionStateMachineV2",
+              "Parameters": {
+                "stopType": "COUNTER_PICKUP",
+                "models.$": "$.models",
+                "title.$": "$.resources.reportProblemTitle",
+                "subtitle.$": "$.resources.counterWhatsTheProblem",
+                "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                "options": [
+                  {
+                    "option": "BUSINESS_CLOSED",
+                    "title.$": "$.resources.selectReasonBusinessClosed",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  },
+                  {
+                    "option": "INACCESSIBLE",
+                    "title.$": "$.resources.selectReasonAccessProblem",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  },
+                  {
+                    "option": "ADDRESS_NOT_FOUND",
+                    "title.$": "$.resources.selectReasonAddressNotFound",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  }
+                ],
+                "optionsWithGeofence": [
+                  {
+                    "option": "BUSINESS_CLOSED",
+                    "title.$": "$.resources.selectReasonBusinessClosed",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  },
+                  {
+                    "option": "INACCESSIBLE",
+                    "title.$": "$.resources.selectReasonAccessProblem",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  },
+                  {
+                    "option": "ADDRESS_NOT_FOUND",
+                    "title.$": "$.resources.selectReasonAddressNotFound",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  }
+                ]
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "PresentPickupsOnlyInstructions",
+        "ScanPackagesForPickup"
+      ],
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.results.counterFeatureFlags.shouldAllowHazmatScanning",
+            "BooleanEquals": true
+          },
+          {
+            "Comment": "There are use cases where Fulfillments may not have packages underneath them (Bulk-Transport Contract Workflow is an example). There needs to be at least one planned package preset, in order for the problem-with-package help menu option to be applicable.",
+            "Variable": "$.plannedPackages.pickupCount",
+            "NumericGreaterThan": 0
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "Priority": 2,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "CounterReturnPackagesStateMachine",
+              "Parameters": {
+                "counterFeatureFlags.$": "$.results.counterFeatureFlags",
+                "stopType": "COUNTER_PICKUP",
+                "title.$": "$.resources.reportProblemTitle",
+                "subtitle.$": "$.resources.counterWhatsTheProblem",
+                "addressBundle.$": "$.models.substops[0].addressBundle",
+                "fulfillmentBundles.$": "$.models.fulfillments[?((@.fulfillment.type=='COUNTER_PICKUP' || @.fulfillment.type=='COUNTER_RETURN') && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))]",
+                "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                "options": [
+                  {
+                    "option": "PICKUP_NOT_READY",
+                    "title.$": "$.resources.selectReasonShipmentNotReady",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  },
+                  {
+                    "option": "HAZMAT_LABEL_MISSING",
+                    "title.$": "$.resources.reason_hazmat_label_missing",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  }
+                ],
+                "optionsWithGeofence": [
+                  {
+                    "option": "PICKUP_NOT_READY",
+                    "title.$": "$.resources.selectReasonShipmentNotReady",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  },
+                  {
+                    "option": "HAZMAT_LABEL_MISSING",
+                    "title.$": "$.resources.reason_hazmat_label_missing",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  }
+                ]
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "PresentPickupsOnlyInstructions",
+        "ScanPackagesForPickup"
+      ],
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.results.counterFeatureFlags.shouldAllowHazmatScanning",
+            "BooleanEquals": false
+          },
+          {
+            "Comment": "There are use cases where Fulfillments may not have packages underneath them (Bulk-Transport Contract Workflow is an example). There needs to be at least one planned package preset, in order for the problem-with-package help menu option to be applicable.",
+            "Variable": "$.plannedPackages.pickupCount",
+            "NumericGreaterThan": 0
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "Priority": 2,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "CounterReturnPackagesStateMachine",
+              "Parameters": {
+                "stopType": "COUNTER_PICKUP",
+                "title.$": "$.resources.reportProblemTitle",
+                "subtitle.$": "$.resources.counterWhatsTheProblem",
+                "addressBundle.$": "$.models.substops[0].addressBundle",
+                "fulfillmentBundles.$": "$.models.fulfillments[?((@.fulfillment.type=='COUNTER_PICKUP' || @.fulfillment.type=='COUNTER_RETURN') && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))]",
+                "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                "options": [
+                  {
+                    "option": "PICKUP_NOT_READY",
+                    "title.$": "$.resources.selectReasonShipmentNotReady",
+                    "isVisible": true,
+                    "showOnSelectionSet": []
+                  }
+                ],
+                "optionsWithGeofence": [
+                  {
+                    "option": "PICKUP_NOT_READY",
+                    "title.$": "$.resources.selectReasonShipmentNotReady",
+                    "isVisible": true,
+                    "showOnSelectionSet": [],
+                    "pauseOnSelection": true,
+                    "showDrawable": true
+                  }
+                ]
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "ScanPackagesForPickup"
+      ],
+      "Predicate": {
+        "Variable": "$.results.counterFeatureFlags.shouldAllowExtraHaulPickup",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuRestartScanning",
+          "Priority": 2.0,
+          "RestartOnResume": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "UnifiedPickupMarkUnscannedStateMachine",
+              "Parameters": {
+                "workflowKey": "COUNTER_PICKUP",
+                "packageIds.$": "$.models.fulfillments[?(@.fulfillment.type=='COUNTER_PICKUP' || @.fulfillment.type=='COUNTER_RETURN')].packageBundle.package.id",
+                "extraItemsWorkflowKey": "COUNTER_PICKUPEXTRA_ITEMS"
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ScanQRCode",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ScanPackagesForDelivery",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ScanPackagesForPickup",
+      "Style": "PopWhenRevisiting"
+    }
+  ]
+}

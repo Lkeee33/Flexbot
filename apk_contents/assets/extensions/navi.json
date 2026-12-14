@@ -1,0 +1,85 @@
+{
+  "module": "guidance",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.callcustomer",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:CallCustomer",
+        "builder": "com.amazon.rabbit.android.guidance.callcustomer.CallCustomerTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.createitineraryoverview",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:CreateItineraryOverview",
+        "builder": "com.amazon.rabbit.android.taskhandlers.itineraryoverview.createitineraryoverview.CreateItineraryOverviewTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.createunabletodeliverguidance",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:EnrichUnableToDeliverGuidance",
+        "builder": "com.amazon.rabbit.android.taskhandlers.unabletodeliver.EnrichUnableToDeliverGuidanceTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.requestcallfromsupport",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:RequestCallFromSupport",
+        "builder": "com.amazon.rabbit.android.guidance.receivecallfromsupport.RequestCallFromSupportTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.retrievelocalguidance",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:RetrieveLocalGuidance",
+        "builder": "com.amazon.rabbit.android.taskhandlers.unabletodeliver.RetrieveLocalGuidanceDocumentTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.showitineraryoverview",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:ShowItineraryOverview",
+        "builder": "com.amazon.rabbit.android.taskhandlers.itineraryoverview.showitineraryoverview.ShowItineraryOverviewTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.showspotlight",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:ShowSpotlight",
+        "builder": "com.amazon.rabbit.android.taskhandlers.spotlight.ShowSpotlightTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.viewguidancecarousel",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:ShowCarousel",
+        "builder": "com.amazon.rabbit.android.taskhandlers.carousel.ViewGuidanceCarouselTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.viewinstructions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:ViewInstructions",
+        "builder": "com.amazon.rabbit.android.guidance.viewinstructions.ViewInstructionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.enrichgroupedstopsguidance",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:EnrichGroupedStopsGuidance",
+        "builder": "com.amazon.rabbit.android.taskhandlers.groupedstops.EnrichGroupedStopsGuidanceTaskHandlerBuilder"
+      }
+    }
+  ]
+}

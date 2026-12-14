@@ -1,0 +1,87 @@
+@extern "yaml/CorePlatform.yaml"
+@extern "yaml/GeospatialCppSDK.yaml"
+@extern "yaml/LocationCppSDK.yaml"
+@extern "yaml/NavigationCppSDK.yaml"
+@extern "yaml/MobileCppMetrics.yaml"
+@extern "yaml/SnapperCppInterface.yaml"
+@extern "yaml/NavigationCppModel.yaml"
+@extern "yaml/NavigationEnhancementSDK.yaml"
+
+Context = interface +c {
+    static load_context(http_impl: http,
+                        timer_impl: timer,
+                        uuid_impl: UUID,
+                        metric_impl: metric_emitter_listener,
+                        language_file_provider_impl: language_file_provider,
+                        task_scheduler_impl: task_scheduler,
+                        auth_provider_impl: auth_provider,
+                        cache_directory: string,
+                        external_directory: string,
+                        target_environment: TargetEnvironment,
+                        metrics_config: metrics_config,
+                        message_bus_adapter_impl: message_bus_adapter,
+                        region_manager: region_manager,
+                        network_change_listeners_holder: network_change_listeners_holder,
+                        nav_config_manager: NavConfigManager,
+                        feature_treatment_provider: FeatureTreatmentProvider,
+                        enhancement_message_provider: EnhancementMessageProvider,
+                        remote_config_provider: MapsRemoteConfigProvider): Context;
+
+    # Get a handle to platform-specific contexts
+
+    get_core_platform_context(): CorePlatformContext;
+    get_geospatial_context(): GeospatialContext;
+    get_location_context(): LocationSDKContext;
+    get_navigation_context(): NavigationContext;
+    get_metrics_context(): MetricsContext;
+    get_snapper_context(): SnapperContext;
+    get_navigation_enhancement_context(): NavigationEnhancementContext;
+
+    # These methods delegate to the appropriate package context
+
+    get_http_client(): http;
+    get_timer(): timer;
+    get_metric_emitter_listener(): metric_emitter_listener;
+    get_UUID_generator(): UUID;
+    get_language_file_provider(): language_file_provider;
+    get_task_scheduler(): task_scheduler;
+    get_auth_provider(): auth_provider;
+    set_auth_provider(auth_provider: auth_provider);
+    get_cache_directory(): string;
+    get_external_directory(): string;
+    get_environment(): TargetEnvironment;
+    set_environment(target_environment: TargetEnvironment);
+    get_metrics_config(): metrics_config;
+    get_region_manager(): region_manager;
+    get_network_change_listeners_holder(): network_change_listeners_holder;
+    get_nav_config_manager(): NavConfigManager;
+    get_nav_session_state(): SessionNavigationState;
+    get_transporter_activity_manager(): TransporterActivityManager;
+
+    # Temporary measure until NavigationContext is created, will address with ElCaminoEvolution3
+    set_path_deviation_predictor(predictor: PathDeviationPredictor);
+    get_path_deviation_predictor(): PathDeviationPredictor;
+
+    # Get a handle on the shared LocationProvider instance
+    # @note: deprecated - access via get_location_context() instead.  See LOCINT-1572.
+    get_location_provider(): LocationProvider;
+
+    get_route_prefetch_manager(): RoutePrefetchManager;
+    get_feature_treatment_provider(): FeatureTreatmentProvider;
+    get_remote_config_provider(): MapsRemoteConfigProvider;
+
+    # Gets the on road events manager
+    const get_on_road_events_manager(): OnRoadEventsManager;
+
+    # Creates a new navigation provider
+    create_navigation_provider(): navigation_provider;
+
+    # Creates a new navigation provider base on the provided wayfindingMode
+    create_navigation_provider_with(wayfindingMode: WayfindingMode): navigation_provider;
+
+    # Creates a new snapper instance
+    create_location_snapper(): ECLocationSnapper;
+
+    # Gets the message bus adapter
+    get_message_bus_adapter(): message_bus_adapter;
+}

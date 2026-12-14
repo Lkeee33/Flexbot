@@ -1,0 +1,109 @@
+{
+  "Comment": "State machine for capturing media",
+  "StartAt": "ShouldCaptureOrAttachMedia",
+  "States": {
+    "ShouldCaptureOrAttachMedia": {
+      "Type": "Choice",
+      "Comment": "Determine if user is taking new media or attaching existing media.",
+      "Choices": [
+        {
+          "Variable": "$.shouldCapture",
+          "BooleanEquals": true,
+          "Next": "ChooseMediaTypeToCapture"
+        },
+        {
+          "Variable": "$.shouldCapture",
+          "BooleanEquals": false,
+          "Next": "SelectMedia"
+        }
+      ]
+    },
+    "ChooseMediaTypeToCapture": {
+      "Type": "Choice",
+      "Comment": "Currently only images are supported.",
+      "Choices": [
+        {
+          "Variable": "$.mediaType",
+          "StringEquals": "IMAGE",
+          "Next": "InitializeRetakeCount"
+        }
+      ],
+      "Default": "MediaTypeNotSupported"
+    },
+    "InitializeRetakeCount": {
+      "Type": "Pass",
+      "Comment": "Set retake count as 0",
+      "Parameters": {
+        "retakeCount": 0
+      },
+      "ResultPath": "$.confirmPhoto",
+      "Next": "TakePhoto"
+    },
+    "TakePhoto": {
+      "Type": "Task",
+      "Comment": "Launches the take photo flow",
+      "Resource": "rabbit:media:TakePhoto",
+      "ResultPath": "$.captureMedia",
+      "Next": "WasPhotoTaken"
+    },
+    "WasPhotoTaken": {
+      "Type": "Choice",
+      "Comment": "Check whether the user was able to take a photo or not",
+      "Choices": [
+        {
+          "Variable": "$.captureMedia.action",
+          "StringEquals": "MEDIA_CAPTURED",
+          "Next": "ConfirmPhoto"
+        },
+        {
+          "Variable": "$.captureMedia.action",
+          "StringEquals": "MEDIA_CAPTURE_FAILED",
+          "Next": "Finish"
+        }
+      ]
+    },
+    "ConfirmPhoto": {
+      "Type": "Task",
+      "Comment": "Prompt the user to confirm the photo is good or to retake the photo",
+      "Parameters": {
+        "photoId.$": "$.captureMedia.mediaId",
+        "photoMetadataId.$": "$.captureMedia.mediaMetadataId",
+        "retakeCount.$": "$.confirmPhoto.retakeCount",
+        "stopId.$": "$.captureMedia.mediaId",
+        "addressId.$": "$.captureMedia.mediaMetadataId",
+        "title.$": "$.title"
+      },
+      "ResultPath": "$.confirmPhoto",
+      "Resource": "rabbit:media:ConfirmPhoto",
+      "Next": "IsPhotoConfirmed"
+    },
+    "IsPhotoConfirmed": {
+      "Type": "Choice",
+      "Comment": "Check which action the user took in confirm photo",
+      "Choices": [
+        {
+          "Variable": "$.confirmPhoto.action",
+          "StringEquals": "USE_PHOTO",
+          "Next": "Finish"
+        },
+        {
+          "Variable": "$.confirmPhoto.action",
+          "StringEquals": "RETAKE_PHOTO",
+          "Next": "TakePhoto"
+        }
+      ]
+    },
+    "SelectMedia": {
+      "Type": "Task",
+      "Comment": "Opens the system gallery to select media",
+      "Resource": "rabbit:media:SelectMedia",
+      "ResultPath": "$.captureMedia",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Pass",
+      "OutputPath": "$.captureMedia",
+      "End": true
+    }
+  }
+}

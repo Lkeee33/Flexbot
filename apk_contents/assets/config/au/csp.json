@@ -1,0 +1,9 @@
+{
+  "default": {
+    "showContainerInfoOnDelivery": false
+  },
+  "AMZL": {
+    "showContainerInfoOnDelivery": true,
+    "supportPhoneNumber": "+611800290560"
+  }
+}

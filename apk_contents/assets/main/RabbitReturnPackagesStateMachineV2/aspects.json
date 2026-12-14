@@ -1,0 +1,32 @@
+{
+  "Aspects": [
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "SelectReturnReason",
+        "SelectPackages",
+        "ConfirmReturnReason",
+        "AddAccessCodes",
+        "AddBusinessHours"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.substopBundles[0].addressBundle",
+                "orderIds.$": "$.substopBundles[*].fulfillmentBundles[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                "packages.$": "$.substopBundles[*].fulfillmentBundles[*].packageBundle.package"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

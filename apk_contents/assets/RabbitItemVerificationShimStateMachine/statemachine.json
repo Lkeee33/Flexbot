@@ -1,0 +1,233 @@
+{
+  "Comment": "This State Machine launches Item Verification SM. It acts as a Shim layer and provides required input to the Item Verification SM and handles its output",
+  "StartAt": "TranslateItineraryModel",
+  "States": {
+    "TranslateItineraryModel": {
+      "Comment": "This will convert from the TR model with stopId and trId to the new flattened Itinerary model",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "trId.$": "$.trId"
+      },
+      "Resource": "rabbit:questionverification:TranslateItemVerificationStopTask",
+      "ResultPath": "$.models",
+      "Next": "SaveFulfillmentIdToTRIdMap"
+    },
+    "SaveFulfillmentIdToTRIdMap": {
+      "Comment": "Save fulfillmentIdToTRIdMap to be used inside ProcessUpdates state",
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillmentIdToTRIdMap",
+      "ResultPath": "$.fulfillmentIdToTRIdMap",
+      "Next": "ConvertModelBundles"
+    },
+    "ConvertModelBundles": {
+      "Comment": "This task converts and replaces flat itinerary models into Bundles",
+      "Type": "Task",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.models",
+      "Next": "SplitFulfillments"
+    },
+    "SplitFulfillments": {
+      "Comment": "Splits fulfillments into actionable and completed fulfillments and overrides current fulfillments",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED' || @.fulfillment.status=='COMPLETED')]"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:core:SplitFulfillmentsTask",
+      "Next": "CopyActionableFulfillments"
+    },
+    "CopyActionableFulfillments": {
+      "Comment": "Extract and copy actionable and completed fulfillments into models",
+      "Type": "Pass",
+      "Parameters": {
+        "substops.$": "$.models.substops",
+        "addresses.$": "$.models.addresses",
+        "packages.$": "$.models.packages",
+        "constraints.$": "$.models.constraints",
+        "completedFulfillments.$": "$.models.fulfillments.completedFulfillments",
+        "fulfillments.$": "$.models.fulfillments.actionableFulfillments"
+      },
+      "ResultPath": "$.models",
+      "Next": "GetAttendedDeliveryFeatureFlags"
+    },
+    "GetAttendedDeliveryFeatureFlags": {
+      "Type": "Task",
+      "Comment": "Initialize all attended delivery feature flags",
+      "Resource": "rabbit:attended:delivery:GetFeatureFlags",
+      "ResultPath": "$.featureFlags",
+      "Next": "EvaluateStartPINVerificationIsEnabled"
+    },
+    "EvaluateStartPINVerificationIsEnabled": {
+      "Type": "Choice",
+      "Comment": "If PNV is enabled, phone number is not null & not empty, and workflow type is OPEN_BOX_DELIVERY, it moves ahead with PIN verification, otherwise it exits",
+      "Choices": [{
+        "And": [
+          {
+            "Variable": "$.featureFlags.pinVerificationFeatureFlags.isPINVerificationEnabled",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.models.substops[0].addressBundle.address.phoneNumber",
+            "IsPresent": true
+          },
+          {
+            "Variable": "$.models.substops[0].addressBundle.address.phoneNumber",
+            "IsNull": false
+          }, {
+            "Not": {
+              "Variable": "$.models.substops[0].addressBundle.address.phoneNumber",
+              "StringEquals": ""
+            }
+          },
+          {
+            "Variable": "$.workflowType",
+            "StringEquals": "OPEN_BOX_DELIVERY"
+          }
+        ],
+        "Next": "LaunchStartPINVerificationStateMachine"
+      }],
+      "Default": "LaunchItemVerificationStateMachine"
+    },
+    "LaunchStartPINVerificationStateMachine": {
+      "Type": "Task",
+      "Comment": "Launch StartPINVerification state machine for phone number verification",
+      "Parameters": {
+        "stateMachineName": "StartPINVerificationStateMachine",
+        "stateMachineInput": {
+          "stopId.$": "$.stopId",
+          "substopBundles.$": "$.models.substops",
+          "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+          "transporterId": "",
+          "fulfillments.$": "$.models.fulfillments",
+          "addressBundle.$": "$.models.substops[0].addressBundle",
+          "featureFlags.$": "$.featureFlags.pinVerificationFeatureFlags",
+          "checkPointsTable": "StartPINVerificationCheckPointsTable",
+          "workflowType.$": "$.workflowType",
+          "lastKDigitsToVerify": "4",
+          "hintPosition": "01"
+        }
+      },
+      "ResultPath": "$.startPINVerificationResult",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "EvaluateStartPINVerificationResult"
+    },
+    "EvaluateStartPINVerificationResult": {
+      "Type": "Choice",
+      "Comment": "Evaluate StartPINVerification result and decide next action",
+      "Choices": [{
+        "Variable": "$.startPINVerificationResult.result",
+        "StringEquals": "PIN_VALIDATION_SUCCEEDED",
+        "Next": "LaunchItemVerificationStateMachine"
+      }, {
+        "Variable": "$.startPINVerificationResult.result",
+        "StringEquals": "PIN_VALIDATION_FAILED",
+        "Next": "ProcessUpdatesAfterFailedPINVerification"
+      }, {
+        "Variable": "$.startPINVerificationResult.action",
+        "StringEquals": "HELP_MENU_RESTART",
+        "Next": "FilterReasonsAfterHelpMenuException"
+      }],
+      "Default": "LaunchItemVerificationStateMachine"
+    },
+    "LaunchItemVerificationStateMachine": {
+      "Comment": "Launch Item Verification state machine",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "RabbitItemVerificationStateMachine",
+        "stateMachineInput": {
+          "placeId.$": "$.models.substops[*].addressBundle.address.placeId",
+          "addressId.$": "$.models.substops[*].addressBundle.address.id",
+          "doorstepGeocode.$": "$.models.substops[0].substop.doorstepGeocode",
+          "fulfillments.$": "$.models.fulfillments",
+          "fulfillmentUpdates": [],
+          "questionWorkflowConstructs.$": "$.models.substops[0].fulfillmentBundles[0].workflowConstructs[?(@.type=='QUESTION_VERIFICATION')]",
+          "transporterId": "",
+          "stopId.$": "$.stopId",
+          "programType.$": "$.programType",
+          "workflowType.$": "$.workflowType",
+          "enableUnableToTakePhoto.$": "$.enableUnableToTakePhoto",
+          "source": "ITEM_VERIFICATION_SHIM"
+        }
+      },
+      "ResultPath": "$.questionVerificationResult",
+      "Next": "SaveQuestionVerificationResults"
+    },
+    "SaveQuestionVerificationResults": {
+      "Type": "Task",
+      "Comment": "Save verification results",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "questionVerificationWorkflowData.$": "$.questionVerificationResult.questionVerificationWorkflowData",
+        "targetVerificationStatusData.$": "$.questionVerificationResult.targetVerificationStatusData"
+      },
+      "Resource": "rabbit:questionverification:SaveQuestionVerificationResultTask",
+      "ResultPath": "$.garbage",
+      "Next": "ProcessUpdates"
+    },
+    "ProcessUpdates": {
+      "Comment": "Handles updates based on ItemVerification SM output for success/failure of verification result of items",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdToTRIdMap.$": "$.fulfillmentIdToTRIdMap",
+        "fulfillments.$": "$.models.fulfillments",
+        "questionVerificationWorkflowData.$": "$.questionVerificationResult.questionVerificationWorkflowData",
+        "targetVerificationStatusData.$": "$.questionVerificationResult.targetVerificationStatusData",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:questionverification:ProcessUpdatesTask",
+      "ResultPath": "$.processUpdateResult",
+      "Next": "CreateVerificationStatusMap"
+    },
+    "ProcessUpdatesAfterFailedPINVerification": {
+      "Type": "Task",
+      "Comment": "Handles PIN verification failure with dedicated failure path",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "OTP_NOT_AVAILABLE"
+      },
+      "Resource": "rabbit:questionverification:ProcessPINVerificationFailureTask",
+      "ResultPath": "$.verificationStatusResult",
+      "Next": "EndProcess"
+    },
+    "FilterReasonsAfterHelpMenuException": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasons.$": "$.startPINVerificationResult.helpMenuResult.updatedFulfillments[*].reason"
+      },
+      "ResultPath": "$.reasonsData",
+      "Next": "ProcessUpdatesAfterHelpMenuException"
+    },
+    "ProcessUpdatesAfterHelpMenuException": {
+      "Type": "Task",
+      "Comment": "Handles PIN verification failure with help menu exception using dedicated failure path",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.reasonsData.reasons[0]"
+      },
+      "Resource": "rabbit:questionverification:ProcessPINVerificationFailureTask",
+      "ResultPath": "$.verificationStatusResult",
+      "Next": "EndProcess"
+    },
+    "CreateVerificationStatusMap": {
+      "Comment": "Translate process update result data to Verification status for scannableIds",
+      "Type": "Task",
+      "Parameters": {
+        "processUpdateResult.$": "$.processUpdateResult"
+      },
+      "Resource": "rabbit:questionverification:VerificationStatusMapperTask",
+      "ResultPath": "$.verificationStatusResult",
+      "Next": "EndProcess"
+    },
+    "EndProcess": {
+      "Comment": "Pass method to exit question verification workflow",
+      "Type": "Pass",
+      "InputPath": "$.verificationStatusResult",
+      "End": true
+    }
+  }
+}

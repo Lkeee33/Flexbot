@@ -1,0 +1,39 @@
+{
+  "StartAt": "ScanVIN",
+  "States": {
+    "ScanVIN": {
+      "Comment": "Let the driver scan barcode or enter vin",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:ScanVIN",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "rescanError.$": "$.rescanError"
+      },
+      "ResultPath": "$.resultPath",
+      "Next": "TerminateOnResult"
+    },
+    "TerminateOnResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.resultPath.scanVINResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "ScanVINSucceeded"
+        },
+        {
+          "Variable": "$.resultPath.scanVINResult.taskStatus",
+          "StringEquals": "FAILED",
+          "Next": "ScanVINFailed"
+        }
+      ]
+    },
+    "ScanVINFailed": {
+      "Type": "Fail",
+      "Error": "ScanVINFailed"
+    },
+    "ScanVINSucceeded": {
+      "Type": "Succeed",
+      "OutputPath": "$.resultPath"
+    }
+  }
+}

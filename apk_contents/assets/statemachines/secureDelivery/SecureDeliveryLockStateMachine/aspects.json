@@ -1,0 +1,201 @@
+{
+  "Aspects": [
+    {
+      "Comment": "Call Support - Available throughout the whole state machine",
+      "Type": "HelpMenu",
+      "States": [
+        "ExecuteAction",
+        "UnlockActionFailedNonRetriable",
+        "ActionFailed"
+      ],
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallSupport",
+          "Priority": 1,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.itineraryModels.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.itineraryModels.fulfillments[*].packageBundle.package",
+                "isSecureDelivery": true
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Help Menu Items -Picked up from customer",
+      "Type": "HelpMenu",
+      "States": [
+        "ExecuteAction"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.workflowType",
+            "StringEquals": "SECURE_PICKUP"
+          },
+          {
+            "Variable": "$.action",
+            "StringEquals": "UNLOCK"
+          },
+          {
+            "Variable": "$.pickedUpFromCustomer.shouldShowPickedUpFromCustomer",
+            "IsPresent": true
+          },
+          {
+            "Variable": "$.pickedUpFromCustomer.shouldShowPickedUpFromCustomer",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuPickedUpFromCustomer",
+          "Priority": 0,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SwitchToFallbackStateMachine",
+              "Parameters": {
+                "accessType.$": "$.accessType",
+                "fallBackType": "PICKED_UP_FROM_CUSTOMER",
+                "models.$": "$.models",
+                "itineraryModels.$": "$.itineraryModels",
+                "deliveryFlow": "SECURE_DELIVERY_FULFILLMENT",
+                "workflowType.$": "$.workflowType"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Revamped garage delivery help menu options for the unlock (garage found) screen",
+      "Type": "HelpMenu",
+      "States": [
+        "ExecuteAction"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.isRevampedGarageDeliveryFlow",
+            "IsPresent": true
+          },
+          {
+            "Variable": "$.isRevampedGarageDeliveryFlow",
+            "BooleanEquals": true
+          },
+          {
+            "Not": {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_PICKUP"
+            }
+          },
+          {
+            "Variable": "$.action",
+            "StringEquals": "UNLOCK"
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuProblemWithDelivery",
+          "Priority": 6,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SwitchToFallbackStateMachine",
+              "Parameters": {
+                "accessType.$": "$.accessType",
+                "action": "",
+                "status": "",
+                "accessPointFoundUnlocked": false,
+                "unlockRequested": true,
+                "waitForGarageUnlock": true,
+                "waitingBanner": {
+                  "type": "INFORMATIONAL",
+                  "size": "MEDIUM",
+                  "message.$": "$.strings.secureDeliveryGarageUnlockAutoOpenConnectingGarage"
+                },
+                "fallBackType": "PROBLEM_WITH_DELIVER",
+                "models.$": "$.models",
+                "itineraryModels.$": "$.itineraryModels",
+                "isRevampedGarageDeliveryFlow.$": "$.isRevampedGarageDeliveryFlow",
+                "deliveryFlow": "SECURE_DELIVERY_FULFILLMENT"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuHandedToCustomer",
+          "Priority": 4,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SwitchToFallbackStateMachine",
+              "Parameters": {
+                "accessType.$": "$.accessType",
+                "action": "",
+                "status": "",
+                "accessPointFoundUnlocked": false,
+                "unlockRequested": true,
+                "waitForGarageUnlock": true,
+                "waitingBanner": {
+                  "type": "INFORMATIONAL",
+                  "size": "MEDIUM",
+                  "message.$": "$.strings.secureDeliveryGarageUnlockAutoOpenConnectingGarage"
+                },
+                "fallBackType": "HANDED_TO_CUSTOMER",
+                "models.$": "$.models",
+                "itineraryModels.$": "$.itineraryModels",
+                "isRevampedGarageDeliveryFlow.$": "$.isRevampedGarageDeliveryFlow",
+                "deliveryFlow": "SECURE_DELIVERY_FULFILLMENT"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallCustomer",
+          "Priority": 8,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {}
+            }
+          ],
+          "RestartOnResume": false
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuTextCustomer",
+          "Priority": 7,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "useInAppChat": false
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    }
+  ]
+}

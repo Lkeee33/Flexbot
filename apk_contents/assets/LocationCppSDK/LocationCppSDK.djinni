@@ -1,0 +1,25 @@
+@import "location_provider.djinni"
+@import "inferred_location_provider.djinni"
+@import "transporter_activity_manager.djinni"
+@extern "../yaml/CorePlatform.yaml"
+@extern "../yaml/MobileCppMetrics.yaml"
+@extern "../yaml/SnapperCppInterface.yaml"
+
+# Contains long-lived location context and references to runtime dependencies
+LocationSDKContext = interface +c {
+    # Create a new location context
+    static createLocationContext(
+        corePlatformContext: CorePlatformContext,
+        metricsContext: MetricsContext,
+        snapperContext: SnapperContext
+    ): LocationSDKContext;
+
+    # Get a handle on the shared LocationProvider instance
+    const getLocationProvider(): LocationProvider;
+
+    # Get a handle on the shared InferredLocationProvider instance
+    const getInferredLocationProvider(): InferredLocationProvider;
+
+    # Get a handle on the shared Transporter Activity manager instance
+    const getTransporterActivityManager(): TransporterActivityManager;
+}

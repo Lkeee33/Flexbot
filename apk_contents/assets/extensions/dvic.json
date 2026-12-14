@@ -1,0 +1,129 @@
+{
+  "module": "dvic",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.dvic.drivertovehicle",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vehicleinspection:ScanVIN",
+        "builder": "com.amazon.rabbit.android.dvic.presentation.drivertovehiclelegacy.taskhandler.DriverToVehicleLinkTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.certifyrepairs",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vehicleinspection:CertifyRepairs",
+        "builder": "com.amazon.rabbit.android.dvic.presentation.certifyrepairs.taskhandler.CertifyRepairsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.paperinspection",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vehicleinspection:PaperInspection",
+        "builder": "com.amazon.rabbit.android.dvic.presentation.paperinspection.taskhandler.PaperInspectionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.presentInspectedVehicleStatus",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vehicleinspection:PresentInspectedVehicleStatus",
+        "builder": "com.amazon.rabbit.android.dvic.presentation.dvicposttrip.taskhandler.DvicPostTripTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.vehicleInspection",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vehicleinspection:VehicleInspection",
+        "builder": "com.amazon.rabbit.android.dvic.presentation.vehicleinspection.taskhandler.VehicleInspectionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.entervinstatemachine",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vehicleinspection:EnterVIN",
+        "builder": "com.amazon.rabbit.android.dvic.presentation.dvicscanvin.entervinstatemachine.taskhandler.EnterVINStateMachineTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.scanvinoverview",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vehicleinspection:ScanVINOverview",
+        "builder": "com.amazon.rabbit.android.dvic.presentation.dvicscanvin.overview.taskhandler.ScanVINOverviewTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.dvicscanvin",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vehicleinspection:DVICScanVIN",
+        "builder": "com.amazon.rabbit.android.dvic.presentation.dvicscanvin.scanvin.taskhandler.DVICScanVINTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.vehicleinspection.pretripdvicdatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:vehicleinspection:PreTripDVICStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.dvic.data.statemachine.PreTripDVICStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.vehicleinspection.posttripdvicdatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:vehicleinspection:PostTripDVICStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.dvic.data.statemachine.PostTripDVICStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.vehicleinspection.switchvehicledatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:vehicleinspection:SwitchVehicleStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.dvic.data.statemachine.SwitchVehicleStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.vehicleinspection.loadingScreen",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vehicleinspection:loading",
+        "builder": "com.amazon.rabbit.android.dvic.presentation.loadingscreen.taskhandler.LoadingScreenTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.vehicleinspection.servicereqeust",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vehicleinspection:servicereqeust",
+        "builder": "com.amazon.rabbit.android.dvic.business.servicerequesttaskhandler.DVICServiceRequestTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.vehicleinspection.vsagroundingdatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:vehicleinspection:VsaGroundingStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.dvic.data.statemachine.VsaGroundingStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.dvic.vehicleinspection.vsagrounding",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:vsagrounding",
+        "builder": "com.amazon.rabbit.android.dvic.presentation.vsagrounding.taskhandler.VsaGroundingTaskHandlerBuilder"
+      }
+    }
+  ]
+}

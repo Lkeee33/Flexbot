@@ -1,0 +1,491 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": true
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "Has llegado a tu {nth} destino",
+                "upcoming": "Vas a llegar a tu {nth} destino"
+            },
+            "left": {
+                "default": "Has llegado a tu {nth} destino, a la izquierda",
+                "upcoming": "Vas a llegar a tu {nth} destino, a la izquierda"
+            },
+            "right": {
+                "default": "Has llegado a tu {nth} destino, a la derecha",
+                "upcoming": "Vas a llegar a tu {nth} destino, a la derecha"
+            },
+            "sharp left": {
+                "default": "Has llegado a tu {nth} destino, a la izquierda",
+                "upcoming": "Vas a llegar a tu {nth} destino, a la izquierda"
+            },
+            "sharp right": {
+                "default": "Has llegado a tu {nth} destino, a la derecha",
+                "upcoming": "Vas a llegar a tu {nth} destino, a la derecha"
+            },
+            "slight left": {
+                "default": "Has llegado a tu {nth} destino, a la izquierda",
+                "upcoming": "Vas a llegar a tu {nth} destino, a la izquierda"
+            },
+            "slight right": {
+                "default": "Has llegado a tu {nth} destino, a la derecha",
+                "upcoming": "Vas a llegar a tu {nth} destino, a la derecha"
+            },
+            "straight": {
+                "default": "Has llegado a tu {nth} destino, en frente",
+                "upcoming": "Vas a llegar a tu {nth} destino, en frente"
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "este",
+                "north": "norte",
+                "northeast": "noreste",
+                "northwest": "noroeste",
+                "south": "sur",
+                "southeast": "sureste",
+                "southwest": "suroeste",
+                "west": "oeste"
+            },
+            "lanes": {
+                "ox": "Mantengase a la izquierda",
+                "oxo": "Mantengase a la izquierda o derecha",
+                "xo": "Mantengase a la derecha",
+                "xox": "Mantengase en el medio"
+            },
+            "modifier": {
+                "left": "izquierda",
+                "right": "derecha",
+                "sharp left": "cerrada a la izquierda",
+                "sharp right": "cerrada a la derecha",
+                "slight left": "ligeramente a la izquierda",
+                "slight right": "ligeramente a la derecha",
+                "straight": "recto",
+                "uturn": "cambio de sentido"
+            },
+            "ordinalize": {
+                "1": "1ª",
+                "10": "10ª",
+                "2": "2ª",
+                "3": "3ª",
+                "4": "4ª",
+                "5": "5ª",
+                "6": "6ª",
+                "7": "7ª",
+                "8": "8ª",
+                "9": "9ª"
+            },
+            "units": {
+                "feet": "pies",
+                "kilometers": "kilómetros",
+                "meters": "metros",
+                "miles": "millas"
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "Gire a {modifier}",
+                "destination": "Gire a {modifier} hacia {destination}",
+                "exit": "Gire a {modifier} en {way_name}",
+                "name": "Cruce a la{modifier}  en {way_name}"
+            },
+            "sharp left": {
+                "default": "Gire a la izquierda",
+                "destination": "Gire a la izquierda hacia {destination}",
+                "name": "Gire a la izquierda en {way_name}"
+            },
+            "sharp right": {
+                "default": "Gire a la derecha",
+                "destination": "Gire a la derecha hacia {destination}",
+                "name": "Gire a la derecha en {way_name}"
+            },
+            "slight left": {
+                "default": "Gire a la izquierda",
+                "destination": "Gire a la izquierda hacia {destination}",
+                "name": "Doble levemente a la izquierda en {way_name}"
+            },
+            "slight right": {
+                "default": "Gire a la izquierda",
+                "destination": "Gire a la izquierda hacia {destination}",
+                "name": "Doble levemente a la derecha en {way_name}"
+            },
+            "straight": {
+                "default": "Continúe recto",
+                "destination": "Continúe hacia {destination}",
+                "distance": "Continúe recto por {distance}",
+                "name": "Continúe en {way_name}",
+                "namedistance": "Continúe recto en {way_name} por {distance}"
+            },
+            "uturn": {
+                "default": "Haz un cambio de sentido",
+                "destination": "Haz un cambio de sentido hacia {destination}",
+                "name": "Haz un cambio de sentido y continúe en {way_name}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "Ve a {direction}",
+                "name": "Ve a {direction} en {way_name}",
+                "namedistance": "Ve a {direction} en {way_name} por {distance}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "Gire  a {modifier}",
+                "destination": "Gire a {modifier} hacia {destination}",
+                "name": "Gire a {modifier} en {way_name}"
+            },
+            "straight": {
+                "default": "Continúe recto",
+                "destination": "Continúe recto hacia {destination}",
+                "name": "Continúe recto en {way_name}"
+            },
+            "uturn": {
+                "default": "Haz un cambio de sentido al final de la via",
+                "destination": "Haz un cambio de sentido hacia {destination} al final de la via",
+                "name": "Haz un cambio de sentido en {way_name} al final de la via"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "Sal la rotonda",
+                "destination": "Sal la rotonda hacia {destination}",
+                "name": "Sal la rotonda en {way_name}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "Sal la rotonda",
+                "destination": "Sal la rotonda hacia {destination}",
+                "name": "Sal la rotonda en {way_name}"
+            },
+            "exit": {
+                "name": "Toma la salida {exit_number} en {way_name}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "Mantengase  {modifier} en el cruce",
+                "destination": "Mantengase  {modifier} en el cruce hacia {destination}",
+                "name": "Mantengase  {modifier} en el cruce en {way_name}"
+            },
+            "sharp left": {
+                "default": "Gire a la izquierda en el cruce",
+                "destination": "Gire a la izquierda en el cruce hacia {destination}",
+                "name": "Gire a la izquierda en el cruce en {way_name}"
+            },
+            "sharp right": {
+                "default": "Gire a la derecha en el cruce",
+                "destination": "Gire a la derecha en el cruce hacia {destination}",
+                "name": "Gire a la derecha en el cruce en {way_name}"
+            },
+            "slight left": {
+                "default": "Mantengase a la izquierda en el cruce",
+                "destination": "Mantengase a la izquierda en el cruce hacia {destination}",
+                "name": "Mantengase a la izquierda en el cruce en {way_name}"
+            },
+            "slight right": {
+                "default": "Mantengase a la derecha en el cruce",
+                "destination": "Mantengase a la derecha en el cruce hacia {destination}",
+                "name": "Mantengase a la derecha en el cruce en {way_name}"
+            },
+            "uturn": {
+                "default": "Haz un cambio de sentido",
+                "destination": "Haz un cambio de sentido hacia {destination}",
+                "name": "Haz un cambio de sentido en {way_name}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "Gire  a {modifier}",
+                "destination": "Gire a {modifier} hacia {destination}",
+                "name": "Gire a {modifier} en {way_name}"
+            },
+            "sharp left": {
+                "default": "Gire a la izquierda",
+                "destination": "Gire a la izquierda hacia {destination}",
+                "name": "Gire a la izquierda en {way_name}"
+            },
+            "sharp right": {
+                "default": "Gire a la derecha",
+                "destination": "Gire a la derecha hacia {destination}",
+                "name": "Gire a la derecha en {way_name}"
+            },
+            "slight left": {
+                "default": "Gire a la izquierda",
+                "destination": "Gire a la izquierda hacia {destination}",
+                "name": "Gire a la izquierda en {way_name}"
+            },
+            "slight right": {
+                "default": "Gire a la derecha",
+                "destination": "Gire a la derecha hacia {destination}",
+                "name": "Gire a la derecha en {way_name}"
+            },
+            "straight": {
+                "default": "Gire  a recto",
+                "destination": "Gire a recto hacia {destination}",
+                "name": "Gire a recto en {way_name}"
+            },
+            "uturn": {
+                "default": "Haz un cambio de sentido",
+                "destination": "Haz un cambio de sentido hacia {destination}",
+                "name": "Haz un cambio de sentido en {way_name}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "Coge el ferry",
+                "destination": "Coge el ferry a {destination}",
+                "name": "Coge el ferry {way_name}"
+            }
+        },
+        "name": {
+            "exit": "Salida {exit}",
+            "exit with street": "{exit} - {street}",
+            "roundabout": "Rotonda",
+            "tunnel": "Túnel",
+            "unnamed": "Calle sin nombre"
+        },
+        "new name": {
+            "default": {
+                "default": "Continúe {modifier}",
+                "destination": "Continúe {modifier} hacia {destination}",
+                "name": "Continúe {modifier} en {way_name}"
+            },
+            "sharp left": {
+                "default": "Gire a la izquierda",
+                "destination": "Gire a la izquierda hacia {destination}",
+                "name": "Gire a la izquierda en {way_name}"
+            },
+            "sharp right": {
+                "default": "Gire a la derecha",
+                "destination": "Gire a la derecha hacia {destination}",
+                "name": "Gire a la derecha en {way_name}"
+            },
+            "slight left": {
+                "default": "Continúe ligeramente a la izquierda",
+                "destination": "Continúe ligeramente a la izquierda hacia {destination}",
+                "name": "Continúe ligeramente a la izquierda en {way_name}"
+            },
+            "slight right": {
+                "default": "Continúe ligeramente a la derecha",
+                "destination": "Continúe ligeramente a la derecha hacia {destination}",
+                "name": "Continúe ligeramente a la derecha en {way_name}"
+            },
+            "straight": {
+                "default": "Continúe recto",
+                "destination": "Continúe hacia {destination}",
+                "name": "Continúe en {way_name}"
+            },
+            "uturn": {
+                "default": "Haz un cambio de sentido",
+                "destination": "Haz un cambio de sentido hacia {destination}",
+                "name": "Haz un cambio de sentido en {way_name}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "Continúe {modifier}",
+                "destination": "Continúe {modifier} hacia {destination}",
+                "name": "Continúe {modifier} en {way_name}"
+            },
+            "uturn": {
+                "default": "Haz un cambio de sentido",
+                "destination": "Haz un cambio de sentido hacia {destination}",
+                "name": "Haz un cambio de sentido en {way_name}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "Tome la salida",
+                "destination": "Tome la salida hacia {destination}",
+                "exit": "Tome la salida {exit}",
+                "exit_destination": "Tome la salida {exit} hacia {destination}",
+                "name": "Tome la salida en {way_name}"
+            },
+            "left": {
+                "default": "Tome la salida en la izquierda",
+                "destination": "Tome la salida en la izquierda en {destination}",
+                "exit": "Tome la salida {exit} en la izquierda",
+                "exit_destination": "Tome la salida {exit} en la izquierda hacia {destination}",
+                "name": "Tome la salida en la izquierda en {way_name}"
+            },
+            "right": {
+                "default": "Tome la salida en la derecha",
+                "destination": "Tome la salida en la derecha hacia {destination}",
+                "exit": "Tome la salida {exit} en la derecha",
+                "exit_destination": "Tome la salida {exit} en la derecha hacia {destination}",
+                "name": "Tome la salida en la derecha en {way_name}"
+            },
+            "sharp left": {
+                "default": "Ve cuesta abajo en la izquierda",
+                "destination": "Ve cuesta abajo en la izquierda hacia {destination}",
+                "exit": "Tome la salida {exit} en la izquierda",
+                "exit_destination": "Tome la salida {exit} en la izquierda hacia {destination}",
+                "name": "Ve cuesta abajo en la izquierda en {way_name}"
+            },
+            "sharp right": {
+                "default": "Ve cuesta abajo en la derecha",
+                "destination": "Ve cuesta abajo en la derecha hacia {destination}",
+                "exit": "Tome la salida {exit} en la derecha",
+                "exit_destination": "Tome la salida {exit} en la derecha hacia {destination}",
+                "name": "Ve cuesta abajo en la derecha en {way_name}"
+            },
+            "slight left": {
+                "default": "Ve cuesta abajo en la izquierda",
+                "destination": "Ve cuesta abajo en la izquierda hacia {destination}",
+                "exit": "Tome la salida {exit} en la izquierda",
+                "exit_destination": "Tome la salida {exit} en la izquierda hacia {destination}",
+                "name": "Ve cuesta abajo en la izquierda en {way_name}"
+            },
+            "slight right": {
+                "default": "Tome la salida en la derecha",
+                "destination": "Tome la salida en la derecha hacia {destination}",
+                "exit": "Tome la salida {exit} en la derecha",
+                "exit_destination": "Tome la salida {exit} en la derecha hacia {destination}",
+                "name": "Tome la salida en la derecha en {way_name}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "Tome la rampa",
+                "destination": "Tome la rampa hacia {destination}",
+                "name": "Tome la rampa en {way_name}"
+            },
+            "left": {
+                "default": "Tome la rampa en la izquierda",
+                "destination": "Tome la rampa en la izquierda hacia {destination}",
+                "name": "Tome la rampa en la izquierda en {way_name}"
+            },
+            "right": {
+                "default": "Tome la rampa en la derecha",
+                "destination": "Tome la rampa en la derecha hacia {destination}",
+                "name": "Tome la rampa en la derecha en {way_name}"
+            },
+            "sharp left": {
+                "default": "Tome la rampa en la izquierda",
+                "destination": "Tome la rampa en la izquierda hacia {destination}",
+                "name": "Tome la rampa en la izquierda en {way_name}"
+            },
+            "sharp right": {
+                "default": "Tome la rampa en la derecha",
+                "destination": "Tome la rampa en la derecha hacia {destination}",
+                "name": "Tome la rampa en la derecha en {way_name}"
+            },
+            "slight left": {
+                "default": "Tome la rampa en la izquierda",
+                "destination": "Tome la rampa en la izquierda hacia {destination}",
+                "name": "Tome la rampa en la izquierda en {way_name}"
+            },
+            "slight right": {
+                "default": "Tome la rampa en la derecha",
+                "destination": "Tome la rampa en la derecha hacia {destination}",
+                "name": "Tome la rampa en la derecha en {way_name}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name} ({ref})",
+            "one in distance": "A {distance}, {instruction_one}",
+            "two linked": "{instruction_one} y luego {instruction_two}",
+            "two linked by distance": "{instruction_one} y luego en {distance}, {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "Entra en la rotonda",
+                    "destination": "Entra en la rotonda y sal hacia {destination}",
+                    "name": "Entra en la rotonda y sal en {way_name}"
+                },
+                "exit": {
+                    "default": "Entra en la rotonda y toma la {exit_number} salida",
+                    "destination": "Entra en la rotonda y toma la {exit_number} salida hacia {destination}",
+                    "name": "Entra en la rotonda y toma la {exit_number} salida a {way_name}"
+                },
+                "name": {
+                    "default": "Entra en {rotary_name}",
+                    "destination": "Entra en {rotary_name} y sal hacia {destination}",
+                    "name": "Entra en {rotary_name} y sal en {way_name}"
+                },
+                "name_exit": {
+                    "default": "Entra en {rotary_name} y coge la {exit_number} salida",
+                    "destination": "Entra en {rotary_name} y coge la {exit_number} salida hacia {destination}",
+                    "name": "Entra en {rotary_name} y coge la {exit_number} salida en {way_name}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "Entra en la rotonda",
+                    "destination": "Entra en la rotonda y sal hacia {destination}",
+                    "name": "Entra en la rotonda y sal en {way_name}"
+                },
+                "exit": {
+                    "default": "Entra en la rotonda y toma la {exit_number} salida",
+                    "destination": "Entra en la rotonda y toma la {exit_number} salida hacia {destination}",
+                    "name": "Entra en la rotonda y toma la {exit_number} salida a {way_name}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "En la rotonda siga {modifier}",
+                "destination": "En la rotonda siga {modifier} hacia {destination}",
+                "name": "En la rotonda siga {modifier} en {way_name}"
+            },
+            "left": {
+                "default": "En la rotonda gira a la izquierda",
+                "destination": "En la rotonda gira a la izquierda hacia {destination}",
+                "name": "En la rotonda gira a la izquierda en {way_name}"
+            },
+            "right": {
+                "default": "En la rotonda gira a la derecha",
+                "destination": "En la rotonda gira a la derecha hacia {destination}",
+                "name": "En la rotonda gira a la derecha en {way_name}"
+            },
+            "straight": {
+                "default": "En la rotonda continúe recto",
+                "destination": "En la rotonda continúe recto hacia {destination}",
+                "name": "En la rotonda continúe recto en {way_name}"
+            }
+        },
+        "tunnel": {
+            "default": {
+                "name": "Entra en el túnel y continúa en {way_name}"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "Siga {modifier}",
+                "destination": "Siga {modifier} hacia {destination}",
+                "name": "Siga {modifier} en {way_name}"
+            },
+            "left": {
+                "default": "Gire a la izquierda",
+                "destination": "Gire a la izquierda hacia {destination}",
+                "name": "Gire a la izquierda en {way_name}"
+            },
+            "right": {
+                "default": "Gire a la derecha",
+                "destination": "Gire a la derecha hacia {destination}",
+                "name": "Gire a la derecha en {way_name}"
+            },
+            "straight": {
+                "default": "Ve recto",
+                "destination": "Ve recto hacia {destination}",
+                "name": "Ve recto en {way_name}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}",
+                "left": "Mantente a la izquierda en {way_name}",
+                "right": "Mantente a la derecha en {way_name}"
+            },
+            "no_lanes": {
+                "default": "Continúe recto"
+            }
+        }
+    }
+}

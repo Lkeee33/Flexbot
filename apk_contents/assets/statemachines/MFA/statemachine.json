@@ -1,0 +1,27 @@
+{
+  "StartAt": "AccountVerificationNotice",
+  "States": {
+    "AccountVerificationNotice": {
+      "Type": "Task",
+      "Parameters": {
+        "mfaOptions.$": "$.mfaOptions"
+      },
+      "ResultPath": "$.mfaOption",
+      "Resource": "rabbit:platform:authentication:AccountVerificationNotice",
+      "Next": "ChallengeVerification"
+    },
+    "ChallengeVerification": {
+      "Type": "Task",
+      "Parameters": {
+        "mfaType.$": "$.mfaOption.mfaType",
+        "mfaHint.$": "$.mfaOption.mfaHint"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:authentication:ChallengeVerification",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Succeed"
+    }
+  }
+}

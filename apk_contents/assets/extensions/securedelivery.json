@@ -1,0 +1,303 @@
+{
+  "module": "securedelivery",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.performproximitycheck",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:PerformProximityCheckTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.performproximitycheck.PerformProximityCheckTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.operatesecuredeliverysteps",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:OperateSecureDeliveryStepsTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.operatesecuredeliverysteps.OperateSecureDeliveryStepsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.securedeliveryfulfillmentdatahandler",
+      "extensionPointId": "com.amazon.rabbit.android.onroad.core.FulfillmentTypeDataHandler",
+      "config": {
+        "handler": "com.amazon.rabbit.android.securedelivery.fulfillmenttypedatahandler.SecureDeliveryFulfillmentDataHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.translatesecuredeliverystop",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:TranslateSecureDeliveryStopTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.translator.TranslateSecureDeliveryStopTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.selectfallbackreason",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:SelectFallbackReason",
+        "builder": "com.amazon.rabbit.android.securedelivery.selectfallbackreason.SelectFallbackReasonTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.inboxsecuredeliveryworkflowstatemachinedatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:securedelivery:InBoxSecureDeliveryWorkflowStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.securedelivery.data.InBoxSecureDeliveryWorkflowStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.garagesecuredeliveryworkflowstatemachinedatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:securedelivery:GarageSecureDeliveryWorkflowStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.securedelivery.data.GarageSecureDeliveryWorkflowStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.pnvstatemachinedatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:securedelivery:PNVStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.securedelivery.data.PNVStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.performlockoperation",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:LockingTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.performlockoperation.PerformLockOperationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.attemptfallbackdelivery",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:AttemptFallbackDeliveryTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.attemptfallbackdelivery.AttemptFallbackDeliveryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.presentgenericsecuredelivery",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:PresentGenericSecureDeliveryTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.presentgenericsecuredelivery.PresentGenericSecureDeliveryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.performsecuredeliverystep",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:PerformDeliveryStepTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.performsecuredeliverystep.PerformSecureDeliveryStepTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.performsecuredeliveryLockAction",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:PerformDeliveryLockActionTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.performsecuredeliverylockaction.PerformSecureDeliveryLockActionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.performconsentcheck",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:PerformConsentCheckTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.performconsentcheck.PerformConsentCheckTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.initaccesspointdata",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:InitAccessPointDataTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.initaccesspointdata.InitAccessPointDataTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.shoulduserevampedgarageflow",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:securedelivery:ShouldUseRevampedGarageFlowTask",
+        "class": "com.amazon.rabbit.android.securedelivery.shoulduserevampedgarageflow.ShouldUseRevampedGarageFlowTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.shouldshowpickedupfromcustomer",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:securedelivery:ShouldShowPickedUpFromCustomerTask",
+        "class": "com.amazon.rabbit.android.securedelivery.shouldshowpickedupfromcustomer.ShouldShowPickedUpFromCustomerTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.getgarageopenmode",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:securedelivery:GetGarageOpenModeTask",
+        "class": "com.amazon.rabbit.android.securedelivery.getgarageopenmode.GetGarageOpenModeTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.getproximitycheckworkflowresources",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:securedelivery:GetProximityCheckWorkflowResourcesTask",
+        "class": "com.amazon.rabbit.android.securedelivery.getproximitycheckworkflowresources.GetProximityCheckWorkflowResourcesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.buildlockactiondata",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:securedelivery:BuildLockActionDataTask",
+        "class": "com.amazon.rabbit.android.securedelivery.buildlockactiondata.BuildLockActionDataTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.sendprecheckevent",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:SendPrecheckEventTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.precheck.SendPrecheckEventTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.enhancedprecheck",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:FetchAccessFeasibilityTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.enhancedprecheck.FetchAccessFeasibilityTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.completesecuredelivery",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:CompleteSecureDeliveryTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.utils.SecureDeliveryPassThroughTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.recordsecuredeliverymetrics",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.recordsecuredeliverymetrics.RecordSecureDeliveryMetricsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.splitsecuredeliveryfulfillments",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:SplitSecureDeliveryFulfillmentsTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.splitsecuredeliveryfulfillments.SplitSecureDeliveryFulfillmentsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.validategeofence",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:ValidateGeofenceTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.validategeofence.ValidateGeofenceTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.performsecuredeliveryproximitycheck",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:PerformSecureDeliveryProximityCheckTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.performsecuredeliveryproximitycheck.PerformSecureDeliveryProximityCheckTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.performreturnsproximitycheck",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:common:PerformProximityCheckTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.performreturnsproximitycheck.PerformReturnsProximityCheckTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.getfallbackreasonbycode",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn": "rabbit:securedelivery:GetFallbackReasonByCodeTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.getfallbackreasonbycode.GetFallbackReasonByCodeBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.getaccesstypefromdeviceattributes",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:GetAccessTypeFromDeviceAttributesTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.getaccesstypefromdeviceattributes.GetAccessTypeFromDeviceAttributesBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.performunattendedlockaction",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:PerformUnattendedLockActionTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.performunattendedlockaction.PerformUnattendedLockActionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.getfallbackreasonwithoutdeviceattributes",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:GetFallbackReasonWithoutDeviceAttributesTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.getfallbackreasonwithoutdeviceattributes.GetFallbackReasonWithoutDeviceAttributesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.getcurrentdeviceconnectivitystate",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:securedelivery:GetCurrentDeviceConnectivityStateTask",
+        "class": "com.amazon.rabbit.android.securedelivery.getcurrentdeviceconnectivitystate.GetCurrentDeviceConnectivityStateTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.observedeviceconnectivity",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:ObserveDeviceConnectivityTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.observedeviceconnectivity.ObserveDeviceConnectivityTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.offlinemodeguardraildialog",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:securedelivery:OfflineModeGuardrailDialogTask",
+        "builder": "com.amazon.rabbit.android.securedelivery.offlinemodeguardraildialog.OfflineModeGuardrailDialogTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.getsecuredeliverygaragecarouselguidancelaunchrequest",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:securedelivery:GetSecureDeliveryGarageCarouselGuidanceLaunchRequestTask",
+        "class": "com.amazon.rabbit.android.securedelivery.guidance.GetSecureDeliveryGarageCarouselGuidanceLaunchRequestTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.securedelivery.pinverification",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:securedelivery:GetStartPINVerificationPropertiesTask",
+        "class": "com.amazon.rabbit.android.securedelivery.pinverification.GetStartPINVerificationPropertiesTask"
+      }
+    }
+  ]
+}

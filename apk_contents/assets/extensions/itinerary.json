@@ -1,0 +1,54 @@
+{
+  "module": "itinerary",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.itinerary.convertfulfillmentupdates",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "todo": "Revert to TranslateFulfillmentUpdatesTaskBuilder when https://issues.labcollab.net/browse/DREXPL-2754 and https://issues.labcollab.net/browse/DREXOR-5476 is fixed",
+      "config": {
+        "arn": "rabbit:itinerary:TranslateFulfillmentUpdatesTask",
+        "builder": "com.amazon.rabbit.android.itinerary.brics.convertfulfillmentupdates.TranslateFulfillmentUpdatesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.itinerary.translatefipsfulfillmentitinerary",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:itinerary:TranslateFipsFulfillmentItineraryTask",
+        "builder": "com.amazon.rabbit.android.itinerary.brics.convertfipsfulfillmentitinerary.TranslateFipsFulfillmentItineraryBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.itinerary.diffobjectlist",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:itinerary:DiffObjectList",
+        "builder": "com.amazon.rabbit.android.itinerary.brics.diffobjectlist.DiffObjectListTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.itinerary.createstatusreasonmap",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:itinerary:CreateStatusReasonMap",
+        "builder": "com.amazon.rabbit.android.itinerary.brics.createstatusreasonmap.CreateStatusReasonMapTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.itinerary.FilterLocalTranslatedFulfillments",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:itinerary:FilterLocalTranslatedFulfillmentTask",
+        "class" : "com.amazon.rabbit.android.itinerary.brics.localtranslation.FilterLocalTranslatedFulfillments"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.itinerary.UpdateObjectList",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:itinerary:UpdateObjectList",
+        "class" : "com.amazon.rabbit.android.itinerary.brics.updateobjectlist.UpdateObjectListTask"
+      }
+    }
+  ]
+}

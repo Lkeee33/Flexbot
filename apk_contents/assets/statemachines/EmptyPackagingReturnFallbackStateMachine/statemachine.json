@@ -1,0 +1,63 @@
+{
+  "Comment": "This is the state machine used for the DA empty packaging return help menu flow.",
+  "Version": "1.0",
+  "StartAt": "CheckFallbackType",
+  "States": {
+    "CheckFallbackType": {
+      "Comment": "Check which help menu option is selected",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fallbackType",
+          "StringEquals": "UnableToScan",
+          "Next": "RecordUnableToScanTap"
+        },
+        {
+          "Variable": "$.fallbackType",
+          "StringEquals": "ProximityCheckBypass",
+          "Next": "RecordProximityCheckBypassTap"
+        }
+      ],
+      "Default": "CheckFallbackTypeFailed"
+    },
+    "RecordUnableToScanTap": {
+      "Type": "Task",
+      "Parameters": {
+        "eventName": "user_tapped_ui_element",
+        "attributes": {
+          "ui_element": "UNABLE_TO_SCAN_QR_CODE_HELP_MENU",
+          "workflow_type": "empty_packaging_return"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Next": "ForwardResult"
+    },
+    "RecordProximityCheckBypassTap": {
+      "Type": "Task",
+      "Parameters": {
+        "eventName": "user_tapped_ui_element",
+        "attributes": {
+          "ui_element": "PROXIMITY_CHECK_BYPASS_HELP_MENU",
+          "workflow_type": "empty_packaging_return"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Comment": "Output fallback type back to parent state machine",
+      "Type": "Pass",
+      "InputPath": "$.fallbackType",
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "CheckFallbackTypeFailed": {
+      "Type": "Fail",
+      "Error": "CheckFallbackTypeInvalidChoice",
+      "Cause": "CheckFallbackType State did not receive a valid choice for $.fallbackType"
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "Comment": "This State Machine checks if ItemVerificationStateMachine is valid and launches it if it is valid",
+  "StartAt": "InitializeResultModel",
+  "States": {
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Comment": "Initialize the result object that will be the output of this FSM.",
+      "Result": {
+        "questionVerificationResult": {},
+        "flags": {
+          "eligibleForItemVerification": false
+        }
+      },
+      "ResultPath": "$.results",
+      "Next": "ShouldLaunchItemVerificationStateMachine"
+    },
+    "ShouldLaunchItemVerificationStateMachine": {
+      "Comment": "Check if item verification flow should launch",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED')]"
+      },
+      "ResultPath": "$.results.flags.eligibleForItemVerification",
+      "Resource": "rabbit:questionverification:ShouldLaunchItemVerificationStateMachineTask",
+      "Next": "IsEligibleForItemVerification"
+    },
+    "IsEligibleForItemVerification": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.results.flags.eligibleForItemVerification",
+          "BooleanEquals": true,
+          "Next": "EvaluatePendingInputFulfillments"
+        }
+      ],
+      "Default": "EndProcess"
+    },
+    "EvaluatePendingInputFulfillments": {
+      "Type": "Pass",
+      "Comment": "Evaluate the subset of fulfillments passed to this FSM, which are either IN_PROGRESS or NOT_STARTED. Note COMPLETED fulfillments can be passed to the FSM in the case of partial reattempts.",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED')]"
+      },
+      "ResultPath": "$.pendingInputFulfillments",
+      "Next": "GetActionableSubstops"
+    },
+    "GetActionableSubstops": {
+      "Type": "Pass",
+      "Comment": "Gathers list of substops referenced by the actionable fulfillments",
+      "Parameters": {
+        "substops.$": "$.models.substops[?(@.substop.id in $.pendingInputFulfillments.fulfillments[*].fulfillment.substopId)]"
+      },
+      "ResultPath": "$.actionableSubstopsResult",
+      "Next": "GetQuestionVerificationWorkflowConstruct"
+    },
+    "GetQuestionVerificationWorkflowConstruct": {
+      "Type": "Pass",
+      "Comment": "Try to find question verification workflow construct",
+      "InputPath": "$.pendingInputFulfillments.fulfillments[*].workflowConstructs[?(@.type=='QUESTION_VERIFICATION')]",
+      "ResultPath": "$.itemVerificationWorkflowConstructs",
+      "Next": "LaunchItemVerificationStateMachine"
+    },
+    "LaunchItemVerificationStateMachine": {
+      "Comment": "Launch Item Verification state machine",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "RabbitItemVerificationStateMachine",
+        "stateMachineInput": {
+          "placeId.$": "$.actionableSubstopsResult.substops[*].addressBundle.address.unitPlaceId",
+          "addressId.$": "$.actionableSubstopsResult.substops[*].substop.addressId",
+          "doorstepGeocode.$": "$.models.substops[0].substop.doorstepGeocode",
+          "fulfillments.$": "$.pendingInputFulfillments.fulfillments",
+          "fulfillmentUpdates.$": "States.Array()",
+          "questionWorkflowConstructs.$": "$.itemVerificationWorkflowConstructs",
+          "transporterId": "",
+          "stopId.$": "$.models.substops[0].substop.stopId",
+          "programType": "SPEC_AMZL"
+        }
+      },
+      "ResultPath": "$.results.questionVerificationResult",
+      "Next": "EndProcess"
+    },
+    "EndProcess": {
+      "Comment": "Pass method to exit question verification workflow",
+      "Type": "Pass",
+      "Parameters": {
+        "questionVerificationWorkflowData.$": "$.results.questionVerificationResult.workflowResult",
+        "targetVerificationStatusData.$": "$.results.questionVerificationResult.targetVerificationStatusData"
+      },
+      "End": true
+    }
+  }
+}

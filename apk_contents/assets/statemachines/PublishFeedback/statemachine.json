@@ -1,0 +1,80 @@
+{
+  "StartAt": "PublishFeedback",
+  "States": {
+    "PublishFeedback": {
+      "Type": "Task",
+      "Parameters": {
+        "topic.$": "$.topic",
+        "attributes": {},
+        "messageContent.$": "$.feedbackResult.message"
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.publishResult",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "SQLiteException"
+          ],
+          "Next": "DisplayErrorToastRetry"
+        },
+        {
+          "ErrorEquals": [
+            "IllegalStateException"
+          ],
+          "Next": "DisplayErrorToastRetry"
+        },
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "DisplayErrorToastNoRetry"
+        }
+      ],
+      "Next": "Finish"
+    },
+    "DisplayErrorToastNoRetry": {
+      "Comment": "If the 'PublishFeedback' throws exception, this will present an error toast to the user",
+      "Type": "Task",
+      "Resource": "rabbit:feedback:alert",
+      "Parameters": {
+        "duration": 3000,
+        "type": "Error",
+        "isCloseButtonVisible": true,
+        "errorType": "NonRetry"
+      },
+      "ResultPath": "$.publishResult",
+      "Next": "MarkUnableToSubmitMessage"
+    },
+    "DisplayErrorToastRetry": {
+      "Comment": "If the 'PublishFeedback' throws exception that might be resolved by retry, this will present an error toast to the user and ask them to retry later",
+      "Type": "Task",
+      "Resource": "rabbit:feedback:alert",
+      "Parameters": {
+        "duration": 3000,
+        "type": "Error",
+        "isCloseButtonVisible": true,
+        "errorType": "Retry"
+      },
+      "ResultPath": "$.publishResult",
+      "Next": "MarkUnableToSubmitMessage"
+    },
+    "MarkUnableToSubmitMessage": {
+      "Comment": "Creates a dummy message response that specifies that there was an error.",
+      "Type": "Pass",
+      "InputPath": "$.publishResult",
+      "Parameters": {
+        "input": {
+          "unableToSubmit": true,
+          "submittedFeedback": []
+        }
+      },
+      "ResultPath": "$.feedbackResult.message",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Pass",
+      "OutputPath": "$.feedbackResult",
+      "End": true
+    }
+  }
+}

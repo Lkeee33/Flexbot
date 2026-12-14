@@ -1,0 +1,69 @@
+{
+    "Comment": "State machine for Project Tez multi-turn check-in workflow",
+    "Version": "0.0.1",
+    "StartAt": "FetchSessionConfiguration",
+    "States": {
+        "FetchSessionConfiguration": {
+            "Type": "Pass",
+            "Comment": "A headless task to fetch session configuration.",
+            "Parameters": {
+                "sessionConfiguration.$": "Rabbit.Task('rabbit:checkin:FetchSessionConfiguration', '{}')"
+            },
+            "ResultPath": "$.repo",
+            "Next": "NextDestinationChoice"
+        },
+        "NextDestinationChoice": {
+            "Comment": "Determines where to go next after session configuration refresh.",
+            "Type": "Choice",
+            "Choices": [{
+                "Variable": "$.repo.sessionConfiguration.requireNFCScan",
+                "BooleanEquals": true,
+                "Next": "RequireNFCScan"
+            }],
+            "Default": "AllRequirementsComplete"
+        },
+        "RequireNFCScan": {
+            "Comment": "Start NFC reader session to scan NFC tag.",
+            "Type": "Task",
+            "Resource": "rabbit:checkin:RequireNFCScan",
+            "ResultPath": "$.repo",
+            "Next": "NextDestinationChoice"
+        },
+        "AllRequirementsComplete": {
+            "Comment": "All initial check-in requirements passed, fetch work eligibility status",
+            "Type": "Pass",
+            "ResultPath": "$.garbage",
+            "Next": "GetReArrivalRequirement"
+        },
+        "GetReArrivalRequirement": {
+            "Comment": "Fetch re-arrival requirements for the transporter",
+            "Type": "Task",
+            "Resource": "rabbit:checkin:GetReArrivalRequirement",
+            "Parameters": {},
+            "ResultPath": "$.repo",
+            "Next": "DetermineNextReArrivalRequirement"
+        },
+        "DetermineNextReArrivalRequirement": {
+            "Comment": "Check if there are any pending re-arrival requirements",
+            "Type": "Choice",
+            "Choices": [{
+                "Variable": "$.repo.reArrivalRequirements.requireReArrivalQRCode",
+                "BooleanEquals": true,
+                "Next": "ProcessReArrivalQRCodeScan"
+            }],
+            "Default": "ExitStateMachine"
+        },
+        "ProcessReArrivalQRCodeScan": {
+            "Comment": "Process the arrival QR code scan requirement",
+            "Type": "Task",
+            "Resource": "rabbit:checkin:ProcessReArrivalQRCodeScan",
+            "ResultPath": "$.repo",
+            "Next": "DetermineNextReArrivalRequirement"
+        },
+        "ExitStateMachine": {
+            "Comment": "Exit the state machine",
+            "Type": "Pass",
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,174 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.commands;
+
+import "google/protobuf/timestamp.proto";
+import "itinerary/itinerary.proto";
+import "poi/break.proto";
+import "safety/pps_alert.proto";
+
+/**
+ * The message that defines all the commands that require results.
+ * Please define your own command in here folling the naming convention.
+ * If this command is requested from Bunny, prefix it with `Bunny`.
+ * Similarly, prefix it with `Rabbit` if this command is requested from Rabbit.
+ */
+message Command {
+    oneof command {
+        /**
+         * Bunny -> Rabbit (1 ~ 1000)
+         */
+        BunnyAuthorizeCBL bunny_authorize_cbl = 1;
+        BunnyRequestItinerary bunny_request_itinerary = 2;
+        BunnyBreakStarted bunny_break_started = 3;
+        BunnyRequestBreakTypes bunny_request_break_types = 4;
+        BunnyBreakEnded bunny_break_ended = 5;
+        BunnyParkingAlert bunny_parking_alert = 6;
+        BunnyReportPPSIssue bunny_pps_issue = 7;
+        BunnyParkingBrakeIssue bunny_parking_brake_issue = 8;
+        BunnyRequestScanParcelForSubstop bunny_request_scan_parcel = 9;
+
+        /**
+         * Rabbit -> Bunny (1001 ~ 2000)
+         */
+        RabbitUpdateItinerary rabbit_update_itinerary = 1001;
+        RabbitRequestDisassociate rabbit_request_disassociate = 1002;
+        RabbitUpdateItineraryV2 rabbit_update_itinerary_v2 = 1003;
+        RabbitBreakStarted rabbit_break_started = 1004;
+        RabbitBreakEnded rabbit_break_ended = 1005;
+        RabbitAvailableBreakTypes rabbit_available_break_types= 1006;
+        RabbitReportPPSIssue rabbit_pps_issue = 1007;
+    }
+
+    message BunnyAuthorizeCBL {
+        string code = 1;
+    }
+
+    message BunnyRequestScanParcelForSubstop {
+        string stopId = 1;
+        string substopId = 2;
+        string barcode = 3;
+    }
+
+    /**
+      * When Bunny requests delta itinerary for Rabbit on reconnect, it must tell Rabbit
+      * by specifying its current itinerary using unique identifier "uuid"
+      * so Rabbit would response with the delta based on two ends' itinerary
+     */
+    message BunnyRequestItinerary {
+        // Set if Bunny has a cached itinerary
+        string bunny_base_uuid = 1;
+    }
+
+    message BunnyBreakStarted {
+        com.amazon.bunny.datamodels.poi.Break break = 1;
+    }
+
+    message BunnyBreakEnded {
+        com.amazon.bunny.datamodels.poi.Break break = 1;
+    }
+
+    message BunnyParkingAlert {
+        com.amazon.bunny.datamodels.safety.PPSAlert ppsAlert = 1;
+    }
+
+    message BunnyRequestBreakTypes { }
+
+    message BunnyReportPPSIssue {
+        google.protobuf.Timestamp last_action_time = 1;
+    }
+
+    message BunnyParkingBrakeIssue { }
+
+    // TODO: Remove this command after Delta Itinerary Sync On Reconnect flow completely take over
+    // https://sim.amazon.com/issues/LMDAT-1376
+    message RabbitUpdateItinerary {
+        com.amazon.bunny.datamodels.itinerary.Itinerary itinerary = 1;
+    }
+    // Used for new delta itinerary sync logic
+    // Be different from old itinerary sync flow as we keep both update flows for the release
+    message RabbitUpdateItineraryV2 {
+        com.amazon.bunny.datamodels.itinerary.Itinerary itinerary = 1;
+    }
+    message RabbitRequestDisassociate { }
+
+    message RabbitBreakStarted {
+        com.amazon.bunny.datamodels.poi.Break break = 1;
+    }
+    message RabbitBreakEnded { }
+
+    message RabbitAvailableBreakTypes {
+        repeated com.amazon.bunny.datamodels.poi.BreakType availableBreakTypes = 1;
+    }
+
+    message RabbitReportPPSIssue {
+        google.protobuf.Timestamp last_action_time = 1;
+    }
+}
+
+/**
+ * The message that defines execution results. If your command execution
+ * does not return any result, simply use `EmptyResult`.
+ */
+message Result {
+    oneof result {
+        EmptyResult empty_result = 1;
+        DeltaItineraryResult delta_itinerary_result = 2;
+        BreakTypeResult break_type_result = 3;
+        ScanParcelResult scan_parcel_result = 4;
+    }
+
+    message EmptyResult { }
+    message DeltaItineraryResult {
+        com.amazon.bunny.datamodels.itinerary.Itinerary itinerary = 1;
+    }
+    message BreakTypeResult {
+        repeated com.amazon.bunny.datamodels.poi.BreakType availableBreakTypes = 1;
+    }
+
+    message ScanParcelResult {
+        ScanParcelResultStatus status = 1;
+    }
+
+    enum ScanParcelResultStatus {
+        UNKNOWN_SCAN_ERROR = 0;
+        SUCCESS = 1;
+        NOT_CURRENT_STOP_ERROR = 2;
+        NO_PARCELS_FOR_SUBSTOP_PRESENT_ERROR = 3;
+        NO_MATCHING_PARCEL_ERROR = 4;
+        UNEXPECTED_ERROR = 5;
+    }
+}
+
+/**
+ * INTERNAL WRAPPER IN COMMAND EXECUTOR.
+ * This message is an internal wrapper used by command executor.
+ * It wraps the command from external caller along with other metadata.
+ * External requesters and receivers will not interact with this message.
+ */
+message ExecutionCommandWrapper {
+    // An execution ID that associates the result message with this command message.
+    string id = 1;
+
+    // A command to be executed.
+    Command command = 2;
+}
+
+/**
+ * INTERNAL WRAPPER IN COMMAND EXECUTOR.
+ * This message is an internal wrapper used by command executor.
+ * It wraps the execution result from external executor along with other metadata.
+ * External requesters and receivers will not interact with this message.
+ */
+message ExecutionResultWrapper {
+    // An execution ID that associates the result message with this command message.
+    string id = 1;
+
+    // An indicator of whether this execution succeeded or not.
+    bool success = 2;
+
+    // A required error message from executor if execution failed.
+    string errorMsg = 3;
+
+    // An optional payload attached by the executor.
+    Result result = 4;
+}

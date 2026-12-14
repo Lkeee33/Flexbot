@@ -1,0 +1,192 @@
+{
+  "Comment": "This state machine is launched from the RabbitLastHundredYardsStateMachine and is responsible for launching guidances during the Last Hundred Yards Overview (e.g. Counter and ELocker carousel guidances).",
+  "StartAt": "GetFilteredFulfillments",
+  "States": {
+    "GetFilteredFulfillments": {
+      "Type": "Pass",
+      "Parameters": {
+        "eLockerFulfillments.$": "$.models.fulfillments[?(@.type == 'ELOCKER_DELIVERY' || @.type == 'ELOCKER_PICKUP')]",
+        "counterFulfillments.$": "$.models.fulfillments[?(@.type == 'COUNTER_DELIVERY' || @.type == 'COUNTER_PICKUP' || @.type == 'COUNTER_RETURN')]",
+        "secureFulfillments.$": "$.models.fulfillments[?(@.type == 'SECURE_DELIVERY')]",
+        "customerPickupFulfillments.$": "$.models.fulfillments[?(@.type == 'CUSTOMER_PICKUP')]",
+        "garageAccessWorkflowConstructs.$": "$.models.workflowConstructs[?(@.type == 'GARAGE_ACCESS')]"
+      },
+      "ResultPath": "$.filteredFulfillments",
+      "Next": "DetermineWorkflow"
+    },
+    "DetermineWorkflow": {
+      "Type": "Choice",
+      "Comment": "Determines if access point is an ELocker, Counter, or Garage",
+      "Choices": [
+        {
+          "Variable": "$.filteredFulfillments.eLockerFulfillments.length()",
+          "NumericGreaterThan": 0,
+          "Next": "SetGuidanceDocumentIdToELocker"
+        },
+        {
+          "Variable": "$.filteredFulfillments.counterFulfillments.length()",
+          "NumericGreaterThan": 0,
+          "Next": "DetermineDestinationType"
+        },
+        {
+          "Variable": "$.filteredFulfillments.secureFulfillments.length()",
+          "NumericGreaterThan": 0,
+          "Next": "SetWorkflowTypeToSecureDelivery"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.filteredFulfillments.garageAccessWorkflowConstructs.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.filteredFulfillments.customerPickupFulfillments.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "SetWorkflowTypeToSecurePickup"
+        }
+      ],
+      "Default": "GuidanceWasNotShown"
+    },
+    "SetWorkflowTypeToSecureDelivery": {
+      "Type": "Pass",
+      "Parameters": {
+        "workflowType": "SECURE_DELIVERY"
+      },
+      "ResultPath": "$.workflowTypeResult",
+      "Next": "LaunchSecureDeliveryGarageFtuxCarouselGuidance"
+    },
+    "SetWorkflowTypeToSecurePickup": {
+      "Type": "Pass",
+      "Parameters": {
+        "workflowType": "SECURE_PICKUP"
+      },
+      "ResultPath": "$.workflowTypeResult",
+      "Next": "LaunchSecureDeliveryGarageFtuxCarouselGuidance"
+    },
+    "LaunchSecureDeliveryGarageFtuxCarouselGuidance": {
+      "Type": "Task",
+      "Comment": "Launch the Secure Delivery Garage Carousel",
+      "Parameters": {
+        "stateMachineName": "SecureDeliveryGarageFtuxCarouselGuidanceStateMachine",
+        "stateMachineInput": {
+          "stopId.$": "$.models.stop.id",
+          "addressId.$": "$.models.stop.addressId",
+          "workflowType.$": "$.workflowTypeResult.workflowType"
+        }
+      },
+      "ResultPath": "$.guidanceStateMachineResults",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "DefaultSuccessState"
+    },
+    "DetermineDestinationType": {
+      "Type": "Task",
+      "Comment": "Get the destination type for this stop: COMMINGLED, DELIVERY, or PICKUP",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionDestinationTypeStateMachine",
+        "stateMachineInput": {
+          "metadata.$": "$.metadata",
+          "models.$": "$.models"
+        },
+        "launchInBackground": true
+      },
+      "ResultPath": "$.determineDestinationTypeOutput",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "SetCounterGuidanceId"
+    },
+    "SetCounterGuidanceId": {
+      "Type": "Choice",
+      "Comment": "Switches on the destination type returned by RabbitStopExecutionDestinationTypeStateMachine",
+      "Choices": [
+        {
+          "Variable": "$.determineDestinationTypeOutput.destinationType",
+          "StringEquals": "COMMINGLED",
+          "Next": "SetGuidanceDocumentIdToCounterCommingled"
+        },
+        {
+          "Variable": "$.determineDestinationTypeOutput.destinationType",
+          "StringEquals": "DELIVERY",
+          "Next": "SetGuidanceDocumentIdToCounterDelivery"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.determineDestinationTypeOutput.destinationType",
+              "StringEquals": "PICKUP"
+            },
+            {
+              "Variable": "$.models.packages",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.models.packages",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.models.packages.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "SetGuidanceDocumentIdToCounterPickup"
+        }
+      ],
+      "Default": "GuidanceWasNotShown"
+    },
+    "SetGuidanceDocumentIdToCounterCommingled": {
+      "Type": "Pass",
+      "Parameters": {
+        "guidanceDocumentId": "CommingledCounterCarouselGuidance"
+      },
+      "Next": "LaunchCarouselGuidanceStateMachine"
+    },
+    "SetGuidanceDocumentIdToCounterDelivery": {
+      "Type": "Pass",
+      "Parameters": {
+        "guidanceDocumentId": "CounterDeliveryCarouselGuidance"
+      },
+      "Next": "LaunchCarouselGuidanceStateMachine"
+    },
+    "SetGuidanceDocumentIdToCounterPickup": {
+      "Type": "Pass",
+      "Parameters": {
+        "guidanceDocumentId": "CounterPickupCarouselGuidance"
+      },
+      "Next": "LaunchCarouselGuidanceStateMachine"
+    },
+    "SetGuidanceDocumentIdToELocker": {
+      "Type": "Pass",
+      "Parameters": {
+        "guidanceDocumentId": "ELockerCarouselGuidance"
+      },
+      "Next": "LaunchCarouselGuidanceStateMachine"
+    },
+    "LaunchCarouselGuidanceStateMachine": {
+      "Type": "Task",
+      "Comment": "Launches the CarouselGuidanceStateMachine to show the carousel guidance associated with guidanceDocumentId",
+      "Parameters": {
+        "stateMachineName": "CarouselGuidanceStateMachine",
+        "stateMachineInput": {
+          "carouselGuidanceDocumentId.$": "$.guidanceDocumentId"
+        }
+      },
+      "ResultPath": "$.guidanceStateMachineResults",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "DefaultSuccessState"
+    },
+    "GuidanceWasNotShown": {
+      "Type": "Pass",
+      "Parameters": {
+        "carouselGuidanceStateMachineResult": {
+          "wasGuidanceShown": false
+        }
+      },
+      "ResultPath": "$.guidanceStateMachineResults",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "OutputPath": "$.guidanceStateMachineResults"
+    }
+  }
+}

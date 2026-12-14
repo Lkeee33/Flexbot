@@ -1,0 +1,28 @@
+{
+    "Comment": "State machine for ADOL Selection (Project REVY). Presents a single screen letting the DP choose between returning to an Alternate Drop-Off Location (ADOL), returning to the station (Return Now), or deferring the return (Return Later). The task handler owns all sub-screen navigation internally (FTUX, ADOL list, ADOL detail, station-confirm modal, error flows). The emitted action drives parent state machine routing.",
+    "Version": "0.0.1",
+    "StartAt": "ADOLSelection",
+    "States": {
+        "ADOLSelection": {
+            "Comment": "Present the ADOL selection screen. Task handler internally shows the FTUX modal (max 3x), fetches eligible ADOLs, handles loading/empty/error states, and optionally shows the ADOL detail + capacity-reserve confirm modal or the station-confirm modal. On completion emits one of ADOL_CONFIRMED, RETURN_NOW, RETURN_LATER.",
+            "Type": "Task",
+            "Resource": "rabbit:returns:ADOLSelection",
+            "Parameters": {
+                "executionTime.$": "$.executionTime",
+                "returnsVersion.$": "$.returnsVersion",
+                "serviceAreaId.$": "$.serviceAreaId",
+                "destination.$": "$.destination",
+                "geocodesLatitude.$": "$.geocodesLatitude",
+                "geocodesLongitude.$": "$.geocodesLongitude",
+                "stationName.$": "$.stationName",
+                "stationAddress.$": "$.stationAddress",
+                "returnableItems.$": "$.returnableItems",
+                "sessionId.$": "$.sessionId",
+                "reservationId.$": "$.reservationId",
+                "routeId.$": "$.routeId"
+            },
+            "ResultPath": "$.adolSelectionOutput",
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,46 @@
+{
+  "StartAt": "EvaluateApplicablePresentationStyle",
+  "Comment": "Decides which presentation style to apply to a carousel based on the presence of Map on carousel pages.",
+  "States":
+  {
+    "EvaluateApplicablePresentationStyle": {
+      "Type": "Pass",
+      "Parameters": {
+        "dialogApplicable.$": "Rabbit.Task('rabbit:guidance:isModalDialogApplicable', $.guidanceContent)"
+      },
+      "ResultPath": "$.evaluatedPresentationStyle",
+      "Next": "ProceedWithApplicablePresentationStyle"
+    },
+    "ProceedWithApplicablePresentationStyle": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.evaluatedPresentationStyle.dialogApplicable",
+          "BooleanEquals": true,
+          "Next": "ShowGuidanceModalDialog"
+        }
+      ],
+      "Default": "ShowGuidanceDefault"
+    },
+    "ShowGuidanceDefault": {
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.guidanceContent",
+        "workflowType": "CarouselGuidanceWrapperDefault",
+        "isFullScreen": false
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "End": true
+    },
+    "ShowGuidanceModalDialog": {
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.guidanceContent",
+        "workflowType": "CarouselGuidanceWrapperModalDialog",
+        "isFullScreen": true
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "DisplayGallery",
+            "Style": "Modal"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "DisplaySingleImage",
+            "Style": "Modal"
+        }
+    ]
+}

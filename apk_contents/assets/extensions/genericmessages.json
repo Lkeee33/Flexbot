@@ -1,0 +1,21 @@
+{
+  "module" : "genericmessages",
+  "extensions" : [
+    {
+      "id" : "com.amazon.rabbit.android.answerquestion",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "AnswerQuestionTask",
+        "builder" : "com.amazon.rabbit.android.answerquestion.taskhandler.AnswerQuestionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.completechecklist",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "CompleteChecklistTask",
+        "builder" : "com.amazon.rabbit.android.completechecklist.taskhandler.CompleteChecklistTaskHandlerBuilder"
+      }
+    }
+  ]
+}

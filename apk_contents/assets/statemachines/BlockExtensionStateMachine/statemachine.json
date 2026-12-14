@@ -1,0 +1,194 @@
+{
+    "Comment": "BlockExtension workflow state machine",
+    "Version": "1.0",
+    "StartAt": "DidReceiveExtensionOffer",
+    "States": {
+        "DidReceiveExtensionOffer": {
+            "Type": "Task",
+            "Comment": "Extension offer message received. May need to format things",
+            "Parameters": {
+                "expirationTimeEpochSeconds.$": "$.extension.replacementOffer.expirationTimeEpochSecond",
+                "bufferTimeSeconds.$": "$.bufferTimeSeconds"
+            },
+            "Resource": "rabbit:routeassignment:CompareAgainstSntpTime",
+            "ResultPath": "$.compareTimeResult",
+            "Next": "ShouldPresentExtensionOffer"
+        },
+        "ShouldPresentExtensionOffer": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.compareTimeResult.isExpired",
+                    "BooleanEquals": false,
+                    "Next": "PresentExtensionOfferModalDialog"
+                }
+            ],
+            "Default": "HandleSilentExtensionOfferTimedOut"
+        },
+        "PresentExtensionOfferModalDialog": {
+            "Type": "Task",
+            "Resource": "rabbit:routeassignment:ReplacementOfferModal",
+            "Parameters": {
+                "expirationTimeEpochSeconds.$": "$.extension.replacementOffer.expirationTimeEpochSecond"
+            },
+            "ResultPath": "$.modalDialogResponse",
+            "Next": "OfferModalDialogResponse_Choice"
+        },
+        "OfferModalDialogResponse_Choice": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.modalDialogResponse",
+                    "StringEquals": "VIEW_OFFER",
+                    "Next": "PresentExtensionOfferDetails"
+                },
+                {
+                    "Variable": "$.modalDialogResponse",
+                    "StringEquals": "REJECT_OFFER",
+                    "Next": "RejectExtensionOffer"
+                }
+            ],
+            "Default": "ExtensionOfferTimedOut"
+        },
+        "PresentExtensionOfferDetails": {
+            "Type": "Task",
+            "Resource": "rabbit:routeassignment:ExtensionOfferDetails",
+            "Parameters": {
+                "extensionOffer.$": "$.extension"
+            },
+            "ResultPath": "$.offerDetailsResult",
+            "Next": "ExtensionOfferDetailsResult_Choice"
+        },
+        "RejectExtensionOffer": {
+            "Type": "Task",
+            "Resource": "rabbit:routeassignment:RejectExtensionOffer",
+            "Parameters": {
+                "offerId.$": "$.extension.replacementOffer.offerId"
+            },
+            "ResultPath": "$.workflowStatus",
+            "Next": "HandleRejectedExtensionOfferResult"
+        },
+        "ExtensionOfferTimedOut": {
+            "Type": "Pass",
+            "Result": "OFFER_TIMED_OUT",
+            "ResultPath": "$.workflowStatus",
+            "Next": "DisplayToastMessage"
+        },
+        "ExtensionOfferDetailsResult_Choice": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.offerDetailsResult.status",
+                    "StringEquals": "ACCEPTED_OFFER",
+                    "Next": "HandleAcceptedExtensionOfferResult"
+                },
+                {
+                    "Variable": "$.offerDetailsResult.status",
+                    "StringEquals": "DISMISSED_OFFER",
+                    "Next": "HandleDismissedExtensionOfferResult"
+                },
+                {
+                    "Variable": "$.offerDetailsResult.status",
+                    "StringEquals": "REJECTED_OFFER",
+                    "Next": "HandleRejectedExtensionOfferResult"
+                },
+                {
+                    "Variable": "$.offerDetailsResult.status",
+                    "StringEquals": "EXPIRED_OFFER",
+                    "Next": "ExtensionOfferTimedOut"
+                }
+            ],
+            "Default": "HandleExtensionOfferError"
+        },
+        "HandleAcceptedExtensionOfferResult": {
+            "Type": "Pass",
+            "Result": "OFFER_ACCEPTED",
+            "ResultPath": "$.workflowStatus",
+            "Next": "SessionRefresh"
+        },
+        "SessionRefresh": {
+            "Type": "Task",
+            "Resource": "rabbit:routeassignment:RefreshSessionForExtensionOffer",
+            "Parameters": {
+                "newReservationId.$": "$.offerDetailsResult.providerReservationId"
+            },
+            "ResultPath": "$.sessionRefreshResult",
+            "Next": "SessionRefreshResult_Choice"
+        },
+        "SessionRefreshResult_Choice": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.sessionRefreshResult",
+                    "StringEquals": "SUCCESS",
+                    "Next": "HandleSessionRefreshSuccess"
+                }
+            ],
+            "Default": "HandleSessionRefreshError"
+        },
+        "HandleRejectedExtensionOfferResult": {
+            "Type": "Pass",
+            "Result": "OFFER_REJECTED",
+            "ResultPath": "$.workflowStatus",
+            "Next": "DisplayToastMessage"
+        },
+        "HandleDismissedExtensionOfferResult": {
+            "Type": "Task",
+            "Comment": "Extension offer message dismissed, see if we should show dialog.",
+            "Parameters": {
+                "expirationTimeEpochSeconds.$": "$.extension.replacementOffer.expirationTimeEpochSecond",
+                "bufferTimeSeconds": 0
+            },
+            "Resource": "rabbit:routeassignment:CompareAgainstSntpTime",
+            "ResultPath": "$.compareTimeResult",
+            "Next": "ShouldPresentExtensionOfferAgain"
+        },
+        "ShouldPresentExtensionOfferAgain": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.compareTimeResult.isExpired",
+                    "BooleanEquals": false,
+                    "Next": "PresentExtensionOfferModalDialog"
+                }
+            ],
+            "Default": "ExtensionOfferTimedOut"
+        },
+        "HandleExtensionOfferError": {
+            "Type": "Pass",
+            "Result": "EXTENSION_OFFER_ERROR",
+            "ResultPath": "$.workflowStatus",
+            "Next": "DisplayToastMessage"
+        },
+        "HandleSilentExtensionOfferTimedOut": {
+            "Type": "Pass",
+            "Result": "OFFER_TIMED_OUT",
+            "ResultPath": "$.workflowStatus",
+            "Next": "ExitWithResult"
+        },
+        "HandleSessionRefreshSuccess": {
+            "Type": "Pass",
+            "Next": "DisplayToastMessage"
+        },
+        "HandleSessionRefreshError": {
+            "Type": "Pass",
+            "Comment": "We may need to handle retries in the state machine",
+            "Next": "DisplayToastMessage"
+        },
+        "DisplayToastMessage": {
+            "Type": "Task",
+            "Resource": "rabbit:routeassignment:ExtensionOfferToast",
+            "Parameters": {
+                "workflowStatus.$": "$.workflowStatus",
+                "sessionRefreshStatus.$": "$.sessionRefreshResult"
+            },
+            "ResultPath": "$.garbage",
+            "Next": "ExitWithResult"
+        },
+        "ExitWithResult": {
+            "Type": "Pass",
+            "OutputPath": "$.workflowStatus",
+            "End": true
+        }
+    }
+}

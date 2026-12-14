@@ -1,0 +1,327 @@
+{
+  "faqs": [
+    {
+      "title": "Amazon Flex Program",
+      "identifier": "amazon_flex_program",
+      "faqEntries": [
+        {
+          "question": "What kind of deliveries will I make?",
+          "answer": "Amazon Flex offers these delivery opportunities:<br/><br/>Amazon.co.uk: Pick up packages from an Amazon delivery station and deliver directly to customers. Delivery blocks are typically 2-6 hours. Amazon.co.uk deliveries are referred to as 'Amazon Logistics' deliveries in the app.<br/><br/>Amazon Fresh: Pick up groceries and/or household items from an Amazon delivery station and deliver directly to customers. Delivery blocks are typically 1-4 hours.<br/><br/>Store Orders: Pick up orders from local stores and deliver directly to customers. Delivery blocks are typically 1-4 hours."
+
+        },
+        {
+          "question": "Can I choose specific neighbourhoods or the types of products that I want to deliver?",
+          "answer": "Amazon Flex delivery partners aren't able to select a specific neighbourhood or make a preference related to parcel contents at this time."
+        },
+        {
+          "question": "Where will I deliver?",
+          "answer": "You'll deliver to homes and businesses in the area surrounding the pickup location."
+        },
+        {
+          "question": "How often can I make deliveries? Is Amazon Flex a full time opportunity?",
+          "answer": "No, Amazon Flex provides a flexible opportunity for delivery partners looking to turn free time into supplementary income. The amount of delivery blocks available may fluctuate week to week and are not guaranteed."
+        },
+        {
+          "question": "Who can deliver for Amazon Flex?",
+          "answer": "Delivery partners must be at least 18 years old and have a valid full UK driving licence. You must be entitled to work in the UK and have passed a background and criminal record check which includes, but is not limited to, a review of driving licence records. Current Amazon employees are not eligible to be delivery partners."
+        },
+        {
+          "question": "What do I need to make deliveries?",
+          "answer": "You will need an Android phone (7.0 or above with 2 GB of RAM) or an iOS phone (iOS 14 or above, iPhone 6s or newer). Your device needs to have a camera with a flash, GPS location services, and a SIM card. We'll provide access to the app and opportunities to deliver.<br/><br/>You need to have a valid full UK driving licence and access to a suitable vehicle. You need to bring your valid driving licence to every delivery block and show it to a staff member at the pick-up location when requested.<br/><br/>To deliver Amazon Flex parcels, your vehicle needs to be a mid-size car with capacity of 5 seats, or more. Vehicles with fewer than 5 seats are not eligible to be used for deliveries, with the exception of enclosed bed pickup trucks (in order to protect parcels from weather) and/or vans.<br/><br/>You can use a borrowed or rented car as long as you maintain all licences, permits, insurance, and obtain any other authorisation necessary to use the vehicle. Sharing the same vehicle with another delivery partner to pick up routes and deliver packages during the same block is not permitted."
+        },
+        {
+          "question": "What are Age Verified Deliveries?",
+          "answer": "In the UK, it is illegal to sell age-restricted products, such as alcohol or knives, to anyone under the age of 18. These deliveries are called 'Age Verified Deliveries'. Amazon takes our responsibility in relation to the sale and delivery of age-restricted items seriously and follows all regulations. Amazon conducts regular mystery shopper audits to ensure that delivery partners are following the process, failure to do so may affect your eligibility to continue delivering with the Amazon Flex programme."
+        },
+        {
+          "question": "How do I complete Age Verified Deliveries?",
+          "answer": "At the point of delivery, the app will display prompts that explain how to complete the Age Verified Delivery process. The process is the same when delivering to a commercial address or residential apartment block, with the receptionist, concierge, or mail room attendant receiving the parcel acting as the customer and proving they are aged 18 or over. If there is no suitable adult at the address on the parcel's shipping label, do not deliver the package and return it back to the original pick-up location."
+        },
+        {
+          "question": "What are suitable IDs for Age Verified Deliveries?",
+          "answer": "Suitable forms of identification include a government issued ID card, a passport, driving licence or a Ministry of Defence Form 90 card. Be sure to just enter the date of birth into the app, never scan or take a photo of the customer's ID."
+        },
+        {
+          "question": "Are there any physical requirements to deliver for Amazon Flex?",
+          "answer": "Amazon Flex delivery partners are expected to deliver any product Amazon ships. Packages come in different shapes, sizes and weights. As an independent contractor, you're free to deliver packages in any way you want but be aware that some orders may be heavier than others."
+        },
+        {
+          "question": "Can a passenger be in my vehicle with me when I'm delivering?",
+          "answer": "As some pickups and deliveries may take you away from your vehicle for long periods of time, bringing passengers or pets, except for service animals, when delivering with Amazon Flex may not be a good idea. You will see more information below about insurance coverage requirements, and an Additional Coverage option. This optional additional insurance will not cover any passengers in your vehicle in the event of an accident. If you still decide to bring passengers, Amazon expects that you will comply with the following:<br/><br/>1. When picking up from Amazon Logistics stations your passengers will have to remain in the vehicle at all times.<br/><br/>2. When picking up from Amazon Fresh, Morrisons, or other store locations, your passengers will not be allowed to enter the delivery station, or the restricted pick-up areas in the stores. This may mean that the passenger will have to remain in the car or in the car park. Pick-up and delivery times may vary and your passengers or pets may be in the car or car park for longer than anticipated.<br/><br/>3. Your vehicle must have enough space to safely accommodate any passenger or pet and all parcels assigned to your route.<br/><br/>4. Passengers and pets, except for service animals, must not have any interaction with customers. They cannot accompany you when you deliver parcels to customers.<br/><br/>5. Passengers must not drive the vehicle while you're delivering for Amazon Flex.<br/><br/>Non-compliance with this policy may affect your eligibility to participate in the Amazon Flex programme."
+        },
+        {
+          "question": "How can I reach out to Amazon Flex for support?",
+          "answer": "For general questions, including questions about your Earnings and Standings, please email driver Support by tapping 'Help', then 'Contact Us'  in the main menu of the Amazon Flex app. Be sure to use the email address linked to your Amazon Flex account.<br/><br/>Alternatively, you can call the Amazon Flex Helpline on (+44) 08081453757, daily between 09:00 and 21:00 for questions about the Amazon Flex programme, the app or account related concerns.<br/><br/>For payment questions, please report the issue via the “Earnings” tab in the main menu."
+        },
+        {
+          "question": "How can I report concerns related to safety, theft, harassment, or discrimination?",
+          "answer": "You can make a confidential report through the Driver Escalations Hotline. Please report any violations, including theft, safety, harassment, and discrimination any time by visiting <a href=\"www.lastmiledrivers.ethicspoint.com\">www.lastmiledrivers.ethicspoint.com</a>"
+        },
+        {
+          "question": "What are some tips for taking a good image of my documents?",
+          "answer": "When uploading your documents, please make sure the photos are:<br/><br/>• Uploaded in order. The app will prompt you to upload the documents, in some cases you will have to upload the front of the document first, then the back.<br/>• Clear and in focus. Make sure the words on the front and the back of your documents show up clearly in the photo.If you take a blurry photo, please retake it.<br/>• Not cropped too close to the document. Try to use a dark background and make sure the edges are visible.<br/><br/>If your document photos don’t meet the requirements listed above, they will be rejected."
+        },
+        {
+          "question": "What kind of Right to Work document(s) do I need in order to be eligible to deliver with Amazon Flex?",
+          "answer": "To create an account with Amazon Flex, you must upload a Right to Work document(s) in the app. Accepted Right to Work document(s) include:<br/><br/>• UK or Rep. of Ireland Passport<br/>• UK or a Rep of Ireland Birth or Adoption Certificate<br/>• Settled or Pre-settled Status<br/>• Biometric Residence Permit<br/>• Stamp or visa in a valid passport<br/>• Immigration Status Document<br/>• Certificate of Registration / Naturalisation<br/>• Application Registration Card<br/>• Other (i.e. proof of a pending Right to Work document application, The Crown Dependencies EU Settlement Scheme document or a Frontier Worker permit)"
+        }
+      ]
+    },
+    {
+      "title": "Amazon Flex App",
+      "identifier": "amazon_flex_app",
+      "faqEntries": [
+        {
+          "question": "How do I get the latest app updates?",
+          "answer": "Any available updates will automatically be installed when you sign out and sign back in to the app. To sign out, tap: Menu > Settings > Sign out (at the bottom of the screen). Once you are signed out, click the \"Sign in with Amazon\" button to sign back in.<br/><br/>To enjoy the recent improvements, be sure your phone meets the operating system requirements for the Amazon Flex app. If you have an Apple device, the minimum operating system is iOS 14. If you have an Android device, the minimum operating system is Android 7+. Go to your phone’s settings to see if your device requires a software update. Note, you may experience issues accessing the Amazon Flex app if your device is not up-to-date."
+        },
+        {
+            "question": "How do I update my driver's licence information?",
+            "answer": "If you have recently changed your legal name, please fax legal documentation of your previous name, new legal name, and your email address (the same one you used for Amazon Flex registration) to +442039018053. Please be sure to complete this step prior to updating your information in the 'personal information' section of the app, as we won't be able to verify your identify if you do not complete this step first. We know that not everyone owns a fax machine, so we encourage you to look for faxing service applications in either the iOS Appstore or Google Play store on your mobile device.<br/><br/>To manage your driver's licence information in the app, go to <b>Settings</b> > <b>Personal Information</b> > <b>Driver's Licence</b> > <b>Edit</b> and follow the prompts to submit new images of your driver's licence.<br/><br/>Re-enter your information in the Amazon Flex app and ensure all the following information is accurate:<br/><br/>• Date of birth<br/>• Driver's licence #<br/>• Driver's licence expiration date<br/>• Driver's licence country<br/><br/>You will need to upload photos of both the back and front of your licence."
+        },
+        {
+            "question": "Where are the images of my driver's licence stored? Is my information safe?",
+            "answer": "Amazon knows that you care how information about you is used and shared, and we appreciate your trust that we will do so carefully and sensibly.<br/><br/>All information entered on our secure server is safe. Our secure server software (SSL) is the industry standard and among the best software available today for secure transactions. It encrypts your driver's licence number so that it cannot be read as the information travels over the Internet. If you have further questions, contact Driver Support."
+        },
+        {
+            "question": "What do I do if I submit a poor quality photo of my driver's licence?",
+            "answer": "You can check and retake the pictures of your driver's licence before submitting the images. However, once you submit the images, you cannot change them. You will be notified by email if you need to resubmit the images of your driver's licence."
+        },
+        {
+          "question": "Why do you need my photo?",
+          "answer": "Amazon uses your photo(s), including your driver’s licence, for identification purposes. This can include making sure it's you who is doing the delivery and using your picture to help station staff identify you. The photo is also used on your in-app ID card. We do this to make sure that only individuals who have passed the appropriate background checks are delivering with Amazon Flex. This check adds another layer of protection to your account and keeps it safe from unauthorised use."
+        },
+        {
+            "question": "How do I change my Amazon Flex photo?",
+            "answer": "Go to Menu > Help > Send email to request the removal of your existing photo. Driver Support will contact you when your photo has been removed. The next time you sign into the app, you'll be asked to upload a new photo."
+        },
+        {
+            "question": "How long do you keep my picture on file?",
+            "answer": "We keep your personal information (including images of your driving licence) to enable the provision of your contracted services with Amazon Flex, for as long as it is required in order to fulfil the relevant purposes described in our Privacy Notice, as may be required by law such as for tax and accounting purposes, or as otherwise communicated to you. You can access your information, add, update or request the deletion of your information anytime by contacting <a href=\"mailto:delivery-dsar@amazon.lu\">delivery-dsar@amazon.lu</a>. Please be aware that deleting your Identity Data may block your access to the Amazon Flex app until you replace it and it is checked for validity. The Privacy Notice is available on the Amazon Flex UK website."
+        },
+        {
+          "question": "What is ID Check?",
+          "answer": "To use the Amazon delivery app, Amazon requires that users provide selfies at regular intervals to help us identify them and keep their account secure. Using this selfie, we may create a facial scan or similar biometric identifier, if a user consents to this. Selfies and biometric data that are processed as part of ID Check will be deleted without undue delay following a positive facial match. In case of a facial mismatch, we'll retain the selfie for fraud detection and investigation purposes in accordance with applicable laws and regulations, and we'll delete the biometric identifier without undue delay."
+        },
+        {
+          "question": "What should I do if I am experiencing technical issues in the app?",
+          "answer": "If you encounter a technical error while using the app, it helps to try signing out then back in to the app. You can submit feedback to our tech teams by tapping the menu button, then tapping \"Feedback\". You can also email the following information by going to Menu > Help > Send email.<br/><br/>1) Description of the issue<br/>2) App version number<br/>3) Device model<br/>4) iOS or Android version<br/>5) Network / Carrier<br/>6) Date and time at which the issue occurred<br/>7) Screen shot of the error message or issue in the app, if applicable<br/>8) Support code, if applicable"
+        },
+        {
+          "question": "What are key things to know about the Amazon Flex app?",
+          "answer": "1) The app will allow you to mark that you've arrived at the delivery station up to 5 minutes past the start of the block.<br/><br/>2) When you arrive at the delivery station, swiping “I’ve parked” in the Amazon Flex app will let our systems know you've arrived and are ready to pick up deliveries.<br/><br/>3) The Amazon Flex app can use a lot of phone battery. A fully charged battery and a phone charger will ensure you're able to complete your delivery blocks.<br/><br/>4) All parcels have to be scanned before leaving the delivery station. To scan, the app works best when you hold your device 30-60cm away from the parcel QR code or bar code (it won't fill the whole screen). Tapping the torch icon on the scanning screen will turn on your device's light to help scanning.<br/><br/>5) Customer's notes are available in the app on the “Start Travel“ screen and can be helpful if the customer has advice about where to park or what entrance to use. Check the app for delivery instructions from the customer. These can include details of a safe place to leave the item if the customer is not at home, so look out for the magnifying glass icon on the shipping label to tell you that there are notes in the app.<br/><br/>6) If your phone rings while delivering, it may be the customer! Customers expect that you will answer the phone if you are able to safely do so.<br/><br/>7) Tapping the question mark icon on the upper right of the screen will open the 'Help' menu. On this menu, there are options to contact the customer and contact Driver Support.<br/><br/>8) To protect customer information, the Amazon Flex app will automatically log you out and require to sign back in at regular intervals."
+        }
+      ]
+    },
+    {
+      "title": "Meeting Customer Expectations",
+      "identifier": "meeting_customer_expectations",
+      "faqEntries": [
+        {
+          "question": "Will I interact with Amazon customers?",
+          "answer": "Yes, you will regularly deliver orders directly to Amazon customers."
+        },
+        {
+          "question": "What do customers expect?",
+          "answer": "Customers expect to receive their orders based on the instructions you received from the customer or Amazon on behalf of the customer, whether in app or otherwise. Note that you should follow all laws and health and safety regulations when providing Amazon Flex delivery services.<br/><br/>If the customer did not provide any notes in the app on where to leave a parcel, customers expect that you will give them a call or text using the Help menu in the app. If you still have questions, feel free to call Driver Support.<br/><br/>If you are delivering from an Amazon Logistics station and the customer did not provide any notes on where to leave a parcel and cannot be contacted by phone or text, please follow these steps:<br/><br/>1) Try delivering the parcel to a close by neighbour.<br/>2) Leave a \"Sorry We Missed You\" card on their door. You can pick these up at any Amazon Logistics delivery stations.<br/>3) At the end of your block return the undelivered packages to the original pick up location.<br/><br/>If you are delivering from Amazon Fresh stations or Stores, you may notice that some deliveries do not require a customer to be present. These deliveries will display a ‘No Recipient Required’ indicator in the app. Follow any delivery instructions listed in the app and leave the parcel(s) in the safe place provided by the customer. The customer’s safe place is displayed in the customer notes once you tap ‘I’ve Parked’ at the delivery address. If a safe place is not provided and there is no one at the address, leave the parcel(s) in a secure location i.e. the customer doorstep. Do not leave parcels in direct view of the road, sunlight or where easily accessible to the public and/or animals. If a secure location cannot be found and it's between 8:00 and 22:00, try calling or texting the customer.<br/><br/>If you still have questions, feel free to call driver Support."
+        },
+        {
+          "question": "How do I know if I'm meeting customer expectations?",
+          "answer": "We'll send you an email every Wednesday with a summary of your Amazon Flex activity from the previous week."
+        },
+        {
+          "question": "What is expected of me as a delivery partner?",
+          "answer": "We work hard to make Amazon Flex a simple and flexible way to earn extra income on a part-time basis. As an independent contractor, you can run your business the way you see fit. All we expect is that you complete deliveries when you commit to doing so, deliver parcels to the customers' satisfaction, act respectfully and professionally toward customers and anyone else you might communicate with—while delivering for Amazon Flex. By following instructions in the Amazon Flex app and applying common sense and good business judgment, you should have little trouble meeting these standards. Delivery partners who repeatedly fall short of these standards harm customer trust, and may be barred from further participation in the Amazon Flex programme.<br/><br/>As a delivery partner, you'll receive an email notification whenever you fail to meet these standards. Feel free to write back to us by replying to the email or through the 'Help' section in the app if you feel you were sent such a notice in error.<br/><br/>We know everyone has bad luck and bad days—remember to contact Driver Support when you run into difficulty! In general, a single failure to meet the expectations detailed below won't lead to ineligibility for Amazon Flex—but repeated instances will. Of course, even one incident of highly unprofessional, illegal, or unsafe behavior will likely make you ineligible to participate in the Amazon Flex programme."
+        },
+        {
+          "question": "What happens if I miss a block or cancel it at the last minute?",
+          "answer": "If you're scheduled for a block, we expect you to show up on time and be ready to perform your deliveries. If you need to forfeit a block, we expect that you'll do so at least 45 minutes before the start of the block. If you accept a block less than 45 minutes before it starts, you have 5 minutes to forfeit it. Forfeiting late can cause customer orders to arrive late, and makes it more difficult to find another delivery partner to cover the block. If you repeatedly fail to arrive at the start of the block or fail to forfeit blocks on time, you will no longer be eligible to participate in the Amazon Flex programme."
+        },
+        {
+          "question": "How is your delivery quality measured?",
+          "answer": "<b>Late delivery</b> - We expect the delivery to get to the customer on time. Your app will specify the delivery window during which deliveries should be made. If you repeatedly deliver parcels late, you will no longer be eligible to participate in Amazon Flex.<br/><br/><b>Parcels marked as delivered that the customer does not receive</b> - If you mark a parcel as \"delivered,\" we expect the customer to receive it. If customers repeatedly report they never received parcels you marked as delivered, this may affect your eligibility for Amazon Flex.<br/><br/><b>Parcels you do not attempt to deliver or do not return to Amazon</b> - We expect you to complete all of your deliveries. If you encounter difficulty or feel unsafe, contact Driver Support. When delivery isn't possible or safe, we expect you to return parcels to the same pick up location you collected them from as soon as you are finished delivering or by 10am the next day. If you repeatedly fail to attempt all of your deliveries and/or don't return the packages to the delivery station or store, your eligibility to participate in the Amazon Flex programme may be affected.<br/><br/><b>Rude or inappropriate behavior</b> - When delivering for Amazon Flex, we expect you to be courteous, respectful, and professional when interacting with station operators or other vendors, other delivery partners, and especially our customers. On the rare occasion you encounter disrespectful behaviour from anyone while participating in the Amazon Flex programme, immediately contact Driver Support and attempt to remove yourself safely from the situation.<br/><br/><b>Failure to follow delivery requirements</b> - We expect you to follow the delivery requirements shared with you in the app. For example, we expect you to use an insulated bag when delivering chilled and frozen items, not to leave chilled and frozen items unattended, always check recipient IDs when delivering alcohol, follow specific customers' instructions that come through the app (for example, Deliver to next door neighbour), and collect a signature when instructed to do so in the app. If you're not sure about instructions you're given, contact Driver Support.<br/><br/><b>Failure to comply with health, safety and other applicable laws</b> - We expect you to comply with traffic, health, safety, and other applicable laws. We take compliance with laws seriously and do not tolerate violations, including reckless driving, leaving the scene of an accident, theft, failing to check ID during alcohol deliveries, and other violations. A single violation may make you ineligible to participate in the Amazon Flex programme.<br/><br/>Amazon takes customer service very seriously. Remember: if you get into a tough situation, contact Driver Support!<br/><br/>We'll send you an email notifying you of any incident or issue with your deliveries. If you are no longer eligible to participate in the Amazon Flex programme—either because of repeated instances or one significant incident—you'll also be notified by email. If you feel any decisions were made in error, please write back to us with details about your experience at <a href=\"mailto:amazonflex-support@amazon.co.uk\">amazonflex-support@amazon.co.uk</a> and we'll review your situation."
+        },
+        {
+          "question": "What do I do if am having trouble making a delivery?",
+          "answer": "The app provides useful information such as customer instructions and building access codes and you can use the ‘?’ icon in the upper right corner of the app to call the customer or Driver Support. Since not all customers have a caller ID, it can be helpful to try calling the customer a second time if they don't answer after your first call, or to try texting the customer instead. If you're unable to reach the customer and Driver Support doesn't have other suggestions, mark the package as 'Unable to deliver' in the app and either return the package to the station or try to deliver again at the end of your route."
+        },
+        {
+          "question": "What is the 'Safety Helpline'?",
+          "answer": "At Amazon Flex, your safety is our first priority. If you experience an issue on the road, we're ready to support you. Our 'Safety Helpline' is available 24 hours a day, 7 days a week, and you can access it with the tap of a button from the Amazon Flex app. If you experience an emergency, or are in immediate danger, always call 999 before calling the 'Safety Helpline'. Please continue to contact Driver Support for any non-safety issues you encounter on the road."
+        },
+        {
+          "question": "What do I do with packages I can't deliver?",
+          "answer": "If you have undelivered packages return them to the original pick up location by selecting “Return to station now” or “Return by 10am tomorrow”. If you tap “Return to station now”, the app will navigate you back to the original pick-up location. If you tap “Return by 10am tomorrow”, you will be prompted to “Swipe to Finish” your block. You will then need to remember to return your undelivered packages the following morning. When you arrive back at the original pick-up location, follow the in-app instructions to bring your undelivered packages to the designated returns area.<br/><br/>Here are some tips for returning undelivered packages:<br/><br/>• <b>Amazon Logistics delivery stations:</b> Most Amazon Logistics delivery stations are open until 11pm. If you are returning packages after 6pm, you may need to ring a doorbell for assistance. Look for signs to guide you to the returns area or ask an Amazon associate for help.<br/>• <b>Amazon Fresh delivery stations:</b> Most Amazon Fresh stations are open until 11pm. Look for signs to guide you to the returns area and make sure you scan each undelivered package with the barcode scanner before placing it on the rack. If you can't find the returns area or have issues scanning, please ask an Amazon associate for help.<br/>• <b>Stores:</b> Third-party stores have different operating hours. If your block ends before the store closes, please return undelivered packages to the bins at the pickup location as soon as you finish your last delivery. If the store is closed, the return should be completed by 10am the next day."
+        },
+        {
+          "question": "What qualifies as an undelivered package?",
+          "answer": "Undelivered packages are packages you tried to deliver, but were unable to. Please return any undelivered packages to their original pick-up location at the end of your block or by 10am the next day (see \"What do I do with packages I can't deliver?\" FAQ for more information)."
+        },
+        {
+          "question": "What do I do if there is a dog at a delivery location?",
+          "answer": "When you're out delivering, you'll probably see dogs. Many of them will be friendly, but some of them won't.<br/><br/>Remember: your safety is important to us and if you ever feel unsafe around a dog during a delivery, you don't have to deliver the package. Just call Support for help.<br/><br/>When you arrive at a delivery location:<br/><br/>• Look for signs of a dog, such as Beware of Dog signs, food and water bowls, toys, kennels, or leads.<br/>• If a delivery location is inside a fence or gate and you think there may be a dog present but don't see one, make noise with your keys or by whistling from the outside before entering. This is a good way to see if a dog is inside. Always close the gate when you enter and exit the property to make sure any dog stays inside. We want to make sure our customers' pets stay safe, too!<br/>• If you think there might be a dog around, but don't see one, be careful as you approach the customer's door.<br/><br/>If you see a dog in the customer's driveway or delivery area:<br/><br/>• Don't approach the dog or try to pet it. It may come up to you to see who you are. If a dog approaches you, your instinct may be to turn and run, but most dogs love to chase, so running away could encourage them to chase you. Instead, stand with the side of your body facing the dog, stand still, and allow the dog to sniff you.<br/>• If you see a dog and can't tell if it's friendly, looks for signs that the dog may be aggressive—such as raised back and neck hair; growling or bared teeth; an arched body; a tail lifted over the back or under the legs; ears pricked forward or ears lowered back. If you notice any of these signs or feel unsure, stay away from the dog. If you haven't delivered the package, call the customer to see if they can help.<br/>• If you aren't comfortable delivering the package and it's between 8am and 10pm, call or text the customer from the app to ask them to come out and secure the dog. If you can't get in touch with the customer, call Support though the 'Help' menu in the app. Remember that you can call Support any time you're delivering."
+        }
+      ]
+    },
+    {
+      "title": "Scheduling And Your Calendar",
+      "identifier": "scheduling_and_calendar",
+      "faqEntries": [
+        {
+          "question": "How can I confirm delivery blocks in advance?",
+          "answer": "Our automated system randomly offers a number of reserved blocks for the upcoming 7 days. You will receive a push notification when you're offered a reserved block, and you should accept or decline it before it expires. If you let the offer expire or choose to decline it, the offer will automatically be extended to other delivery partners. Confirmed blocks will appear as orange dots on your calendar in the app."
+        },
+        {
+          "question": "Can I sign up for a delivery block today?",
+          "answer": "You can look for available delivery blocks at any time by checking the 'Offers' screen of the Amazon Flex app. Tap to select an available block. If there aren't any delivery blocks available, you can refresh the screen by swiping down. Any open blocks will be available until they are filled, on a 'first-come, first-served' basis, and they may go fast. Regularly refresh your app to ensure you see the latest block offers."
+        },
+        {
+          "question": "What does it mean when my calendar shows orange dots?",
+          "answer": "Orange dots indicate that you have accepted an offer for a delivery block on that day. If you can't make a delivery block or are going to be late, you should forfeit it ahead of time. To forfeit a block, tap the day on the calendar, and follow the steps to forfeit the block."
+        },
+        {
+          "question": "What if I can't make a delivery block I confirmed?",
+          "answer": "If you anticipate that you will be late or unavailable for a confirmed delivery block, you can forfeit it. If you don't forfeit the block in the app, we expect that you will be available to make Amazon Flex deliveries for the block's duration. You can forfeit a block in the app ahead of time, but we ask that you do this at least 45 minutes prior to the block start time, so that there is enough time for another delivery partner. If you accept a last-minute block that starts in less than 45 minutes, you have 5 minutes to change your mind and cancel without affecting your reliability rating. To forfeit a block, tap the orange dot for the block you want to forfeit, then confirm. Alternatively, if you know of someone who is able to deliver a block on your behalf, you can substitute your block to them up to 65 minutes before it starts. Read more information on block substitution in the FAQ section titled ‘Block Substitution’. If you don't forfeit the block, we expect that you or your Substitute will be available to complete the scheduled block."
+        }
+      ]
+    },
+    {
+      "title": "Background Check",
+      "identifier": "background_check",
+      "faqEntries": [
+        {
+          "question": "How long will my background check take?",
+          "answer": "We usually receive results within 10 business days. If results are taking longer, it is most commonly due to incorrect/inaccurate information being provided and differing levels of responsiveness from county court systems. If Accurate Background reaches out to you for additional information, a prompt response will help speed up the process."
+        },
+        {
+          "question": "What does the background check include?",
+          "answer": "The background check is to confirm that you have a valid driving licence and to check if you have unspent criminal convictions. We do not perform credit checks as part of the background check."
+        },
+        {
+          "question": "What happens if I do not pass my background check?",
+          "answer": "If Accurate Background discovers information that could disqualify you from being a delivery partner with Amazon Flex, you will receive a copy of your background check results via physical mail and instructions for how to dispute the results if you believe an error has been made."
+        },
+        {
+          "question": "How can I find out the current status of my background check?",
+          "answer": "If you are waiting on your background check results, please be patient. While your background check is still being processed, the task in the app will say \"In Progress.\" During that time, Accurate Background may reach out to you if they need additional information or clarification and a prompt response will expedite the process. If you have completed all other on-boarding tasks, you will be notified by email when your background check is complete.<br/><br/>If your background check is currently pending and you would like to check the status, please call our Accurate Background the background check provider, at 00 800 22243252."
+        },
+        {
+          "question": "How can I change my account information?",
+          "answer": "You can update your account details in the app by selecting 'Basic Information' on the 'Settings' page of the app."
+        },
+        {
+          "question": "How can I change my email address?",
+          "answer": "You can update your email address on Amazon.co.uk. Sign in to Amazon.co.uk using the email address that is currently associated with your Amazon Flex account. Visit Your Account (<a href=\"https://www.amazon.co.uk/your-account\">https://www.amazon.co.uk/your-account</a>) and click 'Change Account Settings' in the Settings section. Use the 'Edit' button to update your information. This option isn't available through our mobile app, only through the desktop version of our site."
+        }
+      ]
+    },
+    {
+      "title": "Substitution",
+      "identifier": "block_substitution",
+      "faqEntries": [
+        {
+          "question": "What is block substitution?",
+          "answer": "Whatever your situation, Amazon Flex can offer you the freedom and flexibility to be your own boss and to earn extra money on your own schedule. This includes being able to ask someone else, your 'Substitute', to make deliveries on your behalf. You can substitute a block by following the in-app process, but keep in mind that if you do so, you’re still fully responsible for the reliability and delivery quality of the block, regardless if the block is delivered by either you or your Substitute."
+        },
+        {
+          "question": "Who can I substitute a delivery block to?",
+          "answer": "If you know of someone who is able to deliver a block on your behalf, you can substitute a block to them. The individual that you substitute the block to does not have to be an existing Amazon Flex delivery partner; however, they do need to meet the Amazon Flex eligibility requirements in order to register as a Substitute. Please bear in mind that it may take 3-10 days for a Substitute to complete the Amazon Flex registration process."
+        },
+        {
+          "question": "What are the eligibility requirements to deliver as a Substitute?",
+          "answer": "It is the responsibility of the delivery partner to ensure that their Substitute is eligible to deliver for Amazon Flex. Your Substitute must either be an existing Flex Delivery Partner, or must register beforehand and meet the following requirements:<br/><br/>1. Have a valid, full UK Driving Licence<br>2: Have a valid UK National Insurance number<br>3. Have the right to work in the UK<br>4. Pass a basic criminal background check<br>5. Have the relevant commercial vehicle insurance, where required<br>6. Not have had an Amazon Flex or Amazon account deactivated in the past"
+        },
+        {
+          "question": "How do I substitute a delivery block?",
+          "answer": "You can substitute a delivery block up to 65 minutes before the block start time. To substitute a delivery block, go to ‘Calendar’, select the appropriate block and tap ‘Substitute'. You will then be asked to enter the email address of your Substitute."
+        },
+        {
+          "question": "What happens if the Substitute cannot deliver the block?",
+          "answer": "If your Substitute is unable to deliver a block that you have sent them, it is your responsibility to either deliver the block yourself or forfeit it up to 45 minutes before it starts. If you have sent a delivery block request to a Substitute and want to forfeit the request, you can do so by contacting Support via the ‘Help’ menu in the app."
+        },
+        {
+          "question": "How do payments work when substituting a block?",
+          "answer": "Regardless of who you substitute your block to, it is your responsibility to pay your Substitute for their services."
+        },
+        {
+          "question": "How do I cancel a substituted block?",
+          "answer": "If your Substitute cannot deliver the block, you can forfeit it by emailing <a href=\"mailto:amazonflex-substitution@amazon.co.uk\">amazonflex-substitution@amazon.co.uk</a> at least 45 minutes prior to block start time. The cancelation request must come from you, not your substitute. <br><br>Email to forfeit [link to <a href=\"mailto:amazonflex-substitution@amazon.co.uk\">amazonflex-substitution@amazon.co.uk</a>]"
+        }
+      ]
+    },
+    {
+      "title": "Getting Paid",
+      "identifier": "getting_paid",
+      "faqEntries": [
+        {
+          "question": "How much will I make?",
+          "answer": "The app will show your expected payment for each confirmed delivery block, as well as the estimated amount of time required to complete the deliveries during each block."
+        },
+        {
+          "question": "When will I get paid?",
+          "answer": "You are paid on Wednesday for all deliveries made during the previous seven days.<br>Your payment will be sent to you by direct deposit to the account connected to your Amazon Flex account. Once the payment is initiated, you will receive a remittance email. Most delivery partners see payment in their bank account within 2 hours after receiving this email. Usually, funds are available the same day, but some banks can take up to five (5) business days to credit your bank account. Occasionally, payment can take longer, such as if the transfer is made outside of normal working hours, or because of a bank holiday or a station closure."
+        },
+        {
+          "question": "How do I get paid?",
+          "answer": "You will be paid automatically through a direct deposit to the bank account you provided during registration."
+        },
+        {
+          "question": "Will I be reimbursed for mileage, parking, or tolls?",
+          "answer": "No, you will not be reimbursed for mileage, parking, nor tolls, including the London Congestion, ULEZ (Ultra Low Emission Zone) charge or CAZ (Clean Air Zone) charge. You are responsible for your own expenses and the costs you incur in providing Amazon Flex delivery services."
+        },
+        {
+          "question": "How can I see my past payments?",
+          "answer": "You can access both current and past payment details within the 'Earnings' section of the Amazon Flex app. You can also reference weekly emails you receive which contain payment information."
+        },
+        {
+          "question": "How can I change my bank account information?",
+          "answer": "Your bank account information may be edited within the Amazon Flex app at any time.<br/><br/>1) Go to main menu in the Amazon Flex app.<br/>2) Go to the 'Settings' section.<br/>3) Go to the 'Personal Information' section 4) Go to the 'Account Bank Info' section.<br/>5) Select Bank Account and verify or change your bank information by checking the name as it appears on your account, sort code and account number.<br/>6) Once complete, tap on the 'Submit' button at the bottom of the screen."
+        }
+      ]
+    },
+    {
+      "title": "Taxes",
+      "identifier": "taxes",
+      "faqEntries": [
+        {
+          "question": "Do I have to pay taxes as an Amazon Flex driver?",
+          "answer": "As a self-employed contractor you need to file a self-assessment tax return with HMRC each year and to pay tax and national insurance contributions on your profit after expenses. You can find guidance about your obligations as a self-employed contractor here: <a href=\"https://www.gov.uk/self-assessment-tax-returns\">https://www.gov.uk/self-assessment-tax-returns</a>, and here: <a href=\"https://www.gov.uk/self-employed-national-insurance-rates\">https://www.gov.uk/self-employed-national-insurance-rates</a>. "
+        }
+      ]
+    },
+    {
+      "title": "Insurance",
+      "identifier": "insurance_information",
+      "faqEntries": [
+        {
+          "question": "What insurance do I need?",
+          "answer": "To deliver for Amazon Flex, you'll need a commercial insurance policy, often referred to as ‘Hire and Reward’ insurance, as well as the minimum legal motor insurance as required by law.<br/><br/>If you’re delivering in return for payment, you’ll need to have a commercial insurance policy and you will be prompted to acknowledge that you have this coverage in the app."
+        },
+        {
+          "question": "How do I get commercial vehicle insurance?",
+          "answer": "While you're free to choose your commercial insurance provider, we’ve worked with the companies listed below who can offer insurance products for Amazon Flex delivery partners:<br/><br/>- INSHUR* provides hourly, monthly and annual policies. For hourly policies, you only pay for the time you're actually delivering with Amazon Flex. Learn more <a href=\"https://inshur.com/amazon/\">here</a>.<br/><br/>- Zego provides monthly or annual vehicle insurance. Learn more <a href=\"https://www.zego.com/amazon/\">here</a>.<br/><br/>- DCL* Insurance provides monthly or annual vehicle insurance. Learn more <a href=\"https://dclinsurance.com/our-products-and-services/amazon-flex/\">here</a>.<br><br>*Not available in Northern Ireland."
+        },
+        {
+          "question": "What if I already have commercial insurance?",
+          "answer": "If you already have a commercial insurance policy (or ‘Hire and Reward’ insurance) along with the minimum legal motor insurance, you do not need additional cover."
+        },
+        {
+          "question": "Do I need to tell my insurer that I deliver for Amazon Flex?",
+          "answer": "As an independent contractor, it is your responsibility to understand the terms of your personal insurance coverage (often referred to as a Social, Domestic & Pleasure (S&DP) insurance policy) and to get in touch with your S&DP insurance company if you have any questions about whether your deliveries for Amazon Flex are covered under your policy."
+        },
+        {
+          "question": "How do I obtain my applicable documents under the Additional Cover Insurance?",
+          "answer": "To process claims for incidents which occurred before 31st October 2022, the Additional cover documents can be viewed and accessed at the following links:<br/><a href=\"https://s3-eu-west-1.amazonaws.com/amazon-flex-dp-insurance/Summary+of+cover.pdf\">Summary of cover</a><br/><a href=\"https://s3-eu-west-1.amazonaws.com/amazon-flex-dp-insurance/Detailed+policy+information.pdf\">Detailed policy information</a><br/><a href=\"https://s3-eu-west-1.amazonaws.com/amazon-flex-dp-insurance/Certificate+of+cover.pdf\">Certificate of cover</a>"
+        },
+        {
+          "question": "What is the policy number?",
+          "answer": "To process claims for incidents which occurred before 31st October 2022, the Additional cover policy number can be found below:<br><br>Zurich Insurance Plc. Policy Number: 7109392"
+        },
+        {
+          "question": "Who can I contact if I have questions about the Additional Cover Insurance requirements that aren't answered here?",
+          "answer": "Contact Amazon Flex driver Support at <a href=\"mailto:amazonflex-support@amazon.co.uk\">amazonflex-support@amazon.co.uk</a><br><br>Note, once the initial promotional period for commercial insurance ('Additional Cover') ends, you must have a valid commercial insurance policy to continue delivering with Amazon Flex. We will notify you 60 days before the promotional period ends."
+        }
+      ]
+    }
+  ]
+}

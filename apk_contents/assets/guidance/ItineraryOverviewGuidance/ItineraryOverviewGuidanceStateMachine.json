@@ -1,0 +1,139 @@
+{
+  "StartAt": "RetrieveGuidanceDocuments",
+  "States": {
+    "RetrieveGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for itinerary overview guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          { "id": "ItineraryOverviewGuidance", "type": "ItineraryOverviewGuidance"}
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidances",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it",
+      "Type": "Task",
+      "InputPath": "$.eligibleGuidances",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "ItineraryOverviewGuidance", "guidanceContent.$": "$.ItineraryOverviewGuidance"}
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidances"
+    },
+    "ShouldProcessGuidances": {
+      "Type": "Choice",
+      "InputPath": "$",
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Choices": [{
+        "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "CreateItineraryOverviewGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "CreateItineraryOverviewGuidance": {
+      "Type": "Task",
+      "Comment": "This task populates the itinerary overview from Itinerary model and the guidance input.",
+      "Parameters": {
+        "itinerary.$": "$.itinerary",
+        "guidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].ItineraryOverviewGuidance",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:CreateItineraryOverview",
+      "ResultPath": "$.createItineraryOverviewResult",
+      "Next": "ShouldShowItineraryOverviewGuidance"
+    },
+    "ShouldShowItineraryOverviewGuidance": {
+      "Type": "Choice",
+      "InputPath": "$.createItineraryOverviewResult.itineraryOverview",
+      "Comment": "If stopCount is 0 or if there are no route firsts to display, do not show the overview. Do not show overview of an empty itinerary and wait until the packages are picked up.",
+      "Choices": [{
+        "And": [
+          {
+            "Variable": "$.stopCount",
+            "NumericGreaterThan": 0
+          },
+          {
+            "Variable": "$.routeFirsts.length()",
+            "NumericGreaterThan": 0
+          }
+        ],
+        "Next": "ShowItineraryOverviewGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "ShowItineraryOverviewGuidance": {
+      "Type": "Task",
+      "Comment": "This task presents the itinerary overview to the user",
+      "InputPath": "$.createItineraryOverviewResult",
+      "Resource": "rabbit:guidance:ShowItineraryOverview",
+      "ResultPath": "$.showItineraryOverviewResult",
+      "Next": "UpdateGuidanceStatus"
+    },
+    "UpdateGuidanceStatus": {
+      "Type": "Task",
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "ItineraryOverviewGuidance", "guidanceContent.$": "$.eligibleGuidances.ItineraryOverviewGuidance", "guidanceStatus.$": "$.showItineraryOverviewResult.status"}
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldSendRiseEventForItineraryOverview"
+    },
+    "ShouldSendRiseEventForItineraryOverview": {
+      "Type": "Choice",
+      "Comment": "Decide if a rise event should be sent for Itinerary overview guidance",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showItineraryOverviewResult.status",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showItineraryOverviewResult.status",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForItineraryOverview"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "SendRiseEventForItineraryOverview": {
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Comment": "Send RISe event for Itinerary overview guidance",
+      "Parameters": {
+        "documentId": "ItineraryOverviewGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGuidances.ItineraryOverviewGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGuidances.ItineraryOverviewGuidance.suggestionId",
+          "experimentId.$": "$.eligibleGuidances.ItineraryOverviewGuidance.experimentId",
+          "status.$": "$.showItineraryOverviewResult.status",
+          "routeFirstTypes.$": "$.showItineraryOverviewResult.routeFirstTypes",
+          "isTrainingEnabled.$": "$.isTrainingEnabled"
+        },
+        "eventType": "ItineraryOverviewGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForItineraryOverviewResult",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    }
+  }
+}

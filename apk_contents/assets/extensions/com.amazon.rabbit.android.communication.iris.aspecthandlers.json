@@ -1,0 +1,190 @@
+{
+  "module": "com.amazon.rabbit.android.communication.iris.aspecthandlers",
+  "extensionPoints": [
+    {
+      "id" : "com.amazon.rabbit.android.communication.iris.widget.WidgetBuilder"
+    }
+  ],
+  "extensions": [
+    {
+      "id": "package com.amazon.rabbit.android.communication.iris.irisdatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:iris:IrisStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.communication.iris.IrisStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.shared.presentation.BottomSheetStyle",
+      "extensionPointId": "com.amazon.rabbit.platform.runtime.extensions.PresentationStyle",
+      "config": {
+        "style": "rabbit:presentation:BottomSheet",
+        "class": "com.amazon.rabbit.android.communication.iris.aspecthandlers.presentation.BottomSheetStyleAspectBuilder",
+        "parameters": {
+          "baseType": "Modal"
+        }
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.communication.iris.container.taskbuilder",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "iris.widget.container",
+        "builder" : "com.amazon.rabbit.android.communication.iris.container.FeedbackContainerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.communication.iris.MergeFromObject",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:iris:util:MergeFromObject",
+        "class" : "com.amazon.rabbit.android.communication.iris.functions.MergeFromObject"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.communication.iris.radiolist",
+      "extensionPointId" : "com.amazon.rabbit.android.communication.iris.widget.WidgetBuilder",
+      "config" : {
+        "arn" : "iris.widget.radiolist",
+        "builder" : "com.amazon.rabbit.android.communication.iris.radiolist.RadioListFeedbackBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.communication.iris.checkList",
+      "extensionPointId" : "com.amazon.rabbit.android.communication.iris.widget.WidgetBuilder",
+      "config" : {
+        "arn" : "iris.widget.checklist",
+        "builder" : "com.amazon.rabbit.android.communication.iris.checklist.CheckListFeedbackBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.communication.iris.parentList",
+      "extensionPointId" : "com.amazon.rabbit.android.communication.iris.widget.WidgetBuilder",
+      "config" : {
+        "arn" : "iris.widget.parentlist",
+        "builder" : "com.amazon.rabbit.android.communication.iris.parentlist.FeedbackParentListBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.feedbackalert",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:feedback:alert",
+        "builder": "com.amazon.rabbit.android.communication.iris.feedbackalert.FeedbackAlertTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.locationprovider.TransporterLocationResourceProviderFactory",
+      "extensionPointId": "com.amazon.rabbit.platform.context.resourceProvider",
+      "config": {
+        "class": "com.amazon.rabbit.android.communication.iris.locationprovider.TransporterLocationResourceProviderFactory",
+        "path": "extension.location"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.applicationprovider.ApplicationInfoResourceProviderFactory",
+      "extensionPointId": "com.amazon.rabbit.platform.context.resourceProvider",
+      "config": {
+        "class": "com.amazon.rabbit.android.communication.iris.applicationprovider.ApplicationInfoResourceProviderFactory",
+        "path": "extension.application"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.accumulateresponse",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "iris:accumulateFeedback",
+        "builder": "com.amazon.rabbit.android.communication.iris.accumulateresponse.AccumulateResponseTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.checkskipstatus",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "iris:checkSkipStatus",
+        "builder": "com.amazon.rabbit.android.communication.iris.utils.CheckSkipStatusTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.media.attachmedia",
+      "extensionPointId": "com.amazon.rabbit.android.communication.iris.widget.WidgetBuilder",
+      "config": {
+        "arn": "iris.widget.attachMedia",
+        "builder": "com.amazon.rabbit.android.communication.iris.media.attachmedia.AttachMediaBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.media.previewmedia",
+      "extensionPointId": "com.amazon.rabbit.android.communication.iris.widget.WidgetBuilder",
+      "config": {
+        "arn": "iris.widget.previewmedia",
+        "builder": "com.amazon.rabbit.android.communication.iris.media.previewmedia.PreviewMediaBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.media.selectmedia",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:media:SelectMedia",
+        "builder": "com.amazon.rabbit.android.communication.iris.media.selectmedia.SelectMediaBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.media.capturemedia",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:media:TakePhoto",
+        "builder": "com.amazon.rabbit.android.communication.iris.media.capturemedia.TakePhotoTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.media.confirmmedia",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:media:ConfirmPhoto",
+        "builder": "com.amazon.rabbit.android.communication.iris.media.confirmmedia.ConfirmPhotoTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.media.uploadmedia.fetchmedia",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:media:FetchMediaFromCache",
+        "builder": "com.amazon.rabbit.android.communication.iris.media.uploadmedia.fetchmedia.FetchMediaTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.media.uploadmedia.preparemediaforupload",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:media:PrepareMediaForUpload",
+        "builder": "com.amazon.rabbit.android.communication.iris.media.uploadmedia.preparemediaforupload.PrepareMediaForUploadTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.media.uploadmedia",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:media:UploadMedia",
+        "builder": "com.amazon.rabbit.android.communication.iris.media.uploadmedia.UploadMediaTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.communication.iris.media.uploadmedia.deletemedia",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:media:DeleteMediaFromCache",
+        "builder": "com.amazon.rabbit.android.communication.iris.media.uploadmedia.deletemedia.DeleteMediaTaskBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.communication.iris.ValidateCollectedFeedback",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:iris:util:ValidateCollectedFeedback",
+        "class" : "com.amazon.rabbit.android.communication.iris.functions.ValidateCollectedFeedback"
+      }
+    }
+  ]
+}

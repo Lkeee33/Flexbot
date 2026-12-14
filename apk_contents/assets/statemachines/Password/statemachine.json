@@ -1,0 +1,17 @@
+{
+  "StartAt": "SignInPassword",
+  "States": {
+    "SignInPassword": {
+      "Type": "Task",
+      "Parameters": {
+        "username.$": "$.username"
+      },
+      "ResultPath": "$.signInPassword",
+      "Resource": "rabbit:platform:authentication:SignInPassword",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Succeed"
+    }
+  }
+}

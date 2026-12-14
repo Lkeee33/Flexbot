@@ -1,0 +1,81 @@
+{
+    "StartAt": "RetrieveLocalGuidance",
+    "States": {
+        "RetrieveLocalGuidance": {
+            "Comment": "Fetch local document for local rush retail guidance",
+            "Type": "Task",
+            "InputPath": "$.returnInput",
+            "Resource": "rabbit:guidance:RetrieveLocalGuidance",
+            "ResultPath": "$.retrieveLocalGuidanceResult",
+            "Next": "RetrievePendingGuidances"
+        },
+        "RetrievePendingGuidances": {
+            "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it.",
+            "Type": "Task",
+            "Resource": "rabbit:guidance:RetrievePendingGuidances",
+            "Parameters": {
+                "guidances": [{
+                    "documentId": "LocalRushRetailFirstTimeReturnCarouselGuidance",
+                    "suggestionId.$": "$.returnInput.suggestionId",
+                    "guidanceContent.$": "$.retrieveLocalGuidanceResult.guidanceDocuments"
+                }]
+            },
+            "ResultPath": "$.retrieveGuidanceStatusResult",
+            "Next": "ShouldProcessGuidances"
+        },
+        "ShouldProcessGuidances": {
+            "Type": "Choice",
+            "InputPath": "$",
+            "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+            "Choices": [{
+                "And": [
+                    {
+                        "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+                        "NumericGreaterThan": 0
+                    }
+                ],
+                "Next": "ShowLocalRushRetailFirstTimeReturnCarouselGuidance"
+            }],
+            "Default": "DefaultSuccessState",
+            "ResultPath": "$.garbage.choice"
+        },
+        "ShowLocalRushRetailFirstTimeReturnCarouselGuidance": {
+            "Type": "Task",
+            "Comment": "Show the First Time Return Carousel Guidance for Local Rush Retail orders to the driver",
+            "Resource": "rabbit:guidance:ShowCarousel",
+            "Parameters": {
+                "carouselGuidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].LocalRushRetailFirstTimeReturnCarouselGuidance",
+                "workflowType.$": "$.workflowType",
+                "isFullScreen": true
+            },
+            "ResultPath": "$.showLocalRushRetailFirstTimeReturnCarouselGuidanceResult",
+            "Next": "UpdateGuidanceStatus"
+        },
+        "UpdateGuidanceStatus": {
+            "Type": "Task",
+            "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+            "Parameters": {
+                "guidances": [
+                    {
+                        "documentId": "LocalRushRetailFirstTimeReturnCarouselGuidance",
+                        "suggestionId.$": "$.returnInput.suggestionId",
+                        "guidanceContent.$": "$.retrieveLocalGuidanceResult.guidanceDocuments",
+                        "guidanceStatus.$": "$.showLocalRushRetailFirstTimeReturnCarouselGuidanceResult.status"
+                    }
+                ]
+            },
+            "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+            "ResultPath": "$.garbage.updateResult",
+            "Next": "FilterResult"
+        },
+        "FilterResult": {
+            "Type": "Pass",
+            "OutputPath": "$.showLocalRushRetailFirstTimeReturnCarouselGuidanceResult",
+            "Next": "DefaultSuccessState"
+        },
+        "DefaultSuccessState": {
+            "Type": "Succeed",
+            "End": true
+        }
+    }
+}

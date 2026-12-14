@@ -1,0 +1,14 @@
+{
+  "StartAt": "TextCustomer",
+  "States": {
+    "TextCustomer": {
+      "Type": "Task",
+      "Parameters": {
+        "useInAppChat": false
+      },
+      "InputPath": "$",
+      "Resource": "rabbit:app:TextCustomer",
+      "End": true
+    }
+  }
+}

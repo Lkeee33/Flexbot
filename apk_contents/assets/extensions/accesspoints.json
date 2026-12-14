@@ -1,0 +1,403 @@
+{
+  "module": "accesspoints",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.callremotecheckout",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:CallRemoteCheckoutTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.elockers.callremotecheckout.CallRemoteCheckoutBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.checkforreconciliation",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:CheckForReconciliationTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.checkforreconciliation.CheckForReconciliationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.collectelockersingletextentry",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:CollectELockerSingleTextEntryTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.collectsingletextentry.CollectELockerSingleTextEntryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.compilelockersummary",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:CompileLockerSummaryTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.compilelockersummary.CompileLockerSummaryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.connecttoelocker",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ConnectToELockerTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.connecttoelocker.ConnectToELockerTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.createlockerqrcode",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:CreateLockerQRCodeTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.createlockerqrcode.CreateLockerQRCodeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.createpartnerlockerqrcode",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:CreatePartnerLockerQRCodeTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.partnerlocker.handshake.createqrcode.CreatePartnerLockerQRCodeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.accesspoints.checkcountergeofencetask",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:accesspoints:CheckCounterGeofenceTask",
+        "class" : "com.amazon.rabbit.android.accesspoints.business.counters.checkcountergeofencetask.CheckCounterGeofenceTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.disconnectelocker",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:DisconnectELockerTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.elockers.disconnectelocker.DisconnectELockerTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.displayelockerlocalimagewithactionabletext",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:DisplayELockerLocalImageWithActionableTextTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.elocker.displayelockerlocalimagewithactionabletext.DisplayELockerLocalImageWithActionableTextTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.accesspoints.elockerdatasynchronizer",
+      "extensionPointId" : "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config" : {
+        "dataType" : "StateMachine",
+        "arn": "rabbit:accesspoints:ELockerStateMachineDataSynchronizer",
+        "source" : "com.amazon.rabbit.android.accesspoints.data.elockers.ELockerStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.elockerdeliveryfulfillmentdatahandler",
+      "extensionPointId": "com.amazon.rabbit.android.onroad.core.FulfillmentTypeDataHandler",
+      "config": {
+        "handler": "com.amazon.rabbit.android.accesspoints.data.fulfillmenttypedatahandler.ELockerDeliveryFulfillmentDataHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.exitelockersession",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ExitELockerSessionTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.elockers.exitsession.ExitELockerSessionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.getelockerstatus",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:GetELockerStatusTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.elockers.getelockerstatus.GetELockerStatusBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.openelockerslot",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:OpenELockerSlotTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.elockers.openslot.OpenELockerSlotTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.presentelockerdeliveryoverview",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:PresentELockerDeliveryOverviewTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.presentoverview.PresentELockerDeliveryOverviewTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.presentelockerpickupoverview",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:PresentELockerPickupOverviewTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.presentoverview.PresentELockerPickupOverviewTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.presentgenericelockerpluralbody",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:PresentGenericELockerPluralBodyTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.presentgenericcontent.PresentGenericELockerPluralBodyTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.presentgenericelockerpluralheader",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:PresentGenericELockerPluralHeaderTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.presentgenericcontent.PresentGenericELockerPluralHeaderTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.presentgenericelockercontent",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:PresentGenericELockerTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.presentgenericcontent.PresentGenericELockerTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.reconcileundelivered",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ReconcileUndeliveredTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.reconcileundelivered.ReconcileUndeliveredTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.reconnecttoelocker",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ReconnectToELockerTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.elocker.reconnect.ReconnectToELockerTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.retrievecommingledcounterguidance",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:RetrieveCommingledCounterGuidance",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.guidance.retrievecommingledcounter.RetrieveCommingledCounterGuidanceTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.retrievecounterpickupguidance",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:RetrieveCounterPickupGuidance",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.guidance.counterpickup.RetrieveCounterPickupGuidanceTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.retrievesynccounterhandshakeguidance",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:RetrieveSyncCounterHandshakeGuidance",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.guidance.synccounter.RetrieveSyncCounterHandshakeGuidanceTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.scancounterqrcode",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ScanCounterQRCodeTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.scancounterqrcode.ScanCounterQRCodeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.scanlockercheckout",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ScanLockerCheckoutTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.scanlockercheckout.ScanLockerCheckoutTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.scanelockerpackage",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ScanELockerPackageTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.scanelockerpackage.ScanELockerPackageTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.setapmetricshelper",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:SetAPMetricsHelperTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.metrics.setapmetricshelper.SetAPMetricsHelperBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.splitelockerfulfillments",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:SplitELockerFulfillmentsTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.splitelockerfulfillments.SplitELockerFulfillmentsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.startapmetricstimer",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:StartAPMetricsHelperTimerTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.metrics.startapmetricshelpertimer.StartAPMetricsHelperTimerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.stopapmetricstimer",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:StopAPMetricsHelperTimerTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.metrics.stopapmetricshelpertimer.StopAPMetricsHelperTimerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.translateelockerstop",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:TranslateELockerStopTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.elockers.translator.TranslateELockerStopTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.troubleshootelockerinstructions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:TroubleshootELockerInstructionsTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.troubleshootelockerinstructions.taskhandler.TroubleshootELockerInstructionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.updateelockerfulfillment",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:UpdateELockerFulfillmentTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.elockers.updateelockerfulfillment.UpdateELockerFulfillmentTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.validatecountermanualcodeentry",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ValidateCounterManualCodeEntryTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.validatecountermanualcodeentry.ValidateCounterManualCodeEntryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.validatereconnect",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ValidateReconnectTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.elockers.validatereconnect.ValidateReconnectBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.verifyelockerfulfillment",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:VerifyELockerFulfillment",
+        "builder": "com.amazon.rabbit.android.accesspoints.business.elockers.verifyelockerfulfillment.VerifyELockerFulfillmentTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.alternatedropofflocation",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:AlternateDropoffLocationTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.adol.AlternateDropoffLocationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.adolreturnwindowgate",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ADOLReturnWindowGateTask",
+        "builder": "com.amazon.rabbit.android.accesspoints.presentation.adol.returnwindowgate.ADOLReturnWindowGateTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.selectfulfillmentforupdate",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:accesspoints:SelectFulfillmentForUpdate",
+        "class": "com.amazon.rabbit.android.accesspoints.business.counters.selectfulfillmentforupdate.SelectFulfillmentForUpdateTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.business.counters.CounterReturnFulfillmentDataHandler",
+      "extensionPointId": "com.amazon.rabbit.android.onroad.core.FulfillmentTypeDataHandler",
+      "config": {
+        "handler": "com.amazon.rabbit.android.accesspoints.business.counters.CounterReturnFulfillmentDataHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.business.counters.CounterPickupFulfillmentDataHandler",
+      "extensionPointId": "com.amazon.rabbit.android.onroad.core.FulfillmentTypeDataHandler",
+      "config": {
+        "handler": "com.amazon.rabbit.android.accesspoints.business.counters.CounterPickupFulfillmentDataHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.determinecounterfeatureflags",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:accesspoints:DetermineCounterFeatureFlags",
+        "class": "com.amazon.rabbit.android.accesspoints.business.counters.determinecounterfeatureflags.DetermineCounterFeatureFlagsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.createextrahaulpickupawaremockfulfillments",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:accesspoints:CreateExtraHaulPickupAwareMockFulfillments",
+        "class": "com.amazon.rabbit.android.accesspoints.business.counters.createextrahaulpickupawaremockfulfillments.CreateExtraHaulPickupAwareMockFulfillmentsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.recordextrahaulpickupawarevalues",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:accesspoints:RecordExtraHaulPickupAwareValues",
+        "class": "com.amazon.rabbit.android.accesspoints.business.counters.recordextrahaulpickupawarevalues.RecordExtraHaulPickupAwareValuesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.counterinstructionsresolver",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:accesspoints:CounterInstructionsResolver",
+        "class": "com.amazon.rabbit.android.accesspoints.business.counters.counterinstructionsresolver.CounterInstructionsResolverTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.tasks.directlaunchfulfillmentworkflowevaluation",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:accesspoints:DirectLaunchFulfillmentWorkflowEvaluation",
+        "class": "com.amazon.rabbit.android.accesspoints.tasks.DirectLaunchFulfillmentWorkflowEvaluationTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.tasks.returntostationhelpoptionevaluation",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:accesspoints:ReturnToStationHelpOptionEvaluation",
+        "class": "com.amazon.rabbit.android.accesspoints.tasks.ReturnToStationHelpOptionEvaluationTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.accesspoints.tasks.returntostationfulfillmentupdates",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:accesspoints:ReturnToStationFulfillmentUpdates",
+        "class": "com.amazon.rabbit.android.accesspoints.tasks.ReturnToStationFulfillmentUpdatesTask"
+      }
+    }
+  ]
+}

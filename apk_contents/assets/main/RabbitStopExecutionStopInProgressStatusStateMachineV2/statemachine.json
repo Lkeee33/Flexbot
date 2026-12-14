@@ -1,0 +1,80 @@
+{
+    "Comment": "State machine for updating statuses of Legacy Stop and TRs when a Stop is determined to be in Progress",
+    "Version": "1.0",
+    "StartAt": "DetermineIfLocationOverrideUsed",
+    "States": {
+        "DetermineIfLocationOverrideUsed": {
+          "Comment": "Determines if location override was used",
+           "Type": "Choice",
+           "Choices": [
+              {
+                "And": [
+                   {
+                      "Variable": "$.isLocationOverrideUsed",
+                      "IsPresent": true
+                   },
+                   {
+                      "Variable": "$.isLocationOverrideUsed",
+                      "BooleanEquals": true
+                   }
+                ],
+                "Next": "SetLegacyStopArrived"
+              }
+           ],
+           "Default": "SetLegacyStopInProgress"
+        },
+        "SetLegacyStopArrived": {
+           "Comment": "This task sets the Legacy Stop StopProgressStatus to ARRIVED_AT and TR ObjectState to YOU_ARE_NEXT",
+           "Type": "Task",
+           "Resource": "rabbit:onroad:StopProgressStatus",
+           "Parameters": {
+               "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.stopId)",
+               "status": "ARRIVED_AT"
+           },
+           "ResultPath": "$.setLegacyStopArrivedResult",
+           "Next": "UpdateSkipStopStatus"
+        },
+        "SetLegacyStopInProgress": {
+           "Comment": "This task sets the Legacy Stop StopProgressStatus to TRAVELLING_TO and TR ObjectState to YOU_ARE_NEXT",
+           "Type": "Task",
+           "Resource": "rabbit:onroad:StopProgressStatus",
+           "Parameters": {
+               "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.stopId)",
+               "status": "TRAVELLING_TO"
+           },
+           "ResultPath": "$.setLegacyStopInProgressResult",
+           "Next": "UpdateSkipStopStatus"
+        },
+        "UpdateSkipStopStatus": {
+           "Comment": "This task updates the Legacy Stop Skip Status on disk if necessary",
+           "Type": "Task",
+           "Resource": "rabbit:onroad:StopSkipStatusUpdate",
+           "Parameters": {
+               "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.stopId)"
+           },
+           "ResultPath": "$.updateSkipStopStatusResult",
+           "Next": "SendNavigateToStopEESEvent"
+        },
+        "SendNavigateToStopEESEvent" : {
+            "Comment": "Send NavigateToStop ees event",
+            "Type": "Task",
+            "Resource": "rabbit:onroad:SendEESeventTask",
+            "Parameters": {
+                "type": "SEQUENCING",
+                "eventName": "NAVIGATE_TO_STOP",
+                "payLoad": {
+                    "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.stopId)",
+                    "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.stopAddressId)",
+                    "fulfillmentIds.$": "$.fulfillmentBundles[*].fulfillment.id",
+                    "dependencyMap": {
+                    },
+                    "navType.$": "$.navigationType",
+                    "locationOverrideUsed.$": "$.isLocationOverrideUsed",
+                    "trIds.$": "$.fulfillmentBundles[*].fulfillment.dependencies[?(@.type == 'TRANSPORT_REQUEST')].id"
+                }
+            },
+            "ResultPath": "$.sendNavigateToStopEESEventResult",
+            "End": true
+        }
+    }
+}

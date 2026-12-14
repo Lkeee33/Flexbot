@@ -1,0 +1,15 @@
+{
+  "Comment": "Extension state machine used for the blocked screen",
+  "Version": "1.0",
+  "StartAt": "TransporterBlocked",
+  "States": {
+    "TransporterBlocked": {
+      "Type": "Task",
+      "Comment": "Displays a screen which informs users they cannot currently receive more offers",
+      "Parameters": {},
+      "Resource": "rabbit:routeassignment:TransporterBlocked",
+      "ResultPath": "$.outputResult",
+      "End": true
+    }
+  }
+}

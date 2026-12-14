@@ -1,0 +1,53 @@
+{
+    "StartAt": "QueryAttributesData",
+    "States": {
+        "QueryAttributesData": {
+            "Comment": "Retrieve successfully downloaded assets",
+            "Type": "Task",
+            "Parameters": {
+                "queries": [
+                    {
+                        "table": "asset",
+                        "fields": [
+                            "assetId"
+                        ],
+                        "predicates": [
+                            {
+                                "operands.$": "States.Array('addressId', $.substops[0].substop.addressId)",
+                                "type": "eq"
+                            },
+                            {
+                                "operands.$": "States.Array('assetFilePath')",
+                                "type": "is_not_null"
+                            },
+                            {
+                                "operands.$": "States.Array('assetType', 'GUIDANCE_IMAGE')",
+                                "type": "eq"
+                            }
+                        ],
+                        "type": "and"
+                    }
+                ]
+            },
+            "Resource": "rabbit:Select",
+            "ResultPath": "$.imageAttributesQueryResult",
+            "Next": "CompileGuidancePhotoAttributes"
+        },
+        "CompileGuidancePhotoAttributes": {
+            "Type": "Task",
+            "Comment": "Compile guidance attributes",
+            "Parameters": {
+                "validPhotoIds.$": "$.imageAttributesQueryResult.records[0].data[*].assetId",
+                "guidancePhotoAttributesWorkflowConstructs.$": "$.substops[0].workflowConstructs[?(@.type == 'GUIDANCE_PHOTO_ATTRIBUTES')].data"
+            },
+            "Resource": "rabbit:delivery:FetchGuidanceImageAttributes",
+            "ResultPath": "$.guidancePhotoAttributes",
+            "Next": "ForwardResult"
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "OutputPath": "$.guidancePhotoAttributes",
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,111 @@
+{
+    "Comment": "State machine used to build a pickupConfiguration for the given pickup stop",
+    "Version": "1.0",
+    "StartAt": "EntryPoint",
+    "States": {
+        "EntryPoint": {
+            "Comment": "Starting point for state machine. Rename this to something more appropriate once we have an initial component.",
+            "Type": "Pass",
+            "Parameters": {
+                "beaconsExtension": { 
+                    "stateMachineName": "BluetoothBeaconsExtensionStateMachine",
+                    "sequenceNumber": 1,
+                    "predicate": {
+                        "clauses": [
+                            {
+                                "validation": "IS_PRESENT",
+                                "operands": [{
+                                    "type": "STRING",
+                                    "valuePath": "$.extensionOutput.beaconsExtension.status"
+                                }]
+                            }
+                        ]
+                    }
+                },
+                "waitForDispatchExtension": { 
+                    "stateMachineName": "WaitForDispatchExtensionStateMachine",
+                    "sequenceNumber": 2,
+                    "predicate": {
+                        "clauses": [
+                            {
+                                "validation": "IS_PRESENT",
+                                "operands": [{
+                                    "type": "STRING",
+                                    "valuePath": "$.extensionOutput.waitForDispatchExtension.status"
+                                }]
+                            }
+                        ]
+                    }
+                },
+                "pickupSummaryExtension": { 
+                    "stateMachineName": "PickupSummaryExtensionStateMachine",
+                    "sequenceNumber": 3,
+                    "predicate": {
+                        "clauses": [
+                            {
+                                "validation": "IS_PRESENT",
+                                "operands": [{
+                                    "type": "BOOLEAN",
+                                    "valuePath": "$.skipExecutionSelection"
+                                }]
+                            }
+                        ]
+                    }
+                },
+                "cartScanPickupLoadingGuidanceExtension": { 
+                    "stateMachineName": "CartScanPickupLoadingGuidanceExtensionStateMachine",
+                    "sequenceNumber": 4,
+                    "predicate": {
+                        "clauses": [
+                            {
+                                "validation": "IS_PRESENT",
+                                "operands": [{
+                                    "type": "BOOLEAN",
+                                    "valuePath": "$.pickupScanCompleted"
+                                }]
+                            },
+                            {
+                                "validation": "EQUALS",
+                                "operands": [{
+                                    "type": "BOOLEAN",
+                                    "valuePath": "$.pickupScanCompleted"
+                                },{
+                                    "type": "BOOLEAN",
+                                    "value": true
+                                }]
+                            }
+                        ]
+                    }
+                },
+                "pickupCompleteItineraryUpdateExtension": { 
+                    "stateMachineName": "PickupCompleteItineraryUpdateExtensionStateMachine",
+                    "sequenceNumber": 5,
+                    "predicate": {
+                        "clauses": [
+                            {
+                                "validation": "IS_PRESENT",
+                                "operands": [{
+                                    "type": "STRING",
+                                    "valuePath": "$.syncStatus"
+                                }]
+                            },
+                            {
+                                "validation": "CONTAINS",
+                                "operands": [{
+                                    "type": "STRING",
+                                    "valuePath": "$.syncStatus"
+                                },{
+                                    "type": "STRING_LIST",
+                                    "value": ["COMPLETED", "SUCCESS"]
+                                }]
+                            }
+                        ]
+                    }
+                }
+            },
+            "ResultPath": "$.output",
+            "OutputPath": "$.output",
+            "End": true
+        }
+    }
+}

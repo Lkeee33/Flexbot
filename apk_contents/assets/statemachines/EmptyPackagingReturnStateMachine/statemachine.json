@@ -1,0 +1,249 @@
+{
+  "Comment": "This is the state machine used for the DA empty packaging return experience.",
+  "Version": "1.0",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "CheckFallbackType"
+        }
+      ],
+      "Default": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Comment": "Localize strings used in empty packaging return state machine based on resource key",
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames": [
+          "returns",
+          "packaging_return_qr_code_directions_header",
+          "packaging_return_qr_code_directions_text",
+          "packaging_return_qr_code_directions_button",
+          "packaging_return_qr_code_scan_title",
+          "packaging_return_qr_code_scan_manualEntryInstructions",
+          "packaging_return_qr_code_scan_errorAlertTitle",
+          "packaging_return_qr_code_scan_errorAlertMessage",
+          "packaging_return_header",
+          "packaging_return_text",
+          "packaging_return_button_text",
+          "packaging_return_alert_success",
+          "packaging_return_proximity_check_step_status",
+          "packaging_return_proximity_check_step_body"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "CheckFallbackType"
+    },
+    "CheckFallbackType": {
+      "Comment": "Check whether is triggered from help menu flow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fallbackType",
+          "StringEquals": "UnableToScan",
+          "Next": "InitPackagingReturnEmptyBanner"
+        },
+        {
+          "Variable": "$.fallbackType",
+          "StringEquals": "ProximityCheckBypass",
+          "Next": "ShowScanQRCodeInstructions"
+        }
+      ],
+      "Default": "ValidateIsInsideGeofence"
+    },
+    "InitPackagingReturnEmptyBanner": {
+      "Comment": "Prepare empty banner for returning empty packaging if driver unable to finish the QR scan ",
+      "Type": "Pass",
+      "Parameters": {
+        "banner": null
+      },
+      "ResultPath": "$.packagingReturn",
+      "Next": "ShowPackagingReturnInstructions"
+    },
+    "ValidateIsInsideGeofence": {
+      "Type": "Task",
+      "Parameters": {
+        "geocode.$": "$.geocode",
+        "distanceThresholdInMeters": 250
+      },
+      "Resource": "rabbit:securedelivery:ValidateGeofenceTask",
+      "ResultPath": "$.geofenceValidationResult",
+      "Next": "SetupGeofenceResult"
+    },
+    "SetupGeofenceResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.geofenceValidationResult.isInsideGeofence",
+          "BooleanEquals": true,
+          "Next": "InitGeofenceResultToTrue"
+        }
+      ],
+      "Default": "InitGeofenceResultToFalse"
+    },
+    "InitGeofenceResultToTrue": {
+      "Type": "Pass",
+      "Parameters": {
+        "success": 1
+      },
+      "ResultPath": "$.isInsideGeofence",
+      "Next": "RecordProximityCheckMetrics"
+    },
+    "InitGeofenceResultToFalse": {
+      "Type": "Pass",
+      "Parameters": {
+        "success": 0
+      },
+      "ResultPath": "$.isInsideGeofence",
+      "Next": "RecordProximityCheckMetrics"
+    },
+    "RecordProximityCheckMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "eventName": "user_started_workflow",
+        "attributes": {
+          "workflow_type": "empty_packaging_return"
+        },
+        "metrics": {
+          "success.$": "$.isInsideGeofence.success",
+          "distance.$": "$.geofenceValidationResult.distanceToCenter"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Next": "CheckGeofenceValidationResult"
+    },
+    "CheckGeofenceValidationResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.geofenceValidationResult.isInsideGeofence",
+          "BooleanEquals": true,
+          "Next": "ShowScanQRCodeInstructions"
+        }
+      ],
+      "Default": "PerformProximityCheck"
+    },
+    "PerformProximityCheck": {
+      "Type": "Task",
+      "Parameters": {
+        "geocode.$": "$.geocode",
+        "title.$": "$.strings.returns",
+        "status.$": "$.strings.packaging_return_proximity_check_step_status",
+        "body.$": "$.strings.packaging_return_proximity_check_step_body",
+        "media": "empty_packaging_return_proximity_check",
+        "distanceThresholdInMeters": 250
+      },
+      "Resource": "rabbit:common:PerformProximityCheckTask",
+      "ResultPath": "$.garbage",
+      "Next": "ShowScanQRCodeInstructions"
+    },
+    "ShowScanQRCodeInstructions": {
+      "Comment": "Display instructions for scanning QR code",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.returns",
+        "header.$": "$.strings.packaging_return_qr_code_directions_header",
+        "body.$": "$.strings.packaging_return_qr_code_directions_text",
+        "media": "empty_packaging_return_scan",
+        "primaryButtonText.$": "$.strings.packaging_return_qr_code_directions_button"
+      },
+      "Resource": "rabbit:returns:PackagingReturn",
+      "ResultPath": "$.garbage",
+      "Next": "ScanEmptyPackagingQRCode"
+    },
+    "ScanEmptyPackagingQRCode": {
+      "Comment": "Scan QR",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.packaging_return_qr_code_scan_title",
+        "manualEntryInstructions.$": "$.strings.packaging_return_qr_code_scan_manualEntryInstructions",
+        "errorAlertTitle.$": "$.strings.packaging_return_qr_code_scan_errorAlertTitle",
+        "errorAlertMessage.$": "$.strings.packaging_return_qr_code_scan_errorAlertMessage",
+        "workflowType": "empty_packaging_return"
+      },
+      "ResultPath": "$.scanQRCodeResult",
+      "Resource": "rabbit:returns:ScanEmptyPackagingQRCodeTask",
+      "Next": "InitPackagingReturnSuccessBanner"
+    },
+    "InitPackagingReturnSuccessBanner": {
+      "Comment": "Prepare success banner for returning empty packaging after successful QR scan ",
+      "Type": "Pass",
+      "Parameters": {
+        "banner": {
+          "type": "SUCCESS",
+          "size": "MEDIUM",
+          "message.$": "$.strings.packaging_return_alert_success"
+        }
+      },
+      "ResultPath": "$.packagingReturn",
+      "Next": "ShowPackagingReturnInstructions"
+    },
+    "ShowPackagingReturnInstructions": {
+      "Comment": "Display instructions for returning empty packaging",
+      "Type": "Task",
+      "Resource": "rabbit:returns:PackagingReturn",
+      "Parameters": {
+        "title.$": "$.strings.returns",
+        "banner.$": "$.packagingReturn.banner",
+        "header.$": "$.strings.packaging_return_header",
+        "body.$": "$.strings.packaging_return_text",
+        "primaryButtonText.$": "$.strings.packaging_return_button_text"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "IsFallbackTypePresent"
+    },
+    "IsFallbackTypePresent": {
+      "Comment": "Check if user ever enter the fallback type",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fallbackType",
+          "IsPresent": true,
+          "Next": "InitBypassedMetrics"
+        }
+      ],
+      "Default": "InitSuccessMetrics"
+    },
+    "InitBypassedMetrics": {
+      "Comment": "Prepare the variables for recording bypassed/failed metrics",
+      "Type": "Pass",
+      "Parameters": {
+        "success": 0
+      },
+      "ResultPath": "$.packagingReturn",
+      "Next": "RecordEmptyPackagingReturnMetrics"
+    },
+    "InitSuccessMetrics": {
+      "Comment": "Prepare the variables for recording success metrics",
+      "Type": "Pass",
+      "Parameters": {
+        "success": 1
+      },
+      "ResultPath": "$.packagingReturn",
+      "Next": "RecordEmptyPackagingReturnMetrics"
+    },
+    "RecordEmptyPackagingReturnMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "eventName": "user_completed_workflow",
+        "attributes": {
+          "workflow_type": "empty_packaging_return",
+          "failure_reason.$": "$.fallbackType"
+        },
+        "metrics": {
+          "success.$": "$.packagingReturn.success"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "End": true
+    }
+  }
+}

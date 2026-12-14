@@ -1,0 +1,32 @@
+{
+  "StartAt": "GetSecureDeliveryGarageCarouselGuidanceLaunchRequest",
+  "States": {
+    "GetSecureDeliveryGarageCarouselGuidanceLaunchRequest": {
+      "Comment": "Fetch the Launch Request",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:GetSecureDeliveryGarageCarouselGuidanceLaunchRequestTask",
+      "Parameters": {
+        "workflowType.$" : "$.workflowType"
+      },
+      "ResultPath": "$.launchNaviGuidanceRequest",
+      "Next": "ShowCarouselGuidance"
+    },
+    "ShowCarouselGuidance": {
+      "Type": "Task",
+      "Comment": "Show carousel guidance.",
+      "Parameters": {
+        "stateMachineName": "NaviGuidanceCarouselWrapper",
+        "stateMachineInput": {
+          "guidanceContent.$": "$.launchNaviGuidanceRequest.guidanceContent"
+        }
+      },
+      "Resource":"rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.carouselGuidanceResult",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    }
+  }
+}

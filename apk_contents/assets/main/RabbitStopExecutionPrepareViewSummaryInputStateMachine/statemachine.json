@@ -1,0 +1,204 @@
+{
+    "Comment": "State machine to build input for stop summary",
+    "Version": "1.0",
+    "StartAt": "LocalizeStrings",
+    "States": {
+        "LocalizeStrings": {
+            "Comment": "TODO: https://issues.amazon.com/issues/RABBIT-14752. Remove this from state-machine once platform team supports resource access.",
+            "Type": "Task",
+            "Parameters": {
+                "stringResNames": [
+                    "stopSummarySuccessTitle",
+                    "stopSummaryAttemptedTitle",
+                    "stopSummarySuccessHeaderForPickups",
+                    "stopSummarySuccessHeaderForDeliveries",
+                    "stopSummarySuccessHeaderForDeliveriesAndPickups",
+                    "stopSummarySuccessHeaderDefault",
+                    "stopSummaryAttemptedHeader",
+                    "stopSummarySuccessHeaderSuffix",
+                    "stopSummaryReattemptButtonTitle",
+                    "stopSummaryDeliveryOperationTitle",
+                    "stopSummaryPickupOperationTitle",
+                    "stopSummaryDeliveryWithExceptionHeader",
+                    "stopSummaryReturnOperationTitle"
+                ]
+            },
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "ResultPath": "$.localizedStrings",
+            "Next": "PreprocessNecessaryData"
+        },
+        "PreprocessNecessaryData": {
+            "Type": "Pass",
+            "Parameters": {
+                "addressLabels.$": "$.models.workflowConstructs[?(@.type == 'ADDRESS_NAME_LABEL' && @.targetId == $.models.stop.addressId)]",
+                "unsuccessfulFulfillments.$": "$.models.fulfillments[?(@.completionStatus nin [\"SUCCESS\"])]",
+                "successfulDeliveries.$": "$.models.fulfillments[?(@.completionStatus == 'SUCCESS' && @.type in $.metadata.operationToFulfillmentTypeMap.delivery)]",
+                "pickups.$": "$.models.fulfillments[?(@.type in $.metadata.operationToFulfillmentTypeMap.pickup)]",
+                "deliveries.$": "$.models.fulfillments[?(@.type in $.metadata.operationToFulfillmentTypeMap.delivery)]",
+                "others.$": "$.models.fulfillments[?(@.type nin $.metadata.operationToFulfillmentTypeMap.pickup && @.type nin $.metadata.operationToFulfillmentTypeMap.delivery)]"
+            },
+            "ResultPath": "$.preprocessResult",
+            "Next": "CheckForAddressLabel"
+        },
+        "CheckForAddressLabel": {
+            "Type": "Choice",
+            "InputPath": "$.preprocessResult",
+            "Choices": [
+                {
+                    "Variable": "$.addressLabels.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "GetAddressLabel"
+                }
+            ],
+            "Default": "SelectInputState"
+        },
+        "GetAddressLabel": {
+            "Type": "Pass",
+            "InputPath": "$.preprocessResult.addressLabels[0].label",
+            "ResultPath": "$.addressLabel",
+            "Next": "SelectInputState"
+        },
+        "SelectInputState": {
+            "Type": "Choice",
+            "InputPath": "$.preprocessResult",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.unsuccessfulFulfillments.length()",
+                            "NumericGreaterThan": 0
+                        },
+                        {
+                            "Variable": "$.successfulDeliveries.length()",
+                            "NumericGreaterThan": 0
+                        }
+                    ],
+                    "Next": "DeliveryWithExceptionStopInput"
+                },
+                {
+                    "Variable": "$.unsuccessfulFulfillments.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "AttemptedStopInput"
+                },
+                {
+                    "Variable": "$.others.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "SuccessfulDefaultStopInput"
+                },
+                {
+                    "And": [
+                        {
+                            "Variable": "$.pickups.length()",
+                            "NumericGreaterThan": 0
+                        },
+                        {
+                            "Variable": "$.deliveries.length()",
+                            "NumericGreaterThan": 0
+                        }
+                    ],
+                    "Next": "SuccessfulDeliveryAndPickupStopInput"
+                },
+                {
+                    "Variable": "$.pickups.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "SuccessfulPickupStopInput"
+                }
+            ],
+            "Default": "SuccessfulDeliveryStopInput"
+        },
+        "AttemptedStopInput": {
+            "Type": "Pass",
+            "Parameters": {
+                "title.$": "$.localizedStrings.stopSummaryAttemptedTitle",
+                "header.$": "$.localizedStrings.stopSummaryAttemptedHeader",
+                "isSuccessful": false
+            },
+            "ResultPath": "$.stopInput",
+            "Next": "AddRemainingTitles"
+        },
+        "SuccessfulDefaultStopInput": {
+            "Type": "Pass",
+            "Parameters": {
+                "title.$": "$.localizedStrings.stopSummarySuccessTitle",
+                "header.$": "$.localizedStrings.stopSummarySuccessHeaderDefault",
+                "headerSuffix.$": "$.localizedStrings.stopSummarySuccessHeaderSuffix",
+                "isSuccessful": true
+            },
+            "ResultPath": "$.stopInput",
+            "Next": "AddRemainingTitles"
+        },
+        "SuccessfulDeliveryAndPickupStopInput": {
+            "Type": "Pass",
+            "Parameters": {
+                "title.$": "$.localizedStrings.stopSummarySuccessTitle",
+                "header.$": "$.localizedStrings.stopSummarySuccessHeaderForDeliveriesAndPickups",
+                "headerSuffix.$": "$.localizedStrings.stopSummarySuccessHeaderSuffix",
+                "isSuccessful": true
+            },
+            "ResultPath": "$.stopInput",
+            "Next": "AddRemainingTitles"
+        },
+        "SuccessfulPickupStopInput": {
+            "Type": "Pass",
+            "Parameters": {
+                "title.$": "$.localizedStrings.stopSummarySuccessTitle",
+                "header.$": "$.localizedStrings.stopSummarySuccessHeaderForPickups",
+                "headerSuffix.$": "$.localizedStrings.stopSummarySuccessHeaderSuffix",
+                "isSuccessful": true
+            },
+            "ResultPath": "$.stopInput",
+            "Next": "AddRemainingTitles"
+        },
+        "SuccessfulDeliveryStopInput": {
+            "Type": "Pass",
+            "Parameters": {
+                "title.$": "$.localizedStrings.stopSummarySuccessTitle",
+                "header.$": "$.localizedStrings.stopSummarySuccessHeaderForDeliveries",
+                "headerSuffix.$": "$.localizedStrings.stopSummarySuccessHeaderSuffix",
+                "isSuccessful": true
+            },
+            "ResultPath": "$.stopInput",
+            "Next": "AddRemainingTitles"
+        },
+        "DeliveryWithExceptionStopInput": {
+            "Type": "Pass",
+            "Parameters": {
+                "title.$": "$.localizedStrings.stopSummaryDeliveryOperationTitle",
+                "header.$": "$.localizedStrings.stopSummaryDeliveryWithExceptionHeader",
+                "isSuccessful": false
+            },
+            "ResultPath": "$.stopInput",
+            "Next": "AddRemainingTitles"
+        },
+        "AddRemainingTitles": {
+            "Type": "Pass",
+            "Parameters": {
+                "title.$": "$.stopInput.title",
+                "header.$": "$.stopInput.header",
+                "headerSuffix.$": "$.stopInput.headerSuffix",
+                "isSuccessful.$": "$.stopInput.isSuccessful",
+                "addressLabel.$": "$.addressLabel",
+                "reattemptButtonTitle.$": "$.localizedStrings.stopSummaryReattemptButtonTitle",
+                "fulfillmentTitles": {
+                    "DELIVERY.$": "$.localizedStrings.stopSummaryDeliveryOperationTitle",
+                    "PICKUP.$": "$.localizedStrings.stopSummaryPickupOperationTitle",
+                    "LOCKER_PICKUP.$": "$.localizedStrings.stopSummaryPickupOperationTitle",
+                    "LOCKER_DELIVERY.$": "$.localizedStrings.stopSummaryDeliveryOperationTitle",
+                    "COUNTER_PICKUP.$": "$.localizedStrings.stopSummaryPickupOperationTitle",
+                    "COUNTER_RETURN.$": "$.localizedStrings.stopSummaryPickupOperationTitle",
+                    "COUNTER_DELIVERY.$": "$.localizedStrings.stopSummaryDeliveryOperationTitle",
+                    "SECURE_DELIVERY.$": "$.localizedStrings.stopSummaryDeliveryOperationTitle",
+                    "ELOCKER_DELIVERY.$": "$.localizedStrings.stopSummaryDeliveryOperationTitle",
+                    "ELOCKER_PICKUP.$": "$.localizedStrings.stopSummaryPickupOperationTitle",
+                    "HUB_DELIVERY.$": "$.localizedStrings.stopSummaryDeliveryOperationTitle",
+                    "ANCHOR_POINT_DELIVERY.$": "$.localizedStrings.stopSummaryDeliveryOperationTitle",
+                    "STANDARD_DELIVERY.$": "$.localizedStrings.stopSummaryDeliveryOperationTitle",
+                    "CUSTOMER_PICKUP.$": "$.localizedStrings.stopSummaryPickupOperationTitle",
+                    "VAS_ATTENDED_DELIVERY.$": "$.localizedStrings.stopSummaryDeliveryOperationTitle",
+                    "ADOL_DROPOFF.$": "$.localizedStrings.stopSummaryReturnOperationTitle"
+                }
+            },
+            "End": true
+        }
+    }
+}

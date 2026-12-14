@@ -1,0 +1,129 @@
+{
+  "Aspects": [
+    {
+      "Comment": "Call support, available on all screens",
+      "Type": "HelpMenu",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 10,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [ ],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "States": [
+        "ScanPackagesForDelivery"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToDeliverTitle",
+          "Priority": 3,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitHubDPSelectExceptionOptionStateMachine",
+              "Parameters": {
+                "models.$": "$.models",
+                "title.$": "$.resources.reportProblemTitle",
+                "subtitle.$": "$.resources.selectReasonSubtitle",
+                "options": [
+                  {
+                    "option": "INACCESSIBLE",
+                    "title.$": "$.resources.selectReasonAccessProblem",
+                    "isVisible": true,
+                    "showOnSelectionSet": [ ]
+                  },
+                  {
+                    "option": "ADDRESS_NOT_FOUND",
+                    "title.$": "$.resources.selectReasonAddressNotFound",
+                    "isVisible": true,
+                    "showOnSelectionSet": [ ]
+                  },
+                  {
+                    "option": "ACCESS_CODE_ISSUE",
+                    "title.$": "$.resources.selectReasonAccessCodeIssue",
+                    "isVisible": true,
+                    "showOnSelectionSet": [ ]
+                  },
+                  {
+                    "option": "NO_SECURE_LOCATION",
+                    "title.$": "$.resources.selectReasonNoSecureLocation",
+                    "isVisible": true,
+                    "showOnSelectionSet": [ ]
+                  },
+                  {
+                    "option": "BAD_WEATHER",
+                    "title.$": "$.resources.selectReasonBadWeather",
+                    "isVisible": true,
+                    "showOnSelectionSet": [ ]
+                  },
+                  {
+                    "option": "TOO_LATE",
+                    "title.$": "$.resources.selectReasonTooLate",
+                    "isVisible": true,
+                    "showOnSelectionSet": [ ]
+                  },
+                  {
+                    "option": "BUSINESS_CLOSED",
+                    "title.$": "$.resources.selectReasonBusinessClosed",
+                    "isVisible": true,
+                    "showOnSelectionSet": [ ]
+                  }
+                ]
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ScanPackagesForDelivery",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ExecuteLockboxPreScanningFlow",
+      "Style": "Default"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ExecuteLockboxPostScanningFlow",
+      "Style": "Default"
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "States": [
+          "PresentUnableToDeliverMessage",
+          "PresentDeliveryInstructions",
+          "ScanQRCode",
+          "EnterCodeManually",
+          "ScanPackagesForDelivery",
+          "ReviewSummary",
+          "SetSummary",
+          "SetAnchorSummary",
+          "SetDeliveryFailedSummary"
+        ]
+      }
+    }
+  ]
+}

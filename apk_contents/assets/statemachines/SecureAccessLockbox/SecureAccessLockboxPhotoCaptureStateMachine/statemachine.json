@@ -1,0 +1,174 @@
+{
+  "StartAt": "InitializeResultModel",
+  "States": {
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {},
+      "ResultPath": "$.results",
+      "Next": "GetLocalizeStrings"
+    },
+    "GetLocalizeStrings": {
+      "Type": "Task",
+      "Comment": "Get translated strings from the resource keys",
+      "Parameters": {
+        "stringResNames": [
+          "amazon_lockbox_access_photo_title",
+          "amazon_lockbox_access_photo_subtitle"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "InitializePhotoCaptureInput"
+    },
+    "InitializePhotoCaptureInput": {
+      "Comment": "Initialize required parameters to perform Photo Capture",
+      "Type": "Pass",
+      "Parameters": {
+        "takePhotoTitle.$": "$.strings.amazon_lockbox_access_photo_title",
+        "confirmPhotoTitle.$": "$.strings.amazon_lockbox_access_photo_title",
+        "takePhotoSubtitle.$": "$.strings.amazon_lockbox_access_photo_subtitle",
+        "confirmPhotoSubtitle.$": "$.strings.amazon_lockbox_access_photo_subtitle",
+        "stopId.$": "$.lockboxDeliveryBundle.stopId",
+        "addressId.$": "$.lockboxDeliveryBundle.addressBundle.address.id",
+        "imageType": "LOCKBOX_KEY",
+        "contractIds.$": "$.lockboxDeliveryBundle.transportRequestIds",
+        "scannableIds.$": "$.scannableIds",
+        "substopKeys.$": "States.Array($.lockboxDeliveryBundle.substopKey)",
+        "rpcWorkflowType": "REUSABLE_PHOTO_COMPONENT_LOCKBOX_HUB_DELIVERY",
+        "programType": "SPEC_AMZL",
+        "placeId.$": "$.lockboxDeliveryBundle.addressBundle.address.unitPlaceId",
+        "reticleSize": "L",
+        "isPhotoReviewEnabled": true,
+        "targetResizeWidth": 480,
+        "targetResizeHeight": 640,
+        "helpOptionGroup": "CUSTOMER",
+        "emitBackPressResult": false,
+        "unableToTakePhotoConfigType": "UNABLE_TO_TAKE_PHOTO"
+      },
+      "ResultPath": "$.photoCaptureInput",
+      "Next": "LaunchPhotoCapture"
+    },
+    "LaunchPhotoCapture": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "PhotoCaptureStateMachine",
+        "stateMachineInput.$": "$.photoCaptureInput"
+      },
+      "ResultPath": "$.results.photoCaptureResult",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "DeterminePhotoCaptureResult"
+    },
+    "DeterminePhotoCaptureResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Not": {
+            "Variable": "$.results.photoCaptureResult.photoStatus",
+            "IsPresent": true
+          },
+          "Next": "RecordPhotoStatusMismatchMetric"
+        },
+        {
+          "Variable": "$.results.photoCaptureResult.photoStatus",
+          "StringEquals": "SUCCESS",
+          "Next": "FetchTransporterId"
+        },
+        {
+          "Variable": "$.results.photoCaptureResult.photoStatus",
+          "StringEquals": "SKIPPED",
+          "Next": "RecordPhotoCaptureSkippedMetric"
+        },
+        {
+          "Variable": "$.results.photoCaptureResult.photoStatus",
+          "StringEquals": "CANCELLED",
+          "Next": "LaunchPhotoCapture"
+        },
+        {
+          "Variable": "$.results.photoCaptureResult.photoStatus",
+          "StringEquals": "BACK_PRESSED",
+          "Next": "LaunchPhotoCapture"
+        }
+      ],
+      "Default": "RecordPhotoStatusMismatchMetric"
+    },
+    "FetchTransporterId": {
+      "Comment": "Fetches transporterId information",
+      "Type": "Task",
+      "ResultPath": "$.fetchTransporterIdResult",
+      "Resource": "rabbit:secureaccess:FetchTransporterIdTask",
+      "Next": "InitializePhotoUploadInput"
+    },
+    "InitializePhotoUploadInput": {
+      "Comment": "Initialize required parameters to perform Photo Upload",
+      "Type": "Pass",
+      "Parameters": {
+        "photoId.$": "$.results.photoCaptureResult.photoId",
+        "photoMetadataId.$": "$.results.photoCaptureResult.photoMetadataId",
+        "imageType": "LOCKBOX_KEY",
+        "imageContentType": "image/jpeg",
+        "rpcWorkflowType.$": "$.photoCaptureInput.rpcWorkflowType",
+        "transporterId.$": "$.fetchTransporterIdResult.transporterId",
+        "isRoarImage": false,
+        "substopAddressId.$": "$.photoCaptureInput.addressId",
+        "placeId.$": "$.photoCaptureInput.placeId",
+        "contractIds.$": "$.photoCaptureInput.contractIds",
+        "scannableIds.$": "$.photoCaptureInput.scannableIds",
+        "captureDeviceClass": "PHONE"
+      },
+      "ResultPath": "$.photoUploadInput",
+      "Next": "UploadPhoto"
+    },
+    "UploadPhoto": {
+      "Type": "Task",
+      "Comment": "Launch ReusablePhotoUploadStateMachine",
+      "Parameters": {
+        "stateMachineName": "ReusablePhotoUploadStateMachine",
+        "stateMachineInput.$": "$.photoUploadInput"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.rpcPhotoUploadResult",
+      "Next": "RecordPhotoCaptureCompletedMetric"
+    },
+    "RecordPhotoCaptureSkippedMetric": {
+      "Comment": "Records metrics to indicate that the photo capture skipped",
+      "Type": "Task",
+      "Resource": "rabbit:secureaccess:LockboxPhotoCaptureRecordMetricsTask",
+      "Parameters": {
+        "eventType": "PHOTO_CAPTURE_SKIPPED",
+        "scannableIds.$": "$.scannableIds",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "FinishPhotoCapture"
+    },
+    "RecordPhotoCaptureCompletedMetric": {
+      "Comment": "Records metrics to indicate that the photo capture completed",
+      "Type": "Task",
+      "Resource": "rabbit:secureaccess:LockboxPhotoCaptureRecordMetricsTask",
+      "Parameters": {
+        "eventType": "PHOTO_CAPTURE_COMPLETED",
+        "scannableIds.$": "$.scannableIds",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "FinishPhotoCapture"
+    },
+    "RecordPhotoStatusMismatchMetric": {
+      "Comment": "Records metrics to indicate that the photo capture completed",
+      "Type": "Task",
+      "Resource": "rabbit:secureaccess:LockboxPhotoCaptureRecordMetricsTask",
+      "Parameters": {
+        "eventType": "PHOTO_CAPTURE_STATUS_MISMATCH",
+        "scannableIds.$": "$.scannableIds",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "FinishPhotoCapture"
+    },
+    "FinishPhotoCapture": {
+      "Type": "Pass",
+      "OutputPath": "$.results.photoCaptureResult",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,335 @@
+{
+    "Comment": "This State Machine defines the Standard Delivery Workflow.",
+    "StartAt": "CheckForHelpMenuRestart",
+    "States": {
+        "CheckForHelpMenuRestart": {
+            "Type": "Choice",
+            "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+            "Choices": [
+                {
+                    "Variable": "$.Lifecycle",
+                    "StringEquals": "Restart",
+                    "Next": "HandleHelpMenuRestart"
+                }
+            ],
+            "Default": "InitializeStrings"
+        },
+        "HandleHelpMenuRestart": {
+            "Comment": "TODO: Persist help menu update here rather than waiting for happy path completion",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.helpMenu.restartType",
+                            "StringEquals": "WRITE_FULFILLMENT_UPDATES"
+                        },
+                        {
+                            "Variable": "$.helpMenu.restartType",
+                            "StringEquals": "PACKAGE_UPDATE"
+                        }
+                    ],
+                    "Next": "FilterUpdateData"
+                }
+            ],
+            "Default": "UnrecognizedHelpMenuRestart"
+        },
+        "UnrecognizedHelpMenuRestart": {
+            "Type": "Fail",
+            "Error": "UNRECOGNIZED_HELP_MENU_RESTART",
+            "Cause": "Received an unknown help menu restart type."
+        },
+        "FilterUpdateData": {
+            "Comment": "Pass state to filter reason and status from the helpMenu output",
+            "Type": "Pass",
+            "Parameters": {
+                "reasons.$": "$.helpMenu.updatedFulfillments[*].reason",
+                "completionStatuses.$": "$.helpMenu.updatedFulfillments[*].completionStatus"
+            },
+            "ResultPath": "$.filteredData",
+            "Next": "UpdateFulfillmentStatusAfterHelpMenuException"
+        },
+        "UpdateFulfillmentStatusAfterHelpMenuException": {
+            "Comment": "Task to update fulfillment bundles using fulfillment updates from help menu output in this state machine context",
+            "Type": "Task",
+            "Parameters": {
+                "fulfillmentIdsToUpdate.$": "$.helpMenu.updatedFulfillments[*].referenceId",
+                "fulfillments.$": "$.models.fulfillments",
+                "reason.$": "$.filteredData.reasons[0]",
+                "completionStatus.$": "$.filteredData.completionStatuses[0]"
+            },
+            "ResultPath": "$.models.fulfillments",
+            "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+            "Next": "GetActionableFulfillments"
+        },
+        "InitializeStrings": {
+            "Type": "Pass",
+            "Comment": "Listing string resource keys to be localized",
+            "Parameters": {
+                "contentToBeLocalized": [
+                    "deliveryTitle",
+                    "deliveryReasonSelectionSubtitle",
+                    "deliverySummaryHeader",
+                    "swipeToFinish",
+                    "mailroom",
+                    "frontDoor",
+                    "rearDoor",
+                    "safeLocation",
+                    "householdMember",
+                    "continueButton",
+                    "accessCodeTitle",
+                    "accessCodeSubtitle",
+                    "accessCodeHint",
+                    "save",
+                    "businessHoursTitle",
+                    "businessHoursSubtitle",
+                    "saveAndFinish",
+                    "selectReasonDialogTitle",
+                    "selectReasonDialogSubtitle",
+                    "selectReasonDialogPrimaryButtonTitle",
+                    "selectReasonDialogSecondaryButtonTitle",
+                    "returnItemsMissingTitle",
+                    "returnItemsDamagedTitle",
+                    "returnItemsNotWantedTitle",
+                    "selectReasonAccessProblem",
+                    "selectReasonAddressNotFound",
+                    "selectReasonAccessCodeIssue",
+                    "selectReasonNoSecureLocation",
+                    "selectReasonBadWeather",
+                    "selectReasonTooLate"
+                ]
+            },
+            "ResultPath": "$.strings",
+            "Next": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+            "Type": "Task",
+            "Comment": "Get translated strings from the resource keys",
+            "Parameters": {
+                "stringResNames.$": "$.strings.contentToBeLocalized"
+            },
+            "ResultPath": "$.strings",
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "Next": "ConvertModelBundles"
+        },
+        "ConvertModelBundles": {
+            "Comment": "This task converts and replaces flat itinerary models into Bundles",
+            "Type": "Task",
+            "InputPath": "$.models",
+            "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+            "ResultPath": "$.models",
+            "Next": "GetActionableFulfillments"
+        },
+        "GetActionableFulfillments": {
+            "Type": "Pass",
+            "Comment": "Retrieve fulfillments that have status of in progress or not started",
+            "InputPath": "$.models.fulfillments[?(@.fulfillment.status == 'IN_PROGRESS' || @.fulfillment.status == 'NOT_STARTED')]",
+            "ResultPath": "$.models.actionableFulfillments",
+            "Next": "AreThereAnyMoreDeliveries"
+        },
+        "AreThereAnyMoreDeliveries": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.models.actionableFulfillments.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "SelectReason"
+                }
+            ],
+            "Default": "ShouldGoToReviewSummary"
+        },
+        "SelectReason": {
+            "Type": "Task",
+            "Comment": "This task will display reasons that can be selected to complete the standard delivery",
+            "Parameters": {
+                "title.$": "$.strings.deliveryTitle",
+                "subtitle.$": "$.strings.deliveryReasonSelectionSubtitle",
+                "fulfillments.$": "$.models.actionableFulfillments[*].fulfillment",
+                "substopBundles.$": "$.models.substops",
+                "reasonToDisplayStringMap": {
+                    "MAILROOM.$": "$.strings.mailroom",
+                    "DOORSTEP.$": "$.strings.frontDoor",
+                    "REAR_DOOR.$": "$.strings.rearDoor",
+                    "SAFE_LOCATION.$": "$.strings.safeLocation",
+                    "HOUSEHOLD_MEMBER.$": "$.strings.householdMember"
+                },
+                "dialogDetails": {
+                    "title.$": "$.strings.selectReasonDialogTitle",
+                    "subtitle.$": "$.strings.selectReasonDialogSubtitle",
+                    "primaryButtonTitle.$": "$.strings.selectReasonDialogPrimaryButtonTitle",
+                    "secondaryButtonTitle.$": "$.strings.selectReasonDialogSecondaryButtonTitle"
+                },
+                "primaryButtonTitle.$": "$.strings.continueButton"
+            },
+            "ResultPath": "$.reasonSelection",
+            "Resource": "rabbit:delivery:SelectDeliveryReasonTask",
+            "Next": "UpdateDeliveredFulfillments"
+        },
+        "UpdateDeliveredFulfillments": {
+            "Type": "Task",
+            "Comment": "Update the fulfillments’ reason, status and completion status in memory",
+            "Parameters": {
+                "fulfillmentIdsToUpdate.$": "$.models.actionableFulfillments[*].fulfillment.id",
+                "fulfillments.$": "$.models.fulfillments",
+                "reason.$": "$.reasonSelection.reasonCode",
+                "completionStatus": "SUCCESS"
+            },
+            "ResultPath": "$.models.fulfillments",
+            "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+            "Next": "UpdateSubstopBundles"
+        },
+        "UpdateSubstopBundles": {
+            "Type": "Pass",
+            "Comment": "Substop bundles also have fulfillment bundles. Update them so review summary will display properly",
+            "Parameters": {
+                "substops.$": "Rabbit.Task('rabbit:onroad:UpdateSubstopFulfillmentsTask', $.models)",
+                "fulfillments.$": "$.models.fulfillments"
+            },
+            "ResultPath": "$.models",
+            "Next": "ReviewSummary"
+        },
+        "ShouldGoToReviewSummary": {
+            "Comment": "If all deliveries failed then skip the review summary. Driver already swiped to finished in the help menu state machine",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.models.fulfillments[?(@.fulfillment.completionStatus != 'FAILED')].length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "ReviewSummary"
+                }
+            ],
+            "Default": "RecordMetrics"
+        },
+        "ReviewSummary": {
+            "Type": "Task",
+            "Comment": "This task will display important information for reviewing the delivery details",
+            "Parameters": {
+                "resources": {
+                    "title.$": "$.strings.deliveryTitle",
+                    "reasonHeader.$": "$.strings.deliverySummaryHeader",
+                    "primaryReasonTitle.$": "$.reasonSelection.displayText",
+                    "primaryButtonTitle.$": "$.strings.swipeToFinish"
+                },
+                "addAddressFeedback": true,
+                "childContract": {
+                    "type": "ReviewDeliverySummaryContract",
+                    "address.$": "$.models.substops[0].addressBundle.address",
+                    "substops.$": "$.models.substops",
+                    "podId": null
+                }
+            },
+            "ResultPath": "$.reviewSummaryAction",
+            "Resource": "rabbit:onroad:ReviewSummaryTask",
+            "Next": "DecidingConfirmationAction"
+        },
+        "DecidingConfirmationAction": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.reviewSummaryAction",
+                    "StringEquals": "ACCESS_CODES",
+                    "Next": "AddAccessCodes"
+                },
+                {
+                    "Variable": "$.reviewSummaryAction",
+                    "StringEquals": "BUSINESS_HOURS",
+                    "Next": "AddBusinessHours"
+                },
+                {
+                    "Variable": "$.reviewSummaryAction",
+                    "StringEquals": "PRIMARY_BUTTON",
+                    "Next": "RecordMetrics"
+                }
+            ]
+        },
+        "AddAccessCodes": {
+            "Type": "Task",
+            "Parameters": {
+                "resources": {
+                    "title.$": "$.strings.accessCodeTitle",
+                    "headerTitle.$": "$.strings.accessCodeSubtitle",
+                    "textEntryHint.$": "$.strings.accessCodeHint",
+                    "minCharEntry": 3,
+                    "primaryButtonText.$": "$.strings.save"
+                },
+                "addressId.$": "$.models.substops[0].addressBundle.address.id",
+                "addressIdType": "AAS_ADDRESS_ID"
+            },
+            "Resource": "rabbit:onroad:AddAccessCodeTask",
+            "ResultPath": "$.addAccessCodes",
+            "Next": "PersistAccessCodes"
+        },
+        "PersistAccessCodes": {
+            "Type": "Task",
+            "Parameters": {
+                "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].addressBundle.address.id)",
+                "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].substop.stopId)",
+                "accessCode.$": "$.addAccessCodes.accessCode"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:StoreStopTask",
+            "Next": "ReviewSummary"
+        },
+        "AddBusinessHours": {
+            "Type": "Task",
+            "Parameters": {
+                "title.$": "$.strings.businessHoursTitle",
+                "subheader.$": "$.strings.businessHoursSubtitle",
+                "businessHours.$": "$.models.substops[0].addressBundle.address.existingBusinessHours",
+                "defaultOpenHours": "09:00",
+                "defaultCloseHours": "17:00",
+                "saveHoursButtonText.$": "$.strings.saveAndFinish",
+                "editHoursButtonText.$": "$.strings.save",
+                "addressId.$": "$.models.substops[0].addressBundle.address.id",
+                "addressIdType": "AAS_ADDRESS_ID"
+            },
+            "Resource": "rabbit:onroad:AddBusinessHoursTask",
+            "ResultPath": "$.addBusinessHours",
+            "Next": "PersistBusinessHours"
+        },
+        "PersistBusinessHours": {
+            "Type": "Task",
+            "Parameters": {
+                "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].addressBundle.address.id)",
+                "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].substop.stopId)",
+                "businessHours.$": "$.addBusinessHours.businessHours"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:StoreStopTask",
+            "Next": "ReviewSummary"
+        },
+        "RecordMetrics": {
+            "Comment": "Record delivery metrics",
+            "Type": "Task",
+            "Parameters": {
+                "stopId.$": "$.models.substops[0].substop.stopId",
+                "stopType": "DELIVERY",
+                "addressId.$": "$.models.substops[0].addressBundle.address.id",
+                "workflowType": "STANDARD_DELIVERY",
+                "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+                "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+            "Next": "CreateFulfillmentUpdates"
+        },
+        "CreateFulfillmentUpdates": {
+            "Type": "Task",
+            "Comment": "Create fulfillment updates to send to stop execution state machine",
+            "Parameters": {
+                "fulfillmentBundles.$": "$.models.fulfillments",
+                "status": "COMPLETED"
+            },
+            "ResultPath": "$.workflowResult",
+            "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+            "Next": "ExitStateMachine"
+        },
+        "ExitStateMachine": {
+            "Type": "Pass",
+            "Parameters": {
+                "updatedFulfillments.$": "$.workflowResult"
+            },
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,41 @@
+{
+  "Comment": "ReplenishmentServiceWorkflowSubstopSelectionStateMachine",
+  "StartAt": "ConvertModelBundles",
+  "States": {
+    "ConvertModelBundles": {
+      "Type": "Task",
+      "Comment": "This task converts and replaces flat itinerary models, e.g. substops, into hierarchal models, e.g. SubstopBundles, in the input file",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.models",
+      "Next": "SelectFirstPendingSubstop"
+    },
+    "SelectFirstPendingSubstop": {
+      "Type": "Task",
+      "Parameters": {
+        "substops.$": "$.models.substops"
+      },
+      "Resource": "rabbit:amxlonroad:amazonbusinessservices:SelectFirstPendingSubstopTask",
+      "ResultPath": "$.firstPendingSubstop",
+      "Next": "LaunchReplenishmentServiceWorkflowStateMachine"
+    },
+    "LaunchReplenishmentServiceWorkflowStateMachine": {
+      "Comment": "Launch replenishment state machine",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "ReplenishmentServiceWorkflowStateMachine",
+        "stateMachineInput": {
+          "firstPendingSubstop.$": "$.firstPendingSubstop"
+        }
+      },
+      "ResultPath": "$.result",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "OutputPath": "$.result.workflowUpdates",
+      "End": true
+    }
+  }
+}

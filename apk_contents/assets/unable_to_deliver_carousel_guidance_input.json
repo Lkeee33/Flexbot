@@ -1,0 +1,83 @@
+{
+  "guidanceDocuments": [{
+    "UnableToDeliverCarouselGuidance": {
+      "carouselGuidanceType": "UNABLE_TO_DELIVER_GUIDANCE",
+      "guidanceId": "UnableToDeliver",
+      "suggestionId": "SimulationSuggestionID",
+      "carouselGuidancePages": [{
+        "header": "Before marking the package unable to deliver, remember to always:",
+        "primaryButtonText": "Next",
+        "hasExitButton": true,
+        "mediaContent": {
+          "type": "MAP"
+        },
+        "textContentSections": [{
+          "title": "Double check the address",
+          "body": "SAMPLE_ADDRESS",
+          "isContextualInformation": true
+        }]
+      },
+        {
+          "textContentSections": [{
+            "body": "SAMPLE_NOTES",
+            "title": "Read the delivery notes",
+            "buttonContent": {
+              "title": "View all notes",
+              "action": "VIEW_ALL_DELIVERY_NOTES"
+            },
+            "isContextualInformation": true
+          }],
+          "mediaContent": {
+            "mediaData": {
+              "image": {
+                "type": "FIXED_ASSET",
+                "resourceId": "unable_to_deliver_notes"
+              }
+            },
+            "type": "IMAGE"
+          },
+          "primaryButtonText": "Next",
+          "hasExitButton": true
+        },
+        {
+          "mediaContent": {
+            "mediaData": {
+              "image": {
+                "type": "FIXED_ASSET",
+                "resourceId": "unable_to_deliver_help"
+              }
+            },
+            "type": "IMAGE"
+          },
+          "primaryButtonText": "Continue",
+          "textContentSections": [{
+            "title": "If its between 8am-8pm, call the customer",
+            "buttonContent": {
+              "title": "Call the customer",
+              "action": "CALL_THE_CUSTOMER",
+              "icon": {
+                "type": "FIXED_ASSET",
+                "resourceId": "call_icon"
+              }
+            },
+            "isContextualInformation": false
+          },
+            {
+              "isContextualInformation": false,
+              "buttonContent": {
+                "icon": {
+                  "resourceId": "support_icon",
+                  "type": "FIXED_ASSET"
+                },
+                "title": "Call Support",
+                "action": "REQUEST_CALL_FROM_SUPPORT"
+              },
+              "title": "Contact Driver Support"
+            }
+          ],
+          "hasExitButton": true
+        }
+      ]
+    }
+  }]
+}

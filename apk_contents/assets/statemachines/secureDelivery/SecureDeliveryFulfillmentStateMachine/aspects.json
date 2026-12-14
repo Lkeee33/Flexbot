@@ -1,0 +1,324 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "LockFailedScreenWithOptionToSkipLockingWithCustomerPNV",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "LockFailedScreenWithoutOptionToSkipLockingWithCustomerPNV",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "LaunchSwitchToFallback",
+      "Style": "Default"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "LaunchProximityCheck",
+      "Style": "Default"
+    },
+    {
+      "Comment": "Call Support - Available throughout workflow",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareAction",
+        "DeliverPackages",
+        "LockFailedScreenWithOptionToSkipLockingWithCustomerPNV",
+        "LockFailedScreenWithoutOptionToSkipLockingWithCustomerPNV",
+        "ConfirmLock",
+        "ReviewSummary",
+        "ReviewPickupSummary"
+      ],
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallSupport",
+          "Priority": 1,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.itineraryModels.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.itineraryModels.fulfillments[*].packageBundle.package",
+                "isSecureDelivery": true
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Help Menu Items -CallCustomer, TextCustomer",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareAction",
+        "DeliverPackages"
+      ],
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallCustomer",
+          "Priority": 7,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {}
+            }
+          ],
+          "RestartOnResume": false
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuTextCustomer",
+          "Priority": 6,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "useInAppChat": false
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Help Menu Items -Problem with Delivery, Handed to customer",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareAction",
+        "DeliverPackages"
+      ],
+      "Predicate": {
+        "Not": {
+          "Variable": "$.workflowType",
+          "StringEquals": "SECURE_PICKUP"
+        }
+      },
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuProblemWithDelivery",
+          "Priority": 5,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SwitchToFallbackStateMachine",
+              "Parameters": {
+                "accessType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+                "action.$": "$.helpMenu.secureDeliveryLock.action",
+                "status.$": "$.helpMenu.secureDeliveryLock.status",
+                "accessPointFoundUnlocked.$": "$.states.accessPointFoundUnlocked",
+                "fallBackType": "PROBLEM_WITH_DELIVER",
+                "models.$": "$.secureDeliveryModels",
+                "itineraryModels.$": "$.itineraryModels",
+                "deliveryFlow": "SECURE_DELIVERY_FULFILLMENT",
+                "isRevampedGarageDeliveryFlow.$": "$.workflowResources.isRevampedGarageDeliveryFlow"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuHandedToCustomer",
+          "Priority": 3,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SwitchToFallbackStateMachine",
+              "Parameters": {
+                "accessType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+                "action.$": "$.helpMenu.secureDeliveryLock.action",
+                "status.$": "$.helpMenu.secureDeliveryLock.status",
+                "accessPointFoundUnlocked.$": "$.states.accessPointFoundUnlocked",
+                "fallBackType": "HANDED_TO_CUSTOMER",
+                "models.$": "$.secureDeliveryModels",
+                "itineraryModels.$": "$.itineraryModels",
+                "deliveryFlow": "SECURE_DELIVERY_FULFILLMENT",
+                "isRevampedGarageDeliveryFlow.$": "$.workflowResources.isRevampedGarageDeliveryFlow"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Help Menu Items -Problem with Pickup",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareAction",
+        "DeliverPackages"
+      ],
+      "Predicate": {
+        "Variable": "$.workflowType",
+        "StringEquals": "SECURE_PICKUP"
+      },
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuProblemWithPickup",
+          "Priority": 5,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SwitchToFallbackStateMachine",
+              "Parameters": {
+                "accessType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+                "action.$": "$.helpMenu.secureDeliveryLock.action",
+                "status.$": "$.helpMenu.secureDeliveryLock.status",
+                "accessPointFoundUnlocked.$": "$.states.accessPointFoundUnlocked",
+                "fallBackType": "PROBLEM_WITH_DELIVER",
+                "models.$": "$.secureDeliveryModels",
+                "itineraryModels.$": "$.itineraryModels",
+                "deliveryFlow": "SECURE_DELIVERY_FULFILLMENT",
+                "workflowType.$": "$.workflowType"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Help Menu Items -Picked up from customer",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareAction"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.workflowType",
+            "StringEquals": "SECURE_PICKUP"
+          },
+          {
+            "Variable": "$.pickedUpFromCustomer.shouldShowPickedUpFromCustomer",
+            "IsPresent": true
+          },
+          {
+            "Variable": "$.pickedUpFromCustomer.shouldShowPickedUpFromCustomer",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuPickedUpFromCustomer",
+          "Priority": 0,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SwitchToFallbackStateMachine",
+              "Parameters": {
+                "accessType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+                "fallBackType": "PICKED_UP_FROM_CUSTOMER",
+                "models.$": "$.secureDeliveryModels",
+                "itineraryModels.$": "$.itineraryModels",
+                "deliveryFlow": "SECURE_DELIVERY_FULFILLMENT",
+                "workflowType.$": "$.workflowType"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Garage Pickup Carousel Guidance Help Menu Items - Available throughout garage PrepareAction state.",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareAction",
+        "DeliverPackages"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+            "StringEquals": "GARAGE"
+          },
+          {
+            "Variable": "$.secureDeliveryGuidanceOptions.secureDeliveryCarouselGuidance",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.workflowType",
+            "StringEquals": "SECURE_PICKUP"
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "garagePickupInstructions",
+          "Priority": 4,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureDeliveryGarageCarouselGuidanceStateMachine",
+              "Parameters": {
+                "workflowType" : "SECURE_PICKUP"
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Garage Delivery Carousel Guidance Help Menu Items - Available throughout garage PrepareAction state",
+      "Type": "HelpMenu",
+      "States": [
+        "PrepareAction",
+        "DeliverPackages"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+            "StringEquals": "GARAGE"
+          },
+          {
+            "Variable": "$.secureDeliveryGuidanceOptions.secureDeliveryCarouselGuidance",
+            "BooleanEquals": true
+          },
+          {
+            "Not": {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_PICKUP"
+            }
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "garageDeliveryInstructions",
+          "Priority": 4,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureDeliveryGarageCarouselGuidanceStateMachine",
+              "Parameters": {
+                "workflowType" : "SECURE_DELIVERY"
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "Aspects": [
+    {
+      "Comment": "Call Amazon Key Support - Available throughout workflow",
+      "Type": "HelpMenu",
+      "States": [
+        "RequirePINValidation",
+        "ConfirmPINValidationResult"
+      ],
+      "Predicate": {
+        "Variable": "$.PINAttributes.requester",
+        "StringEquals": "SECURE_DELIVERY"
+      },
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallSupport",
+          "Priority": 1,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.modelBundles.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.modelBundles.fulfillments[*].packageBundle.package",
+                "isSecureDelivery": true
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Call Support - Available throughout workflow",
+      "Type": "HelpMenu",
+      "States": [
+        "RequirePINValidation",
+        "ConfirmPINValidationResult"
+      ],
+      "Predicate": {
+        "Not": {
+          "Variable": "$.PINAttributes.requester",
+          "StringEquals": "SECURE_DELIVERY"
+        }
+      },
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallSupport",
+          "Priority": 1,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.modelBundles.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.modelBundles.fulfillments[*].packageBundle.package",
+                "isSecureDelivery": false
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Help menu option CallCustomer and TextCustomer for Require PIN Validation Screen",
+      "Type": "HelpMenu",
+      "States": [
+        "RequirePINValidation"
+      ],
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallCustomer",
+          "Priority": 4,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {}
+            }
+          ],
+          "RestartOnResume": false
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuTextCustomer",
+          "Priority": 3,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "useInAppChat": false
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Help menu option Unable To Verify Phone Number for Require PIN Validation Screen",
+      "Type": "HelpMenu",
+      "States": [
+        "RequirePINValidation"
+      ],
+      "Predicate": {
+        "Variable": "$.PINType",
+        "StringEquals": "PHONE_NUMBER"
+      },
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryUnableToVerifyPhoneNumber",
+          "CaptionKey": "secureDeliveryHelpMenuUnableToVerifyPhoneNumberCaption",
+          "Priority": 2,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RequirePINValidationFallbackStateMachine",
+              "Parameters": {
+                "modelBundles.$": "$.modelBundles",
+                "PINType.$": "$.PINType",
+                "PINAttributes.$": "$.PINAttributes",
+                "commonAttributes.$": "$.commonAttributes"
+              },
+              "Output": "$.requirePINValidation"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "tables": [
+    "offlineModeState",
+    "offlineModeGuardrailFeatureEnabled"
+  ],
+  "queries": [
+    {
+      "name": "SelectOfflineModeGuardrailState",
+      "query": {
+        "queries": [
+          {
+            "table": "offlineModeState",
+            "predicates": [
+              {
+                "operands": [
+                  "id",
+                  "OFFLINE_MODE_STATE"
+                ],
+                "type": "eq"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "SelectOfflineModeGuardrailFeatureEnabled",
+      "query": {
+        "queries": [
+          {
+            "table": "offlineModeGuardrailFeatureEnabled",
+            "predicates": [
+              {
+                "operands": [
+                  "id",
+                  "OFFLINE_MODE_GUARDRAIL_FEATURE_STATE"
+                ],
+                "type": "eq"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

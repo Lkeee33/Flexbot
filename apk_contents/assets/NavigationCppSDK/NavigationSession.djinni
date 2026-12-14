@@ -1,0 +1,55 @@
+@extern "../yaml/NavigationCppModel.yaml"
+@extern "../yaml/LocationCppSDK.yaml"
+@extern "../yaml/LocationCppModel.yaml"
+
+# Tracks navigation-related session state
+SessionNavigationState = interface +c {
+    # Gets the last-snapped position of the last-navigated route
+    get_previous_position(): optional<GPSLocation>;
+
+    # Sets the last-snapped position of the last-navigated route
+    set_previous_position(position: optional<GPSLocation>);
+
+    # Gets the last known traversed segments by the transporter from last-navigated route
+    get_last_known_traversed_segments(): optional<ECRouteOriginSegments>;
+
+    # Sets the last known traversed segments by the transporter from current navigating route
+    set_last_known_traversed_segment(segmentId: i64, datasetId: string);
+
+    # Resets the last known traversed segments by the transporter from current navigating route 
+    reset_last_known_traversed_segments();
+
+    # Notifies the session that device sensor data has been received
+    received_sensor_data(data: SensorDataPackage);
+
+    # Notifies the session that a sensor data-derived event has occurred
+    received_sensor_derived_event(event: SensorDerivedEvent);
+
+    # Update the sensor data cache
+    update_sensor_data_cache(data: SensorDataPackage);
+
+    # Notifies the session that device sensor data has been received
+    get_sensor_data_cache(max_elements: i32): list<IMUData>;
+
+    get_planned_stop(): optional<ElCaminoPlannedStop>;
+    get_previous_planned_stop(): optional<ElCaminoPlannedStop>;
+    set_previous_planned_stop(planned_stop: ElCaminoPlannedStop);
+    reset_previous_planned_stop();
+    set_current_planned_stop_to_previous_planned_stop();
+
+	get_last_known_snapped_location(): optional<ECRoadNetworkLocation>;
+	set_last_known_snapped_location(snappedLocation: optional<ECRoadNetworkLocation>);
+
+    # Gets the current route id
+    get_current_route_id(): optional<string>;
+
+    # Sets the current route id
+    set_current_route_id(route_id: optional<string>);
+
+    # Gets the current route id
+    get_previous_route_id(): optional<string>;
+
+    # Sets the current route id
+    set_previous_route_id();
+
+}

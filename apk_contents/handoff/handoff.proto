@@ -1,0 +1,116 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.handoff;
+
+import "stop/stop.proto";
+
+/**
+ * Represents a single scan or unscan event recorded during a communication gap.
+ * Used for event-log replay during state reconciliation.
+ */
+message ScanEvent {
+    enum EventType {
+        SCAN = 0;
+        UNSCAN = 1;
+    }
+    EventType event_type = 1;
+    string barcode = 2;
+    int64 timestamp = 3;
+    string device_id = 4;
+}
+
+/**
+ * A timestamped snapshot of workflow progress that can be exchanged between
+ * Rabbit and a Connected Device to enable continuity across disruptions.
+ */
+message HandoffState {
+    int32 protocol_version = 1;
+    string stop_id = 2;
+    int64 timestamp = 3;
+    repeated string scanned_barcodes = 4;
+    repeated string completed_substop_ids = 5;
+    repeated PendingAction pending_actions = 6;
+    com.amazon.jackjack.datamodels.stop.Stop full_stop_data = 7;
+    string device_id = 8;
+    repeated ScanEvent scan_events = 9;
+}
+
+/**
+ * A pending delivery action that has not yet been completed.
+ */
+message PendingAction {
+    string action_type = 1;
+    string substop_id = 2;
+    map<string, string> metadata = 3;
+}
+
+/**
+ * A structured request from a Connected Device asking Rabbit to launch
+ * a specific workflow screen (e.g., geofence override, signature capture).
+ */
+message HandoffIntent {
+    string intent_id = 1;
+    string workflow_type = 2;
+    string stop_id = 3;
+    string substop_id = 4;
+    map<string, string> context_params = 5;
+    int64 timestamp = 6;
+}
+
+/**
+ * Acknowledgment from Rabbit after receiving a HandoffIntent.
+ */
+message HandoffIntentAck {
+    string intent_id = 1;
+    bool success = 2;
+    bool queued = 3;
+    string error_message = 4;
+}
+
+/**
+ * Request to initiate state reconciliation, carrying the sender's local state.
+ */
+message ReconciliationRequest {
+    HandoffState local_state = 1;
+    int32 protocol_version = 2;
+}
+
+/**
+ * Response to a reconciliation request, carrying the merged/reconciled state.
+ */
+message ReconciliationResponse {
+    enum Outcome {
+        ACCEPT_CONNECTED_DEVICE = 0;
+        ACCEPT_RABBIT = 1;
+        NO_CHANGE = 2;
+        FAILED = 3;
+    }
+    Outcome outcome = 1;
+    HandoffState reconciled_state = 2;
+    string error_message = 3;
+}
+
+/**
+ * Advertises the range of handoff protocol versions a device supports.
+ * Used during session handshake for version negotiation.
+ */
+message HandoffProtocolCapability {
+    int32 min_supported_version = 1;
+    int32 max_supported_version = 2;
+}
+
+/**
+ * Bidirectional signal for Device Activity State management.
+ * Either device can claim ACTIVE; conflicts resolved via LWW by timestamp.
+ */
+message DeviceActivityStateSignal {
+    enum ClaimState {
+        ACTIVE = 0;
+        INACTIVE = 1;
+    }
+    ClaimState claim_state = 1;
+    int64 claim_timestamp = 2;
+    string sender_device_id = 3;
+    string target_device_id = 4;
+    string activity_scope = 5;
+}

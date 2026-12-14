@@ -1,0 +1,54 @@
+{
+  "module": "transportermotivation",
+  "extensions": [
+    {
+      "id" : "com.amazon.rabbit.android.transportermotivation.TransporterMotivationDataSynchronizer",
+      "extensionPointId" : "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config" : {
+        "dataType" : "StateMachine",
+        "arn": "rabbit:transporterMotivation:TransporterMotivationStateMachineDataSynchronizer",
+        "source" : "com.amazon.rabbit.android.motivation.data.synchronizer.TransporterMotivationStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.transportermotivation.dynamiccontent",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:transporterMotivation:DynamicContent",
+        "builder": "com.amazon.rabbit.android.motivation.presentation.dynamiccontent.DynamicContentTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.transportermotivation.download.imagecaching",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:transporterMotivation:ImageCachingTask",
+        "builder": "com.amazon.rabbit.android.motivation.download.imagecaching.ImageCachingTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.transportermotivation.dynamiccontent.imagecleanup",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:transporterMotivation:ImageCacheCleanupTask",
+        "builder": "com.amazon.rabbit.android.motivation.presentation.dynamiccontent.imagecleanup.ImageCleanupTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.transportermotivation.tasks.validateconditions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:transporterMotivation:ValidateConditions",
+        "builder": "com.amazon.rabbit.android.motivation.tasks.ValidateConditionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.transportermotivation.tasks.fetchitineraryidentifier",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:transporterMotivation:FetchItineraryIdentifierTask",
+        "class": "com.amazon.rabbit.android.motivation.tasks.FetchItineraryIdentifierTask"
+      }
+    }
+  ]
+}

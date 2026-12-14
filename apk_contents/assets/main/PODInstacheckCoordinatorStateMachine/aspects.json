@@ -1,0 +1,14 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchPhotoOnDelivery",
+            "Style": "Default"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchInstacheckLoadModel",
+            "Style": "Modal"
+        }
+    ]
+}

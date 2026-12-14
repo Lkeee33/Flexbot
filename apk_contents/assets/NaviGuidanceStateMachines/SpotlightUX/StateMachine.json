@@ -1,0 +1,16 @@
+{
+  "StartAt": "ShowNaviGuidance",
+  "States":
+  {
+    "ShowNaviGuidance": {
+      "Type": "Task",
+      "InputPath": "$.launchNaviGuidanceRequest.guidanceContent",
+      "Parameters": {
+        "guidanceDocuments.$": "$.guidanceDocuments",
+        "workflowType.$": "$.guidanceWorkflowType"
+      },
+      "Resource":"rabbit:guidance:ShowSpotlight",
+      "End": true
+    }
+  }
+}

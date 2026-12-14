@@ -1,0 +1,30 @@
+{
+  "module": "geofence",
+  "comment": "Please register task handlers in alphabetical order by your unique task name, the name after the second colon in the arn",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.geofence.CheckGeofenceEnforcement",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:geofence:CheckGeofenceEnforcementTask",
+        "builder": "com.amazon.rabbit.android.geofence.bric.checkgeofenceenforcement.taskhandler.CheckGeofenceEnforcementTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.geofenceshown.getGeofenceShown",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:geofence:GetGeofenceShownStatus",
+        "class": "com.amazon.rabbit.android.geofence.geofenceshown.GetGeofenceShownStatusTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.geofenceshown.putGeofenceShown",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:geofence:PutGeofenceShownStatus",
+        "class": "com.amazon.rabbit.android.geofence.geofenceshown.PutGeofenceShownStatusTask"
+      }
+    }
+  ]
+}

@@ -1,0 +1,735 @@
+{
+    "StartAt": "HandleHelpMenuRestart",
+    "States": {
+        "HandleHelpMenuRestart": {
+            "Type": "Choice",
+            "Comment": "Checks whether the state machine is starting because of unable to take photo completing",
+            "Choices": [
+                {
+                    "Variable": "$.Lifecycle",
+                    "StringEquals": "Restart",
+                    "Next": "CompilePhotoNotTakenResult"
+                }
+            ],
+            "Default": "GetStartTime"
+        },
+        "GetStartTime": {
+            "Type": "Pass",
+            "Parameters": {
+                "value2.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+            },
+            "ResultPath": "$.metricTimer",
+            "Next": "WhichPhotoCaptureFTUXType"
+        },
+        "WhichPhotoCaptureFTUXType": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.isTriggeredDueToAdaptiveGuardrails",
+                            "BooleanEquals": true
+                        },
+                        {
+                            "Variable": "$.isAdaptiveGuardrailsPODFtuxEnabled",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "SetAdaptiveGuardrailsPhotoCaptureFTUXType"
+                },
+                {
+                    "Variable": "$.isSimultaneousDelivery",
+                    "BooleanEquals": true,
+                    "Next": "SetSimultaneousPhotoCaptureFTUXType"
+                },
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.selectedReasonCode",
+                            "StringEquals": "DELIVERED_TO_MAIL_SLOT"
+                        },
+                        {
+                            "Variable": "$.selectedReasonCode",
+                            "StringEquals": "DELIVERED_TO_DELIVERY_BOX"
+                        }
+                    ],
+                    "Next": "SetMailSlotPhotoCaptureFTUXType"
+                }
+            ],
+            "Default": "InitializeStrings"
+        },
+        "SetAdaptiveGuardrailsPhotoCaptureFTUXType": {
+            "Type": "Pass",
+            "Result": "ADAPTIVE_GUARDRAILS",
+            "ResultPath": "$.ftuxType",
+            "Next": "ShowPhotoCaptureFTUX"
+        },
+        "SetSimultaneousPhotoCaptureFTUXType": {
+            "Type": "Pass",
+            "Result": "SIMULTANEOUS",
+            "ResultPath": "$.ftuxType",
+            "Next": "ShowPhotoCaptureFTUX"
+        },
+        "SetMailSlotPhotoCaptureFTUXType": {
+            "Type": "Pass",
+            "Result": "MAIL_SLOT",
+            "ResultPath": "$.ftuxType",
+            "Next": "ShowPhotoCaptureFTUX"
+        },
+        "ShowPhotoCaptureFTUX": {
+            "Type": "Task",
+            "Parameters": {
+                "photoCaptureFTUXType.$": "$.ftuxType",
+                "stopId.$": "$.stopId"
+            },
+            "Resource": "rabbit:pod:ShowPhotoCaptureFTUXTask",
+            "ResultPath": "$.garbage",
+            "Next": "InitializeStrings"
+        },
+        "InitializeStrings": {
+            "Type": "Pass",
+            "Comment": "Listing string resource keys to be localized",
+            "Parameters": {
+                "contentToBeLocalized": [
+                    "photoTitle"
+                ]
+            },
+            "ResultPath": "$.strings",
+            "Next": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+            "Type": "Task",
+            "Comment": "Get translated strings from the resource keys",
+            "Parameters": {
+                "stringResNames.$": "$.strings.contentToBeLocalized"
+            },
+            "ResultPath": "$.strings",
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "Next": "InitializeRetakeCount"
+        },
+        "InitializeRetakeCount": {
+            "Type": "Pass",
+            "Comment": "Set retake count as 0",
+            "Parameters": {
+                "retakeCount": 0
+            },
+            "ResultPath": "$.confirmPhoto",
+            "Next": "InitializeInstacheckRetakeCount"
+        },
+        "InitializeInstacheckRetakeCount": {
+            "Type": "Pass",
+            "Comment": "Set Instacheck retake count to 0",
+            "Parameters": {
+                "instacheckRetakeCount": 0
+            },
+            "ResultPath": "$.instacheckRetake",
+            "Next": "GeneratePhotoId"
+        },
+        "GeneratePhotoId": {
+            "Type": "Pass",
+            "Comment": "Generate ids for photo and photo metadata",
+            "Parameters": {
+                "id.$": "States.Format('pod_{}', $.stopId)",
+                "metadataId.$": "States.Format('pod_metadata_{}', $.stopId)",
+                "uniquePhotoId.$": "States.UUID()"
+            },
+            "ResultPath": "$.photoId",
+            "Next": "SetMetric"
+        },
+        "SetMetric": {
+            "Type": "Pass",
+            "Comment": "Set user_completed_photo metric",
+            "Parameters": {
+                "eventName": "user_completed_photoondelivery",
+                "attributes": {
+                    "STOP_ID.$": "$.stopId",
+                    "REASON_CODE.$": "$.selectedReasonCode",
+                    "BUSINESS_TYPE.$": "$.programType",
+                    "PHOTO_TYPE.$": "$.imageType",
+                    "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                    "SUBSTOP_KEY.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.substopKeys)",
+                    "WORKFLOW_TYPE.$": "$.workflowType"
+                }
+            },
+            "ResultPath": "$.completionMetric",
+            "Next": "TakePhotoOnDeliveryWithAutoReasonSelection"
+        },
+        "TakePhotoOnDeliveryWithAutoReasonSelection": {
+            "Type": "Task",
+            "Comment": "Prompt the user to take a photo of the delivery",
+            "Parameters": {
+                "title.$": "$.strings.photoTitle",
+                "photoId.$": "$.photoId.id",
+                "photoMetadataId.$": "$.photoId.metadataId",
+                "imageType.$": "$.imageType",
+                "contractIds.$": "$.contractIds",
+                "workflowType.$": "$.workflowType",
+                "selectedReasonCode.$": "$.selectedReasonCode",
+                "programType.$": "$.programType",
+                "placeId.$": "$.placeId",
+                "stopId.$": "$.stopId",
+                "mapsToolbarContract.$": "$.mapsToolbarContract",
+                "isRoarImage": false,
+                "isSimultaneousDelivery.$": "$.isSimultaneousDelivery",
+                "autoReasonSelectionContract.$": "$.autoReasonSelectionContract",
+                "stopBundle.$": "$.stopBundle",
+                "height": "640",
+                "width": "480"
+            },
+            "ResultPath": "$.takePhoto",
+            "Resource": "rabbit:delivery:TakePhotoOnDeliveryWithAutoReasonSelection",
+            "Next": "WasPhotoTaken"
+        },
+        "WasPhotoTaken": {
+            "Type": "Choice",
+            "Comment": "Check whether the user was able to take a photo or not",
+            "Choices": [
+                {
+                    "Variable": "$.takePhoto.action",
+                    "StringEquals": "PHOTO_CAPTURED",
+                    "Next": "IsEgregiousDeliveryModelEnabled"
+                },
+                {
+                    "Variable": "$.takePhoto.action",
+                    "StringEquals": "PHOTO_CAPTURE_FAILED",
+                    "Next": "GetStopTimeForFailure"
+                },
+                {
+                    "Variable": "$.takePhoto.action",
+                    "StringEquals": "NAVIGATE_TO_REASON_SELECTION",
+                    "Next": "CompileNavigateToReasonSelectionResult"
+                },
+                {
+                    "Variable": "$.takePhoto.action",
+                    "StringEquals": "GUIDANCE_IMAGE_CLICKED",
+                    "Next": "ConvertGuidancePhotoAttributes"
+                },
+                {
+                    "Variable": "$.takePhoto.action",
+                    "StringEquals": "OPEN_MAP",
+                    "Next": "LaunchMapStateMachine"
+                }
+            ]
+        },
+        "LaunchMapStateMachine": {
+            "Type": "Task",
+            "Comment": "Show Last Hundred Yards Staging Maps Screen",
+            "Parameters": {
+                "stateMachineName": "LaunchMapStateMachine",
+                "stateMachineInput": {
+                    "stopId.$": "$.stopId"
+                }
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "TakePhotoOnDeliveryWithAutoReasonSelection"
+        },
+        "GetStopTimeForFailure": {
+            "Type": "Pass",
+            "Parameters": {
+                "operation": "SUBTRACT",
+                "value2.$": "$.metricTimer.value2",
+                "value1.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+            },
+            "ResultPath": "$.metricTimer",
+            "Next": "SetFailureReason"
+        },
+        "SetFailureReason": {
+            "Type": "Pass",
+            "Comment": "Add FAILURE_REASON to completionMetric attributes",
+            "InputPath": "$.takePhoto.errorMessage",
+            "ResultPath": "$.completionMetric.attributes.FAILURE_REASON",
+            "Next": "RecordMetricFailure"
+        },
+        "RecordMetricFailure": {
+            "Type": "Task",
+            "Comment": "Record user_completed_photo metric with failure",
+            "Parameters": {
+                "attributeToBatch": "TRANSPORT_REQUEST_ID",
+                "valuesToBatch.$": "$.contractIds",
+                "events": [
+                    {
+                        "eventName.$": "$.completionMetric.eventName",
+                        "attributes.$": "$.completionMetric.attributes",
+                        "metrics": {
+                            "DURATION.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.metricTimer)",
+                            "SUCCESS": 0.0
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "Next": "CompilePhotoNotTakenResult"
+        },
+        "CompilePhotoNotTakenResult": {
+            "Type": "Pass",
+            "Comment": "Set podStatus as false for parent's ease of access",
+            "Parameters": {
+                "podStatus": "SKIPPED"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "IsInstaCheckEnabledForCleanup"
+        },
+        "GetStopTimeForSuccess": {
+            "Type": "Pass",
+            "Parameters": {
+                "operation": "SUBTRACT",
+                "value2.$": "$.metricTimer.value2",
+                "value1.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+            },
+            "ResultPath": "$.metricTimer",
+            "Next": "RecordMetricSuccess"
+        },
+        "RecordMetricSuccess": {
+            "Type": "Task",
+            "Comment": "Record user_completed_photo metric with success",
+            "Parameters": {
+                "attributeToBatch": "TRANSPORT_REQUEST_ID",
+                "valuesToBatch.$": "$.contractIds",
+                "events": [
+                    {
+                        "eventName.$": "$.completionMetric.eventName",
+                        "attributes.$": "$.completionMetric.attributes",
+                        "metrics": {
+                            "DURATION.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.metricTimer)",
+                            "SUCCESS": 1.0,
+                            "RETAKE_COUNT.$": "$.confirmPhoto.retakeCount"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "Next": "CompilePhotoTakenResult"
+        },
+        "CompilePhotoTakenResult": {
+            "Type": "Pass",
+            "Comment": "Set podStatus as SUCCESS and share the photo ids",
+            "Parameters": {
+                "podStatus": "SUCCESS",
+                "photoId.$": "$.photoId.id",
+                "photoMetadataId.$": "$.photoId.metadataId",
+                "instacheck.$": "$.instacheckResult",
+                "instacheckRetakeCount.$": "$.instacheckRetake.instacheckRetakeCount"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "IsEgregiousDeliveryModelEnabled": {
+            "Type": "Choice",
+            "Comment": "Decides whether to run inference on the photo using an egregious delivery model.",
+            "Choices": [
+                {
+                    "Variable": "$.featureFlags.isBodhiModelEnabled",
+                    "BooleanEquals": true,
+                    "Next": "ShouldDisableModelForSimultaneousDelivery"
+                }
+            ],
+            "Default": "GetStopTimeForSuccess"
+        },
+        "ShouldDisableModelForSimultaneousDelivery": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.featureFlags.isEgregiousDeliveryModelEnabledForSimultaneousDeliveries",
+                            "BooleanEquals": false
+                        },
+                        {
+                            "Variable": "$.isSimultaneousDelivery",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "GetStopTimeForSuccess"
+                }
+            ],
+            "Default": "ShouldDisableModelForMailSlotDelivery"
+        },
+        "ShouldDisableModelForMailSlotDelivery": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.featureFlags.isEgregiousDeliveryModelEnabledForMailSlotDeliveries",
+                            "BooleanEquals": false
+                        },
+                        {
+                            "Variable": "$.selectedReasonCode",
+                            "StringEquals": "DELIVERED_TO_MAIL_SLOT"
+                        }
+                    ],
+                    "Next": "GetStopTimeForSuccess"
+                }
+            ],
+            "Default": "ShouldDisableModelForDeliveryBoxDelivery"
+        },
+        "ShouldDisableModelForDeliveryBoxDelivery": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.featureFlags.isEgregiousDeliveryModelEnabledForMailSlotDeliveries",
+                            "BooleanEquals": false
+                        },
+                        {
+                            "Variable": "$.selectedReasonCode",
+                            "StringEquals": "DELIVERED_TO_DELIVERY_BOX"
+                        }
+                    ],
+                    "Next": "GetStopTimeForSuccess"
+                }
+            ],
+            "Default": "LaunchImageProcessing"
+        },
+        "LaunchImageProcessing": {
+            "Type": "Task",
+            "Comment": "Launch child state machine to enforce Instacheck softblock",
+            "Parameters": {
+                "stateMachineName": "InstacheckEgregiousImageProcessingStateMachine",
+                "stateMachineInput": {
+                    "photoId.$": "$.photoId.id",
+                    "uniquePhotoId.$": "$.photoId.uniquePhotoId",
+                    "stopId.$": "$.stopId",
+                    "addressId.$": "$.addressId",
+                    "isSimultaneousDelivery.$": "$.isSimultaneousDelivery",
+                    "cdpReasonCodes.$": "$.cdpReasonCodes",
+                    "transporterId.$": "$.transporterId",
+                    "scannableIds.$": "$.scannableIds",
+                    "contractIds.$": "$.contractIds",
+                    "cacheType": "PHOTO_ON_DELIVERY",
+                    "source": "PHOTO_ON_DELIVERY",
+                    "guardrailBusinessType.$": "$.guardrailBusinessType"
+                },
+                "launchInBackground": true
+            },
+            "ResultPath": "$.egregiousImageResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "CheckModelResult"
+        },
+        "CheckModelResult": {
+            "Type": "Choice",
+            "Comment": "Check result of ML model and proceed to next step",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.egregiousImageResult.modelResult",
+                            "StringEquals": "SUCCESS"
+                        },
+                        {
+                            "Variable": "$.egregiousImageResult.photoFeedback",
+                            "IsPresent": false
+                        },
+                        {
+                            "Variable": "$.egregiousImageResult.photoFeedback",
+                            "IsNull": true
+                        }
+                    ],
+                    "Next": "CompileModelResult"
+                },
+                {
+                    "And": [
+                        {
+                            "Variable": "$.egregiousImageResult.photoFeedback",
+                            "StringEquals": "LOCATION_MAILROOM_MISMATCH"
+                        },
+                        {
+                            "Variable": "$.featureFlags.isCdpMailroomSoftblockEnabled",
+                            "BooleanEquals": false
+                        }
+                    ],
+                    "Comment": "CDP shadow mode (T2): verdict reported, softblock suppressed. T1/T3 fall through to the Bodhi softblock branch below.",
+                    "Next": "CompileModelResult"
+                },
+                {
+                    "Variable": "$.featureFlags.isBodhiModelSoftblockEnabled",
+                    "BooleanEquals": true,
+                    "Next": "ShouldDisableEgregiousDeliverySoftblockForSimultaneousDelivery"
+                }
+            ],
+            "Default": "CompileModelResult"
+        },
+        "ShouldDisableEgregiousDeliverySoftblockForSimultaneousDelivery": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.featureFlags.isEgregiousDeliverySoftblockEnabledForSimultaneousDeliveries",
+                            "BooleanEquals": false
+                        },
+                        {
+                            "Variable": "$.isSimultaneousDelivery",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "CompileModelResult"
+                }
+            ],
+            "Default": "ShouldDisableEgregiousDeliverySoftblockForMailSlotDelivery"
+        },
+        "ShouldDisableEgregiousDeliverySoftblockForMailSlotDelivery": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.featureFlags.isEgregiousDeliverySoftblockEnabledForMailSlotDeliveries",
+                            "BooleanEquals": false
+                        },
+                        {
+                            "Variable": "$.selectedReasonCode",
+                            "StringEquals": "DELIVERED_TO_MAIL_SLOT"
+                        }
+                    ],
+                    "Next": "CompileModelResult"
+                }
+            ],
+            "Default": "ShouldDisableEgregiousDeliverySoftblockForDeliveryBoxDelivery"
+        },
+        "ShouldDisableEgregiousDeliverySoftblockForDeliveryBoxDelivery": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.featureFlags.isEgregiousDeliverySoftblockEnabledForMailSlotDeliveries",
+                            "BooleanEquals": false
+                        },
+                        {
+                            "Variable": "$.selectedReasonCode",
+                            "StringEquals": "DELIVERED_TO_DELIVERY_BOX"
+                        }
+                    ],
+                    "Next": "CompileModelResult"
+                }
+            ],
+            "Default": "LaunchInstaCheckEgregiousDeliverySoftblock"
+        },
+        "CompileModelResult": {
+            "Type": "Pass",
+            "Comment": "Compile the result and bypass softblock",
+            "Parameters": {
+                "action": "USE_PHOTO",
+                "modelResultData.$": "$.egregiousImageResult.modelResultData",
+                "modelVersion.$": "$.egregiousImageResult.modelResultData.modelVersion",
+                "modelScores.$": "$.egregiousImageResult.modelScores"
+            },
+            "ResultPath": "$.instacheckResult",
+            "Next": "RetrieveRetakeCountResult"
+        },
+        "LaunchInstaCheckEgregiousDeliverySoftblock": {
+            "Type": "Task",
+            "Comment": "Launch child state machine to enforce Instacheck softblock",
+            "Parameters": {
+                "stateMachineName": "InstacheckEgregiousDeliveryUIStateMachine",
+                "stateMachineInput": {
+                    "addressId.$": "$.addressId",
+                    "stopId.$": "$.stopId",
+                    "scannableIds.$": "$.scannableIds",
+                    "contractIds.$": "$.contractIds",
+                    "orderId.$": "$.orderId",
+                    "photoId.$": "$.photoId.id",
+                    "reportIssueOptions.$": "$.instacheckPhotoFeedbackOverrideOptions",
+                    "questionText.$": "$.instacheckPhotoFeedbackOverrideQuestionText",
+                    "continueButtonText.$": "$.instacheckPhotoFeedbackOverrideContinueButtonText",
+                    "orderNotesInfoListConstructs.$": "$.orderNotesInfoListConstructs",
+                    "substopBundles.$": "$.stopBundle.substopBundles",
+                    "substopIds.$": "$.substopKeys",
+                    "useInAppChat.$": "$.useInAppChat",
+                    "workflowType": "INSTACHECK_FEATURE_TYPE",
+                    "helpOptionGroup.$": "$.helpOptionGroup",
+                    "egregiousImageResult.$": "$.egregiousImageResult",
+                    "cacheType": "PHOTO_ON_DELIVERY",
+                    "source": "PHOTO_ON_DELIVERY"
+                }
+            },
+            "ResultPath": "$.instacheckResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "RetrieveRetakeCountResult"
+        },
+        "RetrieveRetakeCountResult": {
+            "Comment": "Retrieve Instacheck retake count from data store.",
+            "Type": "Task",
+            "Parameters": {
+                "queries": [
+                    {
+                        "table": "retake",
+                        "predicates": [
+                            {
+                                "operands.$": "States.Array('id', $.stopId)",
+                                "type": "eq"
+                            }
+                        ],
+                        "type": ""
+                    }
+                ]
+            },
+            "Resource": "rabbit:Select",
+            "ResultPath": "$.retakeCountResult",
+            "Next": "CheckRetakeCountIsPresent"
+        },
+        "CheckRetakeCountIsPresent": {
+            "Type": "Choice",
+            "Comment": "Check if Instacheck retake count from data store is present",
+            "Choices": [
+                {
+                    "Variable": "$.retakeCountResult.records[0].data[0]",
+                    "IsPresent": false,
+                    "Next": "EvaluateInstaCheckResult"
+                }
+            ],
+            "Default": "ParseRetakeCountResult"
+        },
+        "ParseRetakeCountResult": {
+            "Type": "Pass",
+            "Comment": "Parse Instacheck retake count result into readable content",
+            "Parameters": {
+                "instacheckRetakeCount.$": "$.retakeCountResult.records[0].data[0].instacheckRetakeCount"
+            },
+            "ResultPath": "$.instacheckRetake",
+            "Next": "EvaluateInstaCheckResult"
+        },
+        "EvaluateInstaCheckResult": {
+            "Type": "Choice",
+            "Comment": "Check if Instacheck completed or we need to retake",
+            "Choices": [
+                {
+                    "Variable": "$.instacheckResult.action",
+                    "StringEquals": "RETAKE_PHOTO",
+                    "Next": "IncrementRetakeCount"
+                },
+                {
+                    "Variable": "$.instacheckResult.action",
+                    "StringEquals": "USE_PHOTO",
+                    "Next": "CleanUpInstacheckModel"
+                }
+            ]
+        },
+        "IncrementRetakeCount": {
+            "Type": "Pass",
+            "Comment": "Increment Instacheck retake count by 1",
+            "Parameters": {
+                "instacheckRetakeCount.$": "Rabbit.Task('rabbit:common:CountIncrementer', $.instacheckRetake.instacheckRetakeCount)"
+            },
+            "ResultPath": "$.instacheckRetake",
+            "Next": "CreateRetakeCountMessage"
+        },
+        "CreateRetakeCountMessage": {
+            "Type": "Pass",
+            "Comment": "Create Instacheck retake count message",
+            "Parameters": {
+                "id.$": "$.stopId",
+                "instacheckRetakeCount.$": "$.instacheckRetake.instacheckRetakeCount"
+            },
+            "ResultPath": "$.retakeCountMessage",
+            "Next": "SendRetakeCountMessage"
+        },
+        "SendRetakeCountMessage": {
+            "Type": "Task",
+            "Comment": "Update Instacheck retake count on data store.",
+            "Parameters": {
+                "records": [
+                    {
+                        "metadata": {
+                            "table": "retake"
+                        },
+                        "data.$": "States.Array($.retakeCountMessage)"
+                    }
+                ]
+            },
+            "Resource": "rabbit:Upsert",
+            "ResultPath": "$.unused",
+            "Next": "TakePhotoOnDeliveryWithAutoReasonSelection"
+        },
+        "CleanUpInstacheckModel": {
+            "Type": "Task",
+            "Comment": "Cleans up ML Model from memory",
+            "Parameters": {
+                "stopId.$": "$.stopId"
+            },
+            "Resource": "rabbit:instacheck:EgregiousDeliveryCleanUpModelTask",
+            "ResultPath": "$.unused",
+            "Next": "GetStopTimeForSuccess"
+        },
+        "IsInstaCheckEnabledForCleanup": {
+            "Type": "Choice",
+            "Comment": "Check if model needs to be cleaned up",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.featureFlags.isInstacheckEnabled",
+                            "BooleanEquals": true
+                        },
+                        {
+                            "Variable": "$.featureFlags.isBodhiModelEnabled",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "CleanUpInstacheckModelForPhotoNotTaken"
+                }
+            ],
+            "Default": "ForwardResult"
+        },
+        "CleanUpInstacheckModelForPhotoNotTaken": {
+            "Type": "Task",
+            "Comment": "Cleans up ML Model from memory when navigating back out of the flow, skips metric tracking",
+            "Parameters": {
+                "stopId.$": "$.stopId"
+            },
+            "Resource": "rabbit:instacheck:EgregiousDeliveryCleanUpModelTask",
+            "ResultPath": "$.unused",
+            "Next": "ForwardResult"
+        },
+        "CompileNavigateToReasonSelectionResult": {
+            "Type": "Pass",
+            "Comment": "Set podStatus as false for parent's ease of access",
+            "Parameters": {
+                "podStatus": "SKIPPED",
+                "nextAction": "REASON_SELECTION"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "IsInstaCheckEnabledForCleanup"
+        },
+        "ConvertGuidancePhotoAttributes": {
+            "Type": "Task",
+            "Comment": "Converts Guidance photo attributes to gallery models",
+            "Resource": "rabbit:polaroid:ConvertGuidancePhotoAttributesTask",
+            "Parameters": {
+                "addressId.$": "$.addressId",
+                "stopId.$": "$.stopId",
+                "isAttended.$": "$.isAttended",
+                "useLegacyPolaroid": true
+            },
+            "ResultPath": "$.galleryModels",
+            "Next": "LaunchGalleryStateMachine"
+        },
+        "LaunchGalleryStateMachine": {
+            "Type": "Task",
+            "Parameters": {
+                "stateMachineName": "GalleryStateMachine",
+                "stateMachineInput": {
+                    "addressId.$": "$.addressId",
+                    "stopId.$": "$.stopId",
+                    "galleryLoadedFrom": "TAKE_PHOTO_AUTO_REASON_SELECTION",
+                    "photoAttributeType": "HISTORICAL_DELIVERY_PHOTO",
+                    "galleryMode": "SINGLE",
+                    "galleryModels.$": "$.galleryModels"
+                }
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "HandleHelpMenuRestart"
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

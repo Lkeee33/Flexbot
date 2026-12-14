@@ -1,0 +1,28 @@
+{
+  "StartAt": "ProcessGuidanceRequest",
+  "States": {
+    "ProcessGuidanceRequest": {
+      "Type": "Task",
+      "Parameters": {
+        "launchNaviGuidanceRequest.$": "$.launchNaviGuidanceRequest"
+      },
+      "ResultPath": "$.processedLaunchRequest",
+      "Resource": "rabbit:guidance:ProcessLaunchRequest",
+      "Next": "LaunchChildSM"
+    },
+    "LaunchChildSM": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName.$": "$.processedLaunchRequest.workflowStateMachineName",
+        "stateMachineInput.$": "$.processedLaunchRequest.workflowStateMachineInput"
+      },
+      "Resource":"rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.childStateMachine",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    }
+  }
+}

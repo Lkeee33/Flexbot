@@ -1,0 +1,101 @@
+{
+  "module": "lasthundredyards",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.substopselection.taskhandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:lasthundredyards:StagingTask",
+        "builder": "com.amazon.rabbit.android.lasthundredyards.substopselection.taskhandler.LastHundredYardsStagingTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.manualentry.taskhandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:lasthundredyards:ManualEntryTask",
+        "builder": "com.amazon.rabbit.android.lasthundredyards.presentation.manualentry.taskhandler.ManualEntryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.manualgrouping.taskhandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:lasthundredyards:ManualGroupingTask",
+        "builder": "com.amazon.rabbit.android.lasthundredyards.presentation.manualgrouping.taskhandler.ManualGroupingTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.manualgrouping.taskhandler.sendedititineraryrequest",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:lasthundredyards:SendEditItineraryRequestTask",
+        "builder": "com.amazon.rabbit.android.lasthundredyards.presentation.manualgrouping.taskhandler.sendedititineraryrequest.SendEditItineraryRequestTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.manualgrouping.taskhandler.reconcileedititineraryresponse",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:lasthundredyards:ReconcileEditItineraryResponseTask",
+        "builder": "com.amazon.rabbit.android.lasthundredyards.presentation.manualgrouping.taskhandler.reconcileedititineraryresponse.ReconcileEditItineraryResponseTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.overview.taskhandlers",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:lasthundredyards:FetchOverviewStopBundleTask",
+        "class": "com.amazon.rabbit.android.lasthundredyards.overview.taskhandlers.FetchOverviewStopBundlesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.scan.taskhandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:lasthundredyards:ScanTask",
+        "builder": "com.amazon.rabbit.android.lasthundredyards.presentation.scan.taskhandler.LastHundredYardsScanTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.determinefulfillmentstatemachineoutcome",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:lasthundredyards:DetermineFulfillmentStateMachineOutcomeTask",
+        "class": "com.amazon.rabbit.android.lasthundredyards.overview.taskhandlers.DetermineFulfillmentStateMachineOutcomeTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.getfeatureflags",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:GetLastHundredYardsFeatureFlags",
+        "class": "com.amazon.rabbit.android.lasthundredyards.featureflags.GetFeatureFlagsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.business.disposition.taskhandlers.getoperationattributefordelivery",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:lasthundredyards:GetOperationAttributeForDeliveryTask",
+        "class": "com.amazon.rabbit.android.lasthundredyards.business.disposition.taskhandlers.GetOperationAttributeTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.substopselection.checkIfStagingScreenToSkip",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:lasthundredyards:CheckIfStagingScreenToSkip",
+        "class": "com.amazon.rabbit.android.lasthundredyards.substopselection.checkifstagingscreentoskip.CheckIfStagingScreenToSkipTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.notes.checkIfNotesScreenToSkip",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:lasthundredyards:CheckIfNotesScreenToSkip",
+        "class": "com.amazon.rabbit.android.lasthundredyards.notes.checkIfnotesscreentoskip.CheckIfNotesScreenToSkipTask"
+      }
+    }
+  ]
+}

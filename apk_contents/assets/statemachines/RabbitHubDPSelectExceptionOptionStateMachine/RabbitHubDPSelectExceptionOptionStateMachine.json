@@ -1,0 +1,61 @@
+{
+  "StartAt": "PresentExceptionOptions",
+  "States": {
+    "PresentExceptionOptions": {
+      "Type": "Task",
+      "InputPath": "$",
+      "ResultPath": "$.output",
+      "Resource": "rabbit:onroad:SelectSingleOptionTask",
+      "Next": "MapSelectionToReason"
+    },
+    "MapSelectionToReason": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.output.option",
+              "StringEquals": "CANT_FIND_LOCATION_OR_ASSOCIATE"
+            },
+            {
+              "Variable": "$.output.option",
+              "StringEquals": "CANT_FIND_LOCATION"
+            },
+            {
+              "Variable": "$.output.option",
+              "StringEquals": "DAMAGED_QR_CODE"
+            }
+          ],
+          "Next": "PassMerchantReason"
+        }
+      ],
+      "Default": "PassSelectionAsReason"
+    },
+    "PassSelectionAsReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "reason.$": "$.output.option"
+      },
+      "ResultPath": "$.selection",
+      "Next": "FormatOutput"
+    },
+    "PassMerchantReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "reason": "MERCHANT_UNAVAILABLE"
+      },
+      "ResultPath": "$.selection",
+      "Next": "FormatOutput"
+    },
+    "FormatOutput": {
+      "Type": "Pass",
+      "Parameters": {
+        "selection.$": "$.output.option",
+        "reason.$": "$.selection.reason",
+        "reasonTitle.$": "$.output.displayText",
+        "restartType": "UNABLE_TO_COMPLETE_STOP"
+      },
+      "End": true
+    }
+  }
+}

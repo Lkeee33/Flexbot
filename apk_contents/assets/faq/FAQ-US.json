@@ -1,0 +1,363 @@
+{
+  "faqs": [
+    {
+      "title": "Amazon Flex Program",
+      "identifier": "amazon_flex_program",
+      "faqEntries": [
+        {
+          "question": "What will I deliver?",
+          "answer": "You'll deliver Amazon packages of different sizes and weights. More than 100 million items are available to shop on Amazon, including electronics, household essentials, groceries, alcohol, and much more."
+        },
+        {
+          "question": "Can I choose specific neighborhoods where I can deliver?",
+          "answer": "Amazon Flex delivery partners aren't able to select a specific neighborhood or location to deliver to at this time."
+        },
+        {
+          "question": "Where will I deliver?",
+          "answer": "You'll deliver to homes and businesses in the general area of the ZIP code you provided when you first signed up. Some customers will use Amazon Key, which means you'll deliver their packages to their garage. If you have a delivery to a customer's garage, the app will provide step-by-step instructions to help you complete the delivery and ensure the garage door is securely closed before you leave."
+        },
+        {
+          "question": "Will I interact with Amazon customers?",
+          "answer": "Yes, sometimes you will deliver orders directly to Amazon customers."
+        },
+        {
+          "question": "How often can I make deliveries?",
+          "answer": "Through the app, you'll receive offers for delivery blocks, which range in duration. You can make deliveries when it's convenient for you, depending on the availability of blocks. You can choose any available delivery block."
+        },
+        {
+          "question": "Who can deliver for Amazon Flex?",
+          "answer": "We are looking for delivery partners who are at least 21 years old with a valid US driver's license. Current Amazon employees are not eligible to be delivery partners. For more information about license requirements, see <b>Amazon Flex app</b> > <b>How do I update my driver's license information?</b>"
+        },
+        {
+          "question": "How old do I need to be to deliver for Amazon Flex?",
+          "answer": "You must be at least 21 years old."
+        },
+        {
+          "question": "Are there any physical requirements to deliver with Amazon Flex?",
+          "answer": "Amazon Flex delivery partners are expected to deliver any product Amazon ships. Packages come in different shapes, sizes, and weights. While you're free to deliver packages any way you want, we recommend using a hand truck for Amazon Fresh orders, as they may be heavier than other orders."
+        },
+        {
+          "question": "What kind of mobile device do I need to make deliveries?",
+          "answer": "To deliver with Amazon Flex, you will need an Android phone (6.0 or above with 2 GB of RAM) or an iOS phone (iPhone 6s or newer and iOS 13 or higher). Your device needs to have a camera with a flash, GPS location services, and a SIM card."
+        },
+        {
+          "question": "Can a passenger be in my vehicle with me when I'm delivering?",
+          "answer": "As some pickups and deliveries may take you away from your vehicle for long periods of time, bringing passengers or pets, except for service animals, when delivering with Amazon Flex may not be a good idea. Note that Amazon's commercial insurance will not cover any passengers in your vehicle in case of an accident. If you still decide to bring passengers, Amazon expects that you will comply with the following:<br/><br/>1. When picking up from Amazon.com stations your passengers will have to remain in the vehicle at all times. This is because you will have to drive through our facilities to pick up packages. If passengers need to leave the vehicle they will need to be escorted by a station employee.<br/><br/>2. When picking up from Prime Now, Amazon Fresh, Whole Foods, or other store locations, your passengers will not be allowed to enter the delivery station or restricted pick-up areas in the stores. This may mean that the passenger will have to remain in the car or in the parking lot. Pick-up and delivery times may vary and your passengers or pets may be in the car or parking lot for longer than anticipated.<br/><br/>3. Your vehicle must have enough space to safely accommodate any passenger or pet and all packages assigned to your route.<br/><br/>4. Passengers and pets, except for service animals, must not have any interaction with customers. They cannot accompany you when you deliver packages to customers.<br/><br/>5. Passengers must not drive the vehicle while you're delivering for Amazon Flex.<br/><br/>Non-compliance with this policy may affect your eligibility to participate in the Amazon Flex program."
+        }
+      ]
+    },
+    {
+      "title": "Insurance Information",
+      "identifier": "insurance_information",
+      "header": "The information provided herein should be considered as general reference only. It does not, and is not intended to, modify or expand the coverage provided by the Amazon Commercial Auto Insurance Policy. Coverage can be determined only by the applicability of all policy terms, conditions, and exclusions to the specific facts at issue.",
+      "faqEntries": [
+        {
+          "question": "What insurance do I need to have?",
+          "answer": "At minimum, you'll need to maintain personal auto insurance that meets local requirements for personal vehicles or rented/borrowed ones. New York State drivers may need additional commercial insurance to meet New York state law. Check with your insurance company for more information.<br/><br/>For drivers outside of New York State, Amazon provides the Amazon Commercial Auto Insurance Policy, which is in addition to your own policies, at no cost to you. It includes Auto Liability coverage, Uninsured Motorist/Underinsured Motorist coverage, and Contingent Comprehensive and Collision coverage. This policy only applies when you are using Amazon Flex to deliver packages or return undelivered packages back to a designated location. The policy applies even if you have not provided information about your vehicle.<br/><br/>Here are some details:<br/><br/>•   Automobile Liability: This provides liability coverage for damages to a third party’s vehicle or person as a result of an accident that occurs during an accepted “delivery block” while you have possession of merchandise and are actively making deliveries. It is excess coverage to any coverage provided by your personal auto liability insurance policy. This coverage is limited to $1,000,000 per accident.<br/>•   Uninsured/Underinsured Motorist: This covers bodily injury to you and other occupants of your vehicle in the event another motorist is at fault and doesn’t carry adequate insurance. It is excess coverage to any coverage provided by a personal auto liability insurance policy. This coverage is limited to $100,000 per accident except in New Hampshire, where the limit is $1,000,000.<br/>•   Contingent Comprehensive & Collision ($50,000 per incident): As long as you have Comprehensive and Collision coverage on your personal auto policy, this covers physical damage to your car while delivering with Amazon. Damages to your vehicle up to $50,000 are covered, but you are responsible for a $1,000 deductible. If you do not have Comprehensive and Collision coverage on your personal policy, this coverage is not available to you.<br/><br/>Due to local regulations, this commercial coverage does not apply to drivers in the state of New York. Please see additional FAQs for more information on New York State coverage."
+        },
+        {
+          "question": "I'm driving in New York. What coverage am I required to have?",
+          "answer": "New York state law dictates that you must have an auto policy that:<br/><br/>•    Lists your name as an insured driver<br/>•    Covers the delivery of packages, alcohol, food from grocery stores, and similar goods<br/>•    Allows for regular commercial activity in the state of New York<br/><br/>These activities may be excluded from your personal auto insurance policy; you should contact your auto insurance company to verify information about your coverage. If they are excluded, you must obtain additional commercial insurance or a hybrid policy that meets the requirements to deliver with Amazon Flex."
+        },
+        {
+          "question": "What if I have my own commercial auto policy?",
+          "answer": "If you maintain a commercial auto policy for your vehicle, your insurer will provide primary coverage for you while delivering with Amazon Flex, and the Amazon Commercial Auto Insurance Policy will be in excess of your commercial auto policy."
+        },
+        {
+          "question": "Can I deliver for Amazon Flex in a borrowed, rented, or shared vehicle?",
+          "answer": "You can use a borrowed or rented car as long as you maintain all licenses, permits, insurance, and other authorization necessary to use the vehicle in compliance with local state laws. Sharing the same vehicle with another delivery partner to pick up routes and deliver packages during the same block is not permitted."
+        },
+        {
+          "question": "Do I need to tell my personal auto insurer that I deliver with Amazon Flex?",
+          "answer": "As an independent contractor, it is your responsibility to understand the terms of your personal insurance coverage and to get in touch with your personal insurance company if you have any questions about whether your deliveries for Amazon are covered under your policy."
+        },
+        {
+          "question": "What should I do if I get into an accident or have an incident while delivering for Amazon Flex?",
+          "answer": "Your safety is important to us. For any incident that occurs while you are delivering for Flex, you should:<br/><br/>(1) Comply with any obligations you would customarily have, such as providing proof of auto insurance to the other party, and reporting the incident to the police and your auto insurance company. If you maintain your own commercial auto policy, you should provide the details of your own policy when providing proof of insurance to the other party. Otherwise, you should provide the Amazon Commercial Auto Insurance Policy:<br><br/><b>Insurer: Zurich American Insurance Company</b><br/><b>Policy Number: BAP 014670106</b><br/><b>California Policy: BAP 012095705</b><br/><b>Effective Date: 1 April 2025</b><br/><b>Expiration Date: 1 April 2026</b><br/><br/>However, please bear in mind that this commercial coverage does not apply to drivers in New York State. Please see the FAQ, \"I'm driving in New York. What coverage am I required to have?\" for details.<br/><br/>(2) Call Support to report the incident. Be prepared to provide details about the incident, including a description of the loss, location of the incident, information about your vehicle and the third party's vehicle or property damage, and any other documents (e.g., pictures or police reports)."
+        },
+        {
+          "question": "What will happen when I report my incident to Amazon Flex Support?",
+          "answer": "Amazon will take your information, and check to see whether you're covered under the Amazon Commercial Auto Insurance policy or other Amazon policies. If you are covered, someone from Amazon will get back to you with more information on how to proceed with a claim.<br/><br/>Examples of the type of incidents that are covered include:<br/>• Automobile Liability: Damages or injuries to a third party vehicle or person while you are delivering for Amazon Flex<br/>• Contingent Comprehensive & Collision: Car damage as the result of an accident incurred while delivering for Amazon Flex, if you have collision coverage on your personal auto policy. You are responsible for a $1,000 deductible.<br/>• Uninsured/Underinsured Motorist: Bodily injury to you or damage to your vehicle if another motorist is at fault for an accident and doesn't carry adequate insurance.<br/>• Damaged, lost, or stolen packages: Amazon will cover the loss on packages that are damaged, lost, or stolen, except in instances of fraudulent or illegal activity involving the delivery partner.<br/>• Towing as a result of an accident.<br/><br/>Examples of the type of incidents that are not covered include:<br/><br/>• Passenger incidents: The Amazon Commercial Auto Insurance Policy applies only to delivery partners who are actively delivering during the delivery block. Amazon's policy will not cover any passengers in a delivery partner's vehicle.<br/>• Incident caused when a non-Amazon Flex driver is driving: If anyone other than the Amazon Flex delivery partner is driving, the claim for any incurred losses will be denied.<br/>• Medical Expenses or Injuries: As independent contractors, delivery partners are responsible for their own medical expenses when delivering for Amazon Flex.<br/>• Rental car expenses<br/>• Flat tire repairs<br/>• Generally excluded incidents such as intentional damage, racing, war, terrorism, and nuclear hazard<br/><br/>Due to local regulations, this commercial coverage does not apply to drivers in New York State."
+        },
+        {
+          "question": "Does my insurance coverage change with instant offers?",
+          "answer": "Amazon Commercial Auto Insurance Policy will provide commercial insurance coverage from the moment you accept a restaurant delivery service request AND are en route to the restaurant, until you have completed the restaurant delivery service request. In New York State, you should check with your insurance company to understand how your insurance coverage will operate."
+        },
+        {
+          "question": "Who underwrites the Amazon Commercial Auto Insurance Policy?",
+          "answer": "Zurich American Insurance Company is the underwriter. Below are the policy details:<br/><br/><b>Insurer: Zurich American Insurance Company</b><br/><b>Policy Number: BAP 014670106</b><br/><b>California Policy: BAP 012095705</b><br/><b>Effective Date: 1 April 2025</b><br/><b>Expiration Date: 1 April 2026</b>"
+        }
+      ]
+    },
+    {
+      "title": "Amazon Flex App",
+      "identifier": "amazon_flex_app",
+      "faqEntries": [
+        {
+          "question": "How do I get the latest app updates?",
+          "answer": "Most updates will automatically install when you sign out and sign back in to the app. You can check if updates are available on the Settings screen. Tap <b>Menu</b> > <b>Settings</b> > <b>Check For Updates</b>."
+        },
+        {
+          "question": "How can I change my account information?",
+          "answer": "In the Amazon Flex app, tap <b>Menu</b> > <b>Settings</b> > <b>Personal Information</b> to update your name, address, phone number, and driver's license number. To update your bank account information, tap <b>Menu</b> > <b>Settings</b> > <b>Personal Information</b> > <b>Bank Account</b> to verify or change your account name, routing number, or account number."
+        },
+        {
+          "question": "How can I change my email address?",
+          "answer": "You can update your email address on Amazon.com. Sign in to Amazon.com using the email address that is currently associated with your Amazon Flex account. Click or tap <b>Settings</b> > <b>Login & Security</b>. Next to <b>Email</b>, click or tap <b>Edit</b>, enter your new email address and password, and click or tap <b>Save changes</b>."
+        },
+        {
+          "question": "How do I update my driver's license information?",
+          "answer": "To manage your driver's license information in the app, go to <b>Settings</b> > <b>Personal Information</b> > <b>Driver's License</b> > <b>Edit</b> and follow the prompts to submit a new image of your driver's license.<br/><br/>Please re-enter your information in the Amazon Flex app and ensure all the following information is accurate:<br/><br/>• Date of birth<br/>• Driver's license #<br/>• Driver's license expiration date<br/>• Driver's license State<br/><br/>If you have a temporary driver's license that doesn't have a picture, please upload a photo that includes both your temporary driver's license and one of the following forms of government-issued photo ID:<br/><br/>• Previous driver's license or state-issued photo ID<br/>• Passport<br/>• Department of Defense ID card<br/>• CDIB card (must have a photo)<br/><br/>Please make sure all information from both documents is clear and readable in the photos. You will need to upload photos of both the back and front of the documents.<br/><br/>If you have recently changed your legal name, please fax legal documentation of your previous name, new legal name, and your email ID (used for Amazon Flex registration) to (206) 709-6826 prior to uploading as we won't be able to verify otherwise."
+        },
+        {
+          "question": "Where are the images of my driver's license stored? Is my information safe?",
+          "answer": "All information entered on our secure server is safe. Our secure server software (SSL) is the industry standard and among the best software available today for secure transactions. It encrypts your driver's license number so that it cannot be read as the information travels over the Internet. If you have further questions, contact Support."
+        },
+        {
+          "question": "What do I do if I submit a bad photo of my driver's license?",
+          "answer": "You can check and retake the pictures of your driver's license before submitting the images. However, once you submit the images, you cannot change them. You will be notified via email if you need to resubmit the images of your driver's license."
+        },
+        {
+          "question": "Why does Amazon need my photo?",
+          "answer": "Amazon uses your photos (including your photos that we already have on file), driver's license, or government-issued ID for identification purposes. This can include making sure it's you who is doing the delivery and using your photo to identify you to customers and Amazon personnel. The photo is also used on your in-app ID card. We will retain your photos while you use the Amazon delivery app and as long as permitted by law or until you request that we delete your photo. You may request deletion of your photo by contacting Support, but deleting your photo will block your access to the Amazon delivery app until you replace it and your new photo is checked for validity."
+        },
+        {
+          "question": "What is Amazon's Biometric Information retention policy?",
+          "answer": "To use the Amazon delivery app, Amazon requires that users provide a photo to help us identify them. Using this photo, we may create a facial scan or similar biometric identifier, which we refer to as \"Biometric Information.\" This policy governs Amazon's retention of users' Biometric Information. Amazon may retain a user's Biometric Information for up to 30 days after it is created for fraud detection and investigation purposes, whether or not the user continues using the Amazon delivery app during this period. After 30 days, Amazon will promptly delete the Biometric Information."
+        },
+        {
+          "question": "How do I change my Amazon Flex photo?",
+          "answer": "Go to <b>Menu</b> > <b>Help</b> > <b>Send email</b> to request the removal of your existing photo. Support will contact you when your photo has been removed. The next time you sign in, you'll be asked to upload a new photo</b>."
+        },
+        {
+          "question": "Is my photo required for delivering for Amazon?",
+          "answer": "Yes. We require all of our delivery partners to upload a profile photo before going on a route. Providing a photo will help identify you as an Amazon Flex delivery partner to customers and other third parties. We will audit the photo you uploaded within a few days; if your photo is rejected because it does not meet the guidelines, you will be asked to take a new photo."
+        },
+        {
+          "question": "How do I take a good photo?",
+          "answer": "1. Make sure your entire face is visible. Remove sunglasses or other items that may hide part of your face before taking the photo.<br/>2. You must be the only person in the photo.<br/>3. Your face must be centered in the photo. Photos that are upside-down or taken from angles that don't show your entire face will be rejected.<br/>4. Photos must be well-lit and clear. Blurry and dark photos will be rejected.<br/>5. The background must be a blank wall or other neutral background.<br/>6. Photos of photos will not be accepted."
+        },
+        {
+          "question": "What should I do if I'm experiencing technical issues in the app?",
+          "answer": "We make performance improvements with every version of the app. To make sure you are using the latest version of the app, tap <b>Menu</b> > <b>Settings</b> > <b>Check For Updates</b>. If given the option, tap <b>Upgrade Now</b>. If the app tells you that your version is up to date, sign out and then sign back in to the app.<br/> If you still encounter problems with the app, tap <b>Menu</b> > <b>Feedback</b> > <b>Device and connectivity</b> and tell our tech teams more about the issue. Please include the following information:<br/><br/>1. Description of the issue<br/>2. Date and time when the issue occurred<br/>3. Error message or support code, if applicable<br/>4. Wireless carrier"
+        },
+        {
+          "question": "What are some helpful app tips?",
+          "answer": "1. When you arrive at the starting location indicated in the app, tap <b>I've Arrived</b> in order to pick up deliveries. You must scan your driver's license within 10 minutes of arrival in order to get paid for your block.<br/><br/>2. If you arrive more than 5 minutes late to a block you won't be able to make deliveries. If you're not able to arrive on time, please forfeit the block in the app at least 45 minutes ahead of time. For more information on forfeiting blocks, see the Reliability section under <b>Delivery Requirements and Expectations > What is expected of me as a delivery partner?</b><br/><br/>3. The Amazon Flex app can use a lot of phone battery. A fully charged phone battery and a phone charger will ensure you're able to complete your delivery blocks.<br/><br/>4. To scan codes, move your device slowly closer or farther from the code until your device is able to focus and capture the code. You'll know the scan was successful if you see a green checkmark. You can also tap the camera icon to turn on your device's flashlight when you scan packages if you need more light.<br/><br/>5. Customer notes are available in the app on the <b>Start Travel</b> screen and throughout your deliveries often contain helpful customer advice about where to park, how to access a building, or where to leave the package.<br/><br/>6. If you need to call a customer while making deliveries, we connect you with the customers through a two-way masked calling service so the customer will never have your personal cell phone number. Sometimes customers will call to check on their deliveries. We will connect them with you through the same two-way masked calling service. Whenever safe to do so, please answer the customer calls.<br/><br/>7. If you have any questions when delivering, you can always contact the customer or call Support by tapping Help in the app."
+        }
+      ]
+    },
+    {
+      "title": "Scheduling and Your Calendar",
+      "identifier": "scheduling_and_calendar",
+      "faqEntries": [
+        {
+          "question": "Can I make deliveries without signing up for delivery blocks in advance?",
+          "answer": "Throughout the day, tap <b>Check For Available Blocks</b> on the Amazon Flex home screen to schedule offers available to everyone."
+        },
+        {
+          "question": "What does it mean when my calendar shows orange dots?",
+          "answer": "Orange dots indicate that you have scheduled an offer for a delivery block on that day. If you can't make a delivery block or are going to be late, you should forfeit it at least 45 minutes ahead of the block start time. For more information on forfeiting blocks, see the Reliability section of the FAQs under <b>Delivery Requirements and Expectations > What is expected of me as a delivery partner?</b>"
+        },
+        {
+          "question": "What if I can no longer make a delivery block I scheduled?",
+          "answer": "If you anticipate that you'll be late or unavailable for a delivery block, go to <b>Calendar</b> in the Amazon Flex app, tap the day of a scheduled block, and tap <b>Forfeit block</b> at least 45 minutes before the block start time. For more information on forfeiting blocks, see the Reliability section under <b>Delivery Requirements and Expectations > What is expected of me as a delivery partner?</b>"
+        }
+      ]
+    },
+    {
+      "title": "Delivery Requirements and Expectations",
+      "identifier": "delivery_requirements_expectations",
+      "faqEntries": [
+        {
+          "question": "What is expected of me as a delivery partner?",
+          "answer": "Your standing tells you how you’re doing in the Amazon Flex program. It shows how you did in two areas during your recent deliveries: Reliability and Delivery quality. There are four standings: Fantastic, Great, Fair, and At Risk. If you are Fantastic or Great, you’re doing well! Keep up the good work. If you’re Fair, check out the tips on how to improve on the Standings Details page. If you’re At Risk and you don’t improve soon, you may no longer be eligible to deliver with Amazon Flex.<br/><br/>To learn more about Standings, go to the Learning Portal > Delivering > What is the Standings feature?<br/><br/>We know everyone has bad luck and bad days—remember to contact Support when you run into difficulty. In general, a single failure to meet expectations won't impact your standing, but repeated instances will impact your eligibility to participate in the program.<br/><br/>Of course, even one incident of highly unprofessional, illegal, or unsafe behavior may make you ineligible to participate in the Amazon Flex program.<br/><br/><b>Reliability</b><br/>For details about what is expected of you in terms of Reliability, go to the Learning Portal > Delivering > What does Reliability mean in terms of my standing?<br/><br/><b>Route acceptance:</b> Once you tap <b>I've Arrived</b> at the pick-up location, you're expected to accept a randomly assigned route that matches your confirmed block. If you feel the assigned packages do not safely fit in your vehicle or the assigned orders do not match your confirmed block, contact an Amazon employee at the station. Failure to accept your assigned route may impact your future participation in the Amazon Flex program.<br/><br/>Remember not to place packages in mailboxes, because it is illegal for anyone who isn't a postal worker to put packages in customer mailboxes.<br/><br/><b>Delivery Quality</b><br/>For details about what is expected of you in terms of Delivery Quality, go to the Learning Portal > Delivering > What does Delivery Quality mean in terms of my standing?<br/><br/><b>Packages you do not attempt to deliver or do not return to Amazon:</b> For more information on returning undelivered packages, see <b>Making Deliveries > What do I do if I'm having trouble making a delivery?</b> and <b>When should I stop delivering packages for my Amazon.com block?</b><br/><br/><b>Customer Service</b><br/><br/><b>Rude or inappropriate behavior:</b> When delivering for Amazon Flex, we expect you to be courteous, respectful, and professional when interacting with station operators or other vendors, other delivery partners, and especially our customers. On the rare occasion you encounter disrespectful behavior from anyone while participating in the Amazon Flex program, immediately attempt to safely remove yourself from the situation and contact Support.<br/><br/><b>Failure to follow delivery requirements:</b> We expect you to follow the delivery requirements shared with you in the app. For example, we expect you to not leave chilled or frozen items unattended, always check recipient IDs when delivering alcohol, follow specific customer instructions that appear in the app (for example, leave on the back porch), and collect a signature when instructed to do so in the app. If you're not sure about instructions you're given, contact Support.<br/><br/><b>Failure to comply with health, safety & other applicable laws:</b> We expect you to comply with traffic, health, safety, and other applicable laws. We take compliance with laws seriously and do not tolerate violations, including reckless driving, leaving the scene of an accident, theft, failing to check ID during alcohol deliveries. A single violation will make you ineligible to participate in the Amazon Flex program.<br/><br/>Amazon takes customer service, safety, and the law very seriously. Remember: if you get into a tough situation, contact Support.<br/><br/>If you are no longer eligible to participate in the Amazon Flex program—either because of repeated instances or one significant incident—you'll be notified by email."
+        }
+      ]
+    },
+    {
+      "title": "Making Deliveries",
+      "identifier": "making_deliveries",
+      "faqEntries": [
+        {
+          "question": "What type of vehicle do I need?",
+          "answer": "If you are delivering Prime Now orders, you can use any car that can safely and reliably get Amazon orders to customers.<br/><br/>If you are delivering Amazon.com orders, you'll need to use a 4-door, mid-size sedan or larger vehicle, such as a truck with a covered bed, SUV, or a van. Smaller cars and trucks with open beds do not qualify.<br/><br/>In some regions we may use bicyclists to deliver orders. In that case, you'll need a bicycle and helmet in good condition. You must use a bicycle that is street legal, complies with the applicable state or city requirements and does not require registration as a motor vehicle. As an example of state or city requirements, see the New York Department of Transportation safety requirements for commercial bicyclists (<a href=\"https://www1.nyc.gov/html/dot/html/bicyclists/commercial-cyclists.shtml\">https://www1.nyc.gov/html/dot/html/bicyclists/commercial-cyclists.shtml</a>). Motorcyclists, motorized bicycles and motorized scooters do not qualify at this time."
+        },
+        {
+          "question": "What if I have a question about my current delivery?",
+          "answer": "If you are currently making deliveries and need assistance, call the customer twice, then call Support using the Help menu in the upper right-hand corner of the app."
+        },
+        {
+          "question": "How do I know where to go for my block?",
+          "answer": "The app provides the starting address at least one hour before your block start time, and it provides suggested turn-by-turn navigation to get to the start location. You're expected to arrive on time to your scheduled block to pick up packages. Swipe up on the pick-up location address while you are in navigation mode for details about access and parking."
+        },
+        {
+          "question": "What do I do at a Prime Now delivery station?",
+          "answer": "When you arrive at a Prime Now delivery station, look for the parking spaces marked for Amazon Flex. After entering the station, tap <b>I've Arrived</b> in the app, and wait for an in-app notification for your assigned route. Be sure to scan your driver's license within 10 minutes of your block's start time. You will not be able to deliver if you do not scan your driver's license within 10 minutes. Tap <b>Acknowledge & Begin</b> to start scanning packages. After you're done scanning and loading all the packages, tap <b>Swipe to Finish</b>, and the app will suggest turn-by-turn navigation to each delivery stop."
+        },
+        {
+          "question": "What do I do at an Amazon.com delivery station?",
+          "answer": "When you arrive at an Amazon.com Delivery Station, tap <b>I've Arrived</b> in the app, and look for the posted signs and cones pointing to the Station entrance. You'll be met by an Amazon employee who will check your ID and provide an Arrival code for you to scan with the app. Your safety is important to us, and we have safety vests available to you if you need one – just ask one of the Amazon station employees. We encourage you to always wear your safety vest – while out delivering or when you are at the station. You'll be directed where to park to find the packages for your assigned route. After you're done scanning and loading all the packages, tap <b>Swipe to Finish</b>, and the app will suggest turn-by-turn navigation to each delivery stop."
+        },
+        {
+          "question": "What do I do at a waiting area?",
+          "answer": "Park in a safe and publicly accessible place nearby, tap <b>I've Arrived</b> in the app, and wait for the app to send you a notification when your assigned orders are ready for pickup. When an order comes through, it's important to tap <b>Acknowledge</b> within 3 minutes so that the store and customer know you're on your way."
+        },
+        {
+          "question": "Do I have to load my vehicle in a certain way?",
+          "answer": "As an independent contractor, you are free to decide how to best load the packages for your assigned route. When deciding how to load your vehicle, note that Amazon Fresh bags may have fragile items like eggs and bottles, Amazon.com package labels have delivery zone or package indicators that indicate where in your suggested route they will appear, and many states require that you have clear visibility for all vehicle mirrors and windows."
+        },
+        {
+          "question": "How do I know when and where to pick up Prime Now orders?",
+          "answer": "The app alerts you when you are assigned an order for pickup, it provides suggested turn-by-turn navigation to reach the pick-up location, and it tells you when to go inside to pick up your order. Swipe up on the pick-up location address while you are in navigation mode for details about access and parking. Packages may be found on baker's racks, but chilled items or alcohol orders may be located in another area, such as a refrigerator or a chiller."
+        },
+        {
+          "question": "Do I need a hand cart or dolly to make deliveries?",
+          "answer": "While you're free to deliver packages any way you want, we recommend using a hand truck for Amazon Fresh orders, as they may be heavier than other orders."
+        },
+        {
+          "question": "How do I take a photo at an unattended delivery?",
+          "answer": "When you leave a package when the customer isn't home, the app may ask you to take a photo of where you left the package to share with the customer. In the app, tap the location where you left the package. Depending on the location, your device's camera will open.<br/><br/>Take a picture clearly showing the package location.<br/>To try again, tap <b>Retake</b>.<br/>To use the photo, tap <b>Use Photo</b>, and then <b>Swipe to Finish</b>."
+        },
+        {
+          "question": "What do I do if I'm having trouble making a delivery?",
+          "answer": "The app provides useful information such as customer instructions and building access codes, and you can use the <b>Help</b> menu in the upper righthand corner of the app to call the customer or Support. Since not all customers have caller ID, it can be helpful to try calling the customer a second time if they don't answer after your first call. If you're unable to reach the customer and Support doesn't have other suggestions, mark the package as <b>Unable to deliver</b> in the app and either return the package to the station or try to deliver again at the end of your route."
+        },
+        {
+          "question": "What do I do if there is a dog at a delivery location?",
+          "answer": "When you're out delivering, you'll probably see dogs. Many of them will be friendly, but some of them won't.<br/><br/>Remember: your safety is important to us and if you ever feel unsafe around a dog during a delivery, you don't have to deliver the package. Just call Support for help.<br/><br/>When you arrive at a delivery location:<br/>• Look for signs of a dog, such as Beware of Dog signs, food and water bowls, toys, doghouses, or leashes.<br/>• If a delivery location is inside a fence or gate and you think there may be a dog present but don't see one, make noise with your keys or by whistling from the outside before entering. This is a good way to see if a dog is inside. Always close the gate when you enter and exit the property to make sure any dog stays in the yard. We want to make sure our customers' pets stay safe, too!<br/>• If you think there might be a dog around, but don't see one, be careful as you approach the customer's door.<br/><br/>If you see a dog in the customer's yard or delivery area:<br/>• Don't approach the dog or try to pet it. It may come up to you to see who you are. If a dog approaches you, your instinct may be to turn and run, but most dogs love to chase, so running away could encourage them to chase you. Instead, stand with the side of your body facing the dog, stand still, and allow the dog to sniff you.<br/>• If you see a dog and can't tell if it's friendly, looks for signs that the dog may be aggressive—such as raised back and neck hair; growling or bared teeth; an arched body; a tail lifted over the back or under the legs; ears pricked forward or ears lowered back. If you notice any of these signs or feel unsure, stay away from the dog. If you haven't delivered the package, call the customer to see if they can help.<br/>• If you aren't comfortable delivering the package and it's between 8 am and 8 pm, call or text the customer from the app to ask them to come out and secure the dog. If you can't get in touch with the customer, call Support. Remember that you can call Support any time you're delivering."
+        },
+        {
+          "question": "What is the Safety Helpline?",
+          "answer": "At Amazon Flex, your safety is our first priority. If you experience an issue on the road, we're ready to support you. Our Safety Helpline is available 24 hours a day, 7 days a week, and you can access it with the tap of a button from the Amazon Flex app. If you experience an emergency, or are in immediate danger, always call 911 before calling the Helpline. Please continue to contact Support for any non-safety issues you encounter on the road."
+        },
+        {
+          "question": "When should I stop delivering packages for my Amazon.com block?",
+          "answer": "Please attempt to deliver all packages assigned to your route by the time specified in the app or by the end of your scheduled block time, whichever is earlier. We understand that you may sometimes experience delays and we take this into account. If you have an evening delivery block scheduled to end at 9 p.m. or later, please deliver until the specified time your block ends and then return any undelivered packages to the station as soon as possible."
+        },
+        {
+          "question": "What qualifies as an undelivered package?",
+          "answer": "Undelivered packages are packages you tried to deliver, but were unable to. Please return any undelivered packages to their original pick-up location as soon as you're finished delivering. (See \"What do I do with packages I can't deliver?\" for more information.)"
+        },
+        {
+          "question": "What do I do with packages I can't deliver?",
+          "answer": "If you have any undelivered packages at the end of your block, Amazon expects that you'll return them to the original pick-up location as soon as you're finished delivering. If you know the delivery station will be closed by the time you finish delivering, the return is expected by 10 am the next day. Your eligibility for the program may be affected if you repeatedly fail to return undelivered packages. Here are some tips for returning undeliverable packages:<br/><br/><b>Amazon.com delivery stations:</b> Most Amazon delivery stations are open until 10:30 pm. If you are returning packages after 6 pm, you may need to ring a doorbell for assistance. Look for signs to guide you to the returns area or ask an Amazon associate for help.<br/><br/><b>Prime Now delivery stations:</b> Prime Now stations are open until 10 pm. Look for signs to guide you to the returns area. If you can't find the returns area, please ask an Amazon associate for help.<br/><br/><b>Amazon Fresh sites:</b> Most Amazon Fresh sites are open until 7:45 pm. Look for signs to guide you to the returns area and place your returned totes on the appropriate rack. If you can't find the returns area, please ask an Amazon associate for help.<br/><br/><b>Stores:</b> Third-party stores have different operating hours. If your block ends before the store closes, please return undelivered packages to the bins at the pick-up location as soon as you finish your last delivery. If the store is closed, the return is expected by 10 am the next day"
+        }
+      ]
+    },
+    {
+      "title": "Instant Offers",
+      "identifier": "instant_offers",
+      "faqEntries": [
+        {
+          "question": "What are instant offers?",
+          "answer": "Instant offers are a great way to make cash whenever you can make deliveries. When instant offers are available in your city, just turn on <b>Available Now</b> in the Amazon Flex app and be near a participating location to check for offers that start right away. You'll have a short time to accept the offer before it expires. When you are no longer available to accept, turn off <b>Available Now</b>."
+        },
+        {
+          "question": "How do instant offers work with my scheduled blocks?",
+          "answer": "Instant offers never conflict with a standard delivery block on your calendar. You will not see block offers that start while you are delivering instant offers."
+        },
+        {
+          "question": "Can I decline instant offers or forfeit them after I accept?",
+          "answer": "There's no penalty for declining or ignoring offers. But once you accept an instant offer, Amazon expects you to complete the delivery. Cannot complete the delivery? Tap \"Help\" in the app and call Support. For more information on forfeiting blocks, see the Reliability section under <b>Delivery Requirements and Expectations > What is expected of me as a delivery partner?</b>"
+        }
+      ]
+    },
+    {
+      "title": "Earnings and Taxes",
+      "identifier": "earnings_taxes",
+      "faqEntries": [
+        {
+          "question": "How and when do I get paid?",
+          "answer": "It’s your choice which weekday(s) you want to get paid. You can decide to get paid every day to get your money faster, or pick just one day so you can streamline your finances. You can choose which days of the week are best for you, and you can also change your days at any time.<br/><br/>For blocks completed from Sunday to Thursday, earnings are available on your next payment day. For blocks completed on Friday or Saturday, earnings are available Monday, or your next chosen payment day. For blocks that are eligible for tips, customers have 24 hours to update the tips, so you’ll receive payment 2-3 days after your completed blocks, or on the next scheduled payment day after this. Earnings scheduled to be paid on a bank holiday may be delayed to the next business day following the bank closure."
+        },
+        {
+          "question": "How do I choose the day(s) I want to get paid?",
+          "answer": "Go to Settings > Personal Information > Payment in the Amazon Flex app. Choose the day or days you want to get paid and if you would like to receive payment to your Amazon Flex Debit Card or your bank account."
+        },
+        {
+          "question": "How do earnings work?",
+          "answer": "When you see an offer, you will see the pick-up location, duration, and potential earnings. For programs with no tips, the amount you see in an offer is your guaranteed earnings: regardless of whether a block ends early or late, you will earn what you see in the offer. As an example, if you see $72 for a 4-hour block, Amazon's contribution is $72, and that will be the amount you will earn. Amazon will always contribute at least $15-$19 per scheduled hour, depending on your location and demand.<br/><br/>For deliveries that give customers the option to tip, you will see an earnings range. The range shows potential earnings based on tips received for similar blocks recently completed in your region. Most of these blocks earned tips within the range shown in your offer, and at least a quarter of delivery partners earned enough tips to reach the top of the range or exceed it. In the event that you do not have any deliveries during your block or do not receive tips from customers, your guaranteed earnings are the minimum that you were shown in the offer. If you do receive tips, 100% of tips are added to your minimum earnings.<br/><br/>As an example, if you see $36-$50 for a 2-hour block, Amazon's contribution is $36. If you received no tips, your total earnings would be $36. If you received $5 in tips, your total earnings would be $41. If you received $20 in tips, your total earnings would be $56."
+        },
+        {
+          "question": "What influences how much I will earn?",
+          "answer": "Earnings are based on a variety of factors. Amazon's minimum contribution varies by city/region, which means the location you deliver impacts your hourly earnings. During high customer demand, Amazon's contribution may increase, which will translate into higher earnings.<br/><br/>For deliveries that give customers the option to tip, you always receive 100% of the tips. For every dollar a customer tips, your earnings will increase by that same amount, on top of Amazon's contribution. We pay you by the block, which means that if you finish early, or finish late, your earnings remain the same.<br/><br/>There are other factors, but these are the most significant ones."
+        },
+        {
+          "question": "How do you estimate customer tips?",
+          "answer": "For each delivery block that allows tips, we display an earnings range based on the amount of tips that delivery partners received for similar blocks recently completed in your region. At least a quarter of delivery partners earned enough tips to reach the top of the offer range or exceed it."
+        },
+        {
+          "question": "How can I see my past payments?",
+          "answer": "Track current and past payment details by tapping <b>Menu</b> > <b>Earnings</b> in the app. You can also review the payment details included in your weekly emails."
+        },
+        {
+          "question": "Why do I need to provide my tax information?",
+          "answer": "All delivery partners are required to provide tax information to be compliant with IRS regulations. The Tax Interview is designed to get the information required to complete an IRS Forms W-8, W-9 or 8233 to determine whether your payments are subject to tax reporting and withholding. Please answer all questions and enter all information requested during the Tax Interview. Use caution to avoid misspellings or entering incorrect Tax Identification Numbers, which can result in an invalidated tax form. If you have questions, please consult your tax advisor."
+        },
+        {
+          "question": "I need help filling out the Tax Interview.",
+          "answer": "We've created a guide to filling out the Tax Interview at <a href=\"https://taxcentral.amazon.com/tax-interview/help?nodeId=201588330&locale=en_US\">https://taxcentral.amazon.com/tax-interview/help?nodeId=201588330&locale=en_US</a>.<br/><br/>For more guidance, please consult your tax advisor."
+        },
+        {
+          "question": "How do I know if I am a U.S. person?",
+          "answer": "More information about this distinction is available on the <a href=\"https://www.irs.gov/individuals/international-taxpayers/classification-of-taxpayers-for-us-tax-purposes\">U.S. IRS Website</a>."
+        },
+        {
+          "question": "When will my tax interview be processed?",
+          "answer": "In most cases, your tax information will be processed within 24 hours. However, your tax information could still be under review if you recently applied for your U.S. Tax Identification Number (TIN) and it has not yet been updated in the Internal Revenue Service's (IRS) system. In rare cases, it can take up to 60 days for IRS to confirm the TIN. If after the 60 days the information is not confirmed by the IRS, you will need to retake your tax interview.<br/><br/>You can check your tax status at <a href=\"https://taxcentral.amazon.com\">https://taxcentral.amazon.com</a>.<br/><br/>Once the validation process is complete, your tax status will show as <b>Complete</b> in the app. Please note that you will not be able to make changes to your tax information during the validation process."
+        },
+        {
+          "question": "What does my tax status mean?",
+          "answer": "<u>Not Started:</u> You have not started the tax interview. Please follow the instructions below to complete the Tax Interview:<br/><br/>1. Start by logging into the app<br/>2. Click on the <b>Menu</b><br/>3. Select <b>Settings</b><br/>4. Select <b>Personal Information</b><br/>5. Select <b>Tax Information</b><br/><br/><u>Completed/Validated:</u> Your tax information has been validated and no further information is needed at this time.<br/><br/><u>Pending Validation:</u> Your tax information is currently being reviewed. Please check back in a few days for an update.<br/><br/><u>Pending Additional Information:</u> This could mean that we have not received your forms. If you did not consent to electronic signature, please mail us your form. If you have already mailed it, please allow 7-10 days for it to be processed."
+        },
+        {
+          "question": "Why does my tax information show up as failed or invalid?",
+          "answer": "Amazon Flex does not have insight into the details about why information is invalid, but here are some common reasons:<br/><br/>• If you are submitting a Social Security Number (SSN), use the same name format that appears on your Social Security card.<br/>• If you are submitting an Individual Taxpayer Identification Number (ITIN), use the number issued by the IRS.<br/>• If you are submitting an Employer Identification Number (EIN), use the exact same name that appears on the first line of the address header on your Notice CP575A from the IRS.<br/>• Misspelling your name, not including your middle initial or middle name, or entering an incorrect Taxpayer Identification Number may cause a mismatch between your tax identity information and IRS Records."
+        },
+        {
+          "question": "How do I update my address?",
+          "answer": "Once your Tax Interview is validated, you can retake it at any time to update personal information. To retake the Tax Interview, log into the app and tap on <b>Menu</b> > <b>Settings</b> > <b>Personal Information</b> > <b>Tax Information</b>"
+        },
+        {
+          "question": "When will I receive my tax form?",
+          "answer": "You will receive your 1099 form by January 31 only if you received $600 or more in payments OR if there were any taxes deducted or withheld from you.<br/><br/>Please note that payments are not reportable on Form 1099-MISC for corporations, including a Limited Liability Company (LLC) that is treated as a C or an S Corporation, and other tax-exempt organizations."
+        },
+        {
+          "question": "How do I access my tax forms?",
+          "answer": "Your Internal Revenue Service (IRS) form 1099-MISC will be available on or before January 31 of the year following the year in which you received payments through Amazon Flex equal to or exceeding $600 during that calendar year. An email will be sent when forms are ready. Forms are available to download from Tax Central by using the instructions below.<br/><br/>1. Go to <a href=\"https://taxcentral.amazon.com\">https://taxcentral.amazon.com</a><br/>2. Sign in using your Amazon Flex account login and password<br/>3. Click <b>View/Edit</b><br/>4. Click <b>Find Forms</b><br/>5. Click <b>Download</b> to download your tax forms as a PDF"
+        },
+        {
+          "question": "According to my statement, I wasn't paid correctly. Can you help?",
+          "answer": "The payment details you see in the dashboard display two lines for each payment. The first line is accrued payments and second line is actual deposits. Please confirm that your bank account deposits and the 1099 amounts match the \"Deposit\" line on the earnings statement."
+        },
+        {
+          "question": "Are there instructions on how to use the 1099-MISC for my tax return and can I deduct my mileage, gas, vehicle deprecation, phone bill, etc.?",
+          "answer": "There are instructions on the 1099 detailing how to use the tax form while filing your taxes. If you are unsure of how to report the information reported on Form 1099-MISC or your business expenses, please contact your tax, legal, or other professional advisor. Individual filers can find more information on the U.S. IRS website: <a href=\"http://www.irs.gov/pub/irs-pdf/i1040sc.pdf\">http://www.irs.gov/pub/irs-pdf/i1040sc.pdf</a>"
+        }
+      ]
+    },
+    {
+      "title": "Delivering in California",
+      "identifier": "delivering_in_california",
+      "faqEntries": [
+        {
+          "question": "What is a delivery request?",
+          "answer": "In California, an offer for a block may contain one or more delivery requests. A delivery request is a group of up to 10 distinct customer orders. Each customer order can also have one or more packages. For example, you could see an offer with 1 delivery request, which has 9 orders, and 27 individual packages."
+        },
+        {
+          "question": "What is an offer filter and how does it work?",
+          "answer": "Offer filters give you the opportunity to see available offers based on the number of delivery requests, time of day, and location. Your filter selections will be saved until you change them. You are free to change some or all of the filters at any time, and as often as you like. To do so, tap on the Filter menu in the upper left corner of your Offers screen."
+        },
+        {
+          "question": "What does \"Swipe to Schedule\" mean?",
+          "answer": "When you tap on \"Swipe to Schedule\", you reserve the offer displayed to you. If you anticipate that you will be late or unavailable for a scheduled block, you can cancel it up to 45 minutes before the start time. To do so, go to the Calendar, tap the day of the scheduled block, and tap Forfeit Block. For more information on forfeiting blocks, see the Reliability section under <b>Delivery Requirements and Expectations > What is expected of me as a delivery partner?</b>"
+        },
+        {
+          "question": "Where can I get more information about delivering in California?",
+          "answer": "You can find information about delivering in California by <a href=\"https://flex.amazon.com/california/padsa\">tapping here.</a>"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.safety;
+
+import "google/protobuf/timestamp.proto";
+
+message PPSAlert {
+   bool is_breached = 1;
+   PPSBreachType type = 2;
+   google.protobuf.Timestamp last_action_time = 3;
+}
+
+enum PPSBreachType {
+   UNKNOWN = 0;
+   GEAR = 1;
+   E_BRAKE = 2;
+   IGNITION = 3;
+}

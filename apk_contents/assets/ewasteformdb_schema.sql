@@ -1,0 +1,5 @@
+DROP TABLE IF EXISTS ewasteformdata;
+CREATE TABLE IF NOT EXISTS ewasteformdata (
+  primarykey TEXT NOT NULL PRIMARY KEY UNIQUE,
+  data TEXT NOT NULL
+);

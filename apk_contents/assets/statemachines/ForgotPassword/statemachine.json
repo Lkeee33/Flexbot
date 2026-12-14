@@ -1,0 +1,15 @@
+{
+  "StartAt": "AccountVerificationNotice",
+  "States": {
+    "SetPassword": {
+      "Type": "Task",
+      "Parameters": { },
+      "ResultPath": "$.password",
+      "Resource": "rabbit:platform:authentication:NewPasswordTask",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Succeed"
+    }
+  }
+}

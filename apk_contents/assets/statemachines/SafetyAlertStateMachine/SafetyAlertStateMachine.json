@@ -1,0 +1,199 @@
+{
+  "Comment": "RoutePauseStateMachine",
+  "StartAt": "InitializeStrings",
+  "States": {
+    "InitializeStrings" : {
+      "Type": "Pass",
+      "Comment": "Listing string resource keys to be localized",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "severe_thunderstorm_title",
+          "severe_thunderstorm_body",
+          "tornado_title",
+          "tornado_body",
+          "sip_driving_toast_title",
+          "sip_driving_toast_body",
+          "unsafe_driving_toast_title",
+          "unsafe_driving_toast_body",
+          "sip_delivering_toast_title",
+          "sip_delivering_toast_body",
+          "unsafe_delivering_toast_title",
+          "unsafe_delivering_toast_body",
+          "sip_action_toast_title",
+          "sip_modal_title",
+          "sip_modal_body",
+          "unsafe_modal_title",
+          "unsafe_modal_body",
+          "cortex_modal_title",
+          "cortex_modal_body",
+          "call_emergency_support"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Comment": "Localize strings used in this state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "DetermineEnforcementType"
+    },
+    "DetermineEnforcementType" : {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.enforcementType",
+          "StringEquals": "SEVERE_WEATHER_EVENT_TYPE",
+          "Next": "GenerateSevereWeatherStrings"
+        },
+        {
+          "Variable": "$.enforcementType",
+          "StringEquals": "TORNADO_EVENT_TYPE",
+          "Next": "GenerateTornadoStrings"
+        },
+        {
+          "Variable": "$.enforcementType",
+          "StringEquals": "UNSAFE_EVENT_TYPE",
+          "Next": "GenerateUnsafeStrings"
+        },
+        {
+          "Variable": "$.enforcementType",
+          "StringEquals": "DSP_INITIATED_EVENT_TYPE",
+          "Next": "GenerateCortexStrings"
+        }
+      ],
+      "Default": "GenerateSevereWeatherStrings"
+    },
+    "GenerateSevereWeatherStrings": {
+      "Comment": "Format strings used in title and body for severe weather event",
+      "Type": "Pass",
+      "Parameters": {
+        "titleText.$": "States.Format($.strings.sip_modal_title, $.strings.severe_thunderstorm_title)",
+        "bodyText.$": "States.Format($.strings.sip_modal_body, $.strings.severe_thunderstorm_body, $.strings.call_emergency_support)"
+      },
+      "ResultPath": "$.formattedStrings",
+      "Next": "DisplaySevereWeatherModalTask"
+    },
+    "DisplaySevereWeatherModalTask": {
+      "Comment": "Displays the blocking modal for severe weather shelter in place enforcements",
+      "Resource": "rabbit:routepause:DisplayFullScreenModalTask",
+      "Type": "Task",
+      "Parameters": {
+        "enforcementType.$": "$.enforcementType",
+        "enforcementStartTime.$": "$.enforcementStartTime",
+        "enforcementEndTime.$": "$.enforcementEndTime",
+        "topImage": "rds_alert_warning_large",
+        "titleText.$": "$.formattedStrings.titleText",
+        "bodyText.$": "$.formattedStrings.bodyText",
+        "buttonText.$": "$.strings.call_emergency_support",
+        "shouldUseFooter": false,
+        "endTimeMillis.$": "$.enforcementEndTime"
+      },
+      "Next": "HandleEnforcementTypeUpdate"
+    },
+    "GenerateTornadoStrings": {
+      "Comment": "Format strings used in title and body for tornado events",
+      "Type": "Pass",
+      "Parameters": {
+        "titleText.$": "States.Format($.strings.sip_modal_title, $.strings.tornado_title)",
+        "bodyText.$": "States.Format($.strings.sip_modal_body, $.strings.tornado_body, $.strings.call_emergency_support)"
+      },
+      "ResultPath": "$.formattedStrings",
+      "Next": "DisplayTornadoModalTask"
+    },
+    "DisplayTornadoModalTask": {
+      "Comment": "Displays the blocking modal for tornado shelter in place enforcements",
+      "Resource": "rabbit:routepause:DisplayFullScreenModalTask",
+      "Type": "Task",
+      "Parameters": {
+        "enforcementType.$": "$.enforcementType",
+        "enforcementStartTime.$": "$.enforcementStartTime",
+        "enforcementEndTime.$": "$.enforcementEndTime",
+        "topImage": "rds_alert_warning_large",
+        "titleText.$": "$.formattedStrings.titleText",
+        "bodyText.$": "$.formattedStrings.bodyText",
+        "buttonText.$": "$.strings.call_emergency_support",
+        "shouldUseFooter": false,
+        "endTimeMillis.$": "$.enforcementEndTime"
+      },
+      "Next": "HandleEnforcementTypeUpdate"
+    },
+    "GenerateUnsafeStrings": {
+      "Comment": "Format strings used in title and body for unsafe driving events",
+      "Type": "Pass",
+      "Parameters": {
+        "titleText.$": "$.strings.unsafe_modal_title",
+        "bodyText.$": "$.strings.unsafe_modal_body"
+      },
+      "ResultPath": "$.formattedStrings",
+      "Next": "DisplayUnsafeModalTask"
+    },
+    "DisplayUnsafeModalTask": {
+      "Comment": "Displays the blocking modal for unsafe driving enforcements",
+      "Resource": "rabbit:routepause:DisplayFullScreenModalTask",
+      "Type": "Task",
+      "Parameters": {
+        "enforcementType.$": "$.enforcementType",
+        "enforcementStartTime.$": "$.enforcementStartTime",
+        "enforcementEndTime.$": "$.enforcementEndTime",
+        "topImage": "rds_alert_warning_large",
+        "titleText.$": "$.formattedStrings.titleText",
+        "bodyText.$": "$.formattedStrings.bodyText",
+        "shouldUseFooter": false,
+        "endTimeMillis.$": "$.enforcementEndTime"
+      },
+      "Next": "HandleEnforcementTypeUpdate"
+    },
+    "GenerateCortexStrings": {
+      "Comment": "Format strings used in title and body for unsafe driving events",
+      "Type": "Pass",
+      "Parameters": {
+        "titleText.$": "$.strings.cortex_modal_title",
+        "bodyText.$": "$.strings.cortex_modal_body"
+      },
+      "ResultPath": "$.formattedStrings",
+      "Next": "DisplayCortexModalTask"
+    },
+    "DisplayCortexModalTask": {
+      "Comment": "Displays the blocking modal for unsafe driving enforcements",
+      "Resource": "rabbit:routepause:DisplayFullScreenModalTask",
+      "Type": "Task",
+      "Parameters": {
+        "enforcementType.$": "$.enforcementType",
+        "enforcementStartTime.$": "$.enforcementStartTime",
+        "enforcementEndTime.$": "$.enforcementEndTime",
+        "topImage": "rds_alert_warning_large",
+        "titleText.$": "$.formattedStrings.titleText",
+        "bodyText.$": "$.formattedStrings.bodyText",
+        "shouldUseFooter": false,
+        "endTimeMillis.$": "$.enforcementEndTime"
+      },
+      "Next": "HandleEnforcementTypeUpdate"
+    },
+    "HandleEnforcementTypeUpdate": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.hasUpdatedEnforcement",
+          "BooleanEquals": true,
+          "Next": "InitializeStrings"
+        },
+        {
+          "Variable": "$.hasUpdatedEnforcement",
+          "BooleanEquals": false,
+          "Next": "FinishRoutePauseStateMachine"
+        }
+      ],
+      "Default": "FinishRoutePauseStateMachine"
+    },
+    "FinishRoutePauseStateMachine": {
+      "Comment": "Terminate the state machine",
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

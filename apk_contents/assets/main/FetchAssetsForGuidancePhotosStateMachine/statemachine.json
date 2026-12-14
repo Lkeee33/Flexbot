@@ -1,0 +1,82 @@
+{
+    "Comment": "This helper SM fetches guidance photos from disk for selected fulfillments. This is called from RabbitSyncPODGuidanceImageAttributesStateMachine",
+    "StartAt": "DoesFulfillmentExist",
+    "States": {
+        "DoesFulfillmentExist": {
+            "Type": "Choice",
+            "Comment": "End SM if there are no existing fulfillments",
+            "Choices": [
+                {
+                    "Variable": "$.fulfillments.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "InitializePODGuidanceWorkflowConstructs"
+                }
+            ],
+            "Default": "ForwardNullOutput"
+        },
+        "InitializePODGuidanceWorkflowConstructs": {
+            "Type": "Pass",
+            "Comment": "Get POD Guidance Workflow Constructs",
+            "InputPath": "$.fulfillments[*].workflowConstructs[?(@.type == 'POD_GUIDANCE_IMAGE_ATTRIBUTES')]",
+            "ResultPath": "$.podGuidanceWorkflowConstructs",
+            "Next": "CheckPODGuidanceWorkflowConstructs"
+        },
+        "CheckPODGuidanceWorkflowConstructs": {
+            "Type": "Choice",
+            "Comment": "Check existence of POD_GUIDANCE_IMAGE_ATTRIBUTES constructs",
+            "Choices": [
+                {
+                    "Variable": "$.podGuidanceWorkflowConstructs.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "GetPhotoDataFromActionableWorkflowConstructs"
+                }
+            ],
+            "Default": "ForwardNullOutput"
+        },
+        "GetPhotoDataFromActionableWorkflowConstructs": {
+            "Type": "Pass",
+            "Comment": "Get photo data from actionable workflow constructs",
+            "Parameters" : {
+                "photoIds.$": "$.podGuidanceWorkflowConstructs[*].data.photoAttributes.photoIds[*]",
+                "addressIds.$": "$.podGuidanceWorkflowConstructs[*].targetId"
+            },
+            "ResultPath": "$.photoData",
+            "Next": "SelectAllAssetsFromDataStore"
+        },
+        "SelectAllAssetsFromDataStore": {
+            "Type": "Task",
+            "Comment": "Retrieve all asset records from data store to allow diff for downloads",
+            "Parameters": {
+                "queries": [
+                    {
+                        "table": "asset"
+                    }
+                ]
+            },
+            "ResultPath": "$.dataStoreResponse",
+            "Resource": "rabbit:Select",
+            "Next": "GetGuidancePhotoAssets"
+        },
+        "GetGuidancePhotoAssets": {
+            "Type": "Task",
+            "Comment": "Get list of assets data against selected photos",
+            "Parameters": {
+                "photoData.$": "$.photoData",
+                "assets.$" : "$.dataStoreResponse.records[0].data"
+            },
+            "Resource" : "rabbit:assetManagement:GetAssetsDataFromPhotoAttributesTask",
+            "ResultPath" : "$.assets",
+            "Next" : "ForwardResult"
+        },
+        "ForwardNullOutput": {
+            "Type": "Pass",
+            "OutputPath": null,
+            "End": true
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "OutputPath": "$.assets",
+            "End": true
+        }
+    }
+}

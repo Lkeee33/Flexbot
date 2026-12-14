@@ -1,0 +1,21 @@
+{
+  "module": "app",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.taskhandlers.overview",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:lasthundredyards:OverviewTask",
+        "builder": "com.amazon.rabbit.android.presentation.wayfinding.overview.taskhandlers.WayfindingOverviewTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.lasthundredyards.taskhandlersv2.overviewv2",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:lasthundredyards:OverviewTaskV2",
+        "builder": "com.amazon.rabbit.android.presentation.wayfinding.overview.taskhandlersv2.WayfindingOverviewTaskHandlerBuilderV2"
+      }
+    }
+  ]
+}

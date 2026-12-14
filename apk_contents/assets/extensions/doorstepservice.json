@@ -1,0 +1,281 @@
+{
+  "module": "doorstepservice",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.doorstepservices.taskhandlers.verifyitemquestions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:VerifyItemQuestionsTask",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.verifyquestions.VerifyItemQuestionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.taskhandlers.exchangeoptions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:ExchangeOptionsTaskHandlerBuilder",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.exchangeoptions.ExchangeOptionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.taskhandlers.presentcustomerchoice",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:PresentCustomerChoiceConfirmationPhase2Point2Task",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.presentcustomerchoice.PresentExchangeCustomerChoiceConfirmationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.doorstepservices.exchangelocaldatasynchronizer",
+      "extensionPointId" : "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config" : {
+        "dataType" : "StateMachine",
+        "arn": "rabbit:doorstepservices:ExchangeLocalStateMachineDataSynchronizer",
+        "source" : "com.amazon.rabbit.doorstepservices.data.exchange.ExchangeLocalStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.translateexchangestop",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:TranslateExchangeStopTask",
+        "builder": "com.amazon.rabbit.doorstepservices.business.exchange.translator.TranslateExchangeStopTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.fetchitemquestions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:FetchItemQuestionsTask",
+        "builder": "com.amazon.rabbit.doorstepservices.business.exchange.standardize.FetchItemQuestionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.exitexchange",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:ExitExchangeTask",
+        "builder": "com.amazon.rabbit.doorstepservices.business.exchange.exit.ExitExchangeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.storeexchangestop",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:StoreExchnageStopTask",
+        "builder": "com.amazon.rabbit.android.business.translator.StoreStopTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.buybacktoregular",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:BuybackToRegularTask",
+        "builder": "com.amazon.rabbit.doorstepservices.business.buybacktoregular.BuyBackTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.updateitemquestions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:UpdateItemQuestionsTask",
+        "builder": "com.amazon.rabbit.doorstepservices.business.exchange.update.UpdateItemQuestionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.exchangeoverview",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:ExchangeOverviewTask",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.exchangeoverview.ExchangeOverviewTaskHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.updateevcamountsync",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:UpdateEVCAmountSyncTask",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.updateevcamountsync.UpdateEVCAmountSyncTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.calculateEVC",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:CalculateEVCTask",
+        "builder": "com.amazon.rabbit.doorstepservices.business.exchange.decision.CalculateEVCTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.exchangesummaryphase2",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:ExchangeConsolidatedSummaryPhase2Task",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.exchangeconsolidatedsummaryphase2.ExchangeConsolidatedSummaryPhase2TaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.exchangesummary",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:ExchangeConsolidatedSummaryTask",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.exchangeconsolidatedsummary.ExchangeConsolidatedSummaryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.timedmetric",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:TimedMetricTask",
+        "builder": "com.amazon.rabbit.doorstepservices.metrics.exchange.TimedMetricBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.exchangeinstructions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:ExchangeInstructions",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.exchangeinstructions.ExchangeInstructionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.taskhandlers.donotdeliver",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:DoNotDeliveryTask",
+        "builder": "com.amazon.rabbit.doorstepservices.tasks.DoNotDeliveryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.taskhandlers.acknowledgement",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:AcknowledgementTask",
+        "builder": "com.amazon.rabbit.doorstepservices.tasks.AcknowledgementTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.taskhandlers.enterpassword",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:EnterPasswordTask",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.enterpassword.EnterPasswordTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.taskhandlers.translatestop",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:TranslateStopToFullfilmentsTask",
+        "builder": "com.amazon.rabbit.doorstepservices.tasks.TranslateStopTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.otpdatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:doorstepservices:OTPStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.doorstepservices.data.otp.OTPStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.ondemandotpdatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:doorstepservices:OnDemandOTPStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.doorstepservices.data.otp.OnDemandOTPStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.otptimedmetric",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:OTPTimedMetricTask",
+        "builder": "com.amazon.rabbit.doorstepservices.metrics.otp.OTPTimedMetricBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.doorstepservices.invoicereconciliationdatasynchronizer",
+      "extensionPointId" : "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config" : {
+        "dataType" : "StateMachine",
+        "arn": "rabbit:doorstepservices:InvoiceReconciliationStateMachineDataSynchronizer",
+        "source" : "com.amazon.rabbit.doorstepservices.data.fresh.InvoiceReconciliationStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.translatefreshstop",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:TranslateFreshStopTask",
+        "builder": "com.amazon.rabbit.doorstepservices.business.fresh.translator.TranslateFreshStopTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.sortitemlist",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:SortItemListTask",
+        "builder": "com.amazon.rabbit.doorstepservices.business.fresh.sortitemlist.SortItemListTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.showinvoicereconciliation",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:ShowInvoiceReconciliationTask",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.fresh.showinvoicereconciliation.ShowInvoiceReconciliationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.confirminvoicereconciliation",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:doorstepservices:ConfirmInvoiceReconciliationTask",
+        "builder": "com.amazon.rabbit.doorstepservices.presentation.fresh.confirminvoicereconciliation.ConfirmInvoiceReconciliationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.fetchotpinfo",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:doorstepservices:FetchOTPStateMachineInfoTask",
+        "class": "com.amazon.rabbit.doorstepservices.tasks.FetchOTPStateMachineInfoTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.exchangeitemverification",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:doorstepservices:ExchangeItemVerificationStoreTask",
+        "class": "com.amazon.rabbit.doorstepservices.tasks.ExchangeItemVerificationStoreTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.createpvdupdateaction",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:doorstepservices:CreatePVDUpdateActionTask",
+        "class": "com.amazon.rabbit.doorstepservices.tasks.CreatePVDUpdateActionTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.getfeatureflags",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:doorstepservices:GetFeatureFlagsTask",
+        "class": "com.amazon.rabbit.doorstepservices.tasks.GetFeatureFlagsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.doorstepservices.extractordermetadata",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:doorstepservices:ExtractOrderMetaDataTask",
+        "class": "com.amazon.rabbit.doorstepservices.tasks.ExtractOrderMetaDataTask"
+      }
+    }
+  ]
+}

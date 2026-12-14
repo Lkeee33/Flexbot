@@ -1,0 +1,9 @@
+{
+    "StartAt": "DefaultSuccessState",
+    "States": {
+        "DefaultSuccessState": {
+            "Type": "Succeed",
+            "End": true
+        }
+    }
+}

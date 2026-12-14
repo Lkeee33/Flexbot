@@ -1,0 +1,234 @@
+{
+  "StartAt": "InitializeContent",
+  "States": {
+    "InitializeContent": {
+      "Comment": "Put the initial content id into the loop.",
+      "Type": "Pass",
+      "Parameters": {
+        "questionId.$": "$.feedbackData.startAt"
+      },
+      "ResultPath": "$.next",
+      "Next": "InitializeResponse"
+    },
+    "InitializeResponse": {
+      "Comment": "Put the initial content id into the loop.",
+      "Type": "Pass",
+      "Parameters": {
+        "accumulated": [],
+        "sheetStatuses": []
+      },
+      "ResultPath": "$.responses",
+      "Next": "GetNext"
+    },
+    "GetNext": {
+      "Comment": "Locate the sheet that matches the next content id.",
+      "Type": "Pass",
+      "InputPath": "$.feedbackData.sheets[?(@.identifier == $.next.questionId)]",
+      "ResultPath": "$.nextSheet",
+      "Next": "GetSheet"
+    },
+    "GetSheet": {
+      "Comment": "Extract the sheet out of the array.",
+      "Type": "Pass",
+      "InputPath": "$.nextSheet[0]",
+      "ResultPath": "$.current",
+      "Next": "AttachAccumulatedResponsesToCurrentSheet"
+    },
+    "AttachAccumulatedResponsesToCurrentSheet": {
+      "Comment": "Attaches the accumulated responses to the current sheet.",
+      "Type": "Pass",
+      "InputPath": "$.responses.accumulated",
+      "ResultPath": "$.current.accumulatedResponses",
+      "Next": "SheetType"
+    },
+    "SheetType": {
+      "Comment": "Determine type of sheet to display.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.current.type",
+          "StringEquals": "context",
+          "Next": "ProvideContext"
+        },
+        {
+          "Variable": "$.current.type",
+          "StringEquals": "feedback",
+          "Next": "GetWeblab_BottomSheet"
+        },
+        {
+          "Variable": "$.current.type",
+          "StringEquals": "fullscreen",
+          "Next": "ReportProblem_Fullscreen"
+        },
+        {
+          "Variable": "$.current.type",
+          "StringEquals": "fullscreenScrollable",
+          "Next": "ReportProblem_Fullscreen"
+        },
+        {
+          "Variable": "$.current.type",
+          "StringEquals": "modalFeedback",
+          "Next": "ReportProblem_ModalFullscreen"
+        }
+      ],
+      "Default": "MessageBusPrepare"
+    },
+    "GetWeblab_BottomSheet": {
+      "Type": "Pass",
+      "Comment": "Get weblab treatment for bottom sheet",
+      "Parameters": {
+        "bottomSheetEnabled.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"IRIS_BOTTOM_SHEET\"}'))"
+      },
+      "ResultPath": "$.treatments",
+      "Next": "CheckBottomSheetEnabled"
+    },
+    "CheckBottomSheetEnabled": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.treatments.bottomSheetEnabled",
+          "StringEquals": "T1",
+          "Next": "EnableBottomSheet"
+        }
+      ],
+      "Default": "ReportProblem_Fullscreen"
+    },
+    "ProvideContext": {
+      "Type": "Task",
+      "InputPath": "$.current",
+      "Resource": "iris.widget.container",
+      "ResultPath": "$.current.response",
+      "Next": "AccumulateResponse"
+    },
+    "EnableBottomSheet": {
+      "Comment": "Add bottomSheetEnabled = true to current sheet.",
+      "Type": "Task",
+      "Resource": "rabbit:iris:util:MergeFromObject",
+      "InputPath": "$",
+      "Parameters": {
+        "input.$": "$.current",
+        "fromObject": {
+          "bottomSheetEnabled": true
+        }
+      },
+      "ResultPath": "$.current",
+      "Next": "ReportProblem"
+    },
+    "ReportProblem": {
+      "Comment": "Display the input sheet.",
+      "Type": "Task",
+      "InputPath": "$.current",
+      "Resource": "iris.widget.container",
+      "ResultPath": "$.current.response",
+      "Next": "AccumulateResponse"
+    },
+    "ReportProblem_Fullscreen": {
+      "Comment": "Display the input sheet.",
+      "Type": "Task",
+      "InputPath": "$.current",
+      "Resource": "iris.widget.container",
+      "ResultPath": "$.current.response",
+      "Next": "AccumulateResponse"
+    },
+    "ReportProblem_ModalFullscreen": {
+      "Comment": "Display the input sheet.",
+      "Type": "Task",
+      "InputPath": "$.current",
+      "Resource": "iris.widget.container",
+      "ResultPath": "$.current.response",
+      "Next": "AccumulateResponse"
+    },
+    "AccumulateResponse": {
+      "Comment": "Accumulate responses into a single array.",
+      "Type": "Task",
+      "Parameters": {
+        "accumulated.$": "$.responses.accumulated",
+        "sheetStatuses.$": "$.responses.sheetStatuses",
+        "identifier.$": "$.current.identifier",
+        "latest.$": "$.current.response"
+      },
+      "Resource": "iris:accumulateFeedback",
+      "ResultPath": "$.responses",
+      "Next": "IsNextPresent"
+    },
+    "IsNextPresent": {
+      "Comment": "Determine if there is another sheet to display",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.current.response.next",
+          "IsPresent": true,
+          "Next": "GetNextIdentifier"
+        }
+      ],
+      "Default": "SetDidUserRespond"
+    },
+    "GetNextIdentifier": {
+      "Comment": "Find the next content identifier from response identifier",
+      "Type": "Pass",
+      "Parameters": {
+        "questionId.$": "$.current.response.next"
+      },
+      "ResultPath": "$.next",
+      "Next": "GetNext"
+    },
+    "SetDidUserRespond": {
+      "Comment": "Goes through the sheet statuses and determines if the user responded to any sheet.",
+      "Type": "Task",
+      "Parameters": {
+        "sheetStatuses.$": "$.responses.sheetStatuses"
+      },
+      "Resource": "iris:checkSkipStatus",
+      "ResultPath": "$.didUserRespond",
+      "Next": "DidUserRespond"
+    },
+    "DidUserRespond": {
+      "Comment": "Determine if the user responded to any of the survey questions. If the user didn't respond, then we don't send a message.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.didUserRespond.userSkippedSurvey",
+          "BooleanEquals": true,
+          "Next": "UserSkippedSurvey"
+        }
+      ],
+      "Default": "MessageBusPrepare"
+    },
+    "MessageBusPrepare": {
+      "Comment": "Prepare the message for the broker.",
+      "Type": "Pass",
+      "Parameters": {
+        "input": {
+          "category.$": "$.category",
+          "appVersion.$": "$$.extension.application.appVersion",
+          "deviceType.$": "$$.extension.application.deviceType",
+          "locale.$": "$$.extension.location.locale",
+          "companyType.$": "$$.extension.application.companyType",
+          "countryCode.$": "$$.extension.location.countryCode",
+          "submittedFeedback.$": "$.responses.accumulated",
+          "featureSpecificData.$": "$.featureSpecificData",
+          "mediaReferenceId.$": "$.mediaReferenceId"
+        }
+      },
+      "ResultPath": "$.message",
+      "Next": "Finish"
+    },
+    "UserSkippedSurvey": {
+      "Comment": "Creates a dummy message response that specifies that the user skipped the survey.",
+      "Type": "Pass",
+      "InputPath": "$.publishResult",
+      "Parameters": {
+        "input": {
+          "userSkippedSurvey": true,
+          "submittedFeedback": []
+        }
+      },
+      "ResultPath": "$.message",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

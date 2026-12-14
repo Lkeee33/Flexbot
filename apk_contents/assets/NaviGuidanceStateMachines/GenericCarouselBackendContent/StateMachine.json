@@ -1,0 +1,143 @@
+{
+  "StartAt": "RetrieveGuidanceDocument",
+  "States": {
+    "RetrieveGuidanceDocument": {
+      "Comment": "Fetch RISe document for guidance.",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          {
+            "id.$": "$.launchNaviGuidanceRequest.guidanceId",
+            "resultName": "guidanceDocument"
+          }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidance",
+      "Next": "RetrievePendingGuidance"
+    },
+    "RetrievePendingGuidance": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we have already processed it.",
+      "Type": "Task",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          {
+            "documentId.$": "$.launchNaviGuidanceRequest.guidanceId",
+            "guidanceContent.$": "$.eligibleGuidance.guidanceDocument"
+          }
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidance"
+    },
+    "ShouldProcessGuidance": {
+      "Comment": "Proceed only if there are a pending guidance that is yet to be processed.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+          "NumericGreaterThan": 0,
+          "Next": "ShowCarouselGuidance"
+        }
+      ],
+      "Default": "DefaultSuccessState"
+    },
+    "ShowCarouselGuidance": {
+      "Type": "Task",
+      "Comment": "Show carousel guidance.",
+      "Parameters": {
+        "stateMachineName": "NaviGuidanceCarouselWrapper",
+        "stateMachineInput": {
+          "guidanceContent.$": "$.eligibleGuidance.guidanceDocument"
+        }
+      },
+      "Resource":"rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.carouselGuidanceResult",
+      "Next": "PerformCarouselGuidanceAction"
+    },
+    "PerformCarouselGuidanceAction": {
+      "Comment": "Respond to a subset of user interactions with displayed carousel guida1nce. Some CarouselGuidanceButtonAction types are not supported yet.",
+      "Type": "Choice",
+      "InputPath": "$.carouselGuidanceResult",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "Completed",
+          "Next": "UpdateCarouselGuidanceStatus"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "Dismissed",
+          "Next": "UpdateCarouselGuidanceStatus"
+        }
+      ],
+      "Default": "DefaultErrorState",
+      "ResultPath": "$.performCarouselGuidanceActionResult"
+    },
+    "UpdateCarouselGuidanceStatus": {
+      "Comment": "Update carousel guidance to avoid processing/showing it again.",
+      "Type": "Task",
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "Parameters": {
+        "guidances": [
+          {
+            "documentId.$": "$.launchNaviGuidanceRequest.guidanceId",
+            "guidanceContent.$": "$.eligibleGuidance.guidanceDocument",
+            "guidanceStatus.$": "$.carouselGuidanceResult.status"
+          }
+        ]
+      },
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForCarouselGuidance"
+    },
+    "ShouldUpdateRiseForCarouselGuidance": {
+      "Comment": "Depending on the user's interaction with the carousel guidance, potentially propagate update to RISe.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.carouselGuidanceResult.status",
+              "StringEquals": "COMPLETED"
+            },
+            {
+              "Variable": "$.carouselGuidanceResult.status",
+              "StringEquals": "FAILED"
+            }
+          ],
+          "Next": "UpdateRiseForCarouselGuidance"
+        }
+      ],
+      "Default": "DefaultSuccessState"
+    },
+    "UpdateRiseForCarouselGuidance": {
+      "Comment": "Propagate user's interaction with the carousel guidance to RISe.",
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId.$": "$.launchNaviGuidanceRequest.guidanceId",
+        "eventContent": {
+          "appLanguage": "N/A",
+          "guidanceId.$": "$.eligibleGuidance.guidanceDocument.guidanceId",
+          "suggestionId.$": "$.eligibleGuidance.guidanceDocument.suggestionId",
+          "experimentId": "N/A",
+          "status.$": "$.carouselGuidanceResult.status"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForCarouselGuidance",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    },
+    "DefaultErrorState": {
+      "Type": "Fail",
+      "Cause": "No Action Matches!"
+    }
+  }
+}

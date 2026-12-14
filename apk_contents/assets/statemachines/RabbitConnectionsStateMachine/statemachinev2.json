@@ -1,0 +1,178 @@
+{
+  "StartAt": "FetchQuestions",
+  "States": {
+    "FetchQuestions": {
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs": 3000,
+        "maxRetries": 2,
+        "message": {
+          "topic": "Connections.RequestContent",
+          "messageContent": {
+            "input": {
+              "marketplaceId.$": "$.marketplaceId",
+              "locale.$": "$.locale",
+              "userAgent.$": "$.userAgent",
+              "captureTime.$": "$.captureTime",
+              "deviceType.$": "$.deviceType",
+              "appVersion.$": "$.appVersion",
+              "title.$": "$.title",
+              "employeeId.$": "$.employeeId",
+              "timezoneOffset.$": "$.timezoneOffset",
+              "contentRequest": {
+                "contentTypes": ["QUESTION"],
+                "locales.$": "States.Array($.locale)"
+              }
+            }
+          }
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "SkipResponse"
+        }
+      ],
+      "ResultPath": "$.response",
+      "Next": "CheckResponse"
+    },
+  "CheckResponse": {
+    "Type": "Choice",
+    "Choices": [
+      {
+        "And": [
+          {
+            "Variable": "$.response.response.tenantGetUserContentAllResponse.rootContentId",
+            "IsPresent": "true"
+          },
+          {
+            "Variable": "$.response.response.tenantGetUserContentAllResponse.rootContentId",
+            "IsNull": "false"
+          }
+        ],
+        "Next": "Initialize"
+      }
+    ],
+    "Default": "SkipResponse"
+  },
+  "Initialize": {
+      "Type": "Pass",
+      "Parameters": {
+        "responses": {
+          "current": {
+            "contentId.$": "$.response.response.tenantGetUserContentAllResponse.rootContentId"
+          }
+        },
+        "contents.$": "$.response.response.tenantGetUserContentAllResponse.contents.*",
+        "locale.$": "$.locale",
+        "timezoneOffset.$": "$.timezoneOffset",
+        "userAgent.$": "$.userAgent",
+        "captureTime.$": "$.captureTime",
+        "deviceType.$": "$.deviceType",
+        "appVersion.$": "$.appVersion",
+        "employeeId.$": "$.employeeId",
+        "feedbackId.$": "$.response.response.tenantGetUserContentAllResponse.requestToken"
+      },
+      "Next": "GetContent"
+    },
+    "GetContent": {
+      "Type": "Pass",
+      "InputPath": "$.contents[?(@.id == $.responses.current.contentId)]",
+      "Parameters": {
+        "text.$": "$[0].text",
+        "responses.$": "$[0].responseOptions"
+      },
+      "ResultPath": "$.current",
+      "Next": "AskQuestion"
+    },
+    "AskQuestion": {
+      "Type": "Task",
+      "Parameters": {
+        "type": "AnswerQuestion",
+        "question.$": "$.current.text",
+        "answerType": "SINGLE",
+        "isOptional": false,
+        "answerChoices.$": "Rabbit.Map($.current.responses.answers,'{\"answer.$\": \"$.text\",\"answerId.$\": \"$.responseId\"}')",
+        "noAnswerChoice.$": "Rabbit.Map($.current.responses.notAnswer,'{\"answer.$\": \"$.text\",\"answerId.$\": \"$.responseId\"}')"
+      },
+      "Resource": "AnswerQuestionTask",
+      "ResultPath": "$.current.response",
+      "Next": "GetResponseId"
+    },
+    "GetResponseId": {
+      "Type": "Pass",
+      "InputPath": "$.current.response.selectedAnswerChoiceIds[0]",
+      "ResultPath": "$.responses.current.responseId",
+      "Next": "GetContentId"
+    },
+    "GetContentId": {
+      "Type": "Pass",
+      "InputPath": "$.current.responses..[?(@.responseId == $.responses.current.responseId)]",
+      "Parameters": {
+        "contentId.$": "$[0].nextContentId"
+      },
+      "ResultPath": "$.next",
+      "Next": "PrepareResult"
+    },
+    "PrepareResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "accumulated.$": "$.responses..[?(@.responseId)]",
+        "current.$": "$.next"
+      },
+      "ResultPath": "$.responses",
+      "Next": "CheckForNext"
+    },
+    "CheckForNext": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.next.contentId",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.next.contentId",
+              "IsNull": false
+            }
+          ],
+          "Next": "GetContent"
+        }
+      ],
+      "Default": "SendResponse"
+    },
+    "SendResponse": {
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "Parameters": {
+        "topic":"Connections.Response",
+        "messageContent": {
+          "feedbackId.$": "$.feedbackId",
+          "userAgent.$": "$.userAgent",
+          "captureTime.$": "$.captureTime",
+          "employeeId.$": "$.employeeId",
+          "payload": {
+            "deviceType.$": "$.deviceType",
+            "appVersion.$": "$.appVersion",
+            "timezoneOffset.$": "$.timezoneOffset",
+            "contentRequest": {
+              "locales.$": "States.Array($.locale)",
+              "contentTypes": [
+                "QUESTION"
+              ]
+            },
+            "contentResponses.$": "$.responses.accumulated"
+          }
+        }
+      },
+      "ResultPath": "$.sendResponseResult",
+      "End": true
+    },
+    "SkipResponse": {
+      "Type": "Succeed"
+    }
+  }
+}

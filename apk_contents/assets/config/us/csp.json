@@ -1,0 +1,11 @@
+{
+  "default": {
+    "showContainerInfoOnDelivery": false
+  },
+  "PRIME_NOW": {
+    "supportPhoneNumber": "+1-877-252-4823"
+  },
+  "AMZL": {
+    "supportPhoneNumber": "+1-877-252-4823"
+  }
+}

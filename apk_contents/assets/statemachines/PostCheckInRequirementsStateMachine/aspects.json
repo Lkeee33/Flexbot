@@ -1,0 +1,30 @@
+
+{
+  "Aspects": [
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "RequireNFCScan"
+      ],
+      "Comment": "Help menu for the PostCheckInRequirementsStateMachine",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 5.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "orderIds": [],
+                "packages": [],
+                "isSecureDelivery": false
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

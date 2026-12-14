@@ -1,0 +1,247 @@
+@extern "../yaml/CorePlatform.yaml"
+@extern "../yaml/GeospatialCppSDK.yaml"
+@extern "../yaml/LocationCppModel.yaml"
+@extern "../yaml/LocationCppSDK.yaml"
+@extern "../yaml/NavigationCppModel.yaml"
+@extern "../yaml/NavigationEnhancementSDK.yaml"
+@import "Listeners.djinni"
+@import "NavigationSession.djinni"
+@import "FeedbackModel.djinni"
+@import "LanguageFileProvider.djinni"
+@import "PathDeviationPredictor.djinni"
+@import "NavigationContext.djinni"
+@import "PreviewRouteProvider.djinni"
+
+# Utility class that stores previously fetched routes and addresses
+RouteStore = interface +o +j {
+    get_previous_routes(): list<StoredRoute>;
+    store_address(address: string, address_id: optional<string>, latitude: f64, longitude: f64);
+    get_route_for_address_id(address_id: string): optional<StoredRoute>;
+}
+
+navigation_provider = interface +c {
+
+    fetch_routes(routeRequest: RouteRequest);
+
+    navigate_route(route: Route);
+
+    # Returns the preview provider owned by this navigation provider. Unguided providers return null.
+    const get_preview_route_provider(): optional<preview_route_provider>;
+
+    update_location(location: GPSLocation);
+    on_position_render(location: GPSLocation);
+
+    pause_navigation();
+    resume_navigation();
+    cancel_navigation(reason: optional<NavigationCancellationReason>);
+
+    # update announcement level choice
+    update_announcement_level(announcement_level_choice: AnnouncementLevel);
+
+    const get_state(): NavigationState;
+
+    on_gps_signal_lost();
+    on_gps_signal_found();
+
+    on_app_backgrounded();
+    on_app_foregrounded(is_new_instance: bool);
+
+    # returns the current listener container
+    listeners(): ListenerContainer;
+}
+
+# Listener interface for obtaining on road safety cues
+OnRoadSafetyCuesListener = interface +o +j {
+    # Indicates that the current safety status has changed
+    # @param oldStatus The previously-set safety status, if any
+    # @param newStatus The new safety status
+    safetyStatusChanged(oldStatus: optional<OnRoadSafetyStatus>,
+                        newStatus: OnRoadSafetyStatus);
+
+    # Indicates that an error occurred during a location check
+    # @param error The error that occurred
+    safetyStatusError(error: OnRoadEventsError);
+}
+
+# Listener interface for obtaining on road speed limit updates
+OnRoadSpeedLimitListener = interface +o +j {
+    # Indicates that the current speed limit status has been updated
+    # @param status The new speed limit status update
+    speedLimitStatusUpdated(status: OnRoadSpeedLimitStatus);
+
+    # Indicates that an error occurred during a location check
+    # @param error The error that occurred
+    speedLimitStatusError(error: OnRoadEventsError);
+}
+
+# Container to hold all on road event listeners
+OnRoadEventsListenerContainer = interface +c {
+
+    # Subscribe the given safety cue listener to on road events manager
+    # @param listener safety cue listener to be subscribed
+    # @return true if added, false if not (i.e. duplicate etc.)
+    add_safety_cues_listener(listener: OnRoadSafetyCuesListener): bool;
+
+    # Unsubscribe the given safety cue listener from on road events manager
+    # @param listener safety cue listener to be unsubscribed
+    # @return true if added, false if not (i.e. duplicate etc.)
+    remove_safety_cues_listener(listener: OnRoadSafetyCuesListener): bool;
+
+    # Subscribe the given speed limit listener to on road events manager
+    # @param listener speed limit listener to be subscribed
+    # @return true if added, false if not (i.e. duplicate etc.)
+    add_speed_limit_listener(listener: OnRoadSpeedLimitListener): bool;
+
+    # Unsubscribe the given speed limit listener from on road events manager
+    # @param listener speed limit listener to be unsubscribed
+    # @return true if added, false if not (i.e. duplicate etc.)
+    remove_speed_limit_listener(listener: OnRoadSpeedLimitListener): bool;
+}
+
+# Callback made for OnRoadEventsManager.checkLocation()
+OnRoadEventsLocationCallback = interface +o +j {
+    # Indicates a successful check
+    # @param status The safety status of the given location
+    onSafetySuccess(status: OnRoadSafetyStatus);
+
+    # Indicates a successful check
+    # @param status The speed limit status of the given location
+    onSpeedLimitSuccess(status: OnRoadSpeedLimitStatus);
+
+    # Indicates a failed check
+    # @param error The error that occurred
+    onError(error: OnRoadEventsError);
+}
+
+# Manages the on road events state. Provides two modes for obtaining updates: a streaming mode
+# which delivers updated events to listeners, and a direct mode for querying individual locations
+# Note: A vehicle must be set in order to make the on road safety checks.
+OnRoadEventsManager = interface +c {
+    # Gets the current vehicle used for the safety calculations
+    const getCurrentVehicle(): optional<TransporterVehicle>;
+
+    # Sets the current vehicle used for the safety calculations
+    # @param vehicle The new vehicle to use
+    setCurrentVehicle(vehicle: optional<TransporterVehicle>);
+
+    # Updates the location state;  updates will be delivered via the listeners
+    # @param location The location to update with
+    updateLocation(location: GPSLocation);
+
+    # Checks the given GPS location for on road event updates
+    # @param type The type of On Road Event
+    # @param location The location to check
+    # @param trace An optional sequential location trace, to improve snapping accuracy.
+    # @param vehicle The vehicle to use for the check
+    # @param callback Callback to receive the result
+    checkLocation(type: OnRoadEventType,
+                  location: GPSLocation,
+                  trace: optional<list<GPSLocation>>,
+                  vehicle: TransporterVehicle,
+                  callback: OnRoadEventsLocationCallback);
+
+    # Check the current safety status for the last-checked location
+    const getCurrentSafetyStatus(): optional<OnRoadSafetyStatus>;
+
+    # Check the current speed limit status for the last-checked location
+    const getCurrentSpeedLimitStatus(): optional<OnRoadSpeedLimitStatus>;
+
+    # Get the OnRoadEventsListenerContainer object
+    getListenerContainer(): OnRoadEventsListenerContainer;
+}
+
+# Object used to pass the result of a RoutePrefetchManager event up to the caller in the platform layer
+RoutePrefetchCallback = interface +c {
+    # Inform the caller of the result of their request
+    resolve(responseFetched: bool);
+}
+
+RoutePrefetchManager = interface +c {
+    # Creates the prefetch route request based on current route request
+    create_prefetch_route_request(routeRequest: RouteRequest);
+
+    # To prefetch a route for the next request
+    prefetch_routes(routeRequest: RouteRequest, result: optional<RoutePrefetchCallback>);
+
+    # Updates the next prefetch request
+    update_prefetch_request();
+
+    # To reset route prefetch state
+    reset_prefetch_data();
+
+    # To know whether a prefetched response is available for use
+    is_prefetched_response_available(): bool;
+
+    # To compare and validate current route request with prefetched request
+    is_prefetch_request_valid(routeRequest: RouteRequest): bool;
+
+    # Get the prefetched request for which the response is available
+    const get_prefetched_request(): optional<RouteRequest>;
+
+    # Get the source from which route has been prefetched
+    const get_prefetched_response_source(): ApiDataSource;
+
+    # Get the prefetched response for the requested route
+    const get_prefetched_response(): optional<ground_control_get_route_and_guidance_response>;
+
+    # Get the count of number of times a route has been prefetched
+    const get_prefetch_refresh_count(): i32;
+
+    # Get the route prefetch disqualify reason
+    const get_route_prefetch_disqualify_reason(): RoutePrefetchDisqualifyReason;
+
+    # Get the current route prefetch state
+    const get_route_prefetch_state(): RoutePrefetchState;
+
+    # Set the prefetch request as processed
+    set_prefetch_request_processed(processed: bool);
+
+    # Get if the prefetch request is already processed
+    const is_prefetch_request_processed(): bool;
+
+    # Stops the prefetch timer
+    stop_prefetch_timer();
+}
+
+# Object used to pass the result of a TripPrefetchManager event up to the caller in the platform layer
+TripPrefetchCallback = interface +c {
+    # Inform the caller of the result of their request
+    resolve(responseFetched: bool);
+}
+
+PrefetchStore = record {
+    routeRequest: RouteRequest;
+    recent_distances_from_route_size: i32;
+    current_speed: f64;
+    current_location: GPSLocation;
+    trace: optional<list<GPSLocation>>;
+}
+
+TripPrefetchManager = interface +c {
+    # Creates the prefetch trip request based on current trip request
+    create_prefetch_trip_request(routeRequest: RouteRequest);
+
+    # To prefetch a trip
+    prefetch_trip(prefetchStore: PrefetchStore, result: optional<TripPrefetchCallback>);
+
+    # To reset trip prefetch state
+    reset_prefetch_data();
+
+    # To know whether a prefetched response is available for use
+    is_prefetched_response_available(segment_id: i32): bool;
+
+    # To compare and validate current route request with prefetched request
+    is_prefetch_request_valid(routeRequest: RouteRequest): bool;
+
+    # Get the source from which trip has been prefetched
+    const get_prefetched_response_source(segment_id: i32): ApiDataSource;
+
+    # Get the prefetched response for the requested trip
+    const get_prefetched_response(segment_id: i32): optional<ground_control_get_route_and_guidance_response>;
+
+    # Set the prefetch request as processed
+    set_prefetch_request_processed(segment_id: i32, processed: bool);
+
+    # Get if the prefetch request is already processed
+    const is_prefetch_request_processed(segment_id: i32): bool;
+}

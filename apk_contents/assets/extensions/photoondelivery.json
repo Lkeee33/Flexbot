@@ -1,0 +1,63 @@
+{
+  "module": "app",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.delivery.StandardDeliveryDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:delivery:StandardDelivery",
+        "source": "com.amazon.rabbit.android.presentation.delivery.synchronizer.StandardDeliveryDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.standarddelivery.CaptureSignatureTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:standarddelivery:CaptureSignatureTask",
+        "builder": "com.amazon.rabbit.android.presentation.capturesignature.CaptureSignatureTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.shared.getavailablestoragespace",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:common:GetAvailableStorageSpace",
+        "builder": "com.amazon.rabbit.android.shared.getavailablestoragespace.GetAvailableStorageSpaceBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.enterdeliveryboxinfo",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:delivery:EnterDeliveryBoxInfoTask",
+        "builder": "com.amazon.rabbit.android.presentation.delivery.deliverybox.EnterDeliveryBoxInfoTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.delivery.reusablephotocomponentdatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:reusablephotocomponent:ReusablePhotoComponentDataSynchronizer",
+        "source": "com.amazon.rabbit.android.presentation.delivery.synchronizer.ReusablePhotoComponentDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.shared.selectsingleoptionwithconfig",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:common:SelectSingleOptionWithConfigTask",
+        "builder": "com.amazon.rabbit.android.presentation.selectsingleoption.SelectSingleOptionWithConfigBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.business.photos.CleanUpInstacheckModelAspect",
+      "extensionPointId": "com.amazon.rabbit.platform.runtime.extensions.State",
+      "config": {
+        "arn": "rabbit:instacheck:CleanUpInstacheckModelAspect",
+        "class": "com.amazon.rabbit.android.business.photos.CleanUpInstacheckModelAspectBuilder"
+      }
+    }
+  ]
+}

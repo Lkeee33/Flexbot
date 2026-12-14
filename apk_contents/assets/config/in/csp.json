@@ -1,0 +1,11 @@
+{
+  "default": {
+    "showContainerInfoOnDelivery": false
+  },
+  "AMZL": {
+    "supportPhoneNumber": "180012002076"
+  },
+  "PRIME_NOW": {
+    "supportPhoneNumber": "180030002076"
+  }
+}

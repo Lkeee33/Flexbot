@@ -1,0 +1,46 @@
+{
+  "module": "pickupprerequisite",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.checkin.pickupprerequisitedatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:checkin:PickupPrerequisiteStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.business.PickupPrerequisiteStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.checkin.requirenfcscan",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:checkin:RequireNFCScan",
+        "builder": "com.amazon.rabbit.business.nfcscan.taskhandler.NFCScanTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.checkin.fetchsessionconfiguration",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:checkin:FetchSessionConfiguration",
+        "class": "com.amazon.rabbit.business.nfcscan.task.FetchSessionConfigurationTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.checkin.getrearrivalrequirement",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:checkin:GetReArrivalRequirement",
+        "builder": "com.amazon.rabbit.business.getarrivalrequirement.GetReArrivalRequirementTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.checkin.processrearrivalqrcodescan",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:checkin:ProcessReArrivalQRCodeScan",
+        "builder": "com.amazon.rabbit.business.processrearrivalqrcodescan.taskhandler.ProcessReArrivalQRCodeScanTaskHandlerBuilder"
+      }
+    }
+  ]
+}

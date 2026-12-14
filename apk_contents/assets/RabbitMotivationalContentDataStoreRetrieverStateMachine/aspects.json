@@ -1,0 +1,16 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "States": [
+          "RetrieveDataModelForCurrentSession",
+          "DoesDataModelExistForCurrentSession",
+          "ReturnMotivationalContent",
+          "ExitWithoutContent"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "StartAt": "SignInEmail",
+  "States": {
+    "SignInEmail": {
+      "Type": "Task",
+      "Parameters": { },
+      "ResultPath": "$.signInUsername",
+      "Resource": "rabbit:platform:authentication:SignInEmail",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Succeed"
+    }
+  }
+}

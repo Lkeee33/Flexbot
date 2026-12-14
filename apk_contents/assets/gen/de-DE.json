@@ -1,0 +1,521 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": true
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "Sie haben Ihr {nth} Ziel erreicht",
+                "upcoming": "Sie haben Ihr {nth} Ziel erreicht"
+            },
+            "left": {
+                "default": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich links",
+                "upcoming": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich links"
+            },
+            "right": {
+                "default": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich rechts",
+                "upcoming": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich rechts"
+            },
+            "sharp left": {
+                "default": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich links",
+                "upcoming": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich links"
+            },
+            "sharp right": {
+                "default": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich rechts",
+                "upcoming": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich rechts"
+            },
+            "slight left": {
+                "default": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich links",
+                "upcoming": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich links"
+            },
+            "slight right": {
+                "default": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich rechts",
+                "upcoming": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich rechts"
+            },
+            "straight": {
+                "default": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich geradeaus",
+                "upcoming": "Sie haben Ihr {nth} Ziel erreicht, es befindet sich geradeaus"
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "Osten",
+                "north": "Norden",
+                "northeast": "Nordosten",
+                "northwest": "Nordwesten",
+                "south": "Süden",
+                "southeast": "Südosten",
+                "southwest": "Südwesten",
+                "west": "Westen"
+            },
+            "lanes": {
+                "ox": "Links halten",
+                "oxo": "Rechts oder links halten",
+                "xo": "Rechts halten",
+                "xox": "Mittlere Spur nutzen"
+            },
+            "modifier": {
+                "left": "links",
+                "right": "rechts",
+                "sharp left": "scharf links",
+                "sharp right": "scharf rechts",
+                "slight left": "leicht links",
+                "slight right": "leicht rechts",
+                "straight": "geradeaus",
+                "uturn": "180°-Wendung"
+            },
+            "ordinalize": {
+                "1": "erste",
+                "10": "zehnte",
+                "2": "zweite",
+                "3": "dritte",
+                "4": "vierte",
+                "5": "fünfte",
+                "6": "sechste",
+                "7": "siebente",
+                "8": "achte",
+                "9": "neunte"
+            },
+            "units": {
+                "feet": "Fuß",
+                "kilometers": "Kilometer",
+                "meters": "Meter",
+                "miles": "Meilen"
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "{modifier} abbiegen",
+                "destination": "{modifier} abbiegen Richtung {destination}",
+                "exit": "{modifier} abbiegen auf {way_name}",
+                "name": "{modifier} weiterfahren auf {way_name}"
+            },
+            "sharp left": {
+                "default": "Scharf links",
+                "destination": "Scharf links Richtung {destination}",
+                "name": "Scharf links weiterfahren auf {way_name}"
+            },
+            "sharp right": {
+                "default": "Scharf rechts",
+                "destination": "Scharf rechts Richtung {destination}",
+                "name": "Scharf rechts weiterfahren auf {way_name}"
+            },
+            "slight left": {
+                "default": "Leicht links",
+                "destination": "Leicht links weiter Richtung {destination}",
+                "name": "Leicht links weiter auf {way_name}"
+            },
+            "slight right": {
+                "default": "Leicht rechts weiter",
+                "destination": "Leicht rechts weiter Richtung {destination}",
+                "name": "Leicht rechts weiter auf {way_name}"
+            },
+            "straight": {
+                "default": "Geradeaus weiterfahren",
+                "destination": "Weiterfahren in Richtung {destination}",
+                "distance": "Geradeaus weiterfahren für {distance}",
+                "name": "Geradeaus weiterfahren auf {way_name}",
+                "namedistance": "Geradeaus weiterfahren auf {way_name} für {distance}"
+            },
+            "uturn": {
+                "default": "180°-Wendung",
+                "destination": "180°-Wendung Richtung {destination}",
+                "name": "180°-Wendung auf {way_name}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "Fahren Sie Richtung {direction}",
+                "name": "Fahren Sie Richtung {direction} auf {way_name}",
+                "namedistance": "Head {direction} on {way_name} for {distance}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "{modifier} abbiegen",
+                "destination": "{modifier} abbiegen Richtung {destination}",
+                "name": "{modifier} abbiegen auf {way_name}"
+            },
+            "straight": {
+                "default": "Geradeaus weiterfahren",
+                "destination": "Geradeaus weiterfahren Richtung {destination}",
+                "name": "Geradeaus weiterfahren auf {way_name}"
+            },
+            "uturn": {
+                "default": "180°-Wendung am Ende der Straße",
+                "destination": "180°-Wendung Richtung {destination} am Ende der Straße",
+                "name": "180°-Wendung auf {way_name} am Ende der Straße"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "{modifier} abbiegen",
+                "destination": "{modifier} abbiegen Richtung {destination}",
+                "name": "{modifier} abbiegen auf {way_name}"
+            },
+            "left": {
+                "default": "Links abbiegen",
+                "destination": "Links abbiegen Richtung {destination}",
+                "name": "Links abbiegen auf {way_name}"
+            },
+            "right": {
+                "default": "Rechts abbiegen",
+                "destination": "Rechts abbiegen Richtung {destination}",
+                "name": "Rechts abbiegen auf {way_name}"
+            },
+            "straight": {
+                "default": "Geradeaus weiterfahren",
+                "destination": "Geradeaus weiterfahren Richtung {destination}",
+                "name": "Geradeaus weiterfahren auf {way_name}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "{modifier} abbiegen",
+                "destination": "{modifier} abbiegen Richtung {destination}",
+                "name": "{modifier} abbiegen auf {way_name}"
+            },
+            "exit": {
+                "name": "Ausfahrt {exit_number} auf {way_name} nehmen"
+            },
+            "left": {
+                "default": "Links abbiegen",
+                "destination": "Links abbiegen Richtung {destination}",
+                "name": "Links abbiegen auf {way_name}"
+            },
+            "right": {
+                "default": "Rechts abbiegen",
+                "destination": "Rechts abbiegen Richtung {destination}",
+                "name": "Rechts abbiegen auf {way_name}"
+            },
+            "straight": {
+                "default": "Geradeaus weiterfahren",
+                "destination": "Geradeaus weiterfahren Richtung {destination}",
+                "name": "Geradeaus weiterfahren auf {way_name}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "{modifier} halten an der Gabelung",
+                "destination": "{modifier}  halten an der Gabelung Richtung {destination}",
+                "name": "{modifier} halten an der Gabelung auf {way_name}"
+            },
+            "sharp left": {
+                "default": "Scharf links abbiegen an der Gabelung",
+                "destination": "Scharf links abbiegen an der Gabelung Richtung {destination}",
+                "name": "Scharf links abbiegen an der Gabelung auf {way_name}"
+            },
+            "sharp right": {
+                "default": "Scharf rechts abbiegen an der Gabelung",
+                "destination": "Scharf rechts abbiegen an der Gabelung Richtung {destination}",
+                "name": "Scharf rechts abbiegen an der Gabelung auf {way_name}"
+            },
+            "slight left": {
+                "default": "Links halten an der Gabelung",
+                "destination": "Links halten an der Gabelung Richtung {destination}",
+                "name": "Links halten an der Gabelung auf {way_name}"
+            },
+            "slight right": {
+                "default": "Rechts halten an der Gabelung",
+                "destination": "Rechts halten an der Gabelung Richtung {destination}",
+                "name": "Rechts halten an der Gabelung auf {way_name}"
+            },
+            "uturn": {
+                "default": "180°-Wendung",
+                "destination": "180°-Wendung Richtung {destination}",
+                "name": "180°-Wendung auf {way_name}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "{modifier} auffahren",
+                "destination": "{modifier} auffahren Richtung {destination}",
+                "name": "{modifier} auffahren auf {way_name}"
+            },
+            "sharp left": {
+                "default": "Scharf links auffahren",
+                "destination": "Scharf links auffahren Richtung {destination}",
+                "name": "Scharf links auffahren auf {way_name}"
+            },
+            "sharp right": {
+                "default": "Scharf rechts auffahren",
+                "destination": "Scharf rechts auffahren Richtung {destination}",
+                "name": "Scharf rechts auffahren auf {way_name}"
+            },
+            "slight left": {
+                "default": "Leicht links auffahren",
+                "destination": "Leicht links auffahren Richtung {destination}",
+                "name": "Leicht links auffahren auf {way_name}"
+            },
+            "slight right": {
+                "default": "Leicht rechts auffahren",
+                "destination": "Leicht rechts auffahren Richtung {destination}",
+                "name": "Leicht rechts auffahren auf {way_name}"
+            },
+            "straight": {
+                "default": "geradeaus auffahren",
+                "destination": "geradeaus auffahren Richtung {destination}",
+                "name": "geradeaus auffahren auf {way_name}"
+            },
+            "uturn": {
+                "default": "180°-Wendung",
+                "destination": "180°-Wendung Richtung {destination}",
+                "name": "180°-Wendung auf {way_name}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "Fähre nehmen",
+                "destination": "Fähre nehmen Richtung {destination}",
+                "name": "Fähre nehmen {way_name}"
+            }
+        },
+        "name": {
+            "exit": "Ausfahrt {exit}",
+            "exit with street": "{exit} – {street}",
+            "roundabout": "Kreisverkehr",
+            "tunnel": "Tunnel",
+            "unnamed": "Straße ohne Namen"
+        },
+        "new name": {
+            "default": {
+                "default": "{modifier} weiterfahren",
+                "destination": "{modifier} weiterfahren Richtung {destination}",
+                "name": "{modifier} weiterfahren auf {way_name}"
+            },
+            "sharp left": {
+                "default": "Scharf links",
+                "destination": "Scharf links Richtung {destination}",
+                "name": "Scharf links auf {way_name}"
+            },
+            "sharp right": {
+                "default": "Scharf rechts",
+                "destination": "Scharf rechts Richtung {destination}",
+                "name": "Scharf rechts auf {way_name}"
+            },
+            "slight left": {
+                "default": "Leicht links weiter",
+                "destination": "Leicht links weiter Richtung {destination}",
+                "name": "Leicht links weiter auf {way_name}"
+            },
+            "slight right": {
+                "default": "Leicht rechts weiter",
+                "destination": "Leicht rechts weiter Richtung {destination}",
+                "name": "Leicht rechts weiter auf {way_name}"
+            },
+            "straight": {
+                "default": "Geradeaus weiterfahren",
+                "destination": "Weiterfahren in Richtung {destination}",
+                "name": "Weiterfahren auf {way_name}"
+            },
+            "uturn": {
+                "default": "180°-Wendung",
+                "destination": "180°-Wendung Richtung {destination}",
+                "name": "180°-Wendung auf {way_name}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "{modifier} weiterfahren",
+                "destination": "{modifier} weiterfahren Richtung {destination}",
+                "name": "{modifier} weiterfahren auf {way_name}"
+            },
+            "uturn": {
+                "default": "180°-Wendung",
+                "destination": "180°-Wendung Richtung {destination}",
+                "name": "180°-Wendung auf {way_name}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "Ausfahrt nehmen",
+                "destination": "Ausfahrt nehmen Richtung {destination}",
+                "exit": "Ausfahrt {exit} nehmen",
+                "exit_destination": "Ausfahrt {exit} nehmen Richtung {destination}",
+                "name": "Ausfahrt nehmen auf {way_name}"
+            },
+            "left": {
+                "default": "Ausfahrt links nehmen",
+                "destination": "Ausfahrt links nehmen Richtung {destination}",
+                "exit": "Ausfahrt {exit} links nehmen",
+                "exit_destination": "Ausfahrt {exit} links nehmen Richtung {destination}",
+                "name": "Ausfahrt links nehmen auf {way_name}"
+            },
+            "right": {
+                "default": "Ausfahrt rechts nehmen",
+                "destination": "Ausfahrt rechts nehmen Richtung {destination}",
+                "exit": "Ausfahrt {exit} rechts nehmen",
+                "exit_destination": "Ausfahrt {exit} nehmen Richtung {destination}",
+                "name": "Ausfahrt rechts nehmen Richtung {way_name}"
+            },
+            "sharp left": {
+                "default": "Ausfahrt links nehmen",
+                "destination": "Ausfahrt links nehmen Richtung {destination}",
+                "exit": "Ausfahrt {exit} links nehmen",
+                "exit_destination": "Ausfahrt{exit} links nehmen Richtung {destination}",
+                "name": "Ausfahrt links Seite nehmen auf {way_name}"
+            },
+            "sharp right": {
+                "default": "Ausfahrt rechts nehmen",
+                "destination": "Ausfahrt rechts nehmen Richtung {destination}",
+                "exit": "Ausfahrt {exit} rechts nehmen",
+                "exit_destination": "Ausfahrt {exit} nehmen Richtung {destination}",
+                "name": "Ausfahrt rechts nehmen auf {way_name}"
+            },
+            "slight left": {
+                "default": "Ausfahrt links nehmen",
+                "destination": "Ausfahrt links nehmen Richtung {destination}",
+                "exit": "Ausfahrt {exit} nehmen",
+                "exit_destination": "Ausfahrt {exit} links nehmen Richtung {destination}",
+                "name": "Ausfahrt links nehmen auf {way_name}"
+            },
+            "slight right": {
+                "default": "Ausfahrt rechts nehmen",
+                "destination": "Ausfahrt rechts nehmen Richtung {destination}",
+                "exit": "Ausfahrt {exit} rechts nehmen",
+                "exit_destination": "Ausfahrt {exit} nehmen Richtung {destination}",
+                "name": "Ausfahrt rechts nehmen auf {way_name}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "Auffahrt nehmen",
+                "destination": "Auffahrt nehmen Richtung {destination}",
+                "name": "Auffahrt nehmen auf {way_name}"
+            },
+            "left": {
+                "default": "Auffahrt links nehmen",
+                "destination": "Auffahrt links nehmen Richtung {destination}",
+                "name": "Auffahrt links nehmen auf {way_name}"
+            },
+            "right": {
+                "default": "Auffahrt rechts nehmen",
+                "destination": "Auffahrt rechts nehmen Richtung {destination}",
+                "name": "Auffahrt rechts nehmen auf {way_name}"
+            },
+            "sharp left": {
+                "default": "Auffahrt links nehmen",
+                "destination": "Auffahrt links nehmen Richtung {destination}",
+                "name": "Auffahrt links nehmen auf {way_name}"
+            },
+            "sharp right": {
+                "default": "Auffahrt rechts nehmen",
+                "destination": "Auffahrt rechts nehmen Richtung {destination}",
+                "name": "Auffahrt rechts nehmen auf {way_name}"
+            },
+            "slight left": {
+                "default": "Auffahrt links Seite nehmen",
+                "destination": "Auffahrt links nehmen Richtung {destination}",
+                "name": "Auffahrt links nehmen auf {way_name}"
+            },
+            "slight right": {
+                "default": "Auffahrt rechts nehmen",
+                "destination": "Auffahrt rechts nehmen Richtung {destination}",
+                "name": "Auffahrt rechts nehmen auf {way_name}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name} ({ref})",
+            "one in distance": "In {distance}, {instruction_one}",
+            "two linked": "{instruction_one} danach {instruction_two}",
+            "two linked by distance": "{instruction_one} danach in {distance} {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "In den Kreisverkehr fahren",
+                    "destination": "Im Kreisverkehr die Ausfahrt Richtung {destination} nehmen",
+                    "name": "Im Kreisverkehr die Ausfahrt auf {way_name} nehmen"
+                },
+                "exit": {
+                    "default": "Im Kreisverkehr die {exit_number} Ausfahrt nehmen",
+                    "destination": "Im Kreisverkehr die {exit_number} Ausfahrt nehmen Richtung {destination}",
+                    "name": "Im Kreisverkehr die {exit_number} Ausfahrt nehmen auf {way_name}"
+                },
+                "name": {
+                    "default": "In {rotary_name} fahren",
+                    "destination": "In {rotary_name} die Ausfahrt Richtung {destination} nehmen",
+                    "name": "In {rotary_name} die Ausfahrt auf {way_name} nehmen"
+                },
+                "name_exit": {
+                    "default": "In den Kreisverkehr fahren und {exit_number} Ausfahrt nehmen",
+                    "destination": "In den Kreisverkehr fahren und {exit_number} Ausfahrt nehmen Richtung {destination}",
+                    "name": "In den Kreisverkehr fahren und {exit_number} Ausfahrt nehmen auf {way_name}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "In den Kreisverkehr fahren",
+                    "destination": "Im Kreisverkehr die Ausfahrt Richtung {destination} nehmen",
+                    "name": "Im Kreisverkehr die Ausfahrt auf {way_name} nehmen"
+                },
+                "exit": {
+                    "default": "Im Kreisverkehr die {exit_number} Ausfahrt nehmen",
+                    "destination": "Im Kreisverkehr die {exit_number} Ausfahrt nehmen Richtung {destination}",
+                    "name": "Im Kreisverkehr die {exit_number} Ausfahrt nehmen auf {way_name}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "Am Kreisverkehr {modifier}",
+                "destination": "Am Kreisverkehr {modifier} Richtung {destination}",
+                "name": "Am Kreisverkehr {modifier} auf {way_name}"
+            },
+            "left": {
+                "default": "Am Kreisverkehr links abbiegen",
+                "destination": "Am Kreisverkehr links Richtung {destination}",
+                "name": "Am Kreisverkehr links auf {way_name}"
+            },
+            "right": {
+                "default": "Am Kreisverkehr rechts abbiegen",
+                "destination": "Am Kreisverkehr rechts Richtung {destination}",
+                "name": "Am Kreisverkehr rechts auf {way_name}"
+            },
+            "straight": {
+                "default": "Am Kreisverkehr geradeaus weiterfahren",
+                "destination": "Am Kreisverkehr geradeaus weiterfahren Richtung {destination}",
+                "name": "Am Kreisverkehr geradeaus weiterfahren auf {way_name}"
+            }
+        },
+        "tunnel": {
+            "default": {
+                "name": "In Tunnel fahren und auf {way_name} weiterfahren"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "{modifier} abbiegen",
+                "destination": "{modifier} abbiegen Richtung {destination}",
+                "name": "{modifier} abbiegen auf {way_name}"
+            },
+            "left": {
+                "default": "Links abbiegen",
+                "destination": "Links abbiegen Richtung {destination}",
+                "name": "Links abbiegen auf {way_name}"
+            },
+            "right": {
+                "default": "Rechts abbiegen",
+                "destination": "Rechts abbiegen Richtung {destination}",
+                "name": "Rechts abbiegen auf {way_name}"
+            },
+            "straight": {
+                "default": "Geradeaus weiterfahren",
+                "destination": "Geradeaus weiterfahren Richtung {destination}",
+                "name": "Geradeaus weiterfahren auf {way_name}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}",
+                "left": "Links auf {way_name} bleiben",
+                "right": "Rechts auf {way_name} bleiben"
+            },
+            "no_lanes": {
+                "default": "Geradeaus weiterfahren"
+            }
+        }
+    }
+}

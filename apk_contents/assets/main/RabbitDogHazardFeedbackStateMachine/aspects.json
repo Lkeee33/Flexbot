@@ -1,0 +1,9 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "DisplayEmergencySupport",
+      "Style": "Modal"
+    }
+  ]
+}

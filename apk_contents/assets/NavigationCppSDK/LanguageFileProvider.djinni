@@ -1,0 +1,4 @@
+language_file_provider = interface +o +j {
+    get_string_for_language(language: string): string;
+    available_languages(): list<string>;
+}

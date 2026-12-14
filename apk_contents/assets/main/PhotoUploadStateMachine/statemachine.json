@@ -1,0 +1,476 @@
+{
+    "Version": "1.0",
+    "Comment": "State machine for uploading POD or signature image with Message Bus",
+    "StartAt": "ValidateInputs",
+    "States": {
+        "ValidateInputs": {
+            "Type": "Choice",
+            "Comment": "Checks if TR or Tracking IDs are empty",
+            "Choices": [
+                {
+                    "Variable": "$.contractIds.length()",
+                    "NumericEquals": 0,
+                    "Next": "CompileEmptyContractIdsError"
+                },
+                {
+                    "Variable": "$.scannableIds.length()",
+                    "NumericEquals": 0,
+                    "Next": "CompileEmptyTrackingIdsError"
+                }
+            ],
+            "Default": "SetMetric"
+        },
+        "SetMetric": {
+            "Type": "Pass",
+            "Comment": "Sets app_published_message metric attributes. Copy any new attributes added here to CopyErrorToCaughtExceptionAttributes to avoid being overwritten.",
+            "Parameters": {
+                "eventName": "app_published_message",
+                "attributes": {
+                    "DESCRIPTION": "PhotoUploadStateMachine",
+                    "DOCUMENT_ID.$": "$.photoId",
+                    "PHOTO_TYPE.$": "$.imageType",
+                    "BUSINESS_TYPE.$": "$.programType",
+                    "STOP_ID.$": "$.stopId",
+                    "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)"
+                },
+                "metrics": {
+                    "SUBSTOP_COUNT.$": "$.substopCount"
+                }
+            },
+            "ResultPath": "$.completionMetric",
+            "Next": "CheckImageType"
+        },
+        "CheckImageType": {
+            "Type": "Choice",
+            "Comment": "Checks if image type is supported type",
+            "Choices": [
+                {
+                    "Variable": "$.imageType",
+                    "StringEquals": "PHOTO_ON_DELIVERY",
+                    "Next": "FetchImageMetadata"
+                },
+                {
+                    "Variable": "$.imageType",
+                    "StringEquals": "PHOTO_ON_ATTENDED_DELIVERY",
+                    "Next": "FetchImageMetadata"
+                },
+                {
+                    "Variable": "$.imageType",
+                    "StringEquals": "CUSTOMER_SIGNATURE",
+                    "Next": "CompileSignatureImageInfo"
+                }
+            ],
+            "Default": "CompileInvalidImageTypeResult"
+        },
+        "FetchImageMetadata": {
+            "Type": "Task",
+            "Comment": "Verifies saved image is available and fetches the image metadata",
+            "Resource": "rabbit:reusablephotocomponent:FetchImageMetadataTask",
+            "Parameters": {
+                "photoId.$": "$.photoId",
+                "photoMetadataId.$": "$.photoMetadataId"
+            },
+            "ResultPath": "$.imageData",
+            "Next": "CompileMetadata",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "CopyErrorToCaughtExceptionAttributes"
+                }
+            ]
+        },
+        "CompileInvalidImageTypeResult": {
+            "Type": "Pass",
+            "Parameters": {
+                "success": false,
+                "message.$": "States.Format('Invalid image type: {}', $.imageType)"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitStateMachine"
+        },
+        "CompileMetadata": {
+            "Type": "Pass",
+            "Comment": "Construct metadata that will be used in message payload",
+            "Parameters": {
+                "REASON_CODE.$": "$.imageData.reasonCode",
+                "TR_CLIENT_ID.$": "$.programType",
+                "OSVersion.$": "$.imageData.OSVersion",
+                "isRoarImage.$": "States.Format('{}', $.isRoarImage)",
+                "ADDRESS_ID.$": "$.substopAddressId",
+                "IsInstacheck": "false"
+            },
+            "ResultPath": "$.metadataMapResult",
+            "Next": "DetermineIfAdditionalParametersNeeded"
+        },
+        "DetermineIfAdditionalParametersNeeded": {
+            "Type": "Choice",
+            "Comment": "Checks if additional parameters are needed",
+            "Choices": [
+                {
+                    "Variable": "$.instacheckResult",
+                    "IsNull": false,
+                    "Next": "CompileInstacheckMetadata"
+                }
+            ],
+            "Default": "CompileEmptyInstacheckMetadata"
+        },
+        "CompileEmptyInstacheckMetadata": {
+            "Type": "Pass",
+            "Comment": "Adds empty parameters when Instacheck is disabled",
+            "Parameters": {},
+            "ResultPath": "$.instacheckMetadataResult",
+            "Next": "CompileEmptyAuditData"
+        },
+        "CompileEmptyAuditData" : {
+            "Type": "Pass",
+            "Comment": "Create empty audit data array if Instacheck is disabled",
+            "Parameters": {
+                "data" : [ ]
+            },
+            "ResultPath": "$.auditData",
+
+            "Next": "CombineMetadata"
+        },
+        "CompileInstacheckMetadata": {
+            "Type": "Pass",
+            "Comment": "Adds additional parameters for Instacheck",
+            "Parameters": {
+                "IsInstacheck": "true",
+                "InstacheckModelScore.$": "States.Format('{}', $.instacheckResult.instacheckModelScore)",
+                "InstacheckModelDecision.$": "$.instacheckResult.instacheckModelDecision",
+                "InstacheckModelThreshold.$": "States.Format('{}', $.instacheckResult.instacheckModelThreshold)",
+                "InstacheckModelLatency.$": "States.Format('{}', $.instacheckResult.instacheckModelLatency)",
+                "DriverFeedback.$": "$.instacheckResult.driverFeedback",
+                "Retakes.$": "States.Format('{}', $.instacheckResult.instacheckRetakeCount)",
+                "ModelVersion.$": "$.instacheckResult.instacheckModelVersion"
+            },
+            "ResultPath": "$.instacheckMetadataResult",
+            "Next": "CompileAuditData"
+        },
+        "CompileAuditData" : {
+            "Type": "Pass",
+            "Comment": "Compile audit model prediction data",
+            "Parameters": {
+                "data.$" : "$.instacheckResult.modelScores"
+            },
+            "ResultPath": "$.auditData",
+            "Next": "CombineMetadata"
+        },
+        "CombineMetadata": {
+            "Type": "Pass",
+            "Comment": "Merge additional metadata with main metadata Map",
+            "Parameters": {
+                "mergedMap.$": "States.JsonMerge($.metadataMapResult, $.instacheckMetadataResult, false)"
+            },
+            "ResultPath": "$.metadataMapResult",
+            "Next": "CompileImageInfo"
+        },
+        "CompileImageInfo": {
+            "Type": "Pass",
+            "Parameters": {
+                "imageAttributeData": {
+                    "imageType.$": "$.imageType",
+                    "imageContentType.$": "$.imageContentType"
+                },
+                "photographerId.$": "$.transporterId",
+                "photographedDate.$": "$.imageData.timestamp",
+                "trIds.$": "$.contractIds",
+                "trackingIds.$": "$.scannableIds",
+                "trClientId.$": "$.programType",
+                "addressId.$": "$.substopAddressId",
+                "placeId.$": "$.placeId",
+                "countryCode.$": "$.imageData.countryCode",
+                "captureDeviceClass.$": "$.captureDeviceClass",
+                "metadataMap.$": "$.metadataMapResult.mergedMap",
+                "geocode": {
+                    "latitude.$": "$.imageData.latitude",
+                    "longitude.$": "$.imageData.longitude",
+                    "accuracy.$": "$.imageData.accuracy",
+                    "altitude.$": "$.imageData.altitude",
+                    "locationProvider.$": "$.imageData.locationProvider",
+                    "locationTime.$": "$.imageData.timestamp"
+                },
+                "appModelAuditScores.$" : "$.auditData.data"
+            },
+            "ResultPath": "$.imageInfo",
+            "Next": "CheckIsUsingV2UploadImageRequestModel"
+        },
+        "CheckIsUsingV2UploadImageRequestModel": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.isUsingV2UploadImageRequestModel",
+                    "BooleanEquals": true,
+                    "Next": "CompileDeliveryAttributes"
+                },
+                {
+                    "Variable": "$.isUsingV2UploadImageRequestModel",
+                    "BooleanEquals": false,
+                    "Next": "FetchImageBase64DataTaskInputForV1"
+                }
+            ]
+        },
+        "CompileDeliveryAttributes": {
+            "Type": "Pass",
+            "Parameters": {
+                "isSimultaneous.$": "$.isSimultaneousDelivery"
+            },
+            "ResultPath": "$.imageInfo.deliveryAttributes",
+            "Next": "PublishUploadImageRequestMessage"
+        },
+        "PublishUploadImageRequestMessage": {
+            "Comment": "Fetches base64 image, updates image infos, and publishes message for SPUS V2 model in batches",
+            "Type": "Task",
+            "Parameters": {
+                "photoId.$": "$.photoId",
+                "templateImageInfo.$": "$.imageInfo",
+                "addressIdImageMetadataList.$": "$.addressIdImageMetadataList",
+                "completionMetric.$": "$.completionMetric"
+            },
+            "Resource": "rabbit:reusablephotocomponent:PublishUploadImageRequestMessageTask",
+            "ResultPath": "$.workflowResult",
+            "Next": "DeleteImageFromCache",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "CopyErrorToCaughtExceptionAttributes"
+                }
+            ]
+        },
+        "FetchImageBase64DataTaskInputForV1": {
+            "Type": "Task",
+            "Parameters": {
+                "photoId.$": "$.photoId"
+            },
+            "Resource": "rabbit:reusablephotocomponent:FetchImageBase64DataTask",
+            "ResultPath": "$.fetchImageBase64DataTask",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "CopyErrorToCaughtExceptionAttributes"
+                }
+            ],
+            "Next": "CompileUploadImageV1MessageContent"
+        },
+        "CompileUploadImageV1MessageContent": {
+            "Type": "Pass",
+            "Parameters": {
+                "imageBase64.$": "$.fetchImageBase64DataTask",
+                "imageInfo.$": "$.imageInfo"
+            },
+            "ResultPath": "$.messageContent",
+            "Next": "PublishMessage"
+        },
+        "PublishMessage": {
+            "Type": "Task",
+            "Comment": "Publishes to message bus, catches errors",
+            "Resource": "rabbit:MessageBusPublishMessage",
+            "Parameters": {
+                "topic": "SecurePhotoUploadService_FromRabbit",
+                "messageContent.$": "$.messageContent"
+            },
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "CopyErrorToCaughtExceptionAttributes"
+                }
+            ],
+            "ResultPath": "$.publishOutput",
+            "Next": "RecordMetricSuccess"
+        },
+        "CompileSignatureImageInfo": {
+            "Type": "Pass",
+            "Parameters": {
+                "header": {
+                    "model": "SecurePhotoUploadService#UploadImageRequest",
+                    "version": "2.0"
+                },
+                "payload": {
+                    "imageBase64.$": "$.image",
+                    "idempotencyTokens.$": "$.idempotencyTokens",
+                    "imageInfos": [
+                        {
+                            "imageAttributeData": {
+                                "imageType.$": "$.imageType",
+                                "imageContentType.$": "$.imageContentType"
+                            },
+                            "photographerId.$": "$.transporterId",
+                            "photographedDate.$": "$.timestamp",
+                            "trIds.$": "$.contractIds",
+                            "trackingIds.$": "$.scannableIds",
+                            "addressId.$": "$.substopAddressId",
+                            "placeId.$": "$.placeId",
+                            "countryCode.$": "$.countryCode",
+                            "geocode.$":  "$.location",
+                            "metadataMap": {
+                                "RECIPIENT_NAME.$": "$.recipientName"
+                            }
+                        }
+                    ]
+                }
+            },
+            "ResultPath": "$.messageContent",
+            "Next": "PublishMessage"
+        },
+        "CopyErrorToCaughtExceptionAttributes": {
+            "Type": "Pass",
+            "Comment": "Copies the state machine output from $.error into a format consumable for metrics.",
+            "Parameters": {
+                "DESCRIPTION.$": "$.completionMetric.attributes.DESCRIPTION",
+                "DOCUMENT_ID.$": "$.completionMetric.attributes.DOCUMENT_ID",
+                "PHOTO_TYPE.$": "$.completionMetric.attributes.PHOTO_TYPE",
+                "BUSINESS_TYPE.$": "$.completionMetric.attributes.BUSINESS_TYPE",
+                "STOP_ID.$": "$.completionMetric.attributes.STOP_ID",
+                "SCANNABLE_ID.$": "$.completionMetric.attributes.SCANNABLE_ID",
+                "CAUGHT_EXCEPTION_CLASS.$": "$.error.Error",
+                "CAUGHT_EXCEPTION_MESSAGE.$": "$.error.Cause"
+            },
+            "ResultPath": "$.completionMetric.attributes",
+            "Next": "RecordMetricFailure"
+        },
+        "RecordMetricFailure": {
+            "Type": "Task",
+            "Comment": "Records metric with failure",
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "Parameters": {
+                "attributeToBatch": "TRANSPORT_REQUEST_ID",
+                "valuesToBatch.$": "$.contractIds",
+                "events": [
+                    {
+                        "eventName.$": "$.completionMetric.eventName",
+                        "attributes.$": "$.completionMetric.attributes",
+                        "metrics": {
+                            "SUCCESS": 0.0,
+                            "SUBSTOP_COUNT.$": "$.substopCount"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Next": "CompileFailureResult"
+        },
+        "RecordMetricSuccess": {
+            "Type": "Task",
+            "Comment": "Records metric with success",
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "Parameters": {
+                "attributeToBatch": "TRANSPORT_REQUEST_ID",
+                "valuesToBatch.$": "$.contractIds",
+                "events": [
+                    {
+                        "eventName.$": "$.completionMetric.eventName",
+                        "attributes.$": "$.completionMetric.attributes",
+                        "metrics": {
+                            "SUCCESS": 1.0,
+                            "SUBSTOP_COUNT.$": "$.substopCount"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Next": "CompileSuccessResult"
+        },
+        "CompileEmptyContractIdsError": {
+            "Type": "Pass",
+            "Result": "PhotoUploadStateMachine input missing required contractIds",
+            "ResultPath": "$.error",
+            "Next": "RecordMetricEmptyContractIds"
+        },
+        "RecordMetricEmptyContractIds": {
+            "Type": "Task",
+            "Comment": "Records metric for when TR IDs are empty",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "app_threw_critical_unrecoverable_nonfatal",
+                        "attributes": {
+                            "ERROR_TYPE": "POD_nil_or_empty_contractIds"
+                        },
+                        "metrics": {
+                            "SUCCESS": 0.0
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Next": "CompileFailureResult"
+        },
+        "CompileEmptyTrackingIdsError": {
+            "Type": "Pass",
+            "Result": "PhotoUploadStateMachine input missing required trackingIds",
+            "ResultPath": "$.error",
+            "Next": "RecordMetricEmptyTrackingIds"
+        },
+        "RecordMetricEmptyTrackingIds": {
+            "Type": "Task",
+            "Comment": "Records metric for when tracking IDs are empty",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "app_threw_critical_unrecoverable_nonfatal",
+                        "attributes": {
+                            "ERROR_TYPE": "POD_nil_or_empty_trackingId"
+                        },
+                        "metrics": {
+                            "SUCCESS": 0.0
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Next": "CompileFailureResult"
+        },
+        "CompileSuccessResult": {
+            "Type": "Pass",
+            "Parameters": {
+                "success": true,
+                "output.$": "$.publishOutput"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "DeleteImageFromCache"
+        },
+        "CompileFailureResult": {
+            "Type": "Pass",
+            "Parameters": {
+                "success": false,
+                "output.$": "$.error"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "DeleteImageFromCache"
+        },
+        "DeleteImageFromCache": {
+            "Type": "Task",
+            "Comment": "Deletes secure photo from persistence store",
+            "Resource": "rabbit:reusablephotocomponent:DeletePhotoTask",
+            "Parameters": {
+                "photoId.$": "$.photoId",
+                "photoMetadataId.$": "$.photoMetadataId"
+            },
+            "ResultPath": "$.garbage",
+            "Next": "ExitStateMachine"
+        },
+        "ExitStateMachine": {
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

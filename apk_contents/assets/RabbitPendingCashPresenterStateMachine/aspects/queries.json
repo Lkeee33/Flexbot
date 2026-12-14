@@ -1,0 +1,21 @@
+{
+  "queries": [
+    {
+      "name": "PendingCashQuery",
+      "query": {
+        "queries": [
+          {
+            "table": "PendingCashDataModel",
+            "predicates": [
+              {
+                "operands.$": "States.Array('id', 'latest')",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ]
+      }
+    }
+  ]
+}

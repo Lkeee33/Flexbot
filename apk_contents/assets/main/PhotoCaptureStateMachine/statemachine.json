@@ -1,0 +1,750 @@
+{
+    "StartAt": "HandleHelpMenuRestart",
+    "Comment": "Launches the reusable photo component and saves the captured photo/metadata in the specified AssetCache",
+    "States": {
+        "HandleHelpMenuRestart": {
+            "Type": "Choice",
+            "Comment": "Checks whether the state machine is starting because of unable to take photo completing",
+            "Choices": [
+                {
+                    "Variable": "$.Lifecycle",
+                    "StringEquals": "Restart",
+                    "Next": "CompilePhotoNotTakenResult"
+                }
+            ],
+            "Default": "CheckShowFTUX"
+        },
+        "CheckShowFTUX": {
+            "Type": "Choice",
+            "Comment": "Show the per-reason FTUX before capture only when a non-null ftuxType is supplied; otherwise go straight to capture.",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.ftuxType",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.ftuxType",
+                            "IsNull": false
+                        }
+                    ],
+                    "Next": "ShowFTUX"
+                }
+            ],
+            "Default": "CheckRetake"
+        },
+        "ShowFTUX": {
+            "Type": "Task",
+            "Parameters": {
+                "photoCaptureFTUXType.$": "$.ftuxType",
+                "stopId.$": "$.stopId"
+            },
+            "Resource": "rabbit:pod:ShowPhotoCaptureFTUXTask",
+            "ResultPath": "$.garbage",
+            "Next": "CheckRetake"
+        },
+        "CheckRetake": {
+            "Type": "Choice",
+            "Comment": "Check whether RPC was launched to retake a photo",
+            "Choices": [
+                {
+                    "Or": [
+                      {
+                        "Variable": "$.initialRetakeCount",
+                        "IsPresent": false
+                    },
+                    {
+                        "Variable": "$.retakePhotoId",
+                        "IsPresent": false
+                    },
+                    {
+                        "Variable": "$.retakePhotoMetadataId",
+                        "IsPresent": false
+                    }
+                ],
+                    "Next": "InitializeRetakeCount"
+                }
+            ],
+            "Default": "SetInitialRetakeCount"
+        },
+        "InitializeRetakeCount": {
+            "Type": "Pass",
+            "Comment": "Set retake count to 0",
+            "Parameters": {
+                "photoRetakeCount": 0,
+                "isRetake": false
+            },
+            "ResultPath": "$.retakePhoto",
+            "Next": "DetermineCacheType"
+        },
+        "SetInitialRetakeCount": {
+            "Type": "Pass",
+            "Comment": "Set retake count to the current retake count as indicated by initialRetakeCount",
+            "Parameters": {
+                "photoRetakeCount.$": "$.initialRetakeCount",
+                "isRetake": true
+            },
+            "ResultPath": "$.retakePhoto",
+            "Next": "DetermineCacheType"
+        },
+        "DetermineCacheType": {
+            "Type": "Choice",
+            "Comment": "Checks if rpcWorkflowType is provided",
+            "Choices": [
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "IsPresent": true,
+                    "Next": "CheckRpcCacheType"
+                }
+            ],
+            "Default": "CompilePhotoCancelledResult"
+        },
+        "CheckRpcCacheType": {
+            "Type": "Choice",
+            "Comment": "Finds cacheType associated with rpcWorkflowType",
+            "Choices": [
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_OPEN_BOX_DELIVERY",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_LOCKBOX_HUB_DELIVERY",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_PHOTO_ON_NON_DELIVERY",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_PHOTO_ON_NON_PICKUP",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_PHOTO_OF_DEPARTURE_SHEET",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_ITEM_VERIFICATION",
+                    "Next": "SetRpcCacheType"
+                },
+                {
+                    "Variable": "$.rpcWorkflowType",
+                    "StringEquals": "REUSABLE_PHOTO_COMPONENT_SERVICE_PHOTO",
+                    "Next": "SetRpcCacheType"
+                }
+            ],
+            "Default": "CompilePhotoCancelledResult"
+        },
+        "SetRpcCacheType": {
+            "Type": "Pass",
+            "Parameters": {
+                "cacheType.$": "$.rpcWorkflowType"
+            },
+            "ResultPath": "$.cacheTypeResult",
+            "Next": "ShouldGenerateCacheKeys"
+        },
+        "ShouldGenerateCacheKeys": {
+            "Type": "Choice",
+            "Comment": "Check whether new rpc cache keys should be generated or if the SM input contains keys for retake",
+            "Choices": [
+                {
+                    "Variable": "$.retakePhoto.isRetake",
+                    "BooleanEquals": false,
+                    "Next": "GeneratePhotoId"
+                },
+                {
+                    "Variable": "$.retakePhoto.isRetake",
+                    "BooleanEquals": true,
+                    "Next": "SetRpcCacheKeysForRetakePhoto"
+                }
+            ]
+        },
+        "SetRpcCacheKeysForRetakePhoto": {
+            "Type": "Pass",
+            "Comment": "Copy RPC cache keys for retake",
+            "Parameters": {
+                "photoId.$": "$.retakePhotoId",
+                "photoMetadataId.$": "$.retakePhotoMetadataId"
+            },
+            "ResultPath": "$.rpcCacheKeys",
+            "Next": "RecordTakePhotoStartTime"
+        },
+        "GeneratePhotoId": {
+            "Type": "Pass",
+            "Parameters": {
+                "photoId.$": "States.UUID()"
+            },
+            "ResultPath": "$.rpcCacheKeys",
+            "Next": "GeneratePhotoMetadataId"
+        },
+        "GeneratePhotoMetadataId": {
+            "Type": "Pass",
+            "Parameters": {
+                "photoMetadataId.$": "States.Format('m-{}', $.rpcCacheKeys.photoId)",
+                "photoId.$": "$.rpcCacheKeys.photoId"
+            },
+            "ResultPath": "$.rpcCacheKeys",
+            "Next": "RecordTakePhotoStartTime"
+        },
+        "RecordTakePhotoStartTime": {
+            "Type": "Pass",
+            "Parameters": {
+                "takePhotoStartTime.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+            },
+            "ResultPath": "$.metricTimer",
+            "Next": "TakePhoto"
+        },
+        "TakePhoto": {
+            "Type": "Task",
+            "Comment": "Prompt the user to capture a photo",
+            "Parameters": {
+                "title.$": "$.takePhotoTitle",
+                "subtitle.$": "$.takePhotoSubtitle",
+                "photoId.$": "$.rpcCacheKeys.photoId",
+                "photoMetadataId.$": "$.rpcCacheKeys.photoMetadataId",
+                "addressId.$": "$.addressId",
+                "imageType.$": "$.imageType",
+                "contractIds.$": "$.contractIds",
+                "selectedReasonCode.$": "$.selectedReasonCode",
+                "programType.$": "$.programType",
+                "placeId.$": "$.placeId",
+                "reticleSize.$": "$.reticleSize",
+                "cacheType.$": "$.cacheTypeResult.cacheType",
+                "emitBackPressResult.$": "$.emitBackPressResult",
+                "height": "640",
+                "width": "480"
+            },
+            "ResultPath": "$.takePhoto",
+            "Resource": "rabbit:reusablephotocomponent:TakePhotoTask",
+            "Next": "HandleTakePhotoBackPress"
+        },
+        "HandleTakePhotoBackPress": {
+            "Type": "Choice",
+            "Comment": "Check whether backPressed result needs to be processed",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.emitBackPressResult",
+                            "BooleanEquals": true
+                        },
+                        {
+                            "Variable": "$.takePhoto.action",
+                            "StringEquals": "BACK_PRESSED"
+                        }
+                    ],
+                    "Next": "CompileBackPressResult"
+                }
+            ],
+            "Default": "RecordTakePhotoCompletionTime"
+        },
+        "RecordTakePhotoCompletionTime": {
+            "Type": "Pass",
+            "Parameters": {
+                "value1.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')",
+                "operation": "SUBTRACT",
+                "value2.$": "$.metricTimer.takePhotoStartTime"
+            },
+            "ResultPath": "$.metricTimer",
+            "Next": "InitializeMetric"
+        },
+        "InitializeMetric": {
+            "Type": "Pass",
+            "Parameters": {
+                "eventName": "user_interactedwith_feature",
+                "attributes": {
+                    "UI_FEATURE_TYPE": "rpc_photo_capture",
+                    "STOP_ID.$": "$.stopId",
+                    "REASON_CODE.$": "$.selectedReasonCode",
+                    "BUSINESS_TYPE.$": "$.programType",
+                    "PHOTO_TYPE.$": "$.imageType",
+                    "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                    "SUBSTOP_KEY.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.substopKeys)",
+                    "WORKFLOW_TYPE.$": "$.rpcWorkflowType",
+                    "LATITUDE.$": "$.takePhoto.photoLocation.latitude",
+                    "LONGITUDE.$": "$.takePhoto.photoLocation.longitude",
+                    "SUBSTOP_PLACE_ID.$": "$.placeId",
+                    "BUILDING_ID.$": "$.buildingPlaceId",
+                    "ADDRESS_ID.$": "$.addressId"
+                }
+            },
+            "ResultPath": "$.completionMetric",
+            "Next": "InitializeMLStatus"
+        },
+        "InitializeMLStatus": {
+            "Type": "Pass",
+            "Comment": "Default ML model run status. Updated to 1 if the Instacheck model runs on the captured photo. Recorded as IS_INITIALIZED on the rpc_photo_capture metric.",
+            "Parameters": {
+                "didRun": 0
+            },
+            "ResultPath": "$.mlStatus",
+            "Next": "WasPhotoTaken"
+        },
+        "WasPhotoTaken": {
+            "Type": "Choice",
+            "Comment": "Check whether the user was able to take a photo or not",
+            "Choices": [
+                {
+                    "Variable": "$.takePhoto.action",
+                    "StringEquals": "PHOTO_CAPTURED",
+                    "Next": "IsMLPhotoFeedbackEnabled"
+                },
+                {
+                    "Variable": "$.takePhoto.action",
+                    "StringEquals": "PHOTO_CAPTURE_FAILED",
+                    "Next": "SetFailureReason"
+                }
+            ]
+        },
+        "IsMLPhotoFeedbackEnabled": {
+            "Type": "Choice",
+            "Comment": "Check whether ML (Bodhi/Instacheck) photo feedback is enabled for this capture",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.isMLPhotoFeedbackEnabled",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.isMLPhotoFeedbackEnabled",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "LaunchInstacheckImageProcessing"
+                }
+            ],
+            "Default": "IsPhotoReviewEnabled"
+        },
+        "LaunchInstacheckImageProcessing": {
+            "Type": "Task",
+            "Comment": "Run the captured photo through the Instacheck ML model in the background. Launched before ConfirmPhoto so the ML inference overlaps with the user reviewing the photo; by the time the user confirms, we already know whether to show softblock feedback.",
+            "Parameters": {
+                "stateMachineName": "InstacheckEgregiousImageProcessingStateMachine",
+                "stateMachineInput": {
+                    "photoId.$": "$.rpcCacheKeys.photoId",
+                    "uniquePhotoId.$": "$.rpcCacheKeys.photoId",
+                    "stopId.$": "$.stopId",
+                    "addressId.$": "$.addressId",
+                    "isSimultaneousDelivery": false,
+                    "cdpReasonCodes": [],
+                    "transporterId.$": "$.transporterId",
+                    "scannableIds.$": "$.scannableIds",
+                    "contractIds.$": "$.contractIds",
+                    "cacheType.$": "$.cacheTypeResult.cacheType",
+                    "activeMLModelLabels.$": "$.activeMLModelLabels",
+                    "overrideMLModelLabelThresholds.$": "$.overrideMLModelLabelThresholds",
+                    "source.$": "$.rpcWorkflowType"
+                },
+                "launchInBackground": true
+            },
+            "ResultPath": "$.egregiousImageResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "MarkMLModelDidRun"
+        },
+        "MarkMLModelDidRun": {
+            "Type": "Pass",
+            "Comment": "ML model completed. IS_INITIALIZED will be recorded as 1 on the rpc_photo_capture metric.",
+            "Parameters": {
+                "didRun": 1
+            },
+            "ResultPath": "$.mlStatus",
+            "Next": "CheckInstacheckImageResult"
+        },
+        "CheckInstacheckImageResult": {
+            "Type": "Choice",
+            "Comment": "Only launch the softblock UI when the ML model produced photo feedback to show",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.egregiousImageResult.modelResult",
+                            "StringEquals": "SUCCESS"
+                        },
+                        {
+                            "Variable": "$.egregiousImageResult.photoFeedback",
+                            "IsPresent": false
+                        },
+                        {
+                            "Variable": "$.egregiousImageResult.photoFeedback",
+                            "IsNull": true
+                        }
+                    ],
+                    "Next": "IsPhotoReviewEnabled"
+                }
+            ],
+            "Default": "RecordMLPhotoFeedbackOnCompletionMetric"
+        },
+        "RecordMLPhotoFeedbackOnCompletionMetric": {
+            "Type": "Pass",
+            "Comment": "Attach the ML model's photo feedback value (e.g. TOO_DARK, TOO_BLURRY) to the rpc_photo_capture metric via the DESCRIPTION attribute so we can break down photo capture metrics by feedback type.",
+            "InputPath": "$.egregiousImageResult.photoFeedback",
+            "ResultPath": "$.completionMetric.attributes.DESCRIPTION",
+            "Next": "ShouldSkipDefaultMLModelSoftblockUI"
+        },
+        "ShouldSkipDefaultMLModelSoftblockUI": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.shouldSkipDefaultMLModelSoftblockUI",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.shouldSkipDefaultMLModelSoftblockUI",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "IsPhotoReviewEnabled"
+                }
+            ],
+            "Default": "LaunchInstacheckEgregiousDeliveryUI"
+        },
+        "LaunchInstacheckEgregiousDeliveryUI": {
+            "Type": "Task",
+            "Comment": "Show the Instacheck softblock UI when the ML model provided feedback for the photo",
+            "Parameters": {
+                "stateMachineName": "InstacheckEgregiousDeliveryUIStateMachine",
+                "stateMachineInput": {
+                    "addressId.$": "$.addressId",
+                    "stopId.$": "$.stopId",
+                    "scannableIds.$": "$.scannableIds",
+                    "contractIds.$": "$.contractIds",
+                    "orderId.$": "$.orderId",
+                    "photoId.$": "$.rpcCacheKeys.photoId",
+                    "reportIssueOptions.$": "$.photoFeedbackOverrideOptions",
+                    "questionText.$": "$.photoFeedbackOverrideQuestionText",
+                    "continueButtonText.$": "$.photoFeedbackOverrideContinueButtonText",
+                    "orderNotesInfoListConstructs": [],
+                    "substopIds.$": "$.substopKeys",
+                    "useInAppChat": true,
+                    "workflowType": "INSTACHECK_FEATURE_TYPE",
+                    "helpOptionGroup.$": "$.helpOptionGroup",
+                    "egregiousImageResult.$": "$.egregiousImageResult",
+                    "cacheType.$": "$.cacheTypeResult.cacheType",
+                    "mlModelPhotoFeedbackToMessagesMap.$": "$.mlModelPhotoFeedbackToMessagesMap",
+                    "source.$": "$.rpcWorkflowType"
+                }
+            },
+            "ResultPath": "$.instacheckResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "EvaluateInstacheckResult"
+        },
+        "EvaluateInstacheckResult": {
+            "Type": "Choice",
+            "Comment": "Handle softblock outcome. USE_PHOTO skips ConfirmPhoto (the user already confirmed via softblock); RETAKE_PHOTO re-enters the capture flow.",
+            "Choices": [
+                {
+                    "Variable": "$.instacheckResult.action",
+                    "StringEquals": "USE_PHOTO",
+                    "Next": "ShouldIncrementRetakeCount"
+                },
+                {
+                    "Variable": "$.instacheckResult.action",
+                    "StringEquals": "RETAKE_PHOTO",
+                    "Next": "UpdateRetakeCount"
+                }
+            ]
+        },
+        "IsPhotoReviewEnabled": {
+            "Type": "Choice",
+            "Comment": "Check whether the built in photo review component is enabled",
+            "Choices": [
+                {
+                    "Variable": "$.isPhotoReviewEnabled",
+                    "BooleanEquals": false,
+                    "Next": "ShouldIncrementRetakeCount"
+                },
+                {
+                    "Variable": "$.isPhotoReviewEnabled",
+                    "BooleanEquals": true,
+                    "Next": "ConfirmPhoto"
+                }
+            ]
+        },
+        "ShouldIncrementRetakeCount": {
+            "Type": "Choice",
+            "Comment": "Should increment retake count when auto review is not enabled",
+            "Choices": [
+                {
+                    "Variable": "$.retakePhoto.isRetake",
+                    "BooleanEquals": false,
+                    "Next": "InitializeFlashEnabledMetric"
+                },
+                {
+                    "Variable": "$.retakePhoto.isRetake",
+                    "BooleanEquals": true,
+                    "Next": "IncrementRetakeCount"
+                }
+            ]
+        },
+        "IncrementRetakeCount": {
+            "Type": "Pass",
+            "Comment": "Increment retake count by 1",
+            "Parameters": {
+                "photoRetakeCount.$": "Rabbit.Task('rabbit:common:CountIncrementer', $.retakePhoto.photoRetakeCount)"
+            },
+            "ResultPath": "$.retakePhoto",
+            "Next": "InitializeFlashEnabledMetric"
+        },
+        "ConfirmPhoto": {
+            "Type": "Task",
+            "Comment": "Ask the transporter whether they want to use the current photo or retake it",
+            "Parameters": {
+                "photoId.$": "$.takePhoto.photoKey",
+                "photoMetadataId.$": "$.takePhoto.photoMetadataKey",
+                "title.$": "$.confirmPhotoTitle",
+                "subtitle.$": "$.confirmPhotoSubtitle",
+                "cacheType.$": "$.cacheTypeResult.cacheType",
+                "stopId.$": "$.stopId",
+                "addressId.$": "$.addressId",
+                "isRetake.$":"$.retakePhoto.isRetake"
+            },
+            "ResultPath": "$.confirmPhotoResult",
+            "Resource": "rabbit:reusablephotocomponent:ConfirmPhotoTask",
+            "Next": "HandleConfirmPhotoBackPress"
+        },
+        "HandleConfirmPhotoBackPress": {
+            "Type": "Choice",
+            "Comment": "Check whether backPressed result needs to be processed",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.emitBackPressResult",
+                            "BooleanEquals": true
+                        },
+                        {
+                            "Variable": "$.confirmPhotoResult.action",
+                            "StringEquals": "PHOTO_REVIEW_CANCELED"
+                        }
+                    ],
+                    "Next": "CompileBackPressResult"
+                }
+            ],
+            "Default": "IsPhotoConfirmed"
+        },
+        "IsPhotoConfirmed": {
+            "Type": "Choice",
+            "Comment": "Check which action the user took in confirm photo",
+            "Choices": [
+                {
+                    "Variable": "$.confirmPhotoResult.action",
+                    "StringEquals": "USE_PHOTO",
+                    "Next": "ShouldIncrementRetakeCount"
+                },
+                {
+                    "Variable": "$.confirmPhotoResult.action",
+                    "StringEquals": "RETAKE_PHOTO",
+                    "Next": "UpdateRetakeCount"
+                },
+                {
+                  "Variable": "$.confirmPhotoResult.action",
+                  "StringEquals": "PHOTO_REVIEW_CANCELED",
+                  "Next": "CompilePhotoCancelledResult"
+                }
+            ]
+        },
+        "UpdateRetakeCount": {
+            "Type": "Pass",
+            "Comment": "Increment retake count by 1",
+            "Parameters": {
+                "photoRetakeCount.$": "Rabbit.Task('rabbit:common:CountIncrementer', $.retakePhoto.photoRetakeCount)",
+                "isRetake.$": "$.retakePhoto.isRetake"
+            },
+            "ResultPath": "$.retakePhoto",
+            "Next": "RecordTakePhotoStartTime"
+        },
+        "InitializeFlashEnabledMetric": {
+            "Type": "Choice",
+            "Comment": "Prepare the IS_ENABLED metric",
+            "Choices": [
+                {
+                    "Variable": "$.takePhoto.wasFlashEnabled",
+                    "BooleanEquals": true,
+                    "Next": "PrepareFlashEnabledMetricWhenEnabled"
+                },
+                {
+                    "Variable": "$.takePhoto.wasFlashEnabled",
+                    "BooleanEquals": false,
+                    "Next": "PrepareFlashEnabledMetricWhenDisabled"
+                }
+            ]
+        },
+        "PrepareFlashEnabledMetricWhenEnabled": {
+            "Type": "Pass",
+            "Parameters": {
+                "enabled": 1
+            },
+            "ResultPath": "$.flashStatus",
+            "Next": "RecordMetricSuccess"
+        },
+        "PrepareFlashEnabledMetricWhenDisabled": {
+            "Type": "Pass",
+            "Parameters": {
+                "enabled": 0
+            },
+            "ResultPath": "$.flashStatus",
+            "Next": "RecordMetricSuccess"
+        },
+        "RecordMetricSuccess": {
+            "Type": "Task",
+            "Comment": "Record user_interactedwith_feature metric with UI_FEATURE_TYPE rpc_photo_capture",
+            "Parameters": {
+                "attributeToBatch": "TRANSPORT_REQUEST_ID",
+                "valuesToBatch.$": "$.contractIds",
+                "events": [
+                    {
+                        "eventName.$": "$.completionMetric.eventName",
+                        "attributes.$": "$.completionMetric.attributes",
+                        "metrics": {
+                            "DURATION.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.metricTimer)",
+                            "SUCCESS": 1.0,
+                            "RETAKE_COUNT.$": "$.retakePhoto.photoRetakeCount",
+                            "LOCATION_ACCURACY.$": "$.takePhoto.photoLocation.accuracy",
+                            "DISTANCE.$": "$.takePhoto.photoLocation.altitude",
+                            "IS_ENABLED.$": "$.flashStatus.enabled",
+                            "IS_INITIALIZED.$": "$.mlStatus.didRun"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "Next": "ShouldEmitMLModelLabelConfidenceValues"
+        },
+        "ShouldEmitMLModelLabelConfidenceValues": {
+            "Type": "Choice",
+            "Comment": "Only attempt to read $.egregiousImageResult.modelScores[0].scores when modelScores is non-empty. Indexing into an empty/missing array throws PathNotFoundException even with relaxed JSONPath, so we have to gate the access here.",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.egregiousImageResult.modelScores",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.egregiousImageResult.modelScores[0].scores",
+                            "IsPresent": true
+                        }
+                    ],
+                    "Next": "CompilePhotoCaptureResultWithMLModelLabelConfidenceValues"
+                }
+            ],
+            "Default": "CompilePhotoCaptureResult"
+        },
+        "CompilePhotoCaptureResultWithMLModelLabelConfidenceValues": {
+            "Type": "Pass",
+            "Comment": "Set photoStatus as SUCCESS and emit mlModelLabelConfidenceValues sourced from egregiousImageResult.modelScores[0].scores. Reached only when modelScores is non-empty (i.e. ML feedback was enabled and the model ran successfully).",
+            "Parameters": {
+                "photoStatus": "SUCCESS",
+                "photoId.$": "$.takePhoto.photoKey",
+                "photoMetadataId.$": "$.takePhoto.photoMetadataKey",
+                "retakeCount.$": "$.retakePhoto.photoRetakeCount",
+                "mlModelLabelConfidenceValues.$": "$.egregiousImageResult.modelScores[0].scores"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ShouldEmitPhotoFeedbackOverrideReasonCode"
+        },
+        "CompilePhotoCaptureResult": {
+            "Type": "Pass",
+            "Comment": "Set photoStatus as SUCCESS without raw label confidences. Reached when ML feedback was disabled or the model didn't run.",
+            "Parameters": {
+                "photoStatus": "SUCCESS",
+                "photoId.$": "$.takePhoto.photoKey",
+                "photoMetadataId.$": "$.takePhoto.photoMetadataKey",
+                "retakeCount.$": "$.retakePhoto.photoRetakeCount"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ShouldEmitPhotoFeedbackOverrideReasonCode"
+        },
+        "ShouldEmitPhotoFeedbackOverrideReasonCode": {
+            "Type": "Choice",
+            "Comment": "$.instacheckResult.reasonCode is set only when the InstaCheck softblock UI ran and the user selected a reason; absent on flows where the softblock was skipped. Gate access to avoid PathNotFoundException.",
+            "Choices": [
+                {
+                    "Variable": "$.instacheckResult.reasonCode",
+                    "IsPresent": true,
+                    "Next": "AddPhotoFeedbackOverrideReasonCode"
+                }
+            ],
+            "Default": "ForwardResult"
+        },
+        "AddPhotoFeedbackOverrideReasonCode": {
+            "Type": "Pass",
+            "Comment": "Append photoFeedbackOverrideReasonCode to workflowResult. Reached only when the user selected a softblock reason.",
+            "InputPath": "$.instacheckResult.reasonCode",
+            "ResultPath": "$.workflowResult.photoFeedbackOverrideReasonCode",
+            "Next": "ForwardResult"
+        },
+        "SetFailureReason": {
+            "Type": "Pass",
+            "Comment": "Add FAILURE_REASON to completionMetric attributes",
+            "InputPath": "$.takePhoto.errorMessage",
+            "ResultPath": "$.completionMetric.attributes.FAILURE_REASON",
+            "Next": "RecordMetricFailure"
+        },
+        "RecordMetricFailure": {
+            "Type": "Task",
+            "Comment": "Record user_interactedwith_feature metric with UI_FEATURE_TYPE rpc_photo_capture",
+            "Parameters": {
+                "attributeToBatch": "TRANSPORT_REQUEST_ID",
+                "valuesToBatch.$": "$.contractIds",
+                "events": [
+                    {
+                        "eventName.$": "$.completionMetric.eventName",
+                        "attributes.$": "$.completionMetric.attributes",
+                        "metrics": {
+                            "DURATION.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.metricTimer)",
+                            "SUCCESS": 0.0,
+                            "RETAKE_COUNT.$": "$.retakePhoto.photoRetakeCount",
+                            "LOCATION_ACCURACY.$": "$.takePhoto.photoLocation.accuracy",
+                            "DISTANCE.$": "$.takePhoto.photoLocation.altitude",
+                            "IS_INITIALIZED.$": "$.mlStatus.didRun"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "Next": "CompilePhotoNotTakenResult"
+        },
+        "CompilePhotoNotTakenResult": {
+            "Type": "Pass",
+            "Parameters": {
+                "photoStatus": "SKIPPED"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "CompilePhotoCancelledResult": {
+            "Type": "Pass",
+            "Parameters": {
+                "photoStatus": "CANCELLED"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "CompileBackPressResult": {
+            "Type": "Pass",
+            "Parameters": {
+                "photoStatus": "BACK_PRESSED"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

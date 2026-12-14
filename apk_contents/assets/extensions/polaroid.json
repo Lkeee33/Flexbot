@@ -1,0 +1,21 @@
+{
+  "module": "RabbitAndroidGallery",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.gallery.main.bricV2.DisplayGalleryTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:gallery:DisplayGalleryTask",
+        "builder": "com.amazon.rabbit.android.gallery.main.bricV2.DisplayGalleryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.gallery.singleimage.SingleImageTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:gallery:DisplaySingleImageTask",
+        "builder": "com.amazon.rabbit.android.gallery.singleimage.SingleImageTaskHandlerBuilder"
+      }
+    }
+  ]
+}

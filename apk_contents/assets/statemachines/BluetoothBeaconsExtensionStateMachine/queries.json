@@ -1,0 +1,26 @@
+{
+    "queries": [
+        {
+            "name": "FetchBeaconInformationForStop",
+            "query": {
+                "queries": [
+                    {
+                        "table": "workflowConstruct",
+                        "fields": ["workflowConstruct.data"],
+                        "joinClauses": [
+                            {
+                                "joinOperator": "in",
+                                "table": "stop",
+                                "joinConstraint": [
+                                    {
+                                        "complexExpression.$": "States.Format('stop.id = \\'{}\\' AND workflowConstruct.type = \\'BEACON_INFORMATION\\' AND workflowConstruct.targetId = stop.addressId', $.stopId)"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
+}

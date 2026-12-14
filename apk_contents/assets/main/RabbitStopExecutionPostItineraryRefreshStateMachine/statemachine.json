@@ -1,0 +1,24 @@
+{
+    "Comment": "This State Machine launches child state machines that are triggered on itinerary refresh",
+    "StartAt": "LaunchPODGuidanceImageAttributesStateMachine",
+    "States": {
+        "LaunchPODGuidanceImageAttributesStateMachine": {
+            "Type": "Task",
+            "Comment": "Launch RabbitSyncPODGuidanceImageAttributesStateMachine",
+            "Parameters": {
+            "stateMachineName": "RabbitSyncPODGuidanceImageAttributesStateMachine",
+            "stateMachineInput.$": "$.models",
+            "launchInBackground" : "true"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "Exit"
+        },
+        "Exit": {
+            "Comment": "Pass state to exit without error - can update or change model as needed",
+            "Type": "Pass",
+            "Parameters": {},
+            "End": true
+        }
+    }
+}

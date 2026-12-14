@@ -1,0 +1,61 @@
+network_service = enum {
+    Unknown;
+    GroundControl;
+    Feedback;
+    Medas;
+    MedasListRegion;
+    MedasArtifactService;
+    NavPack;
+    MapPack;
+    TilePack;
+    Geocoding;
+}
+
+http_response = record {
+    error: bool;
+    headers: map<string, string>;
+    data: string;
+    http_code: i16;
+}
+
+http_callback = interface +c {
+    on_network_error(error_code: i16, localized_description: string);
+    on_success_response(response: http_response);
+}
+
+
+http = interface +o +j {
+    cancel_request(tag:i64);
+
+    get_url(url: string,
+            headers: map<string, string>,
+            callback: http_callback,
+            networkService: network_service):i64;
+
+    retryable_get_url(url: string,
+                      headers: map<string, string>,
+                      callback: http_callback,
+                      networkService: network_service,
+                      max_num_retries: i8,
+                      delay_ms: i32,
+                      initial_timeout_ms: i32,
+                      backoff_multiplier: f32):i64;
+
+    post_url(url: string,
+             payload: string,
+             headers: map<string, string>,
+             callback: http_callback,
+             networkService: network_service,
+             compress_payload: bool):i64;
+
+    retryable_post_url(url: string,
+                       payload: string,
+                       headers: map<string, string>,
+                       callback: http_callback,
+                       networkService: network_service,
+                       compress_payload: bool,
+                       max_num_retries: i8,
+                       delay_ms: i32,
+                       initial_timeout_ms: i32,
+                       backoff_multiplier: f32):i64;
+}

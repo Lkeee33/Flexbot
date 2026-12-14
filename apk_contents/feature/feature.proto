@@ -1,0 +1,13 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.feature;
+
+
+message Feature {
+  string name = 1;
+  oneof value {
+    bool booleanValue = 2;
+    int32 intValue = 3;
+    float floatValue = 4;
+    string stringValue = 5;
+  }
+}

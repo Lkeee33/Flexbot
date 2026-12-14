@@ -1,0 +1,107 @@
+{
+  "Comment": "This State Machine defines the Tamper Proof verification workflow.",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "Check if we are restarting after a help menu interaction",
+      "Choices": [{
+        "Variable": "$.Lifecycle",
+        "StringEquals": "Restart",
+        "Next": "HandleHelpMenuRestart"
+      }],
+      "Default": "InitializeInputFulfillments"
+    },
+    "HandleHelpMenuRestart": {
+      "Comment": "Handle help menu restart scenarios",
+      "Type": "Choice",
+      "Choices": [{
+        "Variable": "$.helpMenu.restartType",
+        "StringEquals": "PACKAGE_UPDATE",
+        "Next": "CompileHelpMenuRestartResult"
+      }],
+      "Default": "UnrecognizedHelpMenuRestart"
+    },
+    "UnrecognizedHelpMenuRestart": {
+      "Type": "Fail",
+      "Error": "UNRECOGNIZED_HELP_MENU_RESTART",
+      "Cause": "Received an unknown help menu restart type."
+    },
+    "InitializeInputFulfillments": {
+      "Type": "Pass",
+      "Comment": "Set input fulfillments to all fulfillments in regular flow",
+      "InputPath": "$.fulfillments",
+      "ResultPath": "$.inputFulfillments",
+      "Next": "InitializeStrings"
+    },
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Comment": "Listing string resource keys to be localized",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "return_reason_main_text_bag_id_mismatch"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Comment": "Get translated strings from the resource keys",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "EvaluateTamperProofIsEnabled"
+    },
+    "EvaluateTamperProofIsEnabled": {
+      "Type": "Choice",
+      "Comment": "If tamper proof is enabled, it launches TP task handler, otherwise it exits",
+      "Choices": [
+        {
+          "Variable": "$.featureFlags.isTamperProofEnabled",
+          "BooleanEquals": true,
+          "Next": "LaunchTamperProofVerificationTask"
+        }
+      ],
+      "Default": "CompileEmptyResult"
+    },
+    "CompileEmptyResult": {
+      "Type": "Pass",
+      "Comment": "Initialize a empty result for the workflow",
+      "Parameters": {
+        "actionableFulfillments.$": "$.inputFulfillments"
+      },
+      "ResultPath": "$.subworkflowResult",
+      "Next": "ExitStateMachine"
+    },
+    "LaunchTamperProofVerificationTask": {
+      "Type": "Task",
+      "Comment": "This task invokes TamperProof task handler with required parameters",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "fulfillments.$": "$.inputFulfillments"
+      },
+      "ResultPath": "$.subworkflowResult",
+      "Resource": "rabbit:app:spoo:TPBagIdVerification",
+      "Next": "ExitStateMachine"
+    },
+    "CompileHelpMenuRestartResult": {
+      "Type": "Pass",
+      "Comment": "Set selected reason code and share results from Geofence State machines",
+      "Parameters": {
+        "helpMenuResult.$": "$.helpMenu",
+        "action": "HELP_MENU_RESTART",
+        "subWorkflowType": "TAMPER_PROOF"
+      },
+      "ResultPath": "$.subworkflowResult",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Succeed",
+      "InputPath": "$.subworkflowResult",
+      "End": true
+    }
+  }
+}

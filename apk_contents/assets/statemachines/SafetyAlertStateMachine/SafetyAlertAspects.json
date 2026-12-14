@@ -1,0 +1,19 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "DisplayUnsafeModalTask",
+      "Style": "Default"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "DisplaySipModalTask",
+      "Style": "Default"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "DisplayFullScreenModalTask",
+      "Style": "Default"
+    }
+  ]
+}

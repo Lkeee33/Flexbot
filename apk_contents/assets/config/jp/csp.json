@@ -1,0 +1,10 @@
+{
+  "PRIME_NOW": {
+    "supportPhoneNumber": "+81-120-899772",
+    "showContainerInfoOnDelivery": false
+  },
+  "AMZL": {
+    "supportPhoneNumber": "+81-120-899728",
+    "showContainerInfoOnDelivery": true
+  }
+}

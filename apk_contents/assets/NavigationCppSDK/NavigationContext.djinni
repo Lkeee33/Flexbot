@@ -1,0 +1,40 @@
+@extern "../yaml/CorePlatform.yaml"
+@extern "../yaml/GeospatialCppSDK.yaml"
+@extern "../yaml/LocationCppSDK.yaml"
+@extern "../yaml/LocationCppModel.yaml"
+@extern "../yaml/NavigationCppModel.yaml"
+@extern "../yaml/MobileCppMetrics.yaml"
+@extern "../yaml/SnapperCppInterface.yaml"
+@extern "../yaml/NavigationEnhancementSDK.yaml"
+@import "LanguageFileProvider.djinni"
+@import "NavigationSession.djinni"
+@import "PathDeviationPredictor.djinni"
+@import "Listeners.djinni"
+
+# Contains long-lived Navigation context and references to runtime dependencies
+NavigationContext = interface +c {
+    # Create a new Navigation context
+    static createNavigationContext(
+        languageFileProviderImpl: language_file_provider,
+        corePlatformContext: CorePlatformContext,
+        metricsContext: MetricsContext,
+        geospatialContext: GeospatialContext,
+        locationContext: LocationSDKContext,
+        snapperContext: SnapperContext,
+        enhancementContext: NavigationEnhancementContext
+    ): NavigationContext;
+
+    const getLanguageFileProvider(): language_file_provider;
+    const getNavSessionState(): SessionNavigationState;
+    const getPathDeviationPredictor(): PathDeviationPredictor;
+    const getRoutePrefetchManager(): RoutePrefetchManager;
+    const getOnRoadEventsManager(): OnRoadEventsManager;
+
+    setPathDeviationPredictor(predictor: PathDeviationPredictor);
+
+    createNavigationProvider(): navigation_provider;
+    createNavigationProviderWith(wayfindingMode: WayfindingMode): navigation_provider;
+
+    # Returns the long-lived utterance lifecycle listener for TTS callback relay.
+    const getUtteranceLifecycleListener(): UtteranceLifecycleListener;
+}

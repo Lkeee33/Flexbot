@@ -1,0 +1,14 @@
+@import "metrics.djinni"
+@extern "../yaml/CorePlatform.yaml"
+
+# Contains long-lived Metrics context and references to runtime dependencies
+MetricsContext = interface +c {
+    # Create a new Metrics context
+    static createMetricsContext(
+        metricEmitterListener: metric_emitter_listener,
+        metricsConfig: metrics_config
+    ): MetricsContext;
+
+    const getMetricEmitterListener(): metric_emitter_listener;
+    const getMetricsConfig(): metrics_config;
+}

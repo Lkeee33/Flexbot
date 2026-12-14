@@ -1,0 +1,430 @@
+{
+  "Aspects": [
+    {
+      "Comment": "Call support, available on all screens",
+      "Type": "HelpMenu",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Checkin Exceptions",
+      "Type": "HelpMenu",
+      "States": [
+        "ConnectToELocker"
+      ],
+      "Items": [
+        {
+          "Comment": "Will need to work with beginning choice state to redirect to the troubleshoot screen",
+          "TitleKey": "helpMenuCannotConnectToELockerTitle",
+          "Priority": 2.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerPropagateValueStateMachine",
+              "Parameters": {
+                "value": {
+                  "restartType": "TROUBLESHOOT_CONNECTION"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Disconnect from the locker, only available while connected",
+      "Type": "HelpMenu",
+      "States": [
+        "DeliveryOverview",
+        "ScanDeliveryPackage",
+        "DisplayDeliveryInstructions",
+        "DeliveryLockerStillEmpty",
+        "DeliverySummary",
+        "PickupOverview",
+        "ContinuePickupOverview"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuExitLockerSessionTitle",
+          "CaptionKey": "helpMenuExitLockerSessionCaption",
+          "Priority": 0.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerManuallyExitSessionStateMachine"
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Return deliveries as missing or damaged",
+      "Type": "HelpMenu",
+      "States": [
+        "DeliveryOverview",
+        "ScanDeliveryPackage"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "CaptionKey": "helpMenuReturnPackagesLockerCaption",
+          "Comment": "Checking by status may not work in reattempts - need to validate this scenario",
+          "Priority": 3.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerReturnPackagesStateMachineV2",
+              "Parameters": {
+                "addressBundle.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package",
+                "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.type == 'ELOCKER_DELIVERY' && @.fulfillment.status == 'IN_PROGRESS')]"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Manually enter package id, only while scanning",
+      "Type": "HelpMenu",
+      "States": [
+        "ScanDeliveryPackage"
+      ],
+      "Items": [
+        {
+          "Comment": "Need to handle re-entrance into scanner in order to validate value",
+          "TitleKey": "helpMenuEnterPackageIdTitle",
+          "Priority": 4.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerEnterPackageIdStateMachine",
+              "Parameters": {
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Delivery open slot exceptions",
+      "Type": "HelpMenu",
+      "States": [
+        "OpenSlotForDelivery"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuPackageDoesNotFitTitle",
+          "Priority": 2.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerPropagateValueStateMachine",
+              "Parameters": {
+                "value": {
+                  "restartType": "OPEN_SLOT_REATTEMPT",
+                  "activityType": "DELIVERY",
+                  "reattemptReason": "NEED_LARGER_LOCKER"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "helpMenuDoorDidNotOpenTitle",
+          "Priority": 5.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerPropagateValueStateMachine",
+              "Parameters": {
+                "value": {
+                  "restartType": "OPEN_SLOT_REATTEMPT",
+                  "activityType": "DELIVERY",
+                  "reattemptReason": "DOOR_DID_NOT_OPEN"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Pickup open slot Exceptions",
+      "Type": "HelpMenu",
+      "States": [
+        "OpenSlotForPickup"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuDoorDidNotOpenTitle",
+          "Priority": 5.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerPropagateValueStateMachine",
+              "Parameters": {
+                "value": {
+                  "restartType": "OPEN_SLOT_REATTEMPT",
+                  "activityType": "PICKUP",
+                  "reattemptReason": "DOOR_DID_NOT_OPEN"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "helpMenuGarbageInLockerTitle",
+          "Priority": 4.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerUnexpectedItemStateMachineV2",
+              "Parameters": {
+                "resources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "closeLockerBody.$": "$.resources.eLockerThrowGarbageAndClose",
+                  "displayMessageBody.$": "$.resources.eLockerThrowGarbage",
+                  "displayMessageButtonText.$": "$.resources.gotIt"
+                },
+                "pleaseWaitResources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "body.$": "$.resources.eLockerPleaseWait",
+                  "showProgressBar": true
+                },
+                "packageId.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0])].packageBundle.package.id",
+                "scannableId.$": "$.results.generatePackageSequence.pickupSequence[0]",
+                "fulfillmentReason": "UNEXPECTED_ITEM",
+                "fulfillmentStatus": "FAILED",
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package",
+                "sdkPackageReason": "GARBAGE_IN_LOCKER"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "helpMenuImproperlyPackagedItemTitle",
+          "CaptionKey": "helpMenuImproperlyPackagedItemCaption",
+          "Priority": 3.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerUnexpectedItemStateMachineV2",
+              "Parameters": {
+                "resources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "closeLockerBody.$": "$.resources.eLockerTakeItemAndClose",
+                  "displayMessageBody.$": "$.resources.eLockerTakeItem",
+                  "displayMessageButtonText.$": "$.resources.gotIt"
+                },
+                "pleaseWaitResources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "body.$": "$.resources.eLockerPleaseWait",
+                  "showProgressBar": true
+                },
+                "packageId.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0])].packageBundle.package.id",
+                "scannableId.$": "$.results.generatePackageSequence.pickupSequence[0]",
+                "fulfillmentReason": "IMPROPERLY_PACKAGED",
+                "fulfillmentStatus": "SUCCESS",
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package",
+                "sdkPackageReason": "IMPROPERLY_PACKAGED_ITEM"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "helpMenuLockerEmptyTitle",
+          "Priority": 2.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerUnexpectedItemStateMachineV2",
+              "Parameters": {
+                "resources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "closeLockerBody.$": "$.resources.eLockerEmptyCloseAndContinue",
+                  "displayMessageBody.$": "$.resources.eLockerEmptyContinue",
+                  "displayMessageButtonText.$": "$.resources.gotIt"
+                },
+                "pleaseWaitResources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "body.$": "$.resources.eLockerPleaseWait",
+                  "showProgressBar": true
+                },
+                "packageId.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0])].packageBundle.package.id",
+                "scannableId.$": "$.results.generatePackageSequence.pickupSequence[0]",
+                "fulfillmentReason": "MISSING",
+                "fulfillmentStatus": "FAILED",
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Pickup exceptions after a slot was opened. Titles are in past tense. Exceptions applied to the package whose slot was opened.",
+      "Type": "HelpMenu",
+      "States": [
+        "ContinuePickupOverview",
+        "PickupSummary"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuGarbageInLockerOverviewTitle",
+          "Priority": 4.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerUnexpectedItemStateMachineV2",
+              "Parameters": {
+                "resources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "closeLockerBody.$": "$.resources.eLockerThrowGarbageAndClose",
+                  "displayMessageBody.$": "$.resources.eLockerThrowGarbage",
+                  "displayMessageButtonText.$": "$.resources.gotIt"
+                },
+                "pleaseWaitResources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "body.$": "$.resources.eLockerPleaseWait",
+                  "showProgressBar": true
+                },
+                "packageId.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0])].packageBundle.package.id",
+                "scannableId.$": "$.results.generatePackageSequence.pickupSequence[0]",
+                "fulfillmentReason": "UNEXPECTED_ITEM",
+                "fulfillmentStatus": "FAILED",
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package",
+                "sdkPackageReason": "GARBAGE_IN_LOCKER"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "helpMenuImproperlyPackagedItemOverviewTitle",
+          "CaptionKey": "helpMenuImproperlyPackagedItemCaption",
+          "Priority": 3.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerUnexpectedItemStateMachineV2",
+              "Parameters": {
+                "resources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "closeLockerBody.$": "$.resources.eLockerTakeItemAndClose",
+                  "displayMessageBody.$": "$.resources.eLockerTakeItem",
+                  "displayMessageButtonText.$": "$.resources.gotIt"
+                },
+                "pleaseWaitResources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "body.$": "$.resources.eLockerPleaseWait",
+                  "showProgressBar": true
+                },
+                "packageId.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0])].packageBundle.package.id",
+                "scannableId.$": "$.results.generatePackageSequence.pickupSequence[0]",
+                "fulfillmentReason": "IMPROPERLY_PACKAGED",
+                "fulfillmentStatus": "SUCCESS",
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package",
+                "sdkPackageReason": "IMPROPERLY_PACKAGED_ITEM"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "helpMenuLockerEmptyOverviewTitle",
+          "Priority": 2.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerUnexpectedItemStateMachineV2",
+              "Parameters": {
+                "resources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "closeLockerBody.$": "$.resources.eLockerEmptyCloseAndContinue",
+                  "displayMessageBody.$": "$.resources.eLockerEmptyContinue",
+                  "displayMessageButtonText.$": "$.resources.gotIt"
+                },
+                "pleaseWaitResources": {
+                  "title.$": "$.resources.pickupTitle",
+                  "body.$": "$.resources.eLockerPleaseWait",
+                  "showProgressBar": true
+                },
+                "packageId.$": "$.models.fulfillments[?(@.packageBundle.package.scannableId == $.results.generatePackageSequence.pickupSequence[0])].packageBundle.package.id",
+                "scannableId.$": "$.results.generatePackageSequence.pickupSequence[0]",
+                "fulfillmentReason": "MISSING",
+                "fulfillmentStatus": "FAILED",
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ConnectToELocker",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ScanDeliveryPackage",
+      "Style": "PopWhenRevisiting"
+    }
+  ]
+}

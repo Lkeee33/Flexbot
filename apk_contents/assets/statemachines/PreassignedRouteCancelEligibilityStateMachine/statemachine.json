@@ -1,0 +1,113 @@
+{
+    "Comment": "This is the state machine used for determining if a route is eligible for UTR Cancellation.",
+    "Version": "1.0",
+    "StartAt": "SelectFromWorkflowConstructs",
+    "States": {
+        "SelectFromWorkflowConstructs": {
+            "Comment": "Select routeTransparency WorkflowConstruct",
+            "Type": "Task",
+            "Parameters": {
+                "queries": [
+                    {
+                        "table": "workflowConstruct",
+                        "predicates": [{
+                            "operands": ["type", "ROUTE_TRANSPARENCY"],
+                            "type": "eq"
+                        }]
+                    }
+                ]
+            },
+            "ResultPath": "$.selectedOutput",
+            "Resource": "rabbit:Select",
+            "Next": "CheckRecordSets"
+        },
+        "CheckRecordSets": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedOutput.records.length()",
+                            "NumericGreaterThan": 0
+                        },
+                        {
+                            "Variable": "$.selectedOutput.records[0].data",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedOutput.records[0].data.length()",
+                            "NumericGreaterThan": 0
+                        },
+                        {
+                            "Variable": "$.selectedOutput.records[0].data[0].length()",
+                            "NumericGreaterThan": 0
+                        }
+                    ],
+                    "Next": "ParseRecordSets"
+                }
+            ],
+            "Default": "ExitWithWorkflowConstructFailure"
+        },
+        "ExitWithWorkflowConstructFailure": {
+            "Comment": "Pass along appropriate failure return value",
+            "Type": "Pass",
+            "Parameters": {
+                "status": "NO_ROUTE_TRANSPARENCY_DATA"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitWithResult"
+        },
+        "ParseRecordSets": {
+            "Type": "Pass",
+            "Parameters": {
+              "workflowConstructs.$": "$.selectedOutput.records[0].data"
+            },
+            "ResultPath": "$.selectedOutput",
+            "Next": "DetermineOverviewEligibility"
+        },
+         "DetermineOverviewEligibility": {
+            "Comment": "WorkflowConstruct dictates if the full route overview should be shown",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedOutput.workflowConstructs[0]",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedOutput.workflowConstructs[0].data.shouldDisplayFullOverview",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "ExitWithSuccess"
+                }
+            ],
+            "Default": "ExitWithLimitedOverview"
+        },
+        "ExitWithLimitedOverview": {
+            "Comment": "Pass along appropriate failure return value",
+            "Type": "Pass",
+            "Parameters": {
+                "status": "NOT_ELIGIBLE"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitWithResult"
+        },
+        "ExitWithSuccess": {
+            "Comment": "Pass SUCCESS to the exit state",
+            "Type": "Pass",
+            "Parameters": {
+                "status": "FULL_OVERVIEW_ELIGIBLE"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitWithResult"
+        },
+        "ExitWithResult": {
+            "Comment": "Exit and report $.result",
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,38 @@
+{
+  "module" : "com.amazon.rabbit.platform",
+  "extensionPoints" : [
+    {
+      "id": "com.amazon.rabbit.asl.interpreter.StateMachineListener"
+    },
+    {
+      "id": "com.amazon.rabbit.platform.context.resourceProvider"
+    },
+    {
+      "id": "com.amazon.rabbit.platform.data.DataSynchronizer"
+    },
+    {
+      "id": "com.amazon.rabbit.platform.messagebus.MessageHandlerBuilder"
+    },
+    {
+      "id": "com.amazon.rabbit.platform.tasks.TaskContainerExtensionBuilder"
+    }
+  ],
+  "extensions" : [
+    {
+      "id": "com.amazon.rabbit.platform.context.DataStoreResourceProviderFactory",
+      "extensionPointId": "com.amazon.rabbit.platform.context.resourceProvider",
+      "config": {
+        "class": "com.amazon.rabbit.platform.context.DataStoreResourceProviderFactory",
+        "path": "extension.datastore"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.context.KeyValueDataStoreResourceProviderFactory",
+      "extensionPointId": "com.amazon.rabbit.platform.context.resourceProvider",
+      "config": {
+        "class": "com.amazon.rabbit.platform.context.KeyValueDataStoreResourceProviderFactory",
+        "path": "extension.keyValueDatastore"
+      }
+    }
+  ]
+}

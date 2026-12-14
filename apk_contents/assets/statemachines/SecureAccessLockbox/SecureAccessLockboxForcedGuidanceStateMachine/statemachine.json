@@ -1,0 +1,19 @@
+{
+  "StartAt": "PresentLockboxForcedGuidance",
+  "States": {
+    "PresentLockboxForcedGuidance": {
+      "Comment": "Shows Lockbox guidance forcedly",
+      "Type": "Task",
+      "Parameters": {
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+        "ingressPoint.$": "$.ingressPoint"
+      },
+      "Resource": "rabbit:secureaccess:PresentLockboxForcedGuidanceTask",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

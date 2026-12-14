@@ -1,0 +1,19 @@
+{
+  "title": "Report An Issue?",
+  "message": "What's the issue?",
+  "primaryButtonTitle": "continue",
+  "reasons": [
+    {
+      "code": "ALREADY_RETURNED",
+      "title": "Package(s) already returned",
+      "fallbackTitle": "Package(s) already returned",
+      "fallbackContent": "Package(s) already returned"
+    },
+    {
+      "code": "ALREADY_DELIVERED",
+      "title": "Package(s) delivered",
+      "fallbackTitle": "Package(s) delivered",
+      "fallbackContent": "Package(s) delivered"
+    }
+  ]
+}

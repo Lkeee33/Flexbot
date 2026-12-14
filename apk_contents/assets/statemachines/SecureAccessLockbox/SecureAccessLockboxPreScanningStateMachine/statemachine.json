@@ -1,0 +1,81 @@
+{
+  "StartAt": "InitializeResultModel",
+  "States": {
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {},
+      "ResultPath": "$.result",
+      "Next": "PrepareLockboxDeliveryBundle"
+    },
+    "PrepareLockboxDeliveryBundle": {
+      "Type": "Pass",
+      "Parameters": {
+        "addressBundle.$": "$.models.addressBundle",
+        "stopId.$": "$.models.stopId",
+        "substopKey.$": "$.models.substopKey",
+        "transportRequestIds.$": "$.models.contractIds"
+      },
+      "ResultPath": "$.lockboxDeliveryBundle",
+      "Next": "LaunchInternalStateMachine",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+            "States.ALL"
+          ],
+          "ResultPath": "$.childStateMachineErrorInfo",
+          "Next": "RecordStateMachineFailure"
+        }
+      ]
+    },
+    "LaunchInternalStateMachine": {
+      "Type": "Task",
+      "Comment": "Launch Internal State Machine",
+      "Parameters": {
+        "stateMachineName": "SecureAccessLockboxPreScanningInternalStateMachine",
+        "stateMachineInput.$": "$"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.result",
+      "Next": "ExitStateMachine",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+            "States.ALL"
+          ],
+          "ResultPath": "$.childStateMachineErrorInfo",
+          "Next": "RecordStateMachineFailure"
+        }
+      ]
+    },
+    "RecordStateMachineFailure": {
+      "Comment": "Record metrics for state machine failure",
+      "Type": "Task",
+      "Parameters": {
+        "error.$": "$.childStateMachineErrorInfo",
+        "stateMachineName": "PreScanning",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.nothing",
+      "Resource": "rabbit:secureaccess:RecordStateMachineFailureTask",
+      "Next": "ExitStateMachineAbnormally"
+    },
+    "ExitStateMachineAbnormally": {
+      "Comment": "Exit state machine abnormally",
+      "Type": "Pass",
+      "Parameters": {
+        "action": "SCAN_PACKAGES",
+        "lockbox": null,
+        "lockboxUnlocked": false
+      },
+      "ResultPath": "$.result",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "OutputPath": "$.result",
+      "End": true
+    }
+  }
+}

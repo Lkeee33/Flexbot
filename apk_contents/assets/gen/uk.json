@@ -1,0 +1,498 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": true
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "Ви прибули у ваш {nth} пункт призначення",
+                "upcoming": "Ви прибули у ваш {nth} пункт призначення"
+            },
+            "left": {
+                "default": "Ви прибули у ваш {nth} пункт призначення, він – ліворуч",
+                "upcoming": "Ви прибули у ваш {nth} пункт призначення, він – ліворуч"
+            },
+            "right": {
+                "default": "Ви прибули у ваш {nth} пункт призначення, він – праворуч",
+                "upcoming": "Ви прибули у ваш {nth} пункт призначення, він – праворуч"
+            },
+            "sharp left": {
+                "default": "Ви прибули у ваш {nth} пункт призначення, він – ліворуч",
+                "upcoming": "Ви прибули у ваш {nth} пункт призначення, він – ліворуч"
+            },
+            "sharp right": {
+                "default": "Ви прибули у ваш {nth} пункт призначення, він – праворуч",
+                "upcoming": "Ви прибули у ваш {nth} пункт призначення, він – праворуч"
+            },
+            "slight left": {
+                "default": "Ви прибули у ваш {nth} пункт призначення, він – ліворуч",
+                "upcoming": "Ви прибули у ваш {nth} пункт призначення, він – ліворуч"
+            },
+            "slight right": {
+                "default": "Ви прибули у ваш {nth} пункт призначення, він – праворуч",
+                "upcoming": "Ви прибули у ваш {nth} пункт призначення, він – праворуч"
+            },
+            "straight": {
+                "default": "Ви прибули у ваш {nth} пункт призначення, він – прямо перед вами",
+                "upcoming": "Ви прибули у ваш {nth} пункт призначення, він – прямо перед вами"
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "схід",
+                "north": "північ",
+                "northeast": "північний схід",
+                "northwest": "північний захід",
+                "south": "південь",
+                "southeast": "південний схід",
+                "southwest": "південний захід",
+                "west": "захід"
+            },
+            "lanes": {
+                "ox": "Тримайтесь ліворуч",
+                "oxo": "Тримайтесь праворуч або ліворуч",
+                "xo": "Тримайтесь праворуч",
+                "xox": "Тримайтесь в середині"
+            },
+            "modifier": {
+                "left": "ліворуч",
+                "right": "праворуч",
+                "sharp left": "різко ліворуч",
+                "sharp right": "різко праворуч",
+                "slight left": "плавно ліворуч",
+                "slight right": "плавно праворуч",
+                "straight": "прямо",
+                "uturn": "розворот"
+            },
+            "ordinalize": {
+                "1": "1й",
+                "10": "10й",
+                "2": "2й",
+                "3": "3й",
+                "4": "4й",
+                "5": "5й",
+                "6": "6й",
+                "7": "7й",
+                "8": "8й",
+                "9": "9й"
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "Поверніть {modifier}",
+                "destination": "Поверніть {modifier} у напрямку {destination}",
+                "exit": "Поверніть {modifier} на {way_name}",
+                "name": "Рухайтесь {modifier} на {way_name}"
+            },
+            "sharp left": {
+                "default": "Прийміть різко ліворуч",
+                "destination": "Прийміть різко ліворуч у напрямку {destination}",
+                "name": "Make a sharp left to stay on {way_name}"
+            },
+            "sharp right": {
+                "default": "Прийміть різко праворуч",
+                "destination": "Прийміть різко праворуч у напрямку {destination}",
+                "name": "Make a sharp right to stay on {way_name}"
+            },
+            "slight left": {
+                "default": "Прийміть різко ліворуч",
+                "destination": "Рухайтесь плавно ліворуч у напрямку {destination}",
+                "name": "Рухайтесь плавно ліворуч на {way_name}"
+            },
+            "slight right": {
+                "default": "Прийміть плавно праворуч",
+                "destination": "Рухайтесь плавно праворуч у напрямку {destination}",
+                "name": "Рухайтесь плавно праворуч на {way_name}"
+            },
+            "straight": {
+                "default": "Продовжуйте рух прямо",
+                "destination": "Рухайтесь у напрямку {destination}",
+                "distance": "Continue straight for {distance}",
+                "name": "Рухайтесь по {way_name}",
+                "namedistance": "Continue on {way_name} for {distance}"
+            },
+            "uturn": {
+                "default": "Здійсніть розворот",
+                "destination": "Здійсніть розворот у напрямку {destination}",
+                "name": "Здійсніть розворот на {way_name}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "Прямуйте на {direction}",
+                "name": "Прямуйте на {direction} по {way_name}",
+                "namedistance": "Head {direction} on {way_name} for {distance}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "Поверніть {modifier}",
+                "destination": "Поверніть {modifier} у напрямку {destination}",
+                "name": "Поверніть {modifier} на {way_name}"
+            },
+            "straight": {
+                "default": "Продовжуйте рух прямо",
+                "destination": "Продовжуйте рух прямо у напрямку {destination}",
+                "name": "Продовжуйте рух прямо по {way_name}"
+            },
+            "uturn": {
+                "default": "Здійсніть розворот в кінці дороги",
+                "destination": "Здійсніть розворот у напрямку {destination} в кінці дороги",
+                "name": "Здійсніть розворот на {way_name} в кінці дороги"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "Рухайтесь {modifier}",
+                "destination": "Рухайтесь {modifier} в напрямку {destination}",
+                "name": "Рухайтесь {modifier} на {way_name}"
+            },
+            "left": {
+                "default": "Поверніть ліворуч",
+                "destination": "Поверніть ліворуч у напрямку {destination}",
+                "name": "Поверніть ліворуч на {way_name}"
+            },
+            "right": {
+                "default": "Поверніть праворуч",
+                "destination": "Поверніть праворуч у напрямку {destination}",
+                "name": "Поверніть праворуч на {way_name}"
+            },
+            "straight": {
+                "default": "Рухайтесь прямо",
+                "destination": "Рухайтесь прямо у напрямку {destination}",
+                "name": "Рухайтесь прямо по {way_name}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "Рухайтесь {modifier}",
+                "destination": "Рухайтесь {modifier} в напрямку {destination}",
+                "name": "Рухайтесь {modifier} на {way_name}"
+            },
+            "left": {
+                "default": "Поверніть ліворуч",
+                "destination": "Поверніть ліворуч у напрямку {destination}",
+                "name": "Поверніть ліворуч на {way_name}"
+            },
+            "right": {
+                "default": "Поверніть праворуч",
+                "destination": "Поверніть праворуч у напрямку {destination}",
+                "name": "Поверніть праворуч на {way_name}"
+            },
+            "straight": {
+                "default": "Рухайтесь прямо",
+                "destination": "Рухайтесь прямо у напрямку {destination}",
+                "name": "Рухайтесь прямо по {way_name}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "На роздоріжжі тримайтеся {modifier}",
+                "destination": "На роздоріжжі тримайтеся {modifier} у напрямку {destination}",
+                "name": "На роздоріжжі тримайтеся {modifier} і виїжджайте на {way_name}"
+            },
+            "sharp left": {
+                "default": "На роздоріжжі різко поверніть ліворуч",
+                "destination": "На роздоріжжі різко поверніть ліворуч в напрямку {destination}",
+                "name": "На роздоріжжі різко поверніть ліворуч на {way_name}"
+            },
+            "sharp right": {
+                "default": "На роздоріжжі різко поверніть праворуч",
+                "destination": "На роздоріжжі різко поверніть праворуч в напрямку {destination}",
+                "name": "На роздоріжжі різко поверніть праворуч на {way_name}"
+            },
+            "slight left": {
+                "default": "На роздоріжжі тримайтеся ліворуч",
+                "destination": "На роздоріжжі тримайтеся ліворуч у напрямку {destination}",
+                "name": "На роздоріжжі тримайтеся ліворуч і виїжджайте на {way_name}"
+            },
+            "slight right": {
+                "default": "На роздоріжжі тримайтеся праворуч",
+                "destination": "На роздоріжжі тримайтеся праворуч у напрямку {destination}",
+                "name": "На роздоріжжі тримайтеся праворуч і виїжджайте на {way_name}"
+            },
+            "uturn": {
+                "default": "Здійсніть розворот",
+                "destination": "Здійсніть розворот у напрямку {destination}",
+                "name": "Здійсніть розворот на {way_name}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "Приєднайтеся до потоку {modifier}",
+                "destination": "Приєднайтеся до потоку {modifier} у напрямку {destination}",
+                "name": "Приєднайтеся до потоку {modifier} на {way_name}"
+            },
+            "sharp left": {
+                "default": "Приєднайтеся до потоку ліворуч",
+                "destination": "Приєднайтеся до потоку ліворуч у напрямку {destination}",
+                "name": "Приєднайтеся до потоку ліворуч на {way_name}"
+            },
+            "sharp right": {
+                "default": "Приєднайтеся до потоку праворуч",
+                "destination": "Приєднайтеся до потоку праворуч у напрямку {destination}",
+                "name": "Приєднайтеся до потоку праворуч на {way_name}"
+            },
+            "slight left": {
+                "default": "Приєднайтеся до потоку ліворуч",
+                "destination": "Приєднайтеся до потоку ліворуч у напрямку {destination}",
+                "name": "Приєднайтеся до потоку ліворуч на {way_name}"
+            },
+            "slight right": {
+                "default": "Приєднайтеся до потоку праворуч",
+                "destination": "Приєднайтеся до потоку праворуч у напрямку {destination}",
+                "name": "Приєднайтеся до потоку праворуч на {way_name}"
+            },
+            "straight": {
+                "default": "Приєднайтеся до потоку прямо",
+                "destination": "Приєднайтеся до потоку прямо у напрямку {destination}",
+                "name": "Приєднайтеся до потоку прямо на {way_name}"
+            },
+            "uturn": {
+                "default": "Здійсніть розворот",
+                "destination": "Здійсніть розворот у напрямку {destination}",
+                "name": "Здійсніть розворот на {way_name}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "Скористайтесь поромом",
+                "destination": "Скористайтесь поромом у напрямку {destination}",
+                "name": "Скористайтесь поромом {way_name}"
+            }
+        },
+        "new name": {
+            "default": {
+                "default": "Рухайтесь {modifier}",
+                "destination": "Рухайтесь {modifier} у напрямку {destination}",
+                "name": "Рухайтесь {modifier} на {way_name}"
+            },
+            "sharp left": {
+                "default": "Прийміть різко ліворуч",
+                "destination": "Прийміть різко ліворуч у напрямку {destination}",
+                "name": "Прийміть різко ліворуч на {way_name}"
+            },
+            "sharp right": {
+                "default": "Прийміть різко праворуч",
+                "destination": "Прийміть різко праворуч у напрямку {destination}",
+                "name": "Прийміть різко праворуч на {way_name}"
+            },
+            "slight left": {
+                "default": "Прийміть плавно ліворуч",
+                "destination": "Рухайтесь плавно ліворуч у напрямку {destination}",
+                "name": "Рухайтесь плавно ліворуч на {way_name}"
+            },
+            "slight right": {
+                "default": "Прийміть плавно праворуч",
+                "destination": "Рухайтесь плавно праворуч у напрямку {destination}",
+                "name": "Рухайтесь плавно праворуч на {way_name}"
+            },
+            "straight": {
+                "default": "Продовжуйте рух прямо",
+                "destination": "Продовжуйте рух у напрямку {destination}",
+                "name": "Продовжуйте рух по {way_name}"
+            },
+            "uturn": {
+                "default": "Здійсніть розворот",
+                "destination": "Здійсніть розворот у напрямку {destination}",
+                "name": "Здійсніть розворот на {way_name}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "Рухайтесь {modifier}",
+                "destination": "Рухайтесь {modifier} у напрямку {destination}",
+                "name": "Рухайтесь {modifier} на {way_name}"
+            },
+            "uturn": {
+                "default": "Здійсніть розворот",
+                "destination": "Здійсніть розворот у напрямку {destination}",
+                "name": "Здійсніть розворот на {way_name}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "Рухайтесь на зʼїзд",
+                "destination": "Рухайтесь на зʼїзд у напрямку {destination}",
+                "exit": "Оберіть з'їзд {exit}",
+                "exit_destination": "Оберіть з'їзд {exit} у напрямку {destination}",
+                "name": "Рухайтесь на зʼїзд на {way_name}"
+            },
+            "left": {
+                "default": "Рухайтесь на зʼїзд ліворуч",
+                "destination": "Рухайтесь на зʼїзд ліворуч у напрямку {destination}",
+                "exit": "Оберіть з'їзд {exit} ліворуч",
+                "exit_destination": "Оберіть з'їзд {exit} ліворуч у напрямку {destination}",
+                "name": "Рухайтесь на зʼїзд ліворуч на {way_name}"
+            },
+            "right": {
+                "default": "Рухайтесь на зʼїзд праворуч",
+                "destination": "Рухайтесь на зʼїзд праворуч у напрямку {destination}",
+                "exit": "Оберіть з'їзд {exit} праворуч",
+                "exit_destination": "Оберіть з'їзд {exit} праворуч у напрямку {destination}",
+                "name": "Рухайтесь на зʼїзд праворуч на {way_name}"
+            },
+            "sharp left": {
+                "default": "Рухайтесь на зʼїзд ліворуч",
+                "destination": "Рухайтесь на зʼїзд ліворуч у напрямку {destination}",
+                "exit": "Оберіть з'їзд {exit} ліворуч",
+                "exit_destination": "Оберіть з'їзд {exit} ліворуч у напрямку {destination}",
+                "name": "Рухайтесь на зʼїзд ліворуч на {way_name}"
+            },
+            "sharp right": {
+                "default": "Рухайтесь на зʼїзд праворуч",
+                "destination": "Рухайтесь на зʼїзд праворуч у напрямку {destination}",
+                "exit": "Оберіть з'їзд {exit} праворуч",
+                "exit_destination": "Оберіть з'їзд {exit} праворуч у напрямку {destination}",
+                "name": "Рухайтесь на зʼїзд праворуч на {way_name}"
+            },
+            "slight left": {
+                "default": "Рухайтесь на зʼїзд ліворуч",
+                "destination": "Рухайтесь на зʼїзд ліворуч у напрямку {destination}",
+                "exit": "Оберіть з'їзд {exit} ліворуч",
+                "exit_destination": "Оберіть з'їзд {exit} ліворуч у напрямку {destination}",
+                "name": "Рухайтесь на зʼїзд ліворуч на {way_name}"
+            },
+            "slight right": {
+                "default": "Рухайтесь на зʼїзд праворуч",
+                "destination": "Рухайтесь на зʼїзд праворуч у напрямку {destination}",
+                "exit": "Оберіть з'їзд {exit} праворуч",
+                "exit_destination": "Оберіть з'їзд {exit} праворуч у напрямку {destination}",
+                "name": "Рухайтесь на зʼїзд праворуч на {way_name}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "Рухайтесь на вʼїзд",
+                "destination": "Рухайтесь на вʼїзд у напрямку {destination}",
+                "name": "Рухайтесь на вʼїзд на {way_name}"
+            },
+            "left": {
+                "default": "Рухайтесь на вʼїзд ліворуч",
+                "destination": "Рухайтесь на вʼїзд ліворуч у напрямку {destination}",
+                "name": "Рухайтесь на вʼїзд ліворуч на {way_name}"
+            },
+            "right": {
+                "default": "Рухайтесь на вʼїзд праворуч",
+                "destination": "Рухайтесь на вʼїзд праворуч у напрямку {destination}",
+                "name": "Рухайтесь на вʼїзд праворуч на {way_name}"
+            },
+            "sharp left": {
+                "default": "Рухайтесь на вʼїзд ліворуч",
+                "destination": "Рухайтесь на вʼїзд ліворуч у напрямку {destination}",
+                "name": "Рухайтесь на вʼїзд ліворуч на {way_name}"
+            },
+            "sharp right": {
+                "default": "Рухайтесь на вʼїзд праворуч",
+                "destination": "Рухайтесь на вʼїзд праворуч у напрямку {destination}",
+                "name": "Рухайтесь на вʼїзд праворуч на {way_name}"
+            },
+            "slight left": {
+                "default": "Рухайтесь на вʼїзд ліворуч",
+                "destination": "Рухайтесь на вʼїзд ліворуч у напрямку {destination}",
+                "name": "Рухайтесь на вʼїзд ліворуч на {way_name}"
+            },
+            "slight right": {
+                "default": "Рухайтесь на вʼїзд праворуч",
+                "destination": "Рухайтесь на вʼїзд праворуч у напрямку {destination}",
+                "name": "Рухайтесь на вʼїзд праворуч на {way_name}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name} ({ref})",
+            "one in distance": "In {distance}, {instruction_one}",
+            "two linked": "{instruction_one}, then {instruction_two}",
+            "two linked by distance": "{instruction_one}, then, in {distance}, {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "Рухайтесь по колу",
+                    "destination": "Рухайтесь по колу в напрямку {destination}",
+                    "name": "Рухайтесь по колу до {way_name}"
+                },
+                "exit": {
+                    "default": "Рухайтесь по колу та повереніть у {exit_number} з'їзд",
+                    "destination": "Рухайтесь по колу та поверніть у {exit_number} з'їзд у напрямку {destination}",
+                    "name": "Рухайтесь по колу та поверніть у {exit_number} з'їзд на {way_name}"
+                },
+                "name": {
+                    "default": "Рухайтесь по {rotary_name}",
+                    "destination": "Рухайтесь по {rotary_name} та поверніть в напрямку {destination}",
+                    "name": "Рухайтесь по {rotary_name} та поверніть на {way_name}"
+                },
+                "name_exit": {
+                    "default": "Рухайтесь по {rotary_name} та поверніть у {exit_number} з'їзд",
+                    "destination": "Рухайтесь по {rotary_name} та поверніть у {exit_number} з'їзд в напрямку {destination}",
+                    "name": "Рухайтесь по {rotary_name} та поверніть у {exit_number} з'їзд на {way_name}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "Рухайтесь по кільцю",
+                    "destination": "Рухайтесь по кільцю в напрямку {destination}",
+                    "name": "Рухайтесь по кільцю до {way_name}"
+                },
+                "exit": {
+                    "default": "Рухайтесь по кільцю та повереніть у {exit_number} з'їзд",
+                    "destination": "Рухайтесь по кільцю та поверніть у {exit_number} з'їзд у напрямку {destination}",
+                    "name": "Рухайтесь по кільцю та поверніть у {exit_number} з'їзд на {way_name}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "На кільці {modifier}",
+                "destination": "На кільці {modifier} в напрямку {destination}",
+                "name": "На кільці {modifier} на {way_name}"
+            },
+            "left": {
+                "default": "На кільці поверніть ліворуч",
+                "destination": "На кільці поверніть ліворуч в напрямку {destination}",
+                "name": "На кільці поверніть ліворуч на {way_name}"
+            },
+            "right": {
+                "default": "На кільці поверніть праворуч",
+                "destination": "На кільці поверніть праворуч в напрямку {destination}",
+                "name": "На кільці поверніть праворуч на {way_name}"
+            },
+            "straight": {
+                "default": "На кільці продовжуйте рухатись прямо",
+                "destination": "На кільці продовжуйте рухатись прямо в напрямку {destination}",
+                "name": "На кільці продовжуйте рухатись прямо на {way_name}"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "Рухайтесь {modifier}",
+                "destination": "Рухайтесь {modifier} в напрямку {destination}",
+                "name": "Рухайтесь {modifier} на {way_name}"
+            },
+            "left": {
+                "default": "Поверніть ліворуч",
+                "destination": "Поверніть ліворуч у напрямку {destination}",
+                "name": "Поверніть ліворуч на {way_name}"
+            },
+            "right": {
+                "default": "Поверніть праворуч",
+                "destination": "Поверніть праворуч у напрямку {destination}",
+                "name": "Поверніть праворуч на {way_name}"
+            },
+            "straight": {
+                "default": "Рухайтесь прямо",
+                "destination": "Рухайтесь прямо у напрямку {destination}",
+                "name": "Рухайтесь прямо по {way_name}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}"
+            },
+            "no_lanes": {
+                "default": "Продовжуйте рух прямо"
+            }
+        }
+    }
+}

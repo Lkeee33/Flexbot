@@ -1,0 +1,30 @@
+{
+  "Aspects": [
+    {
+      "Comment": "Call Support - Available throughout the whole state machine",
+      "Type": "HelpMenu",
+      "States": [
+        "ProximityCheckFailed"
+      ],
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallSupport",
+          "Priority": 1,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.itineraryModels.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.itineraryModels.fulfillments[*].packageBundle.package",
+                "isSecureDelivery": true
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    }
+  ]
+}

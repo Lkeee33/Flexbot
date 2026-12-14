@@ -1,0 +1,18 @@
+{
+  "tables": [
+    "address", 
+    "container", 
+    "fulfillment", 
+    "package", 
+    "stop", 
+    "substop", 
+    "trIdToFulfillmentIdsMap",
+    "stopIdToGroupableStopIdsMap", 
+    "workflowConstruct", 
+    "fulfillmentUpdate",
+    "dependencyStatusReasonMap",
+    "asset",
+    "item"
+  ],
+  "externalDatabase": "ItineraryDatabase"
+}

@@ -1,0 +1,189 @@
+{
+  "StartAt": "LocalizeStrings",
+  "States": {
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames": [
+          "contact_amazon",
+          "threatened_me_option",
+          "physically_harmed_me_option",
+          "racist_comments_option",
+          "sexual_harassment_option",
+          "select_best_response",
+          "continue_button",
+          "what_happened",
+          "provide_details",
+          "help_investigate",
+          "had_a_weapon_option",
+          "pointed_a_weapon_option",
+          "threatened_to_get_a_weapon_option",
+          "something_else_option",
+          "reason_code_aggressive_behavior",
+          "reason_code_weapon_present",
+          "aggressive_behavior",
+          "weapon_present"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "RecordWorkflowStartMetrics"
+    },
+    "RecordWorkflowStartMetrics": {
+      "Type": "Task",
+      "Resource": "rabbit:reporthazard:RecordHazardMetricsTask",
+      "Parameters": {
+        "isLegacyFlow.$": "$.isLegacyFlow",
+        "reasonCodeSelected.$": "$.reasonCodeSelected",
+        "stopId.$": "$.stopId",
+        "workflowStatus": "STARTED"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "GetToSafety"
+    },
+    "GetToSafety": {
+      "Type": "Task",
+      "Resource": "rabbit:reporthazard:GetToSafetyTask",
+      "Parameters": {
+        "topImage": "blue_shield_checkmark",
+        "primaryButtonText.$": "$.strings.continue_button",
+        "customTextView": "get_to_safety_text_view",
+        "toolbarTitle.$": "$.reasonCodeSelected"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "CallLmetPrompt"
+    },
+    "CallLmetPrompt": {
+      "Type": "Task",
+      "Resource": "rabbit:reporthazard:GetToSafetyTask",
+      "Parameters": {
+        "topImage": "call_lmet_graphic_img",
+        "primaryButtonText.$": "$.strings.continue_button",
+        "secondaryButtonText.$": "$.strings.contact_amazon",
+        "customTextView": "talk_to_human_text_view",
+        "toolbarTitle.$":"$.reasonCodeSelected"
+      },
+      "ResultPath": "$.callLmetSelection",
+      "Next": "ShouldCallLmet"
+    },
+    "ShouldCallLmet": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.callLmetSelection",
+          "StringEquals": "PRIMARY_BUTTON",
+          "Next": "DetermineIncidentReportType"
+        },
+        {
+          "Variable": "$.callLmetSelection",
+          "StringEquals": "SECONDARY_BUTTON",
+          "Next": "DialLmet"
+        }
+      ]
+    },
+    "DialLmet": {
+      "Type": "Task",
+      "Resource": "rabbit:reporthazard:DialLmetTask",
+      "Parameters": {
+        "callSource": "Hazard"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "Exit"
+    },
+    "DetermineIncidentReportType": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.reasonCodeSelected",
+              "StringEqualsPath": "$.strings.reason_code_aggressive_behavior"
+            },
+            {
+              "Variable": "$.reasonCodeSelected",
+              "StringEqualsPath": "$.strings.aggressive_behavior"
+            }
+          ],
+          "Next": "IncidentReportMultipleChoiceAggressiveBehavior"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.reasonCodeSelected",
+              "StringEqualsPath": "$.strings.reason_code_weapon_present"
+            },
+            {
+              "Variable": "$.reasonCodeSelected",
+              "StringEqualsPath": "$.strings.weapon_present"
+            }
+          ],
+          "Next": "IncidentReportMultipleChoiceWeaponPresent"
+        }
+      ]
+    },
+    "IncidentReportMultipleChoiceAggressiveBehavior": {
+      "Type": "Task",
+      "Resource": "rabbit:reporthazard:IncidentReportMCTask",
+      "Parameters": {
+        "iconImage": "ALERT",
+        "headerText.$": "$.strings.what_happened",
+        "subText.$": "$.strings.select_best_response",
+        "options.$": ["$.strings.threatened_me_option", "$.strings.physically_harmed_me_option", "$.strings.racist_comments_option", "$.strings.sexual_harassment_option", "$.strings.something_else_option"]
+      },
+      "ResultPath": "$.incidentMultipleChoice",
+      "Next": "AdditionalDetails"
+    },
+    "IncidentReportMultipleChoiceWeaponPresent": {
+      "Type": "Task",
+      "Resource": "rabbit:reporthazard:IncidentReportMCTask",
+      "Parameters": {
+        "iconImage": "ALERT",
+        "headerText.$": "$.strings.what_happened",
+        "subText.$": "$.strings.select_best_response",
+        "options.$": ["$.strings.had_a_weapon_option", "$.strings.pointed_a_weapon_option", "$.strings.threatened_to_get_a_weapon_option", "$.strings.something_else_option"]
+      },
+      "ResultPath": "$.incidentMultipleChoice",
+      "Next": "AdditionalDetails"
+    },
+    "AdditionalDetails": {
+      "Type": "Task",
+      "Resource": "rabbit:reporthazard:IncidentReportMCTask",
+      "Parameters": {
+        "headerText.$": "$.strings.provide_details",
+        "subText.$": "$.strings.help_investigate",
+        "primaryButtonText.$": "$.strings.continue_button",
+        "shouldUseButtonsFooter": true
+      },
+      "ResultPath": "$.additionalDetails",
+      "Next": "RecordWorkflowCompleteMetrics"
+    },
+    "RecordWorkflowCompleteMetrics": {
+      "Type": "Task",
+      "Resource": "rabbit:reporthazard:RecordHazardMetricsTask",
+      "Parameters": {
+        "isLegacyFlow.$": "$.isLegacyFlow",
+        "reasonCodeSelected": "$.reasonCodeSelected",
+        "stopId.$": "$.stopId",
+        "workflowStatus": "COMPLETED"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "SubmitUserInputs"
+    },
+    "SubmitUserInputs": {
+      "Type": "Task",
+      "Resource": "rabbit:reporthazard:SubmitIncidentReportTask",
+      "Parameters": {
+        "reasonCodeSelected.$": "$.reasonCodeSelected",
+        "incidentReasonSelected.$": "$.incidentMultipleChoice.reasonSelected",
+        "incidentAdditionalDetails.$": "$.additionalDetails.userInput",
+        "stopId.$": "$.stopId"
+      },
+      "ResultPath": "$.submissionSuccess",
+      "End": true
+    },
+    "Exit": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

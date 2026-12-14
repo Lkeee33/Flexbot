@@ -1,0 +1,13 @@
+@import "offline.djinni"
+@extern "../yaml/CorePlatform.yaml"
+
+# Contains long-lived Geospatial context and references to runtime dependencies
+GeospatialContext = interface +c {
+    # Create a new Geospatial context
+    static createGeospatialContext(
+        regionManager: region_manager
+    ): GeospatialContext;
+
+    # Get the region manager
+    const getRegionManager(): region_manager;
+}

@@ -1,0 +1,69 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "States": [
+          "GetScannedGenericLabels",
+          "PresentCancelPickupInstructions",
+          "SelectExceptionReason",
+          "UpdateFulfillmentsInMemory",
+          "MapFulfillmentUpdates",
+          "ForwardResult"
+        ]
+      }
+    },
+    {
+      "Comment": "Call support, available on all screens",
+      "Type": "HelpMenu",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.addressBundle",
+                "orderIds": [],
+                "packages.$": "$.fulfillmentBundles[*].packageBundle.package"
+              }
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuTextCustomerTitle",
+          "Priority": 2.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "action": "",
+                "useInAppChat": true
+              }
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuCallCustomerTitle",
+          "Priority": 3.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {
+                "action": ""
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

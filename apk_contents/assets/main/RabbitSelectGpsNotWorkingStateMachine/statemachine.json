@@ -1,0 +1,13 @@
+{
+    "StartAt": "SelectGpsNotWorking",
+    "Comment": "Returns true if the user selected gps is not working",
+    "States": {
+        "SelectGpsNotWorking": {
+            "Type": "Pass",
+            "Parameters": {
+                "isGpsNotWorking": true
+            },
+            "End": true
+        }
+    }
+}

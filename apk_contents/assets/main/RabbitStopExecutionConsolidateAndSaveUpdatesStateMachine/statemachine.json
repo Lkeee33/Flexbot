@@ -1,0 +1,119 @@
+{
+    "Comment": "State machine to save pending updates and consolidate fulfillments",
+    "Version": "1.0",
+    "StartAt": "FetchFulfillmentsFromDatabase",
+    "States": {
+        "FetchFulfillmentsFromDatabase": {
+            "Type": "Task",
+            "Resource": "rabbit:Select",
+            "Parameters": {
+                "queries" : [
+                    {
+                        "table" : "fulfillment",
+                        "predicates": [
+                            {
+                                "operands.$": ["id", "$.fulfillmentIds"],
+                                "type": "IN"
+                            }
+                        ],
+                        "type": ""
+                    }
+                ]
+            },
+            "ResultPath": "$.fetchFulfillmentsFromDatabaseResult",
+            "Next": "FormatFulfillmentsDatabaseResult"
+        },
+        "FormatFulfillmentsDatabaseResult": {
+            "Type": "Pass",
+            "InputPath": "$.fetchFulfillmentsFromDatabaseResult[0].data",
+            "ResultPath": "$.fulfillments",
+            "Next": "CheckForFulfillmentUpdates"
+        },
+        "CheckForFulfillmentUpdates": {
+            "Comment": "Check if there are fulfillment updates",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.fulfillmentUpdatesMap",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.fulfillmentUpdatesMap.length()",
+                            "NumericGreaterThan": 0
+                        }
+                    ],
+                    "Next": "ConsolidateFulfillmentUpdates"
+                }
+            ],
+            "Default": "ExitState"
+        },
+        "ConsolidateFulfillmentUpdates": {
+            "Comment": "Consolidate fulfillment updates",
+            "Type": "Task",
+            "Resource": "rabbit:onroad:ConsolidateFulfillmentUpdatesTask",
+            "Parameters": {
+                "fulfillments.$": "$.fulfillments",
+                "fulfillmentUpdatesMap.$": "$.fulfillmentUpdatesMap"
+            },
+            "ResultPath": "$.fulfillments",
+            "Next": "SaveFulfillmentUpdates"
+        },
+        "SaveFulfillmentUpdates": {
+            "Comment": "Save fulfillment and fulfillment updates to db",
+            "Type": "Task",
+            "Resource": "rabbit:Upsert",
+            "Parameters": {
+                "records": [
+                    {
+                        "metadata": {
+                            "table": "fulfillmentUpdate"
+                        },
+                        "data.$": "$.fulfillmentUpdatesMap[*]"
+                    },
+                    {
+                        "metadata": {
+                            "table": "fulfillment"
+                        },
+                        "data.$": "$.fulfillments"
+                    }
+                ]
+            },
+            "ResultPath": "$.saveFulfillmentUpdatesResult",
+            "Next": "FetchTrIdToFulfillmentIdsMap"
+        },
+        "FetchTrIdToFulfillmentIdsMap": {
+            "Comment" : "fetch trId to fulfillment ids map as list of FulfillmentMapEntry's",
+            "Type": "Task",
+            "Resource": "rabbit:Select",
+            "Parameters": {
+                "queries" : [
+                    {
+                        "table" : "trIdToFulfillmentIdsMap"
+                    }
+                ]
+            },
+            "ResultPath": "$.trIdToFulfillmentIdsResult",
+            "Next": "SaveTransportRequestUpdates"
+        },
+        "SaveTransportRequestUpdates": {
+            "Comment": "Save TR updates to db",
+            "Type": "Task",
+            "Resource": "rabbit:onroad:SaveTransportRequestUpdates",
+            "Parameters": {
+                "trIdToFulfillmentIdsMap.$": "$.trIdToFulfillmentIdsResult[0].data[?(@.value anyof $.fulfillmentUpdatesMap.keys())]",
+                "fulfillmentUpdatesMap.$": "$.fulfillmentUpdatesMap"
+            },
+            "ResultPath": "$.saveTransportRequestUpdatesResult",
+            "Next": "ExitState"
+        },
+        "ExitState": {
+            "Type": "Pass",
+            "Parameters": {
+                "fulfillments.$": "$.fulfillments"
+            },
+            "End": true
+        }
+    }
+}

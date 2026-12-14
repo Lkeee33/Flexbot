@@ -1,0 +1,2 @@
+### RabbitStopExecutionRefreshItineraryStateMachineV4
+This state machine version branches off RabbitStopExecutionRefreshItineraryStateMachineV3 and contains optimizations to reduce latency while filtering large volume of JsonObjects. The optimization is achieved by replacing JsonPath opeartions with a `FilterFlatModelObjectsIntrinsic` that achieves simple filter opeartions at a lower execution time.

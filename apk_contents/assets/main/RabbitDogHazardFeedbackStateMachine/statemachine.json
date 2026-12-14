@@ -1,0 +1,54 @@
+{
+  "StartAt": "FetchAndTranslateStopData",
+  "States": {
+    "FetchAndTranslateStopData": {
+      "Type": "Task",
+      "ResultPath": "$.translatedStopData",
+      "Resource": "rabbit:hazardfeedback:FetchAndTranslateStopDataTask",
+      "Next": "LaunchIris"
+    },
+    "LaunchIris": {
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "IrisStateMachine",
+        "stateMachineInput.$": "$.translatedStopData" 
+      },
+      "ResultPath": "$.irisResult",
+      "Next": "GetHazardRiskLevel"
+    },
+    "GetHazardRiskLevel": {
+      "Type": "Pass",
+      "InputPath": "$.irisResult.input.submittedFeedback",
+      "Parameters": {
+        "didInjuryOccur.$": "States.ArrayContains($[?(@.questionId == 'hazard_dog_problems')].answerIdList[*], 'hazard_dog_injury')"
+      },
+      "ResultPath": "$.hazardRiskLevel",
+      "Next": "CheckHazardRiskLevel"
+    },
+    "CheckHazardRiskLevel": {
+      "Type": "Choice",
+      "InputPath": "$.hazardRiskLevel",
+      "Choices": [
+        {
+          "Variable": "$.didInjuryOccur",
+          "BooleanEquals": true,
+          "Next": "DisplayEmergencySupport"
+        }
+      ],
+      "Default": "Success"
+    },
+    "DisplayEmergencySupport": {
+      "Type": "Task",
+      "Parameters": {
+        "launchSource": "DogHazardFeedbackStateMachine"
+      },
+      "Resource": "rabbit:common:DisplayEmergencySupportTask",
+      "Next": "Success"
+    },
+    "Success": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

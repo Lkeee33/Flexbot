@@ -1,0 +1,409 @@
+{
+  "Comment": "This is the state machine used for converting FIPs FulfillmentBasedItinerary data to App based fulfillment models.",
+  "Version": "1.0",
+  "StartAt": "TranslateFipsItinerary",
+  "States": {
+    "TranslateFipsItinerary": {
+      "Comment": "Translate the FIPs model into our fulfillment model to diff with current datastore",
+      "Type": "Task",
+      "InputPath": "$.itinerary",
+      "ResultPath": "$.models",
+      "Resource": "rabbit:itinerary:TranslateFipsFulfillmentItineraryTask",
+      "Next": "ClearFips"
+    },
+    "ClearFips": {
+      "Comment": "Removes fips model from input - to reduce input($) size",
+      "Type": "Pass",
+      "Parameters": { },
+      "ResultPath": "$.itinerary",
+      "Next": "PreserveRoutePauseConstructs"
+    },
+    "PreserveRoutePauseConstructs": {
+      "Comment": "DREXEX-23697: snapshot the freshly-translated FIPS workflow constructs (the current transporter's itinerary) so the Route Pause aspect enforces on them instead of $.selectOutput, the pre-refresh datastore snapshot which can still contain a previous transporter's stale construct after a logout/login.",
+      "Type": "Pass",
+      "Parameters": {
+        "workflowConstructs.$": "$.models.workflowConstructs"
+      },
+      "ResultPath": "$.routePauseInput",
+      "Next": "SelectAllModels"
+    },
+    "SelectAllModels": {
+      "Comment": "Retrieve all existing data models to allow diff for upserts",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          { "table": "address" }, 
+          { "table": "container" }, 
+          { "table": "fulfillment" }, 
+          { "table": "package" }, 
+          { "table": "stop" }, 
+          { "table": "substop" },
+          { "table": "workflowConstruct" },
+          { "table": "trIdToFulfillmentIdsMap" },
+          { "table": "stopIdToGroupableStopIdsMap" },
+          { "table": "item" },
+          {
+            "table": "fulfillmentUpdate",
+            "fields": [ "referenceId" ]
+          }
+        ]
+      },
+      "ResultPath": "$.selectOutput",
+      "Resource": "rabbit:Select",
+      "Next": "UpdateSelectOutput"
+    },
+    "UpdateSelectOutput": {
+      "Comment": "Debugging: Rebuilds $.models from datastore models for verification",
+      "Type": "Pass",
+      "Parameters": {
+        "addresses.$": "$.selectOutput.records[?(@.metadata.table == 'address')].data",
+        "containers.$": "$.selectOutput.records[?(@.metadata.table == 'container')].data",
+        "fulfillments.$": "$.selectOutput.records[?(@.metadata.table == 'fulfillment')].data",
+        "packages.$": "$.selectOutput.records[?(@.metadata.table == 'package')].data",
+        "stops.$": "$.selectOutput.records[?(@.metadata.table == 'stop')].data",
+        "substops.$": "$.selectOutput.records[?(@.metadata.table == 'substop')].data",
+        "workflowConstructs.$": "$.selectOutput.records[?(@.metadata.table == 'workflowConstruct')].data",
+        "trIdToFulfillmentIdsMap.$": "$.selectOutput.records[?(@.metadata.table == 'trIdToFulfillmentIdsMap')].data",
+        "stopIdToGroupableStopIdsMap.$": "$.selectOutput.records[?(@.metadata.table == 'stopIdToGroupableStopIdsMap')].data",
+        "fulfillmentUpdateIds.$": "$.selectOutput.records[?(@.metadata.table == 'fulfillmentUpdate')].data",
+        "items.$": "$.selectOutput.records[?(@.metadata.table == 'item')].data"
+      },
+      "ResultPath": "$.selectOutput",
+      "Next": "RemoveWrapperList"
+    },
+    "RemoveWrapperList": {
+      "Comment": "Remove wrapper list due to filters in UpdateSelectOutput",
+      "Type": "Pass",
+      "Parameters": {
+        "addresses.$": "$.selectOutput.addresses[0]",
+        "containers.$": "$.selectOutput.containers[0]",
+        "fulfillments.$": "$.selectOutput.fulfillments[0]",
+        "packages.$": "$.selectOutput.packages[0]",
+        "stops.$": "$.selectOutput.stops[0]",
+        "substops.$": "$.selectOutput.substops[0]",
+        "workflowConstructs.$": "$.selectOutput.workflowConstructs[0]",
+        "trIdToFulfillmentIdsMap.$": "$.selectOutput.trIdToFulfillmentIdsMap[0]",
+        "stopIdToGroupableStopIdsMap.$": "$.selectOutput.stopIdToGroupableStopIdsMap[0]",
+        "fulfillmentUpdateIds.$": "$.selectOutput.fulfillmentUpdateIds[0]",
+        "items.$": "$.selectOutput.items[0]"
+      },
+      "ResultPath": "$.selectOutput",
+      "Next": "SetPendingFulfillmentsFilterInput"
+    },
+    "SetPendingFulfillmentsFilterInput": {
+      "Type": "Pass",
+      "Parameters": {
+        "objectList.$": "$.selectOutput.fulfillments",
+        "filters": [
+          {
+            "keyId": "id",
+            "objectListValues.$": "$.selectOutput.fulfillmentUpdateIds[*].referenceId"
+          }
+        ]
+      },
+      "ResultPath": "$.filterInput",
+      "Next": "GatherPendingFulfillments"
+    },
+    "GatherPendingFulfillments": {
+      "Comment": "Collects pending id's for fulfillments",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillments.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterInput)"
+      },
+      "ResultPath": "$.pending",
+      "Next": "SetSavePendingTrIdsFilterInput"
+    },
+    "SetSavePendingTrIdsFilterInput": {
+      "Type": "Pass",
+      "Parameters": {
+        "objectList.$": "$.models.trIdToFulfillmentIdsMap",
+        "filters": [
+          {
+            "keyId": "value",
+            "objectListValues.$": "$.pending.fulfillments[*].id"
+          }
+        ]
+      },
+      "ResultPath": "$.filterInput",
+      "Next": "SavePendingTrIds"
+    },
+    "SavePendingTrIds": {
+      "Comment": "Filters pending TRs to return to the itinerary sync from associated fulfillmentIds",
+      "Type": "Pass",
+      "Parameters": {
+          "trIds.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterInput)"
+      },
+      "ResultPath": "$.pendingTrIds",
+      "Next": "SetPrepareModelsMergeFilterInput"
+    },
+    "SetPrepareModelsMergeFilterInput": {
+      "Type": "Pass",
+      "Parameters": {
+        "objectList.$": "$.selectOutput.fulfillments",
+        "filters": [
+          {
+            "keyId": "status",
+            "objectListValues": [
+              "IN_PROGRESS"
+            ]
+          },
+          {
+            "keyId": "id",
+            "objectListValues.$": "$.pending.fulfillments[*].id"
+          }
+        ]
+      },
+      "ResultPath": "$.filterInput",
+      "Next": "PrepareFulfillmentModelsMergerInput"
+    },
+    "PrepareFulfillmentModelsMergerInput": {
+      "Comment": "Prepare input for merging fulfillments from upstream",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentsToRetain.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterInput)",
+        "fulfillmentsToUpdate.$": "$.models.fulfillments"
+      },
+      "ResultPath": "$.fulfillmentModelsMergerInput",
+      "Next": "UpdateFulfillments"
+    },
+    "UpdateFulfillments": {
+      "Comment": "Diff fulfillments model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "fulfillment",
+          "currentModels.$": "$.selectOutput.fulfillments",
+          "updatedModels.$": "Rabbit.Task('rabbit:onroad:FulfillmentModelsMerger',$.fulfillmentModelsMergerInput)"
+        }
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateAddresses"
+    },
+    "UpdateAddresses": {
+      "Comment": "Diff addresses model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "address",
+          "currentModels.$": "$.selectOutput.addresses",
+          "updatedModels.$": "$.models.addresses"
+        }
+      },
+      "ResultPath": "$.models.addresses",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateContainers"
+    },
+    "UpdateContainers": {
+      "Comment": "Diff containers model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "container",
+          "currentModels.$": "$.selectOutput.containers",
+          "updatedModels.$": "$.models.containers"
+        }
+      },
+      "ResultPath": "$.models.containers",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdatePackages"
+    },
+    "UpdatePackages": {
+      "Comment": "Diff packages model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "package",
+          "currentModels.$": "$.selectOutput.packages",
+          "updatedModels.$": "$.models.packages"
+        }
+      },
+      "ResultPath": "$.models.packages",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateStops"
+    },
+    "UpdateStops": {
+      "Comment": "Diff stops model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "stop",
+          "currentModels.$": "$.selectOutput.stops",
+          "updatedModels.$": "$.models.stops"
+        }
+      },
+      "ResultPath": "$.models.stops",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateSubstops"
+    },
+    "UpdateSubstops": {
+      "Comment": "Diff substops model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "substop",
+          "currentModels.$": "$.selectOutput.substops",
+          "updatedModels.$": "$.models.substops"
+        }
+      },
+      "ResultPath": "$.models.substops",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateWorkflowConstructs"
+    },
+    "UpdateWorkflowConstructs": {
+      "Comment": "Diff workflowConstructs model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "workflowConstruct",
+          "currentModels.$": "$.selectOutput.workflowConstructs",
+          "updatedModels.$": "$.models.workflowConstructs"
+        }
+      },
+      "ResultPath": "$.models.workflowConstructs",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateTrIdToFulfillmentIdsMap"
+    },
+    "UpdateTrIdToFulfillmentIdsMap": {
+      "Comment": "Diff trIdToFulfillmentIdsMap model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "trIdToFulfillmentIdsMap",
+          "currentModels.$": "$.selectOutput.trIdToFulfillmentIdsMap",
+          "updatedModels.$": "$.models.trIdToFulfillmentIdsMap"
+        }
+      },
+      "ResultPath": "$.models.trIdToFulfillmentIdsMap",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateStopIdToGroupableStopIdsMap"
+    },
+    "UpdateStopIdToGroupableStopIdsMap": {
+      "Comment": "Diff stopIdToGroupableStopIdsMap model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "stopIdToGroupableStopIdsMap",
+          "currentModels.$": "$.selectOutput.stopIdToGroupableStopIdsMap",
+          "updatedModels.$": "$.models.stopIdToGroupableStopIdsMap"
+        }
+      },
+      "ResultPath": "$.models.stopIdToGroupableStopIdsMap",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpdateItems"
+    },
+    "UpdateItems": {
+      "Comment": "Diff items model and upsert changes - changed models are returned back to $.models",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "item",
+          "currentModels.$": "$.selectOutput.items",
+          "updatedModels.$": "$.models.items"
+        }
+      },
+      "ResultPath": "$.models.items",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "UpsertStaticDummyPackageForPackagelessItineraries"
+    },
+    "UpsertStaticDummyPackageForPackagelessItineraries": {
+      "Comment": "A harmless tiny upsert, adds a static dummy package id to guarantee a `package` table will always be present on internal Platform data store. See DREXPL-10271 for more details and path forward.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [{
+          "metadata": {
+            "table": "package"
+          },
+          "data": [
+            {
+              "id": "static-dummy-package-for-packageless-itineraries",
+              "packageType": "BOX"
+            }
+          ]
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:Upsert",
+      "Next": "UpdatesComplete"
+    },
+    "UpdatesComplete": {
+      "Comment": "Updates are complete - this is a branch point, can also change Next to SelectModelAndShow for debugging purposes",
+      "Type": "Pass",
+      "Parameters": {},
+      "ResultPath": "$.models",
+      "Next": "ExitWithoutError"
+    },
+    "SelectModelAndShow": {
+      "Comment": "Debugging: Will select entire model from datastore to verify",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          { "table": "address" }, 
+          { "table": "container" }, 
+          { "table": "fulfillment" }, 
+          { "table": "package" }, 
+          { "table": "stop" }, 
+          { "table": "substop" },
+          { "table": "workflowConstruct" },
+          { "table": "trIdToFulfillmentIdsMap" },
+          { "table": "stopIdToGroupableStopIdsMap" },
+          { "table": "item" }
+        ]
+      },
+      "ResultPath": "$.selectOutput",
+      "Resource": "rabbit:Select",
+      "Next": "UpdateModels"
+    },
+    "UpdateModels": {
+      "Comment": "Debugging: Rebuilds $.models from datastore models for verification",
+      "Type": "Pass",
+      "InputPath": "$.selectOutput.records",
+      "ResultPath": "$.models",
+      "Next": "ClearSelectOutput"
+    },
+    "ClearSelectOutput": {
+      "Comment": "Debugging: Clears selectOutput for noise reduction in logging while testing",
+      "Type": "Pass",
+      "Parameters": { },
+      "ResultPath": "$.selectOutput",
+      "Next": "ExitWithoutError"
+    },
+    "ExitWithError": {
+      "Comment": "Pass state to exit with error",
+      "Type": "Pass",
+      "Parameters": {
+        "result": false
+      },
+      "End": true
+    },
+    "ExitWithoutError": {
+      "Comment": "Pass state to exit without error - can update or change model as needed",
+      "Type": "Pass",
+      "Parameters": {
+        "result": true,
+        "fulfillmentUpdates.$": "$.pendingTrIds.trIds[*].keys"
+      },
+      "End": true
+    }
+  }
+}

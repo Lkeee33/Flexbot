@@ -1,0 +1,11 @@
+{
+  "StartAt": "CallSupport",
+  "States": {
+    "CallSupport": {
+      "Type": "Task",
+      "InputPath": "$",
+      "Resource": "rabbit:onroad:CallSupportTask",
+      "End": true
+    }
+  }
+}

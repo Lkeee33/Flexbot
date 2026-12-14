@@ -1,0 +1,37 @@
+{
+  "StartAt": "GetMissingPermissions",
+  "States": {
+    "GetMissingPermissions": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:GetMissingPermissionsTask",
+      "ResultPath": "$.result",
+      "Next": "CheckIfMissingPermissions"
+    },
+    "CheckIfMissingPermissions": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.result.missingPermissions.length()",
+          "NumericGreaterThan": 0,
+          "Next": "RequestPermisisons"
+        }
+      ],
+      "ResultPath": "$.garbage.choice",
+      "Default": "DefaultSuccessState"
+    },
+    "RequestPermisisons": {
+      "Type": "Task",
+      "Parameters": {
+        "requiredPermissions.$": "$.result.requiredPermissions",
+        "missingPermissions.$": "$.result.missingPermissions"
+      },
+      "Resource": "rabbit:startup:RequestPermissionsTask",
+      "ResultPath": "$.garbage",
+      "Next": "GetMissingPermissions"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,185 @@
+@extern "../yaml/NavigationEnhancementSDK.yaml"
+
+# Container for the various listeners
+# @warning these names are auto-renamed by Swift to add()/remove().  A post-Djinni build phase script is used to prevent this.
+ListenerContainer = interface +c {
+
+    add_session_listener(listener: SessionListener);
+    remove_session_listener(listener: SessionListener);
+
+    add_trip_request_listener(listener: TripRequestListener);
+    remove_trip_request_listener(listener: TripRequestListener);
+
+    add_trip_session_listener(listener: TripSessionListener);
+    remove_trip_session_listener(listener: TripSessionListener);
+
+    add_announcement_listener(listener: AnnouncementListener);
+    remove_announcement_listener(listener: AnnouncementListener);
+
+    add_maneuver_listener(listener: ManeuverListener);
+    remove_maneuver_listener(listener: ManeuverListener);
+
+    add_position_listener(listener: PositionListener);
+    remove_position_listener(listener: PositionListener);
+
+    add_schedule_listener(listener: ScheduleListener);
+    remove_schedule_listener(listener: ScheduleListener);
+
+    add_road_listener(listener: RoadListener);
+    remove_road_listener(listener: RoadListener);
+
+    add_gps_listener(listener: GpsListener);
+    remove_gps_listener(listener: GpsListener);
+
+    add_location_listener(listener: LocationListener);
+    remove_location_listener(listener: LocationListener);
+
+    add_app_state_listener(listener: AppStateListener);
+    remove_app_state_listener(listener: AppStateListener);
+
+    add_speed_limit_listener(listener: SpeedLimitListener);
+    remove_speed_limit_listener(listener: SpeedLimitListener);
+
+    add_routing_state_listener(listener: RoutingStateListener);
+    remove_routing_state_listener(listener: RoutingStateListener);
+
+    add_lane_guidance_listener(listener: LaneGuidanceListener);
+    remove_lane_guidance_listener(listener: LaneGuidanceListener);
+
+    add_reroute_listener(listener: RerouteListener);
+    remove_reroute_listener(listener: RerouteListener);
+
+    add_enhancement_listener(listener: EnhancementListener);
+    remove_enhancement_listener(listener: EnhancementListener);
+}
+
+# Listener interface with only request related callbacks
+TripRequestListener = interface +o +j {
+    onTripRequest(request: RouteRequest, context: optional<RouteRequestContext>);
+    onTripsFetched(status: RouteResponseUtilization, source: ApiDataSource, tripResponse: NavTripResponse, navigation_metadata: NavigationMetadata, request: RouteRequest, offline_matches: optional<list<offline_region_match>>);
+    onTripFetchFailed(error: NavigationFetchError);
+    # emit when a new guidance response is used by the transporter (first or reroute)
+    onGuidanceResponseUsed(request: RouteRequest, response: ExtendedGuidanceResponse);
+}
+
+TripSessionListener = interface +o +j {
+    onNavigationBegin(route: Route);
+    onNavigationFinish(route: Route);
+    onNavigationPause(route: Route);
+    onNavigationResume(route: Route);
+    onNavigationCancel(route: Route);
+    onNavigationArriving(sideOfStreet: DestinationSideOfStreet);
+    onNavigationError(error: NavigationFetchError);
+
+    # Triggers the first time the user gets within some distance of the destination. Will not trigger again until an `onNavigationMovedAwayFromDestination` call has been made.
+    onNavigationIsNearDestination();
+
+    # Triggers the first time the user exits some distance from the destination. Will not trigger until an `onNavigationIsNearDestination` call has been made.
+    onNavigationMovedAwayFromDestination();
+
+    onTrackerMetrics(metrics: TrackerMetrics);
+
+    onTelemetryMetrics(metrics: TelemetryMetrics);
+
+    # Emitted when navigation for a trip begins. Sends the route and metrics config to get route details.
+    onTripNavigationBegin(route: Route, metricsConfig: metrics_config);
+}
+
+# Please use TripRequestListener and TripSessionListener
+SessionListener = interface +o +j {
+    onNavigationBegin(route: Route);
+    onNavigationFinish(route: Route);
+    onNavigationPause(route: Route);
+    onNavigationResume(route: Route);
+    onNavigationCancel(route: Route);
+    onNavigationArriving(sideOfStreet: DestinationSideOfStreet);
+    # error_code is int value of LNKNavigateRouteError
+    onNavigationError(offline_matches: optional<list<offline_region_match>>, error_code: i32, message: string);
+
+    onRouteRequest(request: RouteRequest, context: optional<RouteRequestContext>);
+    # `trip` is the DEPRECATED first-leg-only view. Use TripRequestListener.onTripsFetched for every leg.
+    onRoutesFetched(status: RouteResponseUtilization, source: ApiDataSource, trip: Trip, request: RouteRequest, offline_matches: optional<list<offline_region_match>>);
+    # error_code is int value of LNKNavigateRouteError
+    onRouteFetchFailed(source: ApiDataSource, request: RouteRequest, offline_matches: optional<list<offline_region_match>>, error_code: i32, message: string);
+
+    # Called when the hazard cues update on an ongoing trip. Sends the trip so listeners can update their internal state.
+    # `trip` is the DEPRECATED first-leg-only view.
+    onActiveRoutesHazardCuesUpdated(trip: Trip);
+
+    # Triggers the first time the user gets within some distance of the destination. Will not trigger again until an `onNavigationMovedAwayFromDestination` call has been made.
+    onNavigationIsNearDestination();
+    # Triggers the first time the user exits some distance from the destination. Will not trigger until an `onNavigationIsNearDestination` call has been made.
+    onNavigationMovedAwayFromDestination();
+
+    onTrackerMetrics(metrics: TrackerMetrics);
+    onTelemetryMetrics(metrics: TelemetryMetrics);
+}
+
+AnnouncementListener = interface +o +j {
+    onAnnouncementUpdate(announcement: AnnouncementUpdate);
+}
+
+ManeuverListener = interface +o +j {
+    onManeuverUpdate(maneuverUpdate: ManeuverUpdate);
+}
+
+PositionListener = interface +o +j {
+    onPositionUpdate(positionUpdate: PositionUpdate);
+}
+
+RoutingStateListener = interface +o +j {
+    onSegmentIdUpdate(segmentId: i64);
+}
+
+ScheduleListener = interface +o +j {
+    onScheduleUpdate(scheduleUpdate: ScheduleUpdate);
+}
+
+RoadListener = interface +o +j {
+    onRoadUpdate(roadUpdate: RoadUpdate);
+}
+
+AppStateListener = interface +o +j {
+    onAppBackgrounded();
+    onAppForegrounded(isNewInstance: bool);
+}
+
+SpeedLimitListener = interface +o +j {
+    onSpeedLimitUpdate(speedLimitUpdate: SpeedLimitUpdate);
+}
+
+RerouteListener = interface +o +j {
+    onRerouteUpdate(rerouteUpdate: RerouteUpdate);
+}
+
+# Interface for providing updates for lane info in navigation chrome.
+LaneGuidanceListener = interface +o +j {
+    onLaneGuidanceUpdate(laneGuidanceUpdate: LaneGuidanceUpdate);
+}
+
+# Listener interface for TTS lifecycle events.
+# Used to relay TTS playback callbacks back to ElCamino so the UtteranceLifecycleTracker
+# can correlate them with dispatch context and emit per-utterance metrics.
+UtteranceLifecycleListener = interface +c {
+    # Called when TTS begins playing an utterance.
+    # @param utteranceId The utterance ID from AnnouncementUpdate
+    onUtteranceStarted(utteranceId: string);
+
+    # Called when TTS finishes playing an utterance successfully.
+    # @param utteranceId The utterance ID from AnnouncementUpdate
+    onUtteranceCompleted(utteranceId: string);
+
+    # Called when TTS is interrupted by another utterance.
+    # @param utteranceId The utterance ID which was previously playing
+    # @param reason The reason for interruption (optional)
+    onUtteranceInterrupted(utteranceId: string, reason: optional<string>);
+
+    # Called when TTS fails to play an utterance.
+    # @param utteranceId The utterance ID from AnnouncementUpdate
+    # @param errorCode The platform TTS error code (Optional — use -1 if unavailable)
+    onUtteranceFailed(utteranceId: string, errorCode: i32);
+
+    # Called once at session start to set the TTS engine name for metric emission.
+    # @param engine The TTS engine package name (e.g. "com.google.android.tts")
+    setTtsEngine(engine: string);
+}

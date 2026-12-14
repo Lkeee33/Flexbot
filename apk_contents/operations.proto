@@ -1,0 +1,55 @@
+syntax = "proto3";
+option java_outer_classname = "operations";
+package com.amazon.jackjack.datamodels;
+
+/**
+ * Generic event notification from JackJack to Rabbit.
+ * JackJack reports "what happened", Rabbit decides what to do with it.
+ */
+message JackJackEvent {
+	/**
+	 * Event identifier (e.g., "DELIVERY_COMPLETED", "PACKAGE_SCANNED")
+	 * No enum constraint - allows JackJack to add new events without proto changes
+	 */
+	string event_type = 1;
+
+	/**
+	 * When the event occurred on JackJack device (Unix timestamp in milliseconds)
+	 */
+	int64 timestamp_ms = 2;
+
+	/**
+	 * Unique event identifier (UUID) for deduplication and tracking
+	 */
+	string event_id = 3;
+
+	/**
+	 * Flexible key-value pairs for event-specific data
+	 * Examples:
+	 *   - "stop_id": "123"
+	 *   - "package_count": "5"
+	 *   - "error_code": "E001"
+	 *   - "battery_percent": "15"
+	 */
+	map<string, string> attributes = 4;
+
+	/**
+	 * Broad event categorization (optional hint for Rabbit to route/filter)
+	 */
+	EventCategory category = 5;
+}
+
+/**
+ * High-level event categories for routing and filtering
+ */
+enum EventCategory {
+	DELIVERY = 0;
+	SCAN = 1;
+	NAVIGATION = 2;
+	POD = 3;
+	DELIVERY_REASON_CODE_CHANGED = 4;
+	USER_ACTION = 5;
+	DEVICE_STATE = 6;
+	ERROR = 7;
+	SYSTEM = 8;
+}

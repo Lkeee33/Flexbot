@@ -1,0 +1,165 @@
+{
+  "module": "com.amazon.rabbit.android.keyforbusiness",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.fetchlockboxmodel",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:secureaccess:FetchLockboxModelTask",
+        "class": "com.amazon.rabbit.android.keyforbusiness.lockbox.fetchlockboxmodel.FetchLockboxModelTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.eligibilitycheck",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:secureaccess:CheckLockboxEligibilityTask",
+        "class": "com.amazon.rabbit.android.keyforbusiness.lockbox.eligibilitycheck.CheckLockboxEligibilityTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.fetchtransporterid",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:secureaccess:FetchTransporterIdTask",
+        "class": "com.amazon.rabbit.android.keyforbusiness.lockbox.fetchtransporterid.FetchTransporterIdTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.presentforcedguidance",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentLockboxForcedGuidanceTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.forcedguidance.PresentLockboxForcedGuidanceTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.storeavailability",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentStoreAvailabilityTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.storeavailability.PresentLockboxStoreAvailabilityTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.storefrontphotos",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentLockboxStorefrontPhotosTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.storefrontphotos.PresentLockboxStorefrontPhotosTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.presentunlockinformation",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentLockboxUnlockInformationTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.unlockinformation.PresentLockboxUnlockInformationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.presentunlockprompt",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentLockboxUnlockPromptTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.unlockprompt.PresentLockboxUnlockPromptTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.presentunlockfailure",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentLockboxUnlockFailureTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.unlockfailure.PresentLockboxUnlockFailureTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.presentunlocksuccess",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentLockboxUnlockSuccessTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.unlocksuccess.PresentLockboxUnlockSuccessTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.presentpackageplacement",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentLockboxPackagePlacementTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.packageplacement.PresentLockboxPackagePlacementTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.presentkeyreturn",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentLockboxKeyReturnTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.keyreturn.PresentLockboxKeyReturnTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.presentgenericdialog",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentGenericDialogTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.genericdialog.PresentGenericDialogTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.presentcloseconfirmation",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:secureaccess:PresentLockboxCloseConfirmationTask",
+        "builder": "com.amazon.rabbit.android.keyforbusiness.lockbox.closeconfirmation.PresentLockboxCloseConfirmationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.lockboxphotocapturemetrics",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:secureaccess:LockboxPhotoCaptureRecordMetricsTask",
+        "class": "com.amazon.rabbit.android.keyforbusiness.lockbox.metrics.photocapture.RecordPhotoCaptureMetricsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.Recordunabletodelivermetrics",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:secureaccess:RecordUnableToDeliverMetricsTask",
+        "class": "com.amazon.rabbit.android.keyforbusiness.lockbox.metrics.RecordUnableToDeliverMetricsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.Recordstatemachinefailure",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:secureaccess:RecordStateMachineFailureTask",
+        "class": "com.amazon.rabbit.android.keyforbusiness.lockbox.metrics.RecordStateMachineFailureTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.Recordguidancemetrics",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:secureaccess:LockboxGuidanceRecordMetricsTask",
+        "class": "com.amazon.rabbit.android.keyforbusiness.lockbox.metrics.guidance.RecordGuidanceMetricsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.handledeliveryexception",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:secureaccess:HandleDeliveryExceptionTask",
+        "class": "com.amazon.rabbit.android.keyforbusiness.lockbox.common.HandleDeliveryExceptionTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.lockbox.Recordhelpmenuinteractionmetrics",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:secureaccess:RecordHelpMenuInteractionMetricsTask",
+        "class": "com.amazon.rabbit.android.keyforbusiness.lockbox.metrics.helpmenu.RecordHelpMenuInteractionMetricsTask"
+      }
+    }
+  ]
+}

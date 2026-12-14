@@ -1,0 +1,150 @@
+{
+  "StartAt": "RetrieveDataModelForCurrentSession",
+  "States": {
+    "RetrieveDataModelForCurrentSession": {
+      "Comment": "Retrieves the data model for the currentSessionIdByScreenType which is combination of session id and screenType (e.g. 41234-END_OF_ROUTE)",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "MotivationalContentModel",
+            "predicates": [
+              {
+                "operands.$": "States.Array('id', $.currentSessionIdByScreenType)",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ]
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.storedSessionDataModel",
+      "Next": "DoesDataModelExistForCurrentSession",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "no such table: MotivationalContentModel (code: 1)"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "RecordMetric.Retriever.Failure"
+        }
+      ]
+    },
+    "DoesDataModelExistForCurrentSession": {
+      "Comment": "Checks if the data fetched for the currentSessionId and deviceScreen isn't empty. If it is empty, we exit the state machine.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.storedSessionDataModel.records",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "RecordMetric.Retriever.Success"
+        }
+      ],
+      "Default": "RecordMetric.Retriever.Failure"
+    },
+    "RecordMetric.Retriever.Success": {
+        "Type": "Task",
+        "Comment": "Record metric for successful data retrieval",
+        "Parameters": {
+          "events": [
+            {
+              "eventName": "state_launched",
+              "attributes": {
+                "STATE_MACHINE_NAME": "RabbitMotivationalContentDataStoreRetrieverStateMachine",
+                "STATE_NAME": "DoesDataModelExistForCurrentSession",
+                "WORKFLOW_TYPE": "TransporterMotivation",
+                "SUBTYPE.$": "$.deviceScreen"
+              },
+              "metrics": {
+                "SUCCESS": 1.0
+              }
+            }
+          ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "ReturnMotivationalContent"
+      },
+    "ReturnMotivationalContent": {
+      "Comment": "Return the data model for mid route content presentation",
+      "Type": "Pass",
+      "Parameters": {
+        "screenElements.$": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+        "isContentAvailable": true,
+        "screenType.$": "$.deviceScreen",
+        "version.$": "$.storedSessionDataModel.records[0].data[0].dataModel.version"
+      },
+      "End": true
+    },
+    "RecordMetric.Retriever.Failure": {
+        "Type": "Task",
+        "Comment": "Record metric for unsuccessful data retrieval",
+        "Parameters": {
+          "events": [
+            {
+              "eventName": "state_launched",
+              "attributes": {
+                "STATE_MACHINE_NAME": "RabbitMotivationalContentDataStoreRetrieverStateMachine",
+                "STATE_NAME": "DoesDataModelExistForCurrentSession",
+                "WORKFLOW_TYPE": "TransporterMotivation",
+                "SUBTYPE.$": "$.deviceScreen"
+              },
+              "metrics": {
+                "SUCCESS": 0.0
+              }
+            }
+          ]
+        },
+        "ResultPath": "$.garbage",
+        "Resource": "rabbit:common:RecordMetricsTask",
+        "Next": "ExitWithoutContent"
+      },
+    "ExitWithoutContent": {
+      "Comment": "Exit without returning content",
+      "Type": "Pass",
+      "Parameters": {
+        "screenElements": null,
+        "isContentAvailable": false,
+        "screenType.$": "$.deviceScreen"
+      },
+      "End": true
+    }
+  }
+}

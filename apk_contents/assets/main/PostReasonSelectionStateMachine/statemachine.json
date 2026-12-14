@@ -1,0 +1,459 @@
+{
+    "StartAt": "InitializeStrings",
+    "States": {
+        "InitializeStrings": {
+            "Type": "Pass",
+            "Comment": "Listing string resource keys to be localized",
+            "Parameters": {
+                "contentToBeLocalized": [
+                    "additional_info_another_person",
+                    "delivery_recipient_name_edittext_hint",
+                    "additional_info_recipient_door_number",
+                    "delivery_recipient_doornumber_edittext_hint",
+                    "signature_title_activity"
+                ]
+            },
+            "ResultPath": "$.strings",
+            "Next": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+            "Type": "Task",
+            "Comment": "Get translated strings from the resource keys",
+            "Parameters": {
+                "stringResNames.$": "$.strings.contentToBeLocalized"
+            },
+            "ResultPath": "$.strings",
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "Next": "InitializeRecipientName"
+        },
+        "InitializeRecipientName": {
+            "Type": "Pass",
+            "Comment": "Set recipient name as customer name by default",
+            "InputPath": "$.customerName",
+            "ResultPath": "$.recipientName",
+            "Next": "InitializeResult"
+        },
+        "InitializeResult": {
+            "Type": "Pass",
+            "Comment": "Initializes empty result object",
+            "Parameters": {},
+            "ResultPath": "$.result",
+            "Next": "DetermineValueOfStatusEventAttribute"
+        },
+        "DetermineValueOfStatusEventAttribute": {
+            "Type": "Choice",
+            "Comment": "Determine which value to set for EventAttributes STATUS",
+            "Choices": [
+                {
+                    "Variable": "$.featureFlags.isPresenceLocalNameAndSignatureEnabled",
+                    "BooleanEquals": true,
+                    "Next": "SetSignatureValueForMetric"
+                },
+                {
+                    "Variable": "$.featureFlags.isPresenceLocalNameOnlyEnabled",
+                    "BooleanEquals": true,
+                    "Next": "SetNameValueForMetric"
+                }
+            ],
+            "Default": "SetNoneValueForMetric"
+        },
+        "SetSignatureValueForMetric": {
+            "Type": "Pass",
+            "Parameters": {
+                "value": "Signature"
+            },
+            "ResultPath": "$.metric",
+            "Next": "RecordNameAndSignatureMetric"
+        },
+        "SetNameValueForMetric": {
+            "Type": "Pass",
+            "Parameters": {
+                "value": "Name"
+            },
+            "ResultPath": "$.metric",
+            "Next": "RecordNameAndSignatureMetric"
+        },
+        "SetNoneValueForMetric": {
+            "Type": "Pass",
+            "Parameters": {
+                "value": "None"
+            },
+            "ResultPath": "$.metric",
+            "Next": "RecordNameAndSignatureMetric"
+        },
+        "RecordNameAndSignatureMetric": {
+            "Type": "Task",
+            "Comment": "Record a metric for additional name and signature collection friction",
+            "Parameters": {
+                "valuesToBatch.$": "$.substopIds",
+                "attributeToBatch": "TR_GROUP_ID",
+                "events": [
+                    {
+                        "eventName": "USER_INTERACTEDWITH_FEATURE",
+                        "attributes": {
+                            "DESCRIPTION": "presence_trigger",
+                            "STOP_ID.$": "$.stopId",
+                            "CONFIG_KEY": "RABBIT_DQ_RAD_LOCAL",
+                            "STATUS.$": "$.metric.value"
+                        }
+                    }
+                ]
+            },
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "ResultPath": "$.metric",
+            "Next": "IsDeliveryBoxInfoRequired"
+        },
+        "IsDeliveryBoxInfoRequired": {
+            "Type": "Choice",
+            "Comment": "Check if delivery box info collection is required",
+            "Choices": [
+                {
+                    "Variable": "$.selectedReasonCode",
+                    "StringEquals": "DELIVERED_TO_DELIVERY_BOX",
+                    "Next": "CaptureDeliveryBoxInfo"
+                }
+            ],
+            "Default": "IsRecipientNameRequired"
+        },
+        "CaptureDeliveryBoxInfo": {
+            "Type": "Task",
+            "Comment": "Capture delivery box ID and access code",
+            "Resource": "rabbit:delivery:EnterDeliveryBoxInfoTask",
+            "Parameters": {
+                "requireLockerId.$": "$.selectedReasonConfig.isLockerNumberMandatory",
+                "requireAccessCode.$": "$.selectedReasonConfig.isAccessCodeMandatory",
+                "eventAttributes": {
+                    "TRANSPORT_REQUEST_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.contractIds)"
+                }
+            },
+            "ResultPath": "$.deliveryBoxInfoResult",
+            "Next": "AddDeliveryBoxResult"
+        },
+        "AddDeliveryBoxResult": {
+            "Type": "Pass",
+            "Comment": "Saves the delivery box info in the result",
+            "InputPath": "$.deliveryBoxInfoResult",
+            "ResultPath": "$.result.deliveryBoxInfo",
+            "Next": "IsRecipientNameRequired"
+        },
+        "IsRecipientNameRequired": {
+            "Type": "Choice",
+            "Comment": "Checks if recipient name collection is required",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedReasonConfig.recipientNameRequired",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedReasonConfig.recipientNameRequired",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "CaptureRecipientNameSubtitle"
+                },
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedReasonConfig.isRecipientNameRequired",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedReasonConfig.isRecipientNameRequired",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "CaptureRecipientNameSubtitle"
+                },
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedReasonConfig.isRadEligible",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedReasonConfig.isRadEligible",
+                            "BooleanEquals": true
+                        },
+                        {
+                            "Or": [
+                                {
+                                    "Variable": "$.featureFlags.isPresenceLocalNameOnlyEnabled",
+                                    "BooleanEquals": true
+                                },
+                                {
+                                    "Variable": "$.featureFlags.isPresenceLocalNameAndSignatureEnabled",
+                                    "BooleanEquals": true
+                                }
+                            ]
+                        }
+                    ],
+                    "Next": "CaptureRecipientNameSubtitle"
+                }
+            ],
+            "Default": "IsDoorNumberRequired"
+        },
+        "CaptureRecipientNameSubtitle": {
+            "Type": "Task",
+            "Comment": "Fetch the substitle string for the capture signature screen",
+            "Resource": "rabbit:common:GetReasonCodeStringTask",
+            "Parameters": {
+                "stringCategory": "ACTION",
+                "reasonCode.$": "$.selectedReasonConfig.reasonCode",
+                "operationLevel": "NOT_APPLICABLE",
+                "stopStringType": "DELIVERY",
+                "defaultString.$": "$.strings.additional_info_another_person",
+                "nameForAddress.$": "$.customerName"
+            },
+            "ResultPath": "$.captureSignatureScreenSubtitle",
+            "Next": "CaptureRecipientName"
+        },
+        "CaptureRecipientName": {
+            "Type": "Task",
+            "Comment": "Show UI to collect recipient name",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Parameters": {
+                "stateMachineName": "EnterRecipientInfoStateMachine",
+                "stateMachineInput": {
+                    "subtitle.$": "$.captureSignatureScreenSubtitle",
+                    "entryPlaceholder.$": "$.strings.delivery_recipient_name_edittext_hint",
+                    "minimumAllowedEntryLength": 2,
+                    "nameForAddress.$": "$.customerName",
+                    "address.$": "$.address",
+                    "addressId.$": "$.addressId",
+                    "stopType.$": "$.stopType",
+                    "stopId.$": "$.stopId",
+                    "collectionType": "NAME",
+                    "orderId.$": "$.orderId",
+                    "contractIds.$": "$.contractIds",
+                    "scannableIds.$": "$.scannableIds",
+                    "featureFlags.$": "$.featureFlags",
+                    "autoSelectedReasonCode.$": "$.selectedReasonCodeOption",
+                    "autoSelectedReasonLocalizedString.$": "$.selectedReasonCodeDisplayString",
+                    "stopBundle.$": "$.stopBundle"
+                }
+            },
+            "ResultPath": "$.recipientNameResult",
+            "Next": "CheckCaptureRecipientResult"
+        },
+        "CheckCaptureRecipientResult": {
+            "Type": "Choice",
+            "Comment": "Check if we should different action based on action result",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.recipientNameResult.nextAction",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.recipientNameResult.nextAction",
+                            "StringEquals": "REASONSELECTION"
+                        }
+                    ],
+                    "Next": "ExitToNavigateToReasonSelection"
+                }
+            ],
+            "Default": "AddRecipientNameResult"
+        },
+        "AddRecipientNameResult": {
+            "Type": "Pass",
+            "Comment": "Saves the recipient name in the result",
+            "InputPath": "$.recipientNameResult.value",
+            "ResultPath": "$.result.recipientName",
+            "Next": "SetRecipientName"
+        },
+        "SetRecipientName": {
+            "Type": "Pass",
+            "Comment": "Set recipient name as newly entered name",
+            "InputPath": "$.result.recipientName",
+            "ResultPath": "$.recipientName",
+            "Next": "IsDoorNumberRequired"
+        },
+        "IsDoorNumberRequired": {
+            "Type": "Choice",
+            "Comment": "Checks if door number collection is required",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedReasonConfig.doorNumberRequired",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedReasonConfig.doorNumberRequired",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "CaptureDoorNumber"
+                },
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedReasonConfig.isDoorNumberRequired",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedReasonConfig.isDoorNumberRequired",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "CaptureDoorNumber"
+                }
+            ],
+            "Default": "IsSignatureRequired"
+        },
+        "CaptureDoorNumber": {
+            "Type": "Task",
+            "Comment": "Show UI to collect door number",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Parameters": {
+                "stateMachineName": "EnterRecipientInfoStateMachine",
+                "stateMachineInput": {
+                    "subtitle.$": "$.strings.additional_info_recipient_door_number",
+                    "nameForSubtitle.$": "$.recipientName",
+                    "entryPlaceholder.$": "$.strings.delivery_recipient_doornumber_edittext_hint",
+                    "minimumAllowedEntryLength": 1,
+                    "nameForAddress.$": "$.customerName",
+                    "address.$": "$.address",
+                    "addressId.$": "$.addressId",
+                    "stopType.$": "$.stopType",
+                    "stopId.$": "$.stopId",
+                    "collectionType": "DOOR_NUMBER",
+                    "orderId.$": "$.orderId",
+                    "contractIds.$": "$.contractIds",
+                    "scannableIds.$": "$.scannableIds",
+                    "featureFlags.$": "$.featureFlags",
+                    "autoSelectedReasonCode.$": "$.selectedReasonCodeOption",
+                    "autoSelectedReasonLocalizedString.$": "$.selectedReasonCodeDisplayString",
+                    "stopBundle.$": "$.stopBundle"
+                }
+            },
+            "ResultPath": "$.doorNumberResult",
+            "Next": "CheckCaptureDoorNumberResult"
+        },
+        "CheckCaptureDoorNumberResult": {
+            "Type": "Choice",
+            "Comment": "Check if we should different action based on action result",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.recipientNameResult.nextAction",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.recipientNameResult.nextAction",
+                            "StringEquals": "REASONSELECTION"
+                        }
+                    ],
+                    "Next": "ExitToNavigateToReasonSelection"
+                }
+            ],
+            "Default": "AddDoorNumberResult"
+        },
+        "AddDoorNumberResult": {
+            "Type": "Pass",
+            "Comment": "Saves the door number in the result",
+            "InputPath": "$.doorNumberResult.value",
+            "ResultPath": "$.result.doorNumber",
+            "Next": "IsSignatureRequired"
+        },
+        "IsSignatureRequired": {
+            "Type": "Choice",
+            "Comment": "Checks if signature collection is required",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedReasonConfig.signatureRequired",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedReasonConfig.signatureRequired",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "CaptureSignature"
+                },
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedReasonConfig.isSignatureRequired",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedReasonConfig.isSignatureRequired",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "CaptureSignature"
+                },
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedReasonConfig.isRadEligible",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedReasonConfig.isRadEligible",
+                            "BooleanEquals": true
+                        },
+                        {
+                            "Variable": "$.featureFlags.isPresenceLocalNameAndSignatureEnabled",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "CaptureSignature"
+                }
+            ],
+            "Default": "ForwardResult"
+        },
+        "CaptureSignature": {
+            "Type": "Task",
+            "Comment": "Show UI to collect signature",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Parameters": {
+                "stateMachineName": "CaptureSignatureStateMachine",
+                "stateMachineInput": {
+                    "title.$": "$.strings.signature_title_activity",
+                    "stopId.$": "$.stopId",
+                    "substopId.$": "$.substopIds[0]",
+                    "shouldAllowBackTrack": true,
+                    "contractIds.$": "$.contractIds",
+                    "recipientName.$": "$.recipientName",
+                    "selectedReasonCode.$": "$.selectedReasonCode",
+                    "addressId.$": "$.addressId",
+                    "placeId.$": "$.placeId",
+                    "imageType": "CUSTOMER_SIGNATURE",
+                    "workflowType.$": "$.workflowType"
+                }
+            },
+            "ResultPath": "$.signatureResult",
+            "Next": "AddSignatureResult"
+        },
+        "AddSignatureResult": {
+            "Type": "Pass",
+            "Comment": "Saves the signature in the result",
+            "InputPath": "$.signatureResult",
+            "ResultPath": "$.result.signature",
+            "Next": "ForwardResult"
+        },
+        "ExitToNavigateToReasonSelection": {
+            "Type": "Pass",
+            "Comment": "Set result for navigating to reason selection screen",
+            "Result": {
+                "nextAction" : "REASONSELECTION"
+            },
+            "ResultPath": "$.result",
+            "OutputPath": "$.result",
+            "End": true
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "OutputPath": "$.result",
+            "End": true
+        }
+    }
+}

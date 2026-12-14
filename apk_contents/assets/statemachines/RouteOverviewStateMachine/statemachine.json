@@ -1,0 +1,238 @@
+{
+    "Comment": "This is the state machine used for displaying a Route Overview and allowing for UTR Cancellation.",
+    "Version": "1.0",
+    "StartAt": "ParseRouteInfoFromInput",
+    "States": {
+        "ParseRouteInfoFromInput": {
+            "Comment": "Input should include info about the given route and assignment",
+            "Type": "Pass",
+            "Parameters": {
+                "scheduledAssignment.$": "$.scheduledAssignment",
+                "stops.$": "$.stops",
+                "routeId.$": "$.routeId",
+                "stagingArea.$": "$.stagingArea"
+            },
+            "ResultPath": "$.repo",
+            "Next": "SelectFromWorkflowConstructs"
+        },
+        "SelectFromWorkflowConstructs": {
+            "Comment": "Select routeTransparency WorkflowConstruct",
+            "Type": "Task",
+            "Parameters": {
+                "queries": [
+                    {
+                        "table": "workflowConstruct",
+                        "predicates": [{
+                            "operands": ["type", "ROUTE_TRANSPARENCY"],
+                            "type": "eq"
+                        }]
+                    }
+                ]
+            },
+            "ResultPath": "$.selectedOutput",
+            "Resource": "rabbit:Select",
+            "Next": "CheckRecordSets"
+        },
+        "CheckRecordSets": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedOutput.records.length()",
+                            "NumericGreaterThan": 0
+                        },
+                        {
+                            "Variable": "$.selectedOutput.records[0].data",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedOutput.records[0].data[0].length()",
+                            "NumericGreaterThan": 0
+                        }
+                    ],
+                    "Next": "ParseRecordSets"
+                }
+            ],
+            "Default": "ExitWithWorkflowConstructFailure"
+        },
+        "ExitWithWorkflowConstructFailure": {
+            "Comment": "Pass along appropriate failure return value",
+            "Type": "Pass",
+            "Parameters": {
+                "status": "NO_ROUTE_TRANSPARENCY_DATA"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitWithResult"
+        },
+        "ParseRecordSets": {
+            "Type": "Pass",
+            "Parameters": {
+              "workflowConstructs.$": "$.selectedOutput.records[?(@.metadata.table == 'workflowConstruct')].data[0]"
+            },
+            "ResultPath": "$.selectedOutput",
+            "Next": "DetermineOverviewStyle"
+        },
+         "DetermineOverviewStyle": {
+            "Comment": "WorkflowConstruct dictates if the full route overview should be shown",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.selectedOutput.workflowConstructs[0]",
+                    "IsPresent": true,
+                    "Next": "FetchRouteTransparencyData"
+                }
+            ],
+            "Default": "PrepareLimitedOverviewData"
+        },
+        "PrepareLimitedOverviewData": {
+            "Comment": "Prep for limited route overview display",
+            "Type": "Pass",
+            "Parameters": {
+                "routeOverviewStyle": "LIMITED"
+            },
+            "ResultPath": "$.repo",
+            "Next": "CreateRouteOverviewModel"
+        },
+        "FetchRouteTransparencyData": {
+            "Comment": "Pull itinerary-level construct to get route transparency and cancel eligibility data",
+            "Type": "Pass",
+            "Parameters": {
+                "transparency.$" : "$.selectedOutput.workflowConstructs[0].data",
+                "routeOverviewStyle": "FULL"
+            },
+            "ResultPath": "$.repo",
+            "Next": "CreateRouteOverviewModel"
+        },
+        "CreateRouteOverviewModel": {
+            "Comment": "From transparency and itinerary data, create a route overview model",
+            "Type": "Pass",
+            "Parameters": {
+                "routeOverview": {
+                    "totalDistance.$": "$.repo.transparency.estimatedDistanceInKilometers",
+                    "knownTips.$": "$.repo.transparency.tips",
+                    "stops.$": "$.stops",
+                    "blockStart.$": "$.scheduledAssignment.blockStartTime",
+                    "blockEnd.$": "$.scheduledAssignment.blockEndTime",
+                    "payAmount.$": "$.scheduledAssignment.payAmount",
+                    "totalWeight.$": "$.repo.transparency.weightInPound",
+                    "routeId.$": "$.routeId",
+                    "stagingArea.$": "$.stagingArea",
+                    "currency": "$",
+                    "distanceUnit": "miles",
+                    "weightUnit": "lbs",
+                    "estimatedTips.$": "$.scheduledAssignment.estimatedTips",
+                    "accessibilityInfo.$": "$.accessibilityInfo",
+                    "isDeliveryAreaMatch.$": "$.isDeliveryAreaMatch"
+                },
+                "routeOverviewStyle.$": "$.repo.routeOverviewStyle",
+                "routeIsCancellable.$": "$.repo.transparency.isUTRCancellable" 
+            },
+            "ResultPath": "$.repo.routeOverviewContract",
+            "Next" : "DisplayRouteOverview"
+        },
+        "DisplayRouteOverview": {
+            "Comment": "Show the route overview screen based on data and flags provided",
+            "Type": "Task",
+            "Resource": "rabbit:pickup:RouteOverview",
+            "InputPath": "$.repo.routeOverviewContract",
+            "ResultPath": "$.routeOverviewOutput",
+            "Next": "CancelRouteOrContinueChoice"
+        },
+        "CancelRouteOrContinueChoice": {
+            "Comment": "Start cancellation process or continue based on route overview output",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.routeOverviewOutput",
+                    "StringEquals": "SHOW_DECLINE_ROUTE",
+                    "Next": "DisplayDeclineRoute"
+                },
+                {
+                    "Variable": "$.routeOverviewOutput",
+                    "StringEquals": "CONTINUE",
+                    "Next": "ExitWithSuccess"
+                }
+            ],
+            "Default": "ExitWithSuccess"
+        },
+        "DisplayDeclineRoute": {
+            "Comment": "Display a dialog to allow the user to decline the route",
+            "Type": "Task",
+            "Resource": "rabbit:pickup:DeclineModal",
+            "Parameters": {
+                "previousFailureReason.$": "$.endSessionResult"
+            },
+            "ResultPath": "$.declineRouteOutput",
+            "Next": "EndSessionOrGoBackChoice"
+        },
+        "EndSessionOrGoBackChoice": {
+            "Comment": "Act on result of decline route dialog",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.declineRouteOutput",
+                    "StringEquals": "END_SESSION_UTR_CANCEL",
+                    "Next": "EndSessionAndWait"
+                },
+                {
+                    "Variable": "$.declineRouteOutput",
+                    "StringEquals": "GO_BACK",
+                    "Next": "DisplayRouteOverview"
+                }
+            ],
+            "Default": "DisplayRouteOverview"
+        },
+        "EndSessionAndWait": {
+            "Comment": "Display an indicator, call EndSession, and wait for new session to sync",
+            "Type": "Task",
+            "Resource": "rabbit:pickup:EndSessionAndWait",
+            "Parameters": {
+                "endSessionReason": "UTR_CANCEL"
+            },
+            "ResultPath": "$.endSessionResult",
+            "Next": "SessionEndedOrErrorChoice"
+        },
+        "SessionEndedOrErrorChoice": {
+            "Comment": "Act on endSessionResult",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.endSessionResult",
+                    "StringEquals": "SESSION_ENDED_UTR_CANCEL",
+                    "Next": "SessionEndedReasonPass"
+                },
+                {
+                    "Variable": "$.endSessionResult",
+                    "StringEquals": "SESSION_END_ERROR",
+                    "Next": "DisplayDeclineRoute"
+                }
+            ],
+            "Default": "DisplayDeclineRoute"
+        },
+        "SessionEndedReasonPass": {
+            "Comment": "Pass along appropriate session eneded return value",
+            "Type": "Pass",
+            "Parameters": {
+                "status.$": "$.endSessionResult"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitWithResult"
+        },
+        "ExitWithSuccess": {
+            "Comment": "Pass SUCCESS to the exit state",
+            "Type": "Pass",
+            "Parameters": {
+                "status": "SUCCESS"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitWithResult"
+        },
+        "ExitWithResult": {
+            "Comment": "Exit and report $.result",
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

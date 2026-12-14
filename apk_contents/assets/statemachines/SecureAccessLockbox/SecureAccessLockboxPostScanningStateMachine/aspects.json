@@ -1,0 +1,9 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "LaunchInternalStateMachine",
+      "Style": "Default"
+    }
+  ]
+}

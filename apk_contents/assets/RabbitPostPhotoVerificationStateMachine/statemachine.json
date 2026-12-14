@@ -1,0 +1,360 @@
+{
+  "Comment": "RabbitPostPhotoVerification state machine",
+  "StartAt": "GetLocalizeStrings",
+  "States": {
+    "GetLocalizeStrings": {
+      "Type": "Task",
+      "Comment": "Get translated strings from the resource keys",
+      "Parameters": {
+        "stringResNames": ["item_photo"]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "GetMLPhotoFeedbackWeblabTreatment"
+    },
+    "GetMLPhotoFeedbackWeblabTreatment": {
+      "Type": "Pass",
+      "Comment": "Get weblab treatment for Bodhi (Instacheck) ML photo feedback for all callers of this state machine (OBD and C-Returns).",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"PHOTO_VERIFICATION_SM_ML_PHOTO_FEEDBACK\"}'))"
+      },
+      "ResultPath": "$.mlPhotoFeedbackWeblab",
+      "Next": "ExtractPhotoIds"
+    },
+    "ExtractPhotoIds": {
+      "Comment": "Extract photo IDs from the captured photos.",
+      "InputPath": "$.rpcPhotosData[*].verificationResult.associatedResults.PHOTO_ID",
+      "Next": "CheckCapturedPhotoIds",
+      "ResultPath": "$.capturedPhotoIds",
+      "Type": "Pass"
+    },
+    "CheckCapturedPhotoIds": {
+      "Type": "Choice",
+      "Comment": "Check if capturedPhotoIds is empty or not.",
+      "Choices": [{
+        "Or": [{
+          "Variable": "$.capturedPhotoIds",
+          "IsNull": true
+        }, {
+          "Variable": "$.capturedPhotoIds.length()",
+          "NumericEquals": 0
+        }, {
+          "Variable": "$.capturedPhotoIds[0]",
+          "StringEquals": ""
+        }],
+        "Next": "ExitStateMachine"
+      }],
+      "Default": "ReviewAllPhotos"
+    },
+    "ReviewAllPhotos": {
+      "Comment": "Review all the photos that have been taken.",
+      "Next": "DeterminePhotoReviewingResult",
+      "Parameters": {
+        "addressId.$": "$.addressId",
+        "capturedPhotoIds.$": "$.capturedPhotoIds",
+        "stopId.$": "$.stopId",
+        "workflowType.$": "$.workflowType"
+      },
+      "Catch": [{
+        "ErrorEquals": [
+          "java.lang.IllegalStateException",
+          "java.lang.*",
+          "States.ALL"
+        ],
+        "ResultPath": "$.error",
+        "Next": "ExitStateMachine"
+      }],
+      "Resource": "rabbit:questionverification:ReviewAllPhotosTask",
+      "ResultPath": "$.reviewResult",
+      "Type": "Task"
+    },
+    "DeterminePhotoReviewingResult": {
+      "Comment": "Determine the next step after reviewing photos.",
+      "Choices": [{
+        "Or": [{
+          "Variable": "$.reviewResult.action",
+          "StringEquals": "RETAKE_PHOTO"
+        }, {
+          "Variable": "$.reviewResult.action",
+          "StringEquals": "SHOW_PHOTO"
+        }],
+        "Next": "FindQuestionId"
+      }, {
+        "Variable": "$.reviewResult.action",
+        "StringEquals": "BACK_PRESSED",
+        "Next": "ExitOnBackPressed"
+      }],
+      "Default": "InitializeRemainingRPCPhotosToUpload",
+      "Type": "Choice"
+    },
+    "ReviewOnePhoto": {
+      "Comment": "Ask the transporter whether to use the current photo or retake it.",
+      "Next": "CheckPhotoConfirmed",
+      "Parameters": {
+        "addressId.$": "$.addressId",
+        "cacheType.$": "$.rpcWorkflowType",
+        "photoId.$": "$.reviewResult.photoId",
+        "photoMetadataId.$": "Rabbit.Task('rabbit:common:JoinToStringTask',$.rpcPhotosData[?(@.verificationResult.associatedResults.PHOTO_ID == $.reviewResult.photoId)].verificationResult.associatedResults.PHOTO_META_DATA_ID)",
+        "stopId.$": "$.stopId",
+        "subtitle.$": "Rabbit.Task('rabbit:common:JoinToStringTask',$.questions[?(@.id == $.questionIds[0])].body.description)",
+        "title.$": "$.strings.item_photo",
+        "isStandAloneUseCase": true,
+        "isRetake": true
+      },
+      "Resource": "rabbit:reusablephotocomponent:ConfirmPhotoTask",
+      "ResultPath": "$.reviewPhotoResult",
+      "Type": "Task",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "java.lang.IllegalStateException",
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReviewAllPhotos"
+        }
+      ]
+    },
+    "CheckPhotoConfirmed": {
+      "Comment": "Check the status of the RPC result for photo confirmation.",
+      "Choices": [{
+        "Next": "BuildRetakePhotoInput",
+        "StringEquals": "RETAKE_PHOTO",
+        "Variable": "$.reviewPhotoResult.action"
+      }, {
+        "Next": "ReviewAllPhotos",
+        "StringEquals": "USE_PHOTO",
+        "Variable": "$.reviewPhotoResult.action"
+      }, {
+        "Next": "ReviewAllPhotos",
+        "StringEquals": "PHOTO_REVIEW_CANCELED",
+        "Variable": "$.reviewPhotoResult.action"
+      }],
+      "Default": "DeterminePhotoReviewingResult",
+      "Type": "Choice"
+    },
+    "FindQuestionId": {
+      "Comment": "Identify the question ID associated with the photo to be retaken.",
+      "Type": "Pass",
+      "InputPath": "$.rpcPhotosData[?(@.verificationResult.associatedResults.PHOTO_ID == $.reviewResult.photoId)].questionId",
+      "ResultPath": "$.questionIds",
+      "Next": "HandlePhotoAction"
+    },
+    "HandlePhotoAction": {
+      "Comment": "Determine the action to take based on the photo review result choice selected.",
+      "Type": "Choice",
+      "Choices": [{
+        "Variable": "$.reviewResult.action",
+        "StringEquals": "RETAKE_PHOTO",
+        "Next": "BuildRetakePhotoInput"
+      }, {
+        "Variable": "$.reviewResult.action",
+        "StringEquals": "SHOW_PHOTO",
+        "Next": "ReviewOnePhoto"
+      }]
+    },
+    "BuildRetakePhotoInput": {
+      "Comment": "Build the photo capture input once so both retake launch states can share it.",
+      "Next": "IsMLPhotoFeedbackEnabled",
+      "Type": "Pass",
+      "ResultPath": "$.retakePhotoInput",
+      "Parameters": {
+        "takePhotoTitle.$": "$.strings.item_photo",
+        "takePhotoSubtitle.$": "Rabbit.Task('rabbit:common:JoinToStringTask',$.questions[?(@.id == $.questionIds[0])].body.description)",
+        "stopId.$": "$.stopId",
+        "addressId.$": "$.addressId",
+        "imageType.$": "Rabbit.Task('rabbit:common:JoinToStringTask',$.rpcPhotosData[?(@.questionId == $.questionIds[0])].verificationResult.associatedResults.IMAGE_TYPE)",
+        "contractIds.$": "$.contractIds",
+        "scannableIds.$": "$.scannableIds",
+        "substopKeys.$": "$.substopKeys",
+        "orderId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.orderId)",
+        "rpcWorkflowType.$": "$.rpcWorkflowType",
+        "programType.$": "$.programType",
+        "placeId.$": "$.placeId",
+        "transporterId.$": "$.transporterId",
+        "reticleSize": "M",
+        "isPhotoReviewEnabled": false,
+        "emitBackPressResult": false,
+        "targetResizeWidth": 480,
+        "targetResizeHeight": 640,
+        "helpOptionGroup": "CUSTOMER",
+        "enableUnableToTakePhoto.$": "$.enableUnableToTakePhoto",
+        "unableToTakePhotoConfigType": "UNABLE_TO_TAKE_PHOTO",
+        "activeMLModelLabels": ["dark", "blurry"]
+      }
+    },
+    "IsMLPhotoFeedbackEnabled": {
+      "Type": "Choice",
+      "Comment": "If the weblab is enabled, retake through PhotoCaptureInstacheckCoordinatorStateMachine so retakes get the same Bodhi photo feedback as the initial capture.",
+      "Choices": [
+        {
+          "Variable": "$.mlPhotoFeedbackWeblab.treatment",
+          "StringEquals": "T1",
+          "Next": "RetakePhotoWithInstacheck"
+        }
+      ],
+      "Default": "RetakePhoto"
+    },
+    "RetakePhoto": {
+      "Comment": "Retake the photo based on review results.",
+      "Next": "CheckIfRetakeSuccess",
+      "Parameters": {
+        "stateMachineInput.$": "$.retakePhotoInput",
+        "stateMachineName": "PhotoCaptureStateMachine"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.retakePhotoResult",
+      "Type": "Task"
+    },
+    "RetakePhotoWithInstacheck": {
+      "Comment": "Retake the photo with Bodhi ML photo feedback.",
+      "Next": "CheckIfRetakeSuccess",
+      "Parameters": {
+        "stateMachineInput.$": "$.retakePhotoInput",
+        "stateMachineName": "PhotoCaptureInstacheckCoordinatorStateMachine"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.retakePhotoResult",
+      "Type": "Task"
+    },
+    "CheckIfRetakeSuccess": {
+      "Comment": "Check if retake photo success",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.retakePhotoResult.photoStatus",
+          "StringEquals": "SUCCESS",
+          "Next": "DeleteImageFromCache"
+        }
+      ],
+      "Default": "ReviewAllPhotos"
+    },
+    "DeleteImageFromCache": {
+      "Type": "Task",
+      "Comment": "Deletes previous taken photo from persistence store",
+      "Resource": "rabbit:reusablephotocomponent:DeletePhotoTask",
+      "Parameters": {
+          "photoId.$": "$.reviewResult.photoId",
+          "photoMetadataId.$": "Rabbit.Task('rabbit:common:JoinToStringTask',$.rpcPhotosData[?(@.verificationResult.associatedResults.PHOTO_ID == $.reviewResult.photoId)].verificationResult.associatedResults.PHOTO_META_DATA_ID)",
+          "cacheType.$": "$.rpcWorkflowType"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "RemapResult"
+    },
+    "RemapResult": {
+      "Comment": "Reformat as per input format.",
+      "Next": "ExtractPhotoIds",
+      "Type": "Pass",
+      "Parameters": {
+        "associatedResults": {
+          "PHOTO_ID.$": "$.retakePhotoResult.photoId",
+          "PHOTO_META_DATA_ID.$": "$.retakePhotoResult.photoMetadataId",
+          "IMAGE_TYPE.$":  "Rabbit.Task('rabbit:common:JoinToStringTask',$.rpcPhotosData[?(@.questionId == $.questionIds[0])].verificationResult.associatedResults.IMAGE_TYPE)",
+          "CLIENT_UUID.$": "States.UUID()"
+        },
+        "primaryResult": "SUCCESS",
+        "status": "SUCCESS"
+      },
+      "ResultPath": "$.rpcPhotosData[?(@.verificationResult.associatedResults.PHOTO_ID == $.reviewResult.photoId)].verificationResult"
+    },
+    "InitializeRemainingRPCPhotosToUpload": {
+      "Comment": "Initialize pending RPC(the Reusable Photo Component, Owner: DQ/Spyder) photos data for photo uploading",
+      "Type": "Pass",
+      "InputPath": "$.rpcPhotosData",
+      "ResultPath": "$.remainingRPCPhotos",
+      "Next": "HasMoreRPCPhotosToUpload"
+    },
+    "HasMoreRPCPhotosToUpload": {
+      "Comment": "Check if there are any more RPC photos which need to be uploaded",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+          {
+            "Variable": "$.remainingRPCPhotos.length()",
+            "NumericGreaterThan": 0
+          },
+          {
+            "Variable": "$.remainingRPCPhotos[0].verificationResult.associatedResults.PHOTO_ID",
+            "IsPresent": true
+          },
+          {
+            "Variable": "$.remainingRPCPhotos[0].verificationResult.associatedResults.PHOTO_META_DATA_ID",
+            "IsPresent": true
+          }
+        ],
+        "Next": "GetValueAddedServices"
+        }
+      ],
+      "Default": "ExitStateMachine"
+    },
+    "GetValueAddedServices": {
+      "Type": "Task",
+      "Comment": "Determine valueAddedServices array based on workflow type",
+      "Resource": "rabbit:questionverification:GetValueAddedServicesTask",
+      "Parameters": {
+        "workflowType.$": "$.workflowType"
+      },
+      "ResultPath": "$.computedValueAddedServices",
+      "Next": "InitializeRPCPhotoUploadInput"
+    },
+    "InitializeRPCPhotoUploadInput": {
+      "Type": "Pass",
+      "Comment": "Initialize ReusablePhotoUploadStateMachine input",
+      "Parameters": {
+        "photoId.$": "$.remainingRPCPhotos[0].verificationResult.associatedResults.PHOTO_ID",
+        "photoMetadataId.$": "$.remainingRPCPhotos[0].verificationResult.associatedResults.PHOTO_META_DATA_ID",
+        "requesterImageId.$": "$.remainingRPCPhotos[0].verificationResult.associatedResults.CLIENT_UUID",
+        "imageType.$": "$.remainingRPCPhotos[0].verificationResult.associatedResults.IMAGE_TYPE",
+        "imageContentType": "image/jpeg",
+        "rpcWorkflowType.$": "$.rpcWorkflowType",
+        "valueAddedServices.$": "$.computedValueAddedServices",
+        "transporterId.$": "$.transporterId",
+        "isRoarImage": false,
+        "substopAddressId.$": "$.addressId",
+        "placeId.$": "$.placeId",
+        "contractIds.$": "$.contractIds",
+        "scannableIds.$": "$.scannableIds",
+        "captureDeviceClass": "PHONE"
+      },
+      "ResultPath": "$.photoUploadInput",
+      "Next": "LaunchReusablePhotoUploadStateMachine"
+    },
+    "LaunchReusablePhotoUploadStateMachine": {
+      "Type": "Task",
+      "Comment": "Launch ReusablePhotoUploadStateMachine",
+      "Parameters": {
+        "stateMachineName": "ReusablePhotoUploadStateMachine",
+        "stateMachineInput.$": "$.photoUploadInput"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.rpcPhotoUploadResult",
+      "Next": "GetRemainingRPCPhotosToUpload"
+    },
+    "GetRemainingRPCPhotosToUpload": {
+      "Comment": "Remove the first RPC photo data which has been uploaded and get the remaining photos",
+      "Type": "Pass",
+      "InputPath": "$.remainingRPCPhotos[1:]",
+      "ResultPath": "$.remainingRPCPhotos",
+      "Next": "HasMoreRPCPhotosToUpload"
+    },
+    "ExitOnBackPressed": {
+      "Comment": "End the state machine on Back-Pressed case",
+      "Type": "Pass",
+      "Parameters": {
+        "reviewedPhotoData.$": "$.rpcPhotosData[*]",
+        "userAction": "BACK_PRESSED"
+      },
+      "End": true
+    },
+    "ExitStateMachine": {
+      "Comment": "End the state machine when Post Photo Verification is finished. Note: including both completed and error cases",
+      "Type": "Pass",
+      "Parameters": {
+        "reviewedPhotoData.$": "$.rpcPhotosData[*]",
+        "userAction": "REVIEW_FINISHED"
+      },
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,384 @@
+syntax = "proto3";
+option java_outer_classname = "events";
+package com.amazon.jackjack.datamodels;
+
+import "fleetedge/vehicletelemetry.proto";
+import "stop/stop.proto";
+import "stop/next_stop.proto";
+import "stop/snapshot.proto";
+import "response/substop_response.proto";
+import "metadata/meta_data.proto";
+import "phonecall/phonecall.proto";
+import "bunny/bunny_vehicle_gnss.proto";
+import "bunny/bunny_vehicle_info.proto";
+import "operations.proto";
+import "handoff/handoff.proto";
+import "filetransfer/filetransfer.proto";
+import "featureflags/featureflags.proto";
+
+message Event {
+	oneof event {
+		/**
+         * Rabbit -> JackJack (1 ~ 1000)
+         */
+		RabbitItineraryStop rabbit_stop = 1;
+		RabbitAbortStop rabbit_abort_stop = 2;
+		RabbitNotifyNextStop rabbit_next_stop = 3;
+		RabbitStopDeliveryCompleted rabbit_stop_completed = 4;
+		RabbitPackageScanUpdate rabbit_package_scan_update = 5;
+		RabbitStartJJSession rabbit_start_jj_session = 6;
+		RabbitResumeJJSession rabbit_resume_jj_session = 7;
+		RabbitEndJJSession rabbit_end_jj_session = 8;
+		RabbitNegotiatedDisconnect rabbit_negotiated_disconnect = 9;
+		Rtcm rtcm = 10;
+		RabbitSendJackJackApk rabbit_send_jj_apk = 11;
+		RabbitBunnyVehicleGearPosition rabbit_bunny_vehicle_gear_position = 12;
+		RabbitAdditionalData rabbit_additional_data = 13;
+		RabbitLocationUpdate rabbit_location_update = 14;
+		RabbitBunnyVehicleInfo rabbit_bunny_vehicle_info = 15;
+		com.amazon.jackjack.datamodels.phonecall.PhoneCallStateUpdate phone_call_state_update = 16;
+		com.amazon.jackjack.datamodels.phonecall.PhoneCallInitiated phone_call_initiated = 17;
+		RabbitBunnyVehicleGnss rabbit_bunny_vehicle_gnss = 18;
+		com.amazon.jackjack.datamodels.featureflags.JackJackFeatureFlags jackjack_feature_flags = 19;
+
+		/**
+		 * Rabbit -> JackJack (Handoff Protocol: 20-29)
+		 */
+		com.amazon.jackjack.datamodels.handoff.HandoffIntentAck handoff_intent_ack = 20;
+		com.amazon.jackjack.datamodels.handoff.ReconciliationResponse reconciliation_response = 21;
+		com.amazon.jackjack.datamodels.handoff.DeviceActivityStateSignal rabbit_activity_state_signal = 22;
+
+		/**
+		 * Rabbit -> JackJack (Substop State: 30-39)
+		 */
+		com.amazon.jackjack.datamodels.stop.SubstopStateSnapshot rabbit_substop_state_update = 30;
+
+		HeartbeatPing heartbeat_ping = 1000;
+
+		/**
+		* JackJack -> Rabbit (1001 ~ 2000)
+		*/
+		JackJackSubstopDeliveryComplete jj_substop_complete = 1001;
+		JackJackPackageScanUpdate jj_package_scan_update = 1002;
+		JackJackSubstopMetric jj_substop_metrics = 1003;
+		JackJackOtaConfigFetch jj_ota_config_fetch = 1004;
+		JackJackEndSession jj_end_session = 1005;
+		EventNotification event_notification = 1006;
+		com.amazon.jackjack.datamodels.phonecall.PhoneCallRequest phone_call_request = 1007;
+		JackJackEvent jack_jack_event = 1008;
+		JJNextStopAction jj_next_stop_action = 1009;
+		JackJackLocationUpdate jackjack_location_update = 1010;
+		DevicePlatformMetric device_platform_metric = 1011;
+		com.amazon.jackjack.datamodels.featureflags.JackJackFeatureFlagStatusRequest jackjack_feature_flag_status_request = 1012;
+
+		/**
+		 * JackJack -> Rabbit (Handoff Protocol: 1020-1029)
+		 */
+		com.amazon.jackjack.datamodels.handoff.HandoffIntent handoff_intent = 1020;
+		com.amazon.jackjack.datamodels.handoff.DeviceActivityStateSignal jj_activity_state_signal = 1021;
+
+		/**
+		 * JackJack -> Rabbit (File Transfer: 1030-1039)
+		 */
+		com.amazon.jackjack.datamodels.filetransfer.JackJackSendFileChunk jj_send_file_chunk = 1030;
+		com.amazon.jackjack.datamodels.filetransfer.JackJackFileTransferComplete jj_file_transfer_complete = 1031;
+		com.amazon.jackjack.datamodels.filetransfer.RabbitFileTransferStatus rabbit_file_transfer_status = 1032;
+
+		/**
+		 * JackJack -> Rabbit (Substop State: 1040-1049)
+		 */
+		JackJackSubstopStateQuery jj_substop_state_query = 1040;
+
+		HeartbeatPong heartbeat_pong = 2000;
+
+		/**
+		* Common for JackJack and Rabbit
+		*/
+		Response response = 2001;
+
+		/**
+		 * FleetEdge -> Rabbit (3001 ~ 4000)
+		 */
+		com.amazon.jackjack.datamodels.fleetedge.ClientMessage client_message = 3001;
+
+		/**
+		 * Rabbit -> FleetEdge (4001 ~ 5000)
+		 */
+		com.amazon.jackjack.datamodels.fleetedge.FleetEdgeMessage fleet_edge_message = 4001;
+	}
+
+	/**
+ 	 * Rabbit -> JackJack
+ 	 */
+	message RabbitItineraryStop {
+		com.amazon.jackjack.datamodels.stop.Stop stop = 1;
+	}
+
+	message RabbitAbortStop {
+		AbortReason reason = 1;
+		enum AbortReason {
+			UNKNOWN = 0;
+    		CHANGED_STOP = 1;
+    		COMPLETED_ON_RABBIT = 2;
+    		UPDATED_STOP = 3;
+		}
+	}
+
+	message RabbitPackageScanUpdate {
+		string packageBarcode = 1;
+		bool is_scanned = 2;
+		// Stop/substop the scan belongs to on Rabbit. Lets JJ correlate scans that arrive before the stop is started on JJ.
+		string substop_id = 3;
+		string stop_id = 4;
+	}
+
+	message JackJackPackageScanUpdate {
+		string packageBarcode = 1;
+		bool is_scanned = 2;
+		string substop_id = 3;
+		string stop_id = 4;
+	}
+
+	message RabbitNotifyNextStop {
+		com.amazon.jackjack.datamodels.stop.NextStop next_stop = 1;
+	}
+
+	message RabbitStopDeliveryCompleted { }
+
+	message RabbitSubstopDeliveryCompleted {
+		string substop_id = 1;
+	}
+
+	message RabbitSubstopMetricUploaded {
+		string substop_id = 1;
+	}
+
+	/**
+	 * Asks Rabbit for the current state of one or more substops.
+	 */
+	message JackJackSubstopStateQuery {
+		string stop_id = 1;
+		repeated string substop_ids = 2;
+	}
+
+	/**
+	 * Answer to a JackJackSubstopStateQuery.
+	 */
+	message RabbitSubstopStateQueryResult {
+		repeated com.amazon.jackjack.datamodels.stop.SubstopStateSnapshot states = 1;
+	}
+
+	message RabbitStartJJSession {
+  		string transporter_id = 1;
+  		com.amazon.jackjack.datamodels.metadata.TimeInfo time_info = 2;
+  		com.amazon.jackjack.datamodels.metadata.SoftwareInfo sw_info = 3;
+  		com.amazon.jackjack.datamodels.metadata.DeviceInfo device_info = 4;
+  		repeated com.amazon.jackjack.datamodels.phonecall.CallInfo call_allowlist = 5;
+	}
+
+	message RabbitResumeJJSession {
+		string session_id = 1;
+		string transporter_id = 2;
+		com.amazon.jackjack.datamodels.metadata.TimeInfo time_info = 3;
+		com.amazon.jackjack.datamodels.handoff.HandoffProtocolCapability handoff_capability = 4;
+		repeated com.amazon.jackjack.datamodels.phonecall.CallInfo call_allowlist = 5;
+	}
+
+	message RabbitEndJJSession {
+		string session_id = 1;
+		com.amazon.jackjack.datamodels.metadata.TimeInfo time_info = 2;
+	}
+
+	message RabbitNegotiatedDisconnect {
+		string session_id = 1;
+		com.amazon.jackjack.datamodels.metadata.TimeInfo time_info = 2;
+	}
+
+	message RabbitSendJackJackApk {
+		string file_id = 1; // Unique ID for the file transfer session
+		int32 total_chunks = 2; // Total number of chunks expected
+		int32 chunk_index = 3; // Index of this chunk (0-based)
+		bytes data = 4; // Actual APK file chunk data
+		string checksum = 5; // SHA-256 of the file
+	}
+
+	message RabbitJackJackOtaConfigFetchRequestReceived {
+		bool success = 1;
+	}
+
+	message RabbitAdditionalDataReceived {
+		int32 bitmap_size = 1;
+	}
+
+  message JackJackNextStopReceived {
+    bool snapshot_decoded = 1;
+  }
+
+  message RabbitItineraryStopReceived {
+    bool success = 1;
+    string stop_id = 2;
+  }
+
+  message JJNextStopAction {
+    string stop_id = 1;
+    ActionType action = 2;
+
+    enum ActionType {
+      UNKNOWN = 0;
+      IM_ALREADY_HERE = 1;
+      CONTINUE = 2;
+    }
+  }
+
+  message RabbitBunnyVehicleGearPosition {
+		GearPosition gear_position = 1;
+		enum GearPosition {
+			UNKNOWN = 0;
+			PARK = 1;
+			REVERSE = 2;
+			NEUTRAL = 3;
+			DRIVE = 4;
+		}
+	}
+
+	message RabbitAdditionalData {
+	    com.amazon.jackjack.datamodels.stop.Snapshot snapshot = 1;
+    }
+
+	message RabbitBunnyVehicleInfo {
+		com.amazon.jackjack.datamodels.bunny.BunnyVehicleInfo vehicle_info = 1;
+	}
+
+	message RabbitBunnyVehicleGnss {
+		com.amazon.jackjack.datamodels.bunny.BunnyVehicleGnss vehicle_gnss = 1;
+	}
+
+	/**
+ 	 * JackJack -> Rabbit
+ 	 */
+ 	message JackJackSubstopDeliveryComplete {
+ 		com.amazon.jackjack.datamodels.response.SubstopResponse substop_response = 1;
+ 	}
+
+	message JackJackSubstopMetric {
+		string substop_id = 1;
+		bytes compressed_data = 2;
+	}
+
+ 	message JackJackSessionStarted {
+ 		string session_id = 1;
+ 		string transporter_id = 2;
+ 		com.amazon.jackjack.datamodels.metadata.SoftwareInfo sw_info = 3;
+  		com.amazon.jackjack.datamodels.metadata.DeviceInfo device_info = 4;
+    DeliveryState delivery_state = 5;
+    string stop_id = 6;
+    com.amazon.jackjack.datamodels.handoff.HandoffState checkpoint = 7;
+    int32 negotiated_handoff_version = 8;
+
+    enum DeliveryState {
+      DELIVERY_STATE_UNKNOWN = 0;
+      DELIVERY_STATE_IDLE = 1;         // Delivery NotStart
+      DELIVERY_STATE_ACTIVE = 2;       // Delivery Started
+      DELIVERY_STATE_PENDING_SYNC = 3; // ReadyToSync
+    }
+  }
+
+	message JackJackOtaConfigFetch {
+		string jj_app_version = 1;
+		string aura_version = 2;
+		string vega_version = 3;
+	}
+
+	message JackJackApkChunkReceived {
+		bool success = 1;
+		int32 chunk_index = 2;
+	}
+
+	message JackJackEndSession {
+		 string session_id = 1;
+		 string transporter_id = 2;
+	}
+
+	message EventNotification {
+		string event_name = 1;
+		string subevent_name = 2;
+		string event_source = 3;
+		string metadata = 4;
+	}
+
+ 	message Response {
+	  	bool success = 1;
+		string error_msg = 2;
+		Payload payload = 3;
+
+		message Payload {
+			oneof payload {
+				Empty empty = 1;
+				/**
+				* JackJack <-> Rabbit (1-500)
+				*/
+				RabbitSubstopDeliveryCompleted rabbit_substop_completed = 2;
+				RabbitSubstopMetricUploaded rabbit_substop_metric_uploaded = 3;
+				JackJackSessionStarted jj_session_started = 4;
+				JackJackApkChunkReceived jj_apk_chunk_received = 5;
+				RabbitJackJackOtaConfigFetchRequestReceived rabbit_jj_ota_config_fetch_received = 6;
+				RabbitEndJJSession rabbit_end_jj_session = 7;
+				RabbitAdditionalDataReceived rabbit_additional_data_received = 8;
+        JackJackNextStopReceived jj_next_stop_received = 9;
+				RabbitItineraryStopReceived rabbit_itinerary_stop_received = 10;
+				com.amazon.jackjack.datamodels.filetransfer.JackJackFileChunkReceived jj_file_chunk_received = 11;
+				com.amazon.jackjack.datamodels.featureflags.JackJackFeatureFlagsReceived jj_feature_flags_received = 12;
+				com.amazon.jackjack.datamodels.featureflags.JackJackFeatureFlags jj_feature_flag_status_response = 13;
+				RabbitSubstopStateQueryResult rabbit_substop_state_query_result = 14;
+				/**
+				* FleetEdge -> Rabbit (501-1000)
+				*/
+				com.amazon.jackjack.datamodels.fleetedge.GNSSResponse gnss_response = 501;
+				com.amazon.jackjack.datamodels.fleetedge.PairingResponse pairing_response = 502;
+			}
+		}
+	}
+
+	message Empty { }
+
+	message HeartbeatPing {
+		// Unique identifier for this heartbeat
+		uint64 sequence_id = 1;
+
+		// Timestamp when ping was sent (milliseconds)
+		uint64 timestamp = 2;
+	}
+
+	message HeartbeatPong {
+		// Echo back the sequence_id from ping
+		uint64 sequence_id = 1;
+
+		// Server's timestamp when pong was sent
+		uint64 timestamp = 2;
+	}
+
+	message Rtcm {
+		uint64 sequence_id = 1;
+		bytes data = 2;
+		com.amazon.jackjack.datamodels.stop.GeoLocation location = 3;
+	}
+  message RabbitLocationUpdate {
+		com.amazon.jackjack.datamodels.stop.GeoLocation location = 1;
+  }
+
+  message JackJackLocationUpdate {
+		com.amazon.jackjack.datamodels.stop.GeoLocation location = 1;
+  }
+
+  message DevicePlatformMetric {
+		string batch_id = 1;
+		bytes compressed_data = 2;
+		int64 timestamp_ms = 3;
+  }
+}
+
+message BaseEvent {
+	string id = 1;
+	bool require_response = 2;
+	Event event = 3;
+}

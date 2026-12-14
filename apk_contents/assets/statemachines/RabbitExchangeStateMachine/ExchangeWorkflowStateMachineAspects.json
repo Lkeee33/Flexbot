@@ -1,0 +1,107 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "PresentAvailableOptions",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Comment": "Call support, available on all screens",
+      "Type": "HelpMenu",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "RestartOnResume": false,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.models.substops[0].addressBundle",
+                "orderIds": [],
+                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "ExchangeOverview",
+        "VerifyItemQuestions",
+        "DisplayExchangeConsolidatedSummary",
+        "ExchangeInstructions",
+        "PresentAvailableOptions",
+        "PresentCustomerChoiceConfirmation"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallCustomerTitle",
+          "Priority": 5.0,
+          "RestartOnResume": false,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {
+                "action": ""
+              }
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuTextCustomerTitle",
+          "Priority": 5.0,
+          "RestartOnResume": false,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "action": "",
+                "useInAppChat.$": "$.useInAppChat"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "ExchangeOverview",
+        "VerifyItemQuestions",
+        "UpdateEVCAmountSync",
+        "DisplayExchangeConsolidatedSummary",
+        "DisplayExchangeConsolidatedSummaryPhase2",
+        "ExchangeInstructions"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuCancelExchangeTitle",
+          "CaptionKey": "helpMenuCancelExchangeCaption",
+          "Priority": 6.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ExchangeCancelStateMachine",
+              "Parameters": {
+                "stopId.$": "$.stopId",
+                "models.$": "$.models"
+              },
+              "Output": "$.helpMenu"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

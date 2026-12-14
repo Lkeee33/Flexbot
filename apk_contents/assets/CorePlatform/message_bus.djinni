@@ -1,0 +1,36 @@
+# Generic error types for message bus operations
+MessageBusErrorType = enum {
+    # Message bus adapter not available
+    NO_ADAPTER;
+    
+    # Invalid configuration (e.g., invalid region for country code)
+    INVALID_CONFIGURATION;
+    
+    # Message bus service not started or unavailable
+    SERVICE_UNAVAILABLE;
+    
+    # Failed to send message after service was available (e.g., network error, serialization failure, queue full)
+    SEND_FAILED;
+    
+    # Unknown or unexpected error
+    UNKNOWN;
+}
+
+# Callback interface for message bus send completion
+message_bus_callback = interface +c +j +o {
+    # Called when message send operation succeeds
+    onSuccess();
+    
+    # Called when message send operation fails
+    # @param errorType - categorized error type (for metrics)
+    # @param errorMessage - detailed error message (currently used for logging only, may be used for metrics by future features)
+    onFailure(errorType: MessageBusErrorType, errorMessage: string);
+}
+
+message_bus_adapter = interface +j +o {
+    # Sends a message to the platform message bus with completion callback
+    # @param topic - The topic identifier for routing (e.g., "TripHistory")
+    # @param payload - JSON-formatted string containing the message data
+    # @param callback - Callback invoked when send operation completes
+    sendMessage(topic: string, payload: string, callback: message_bus_callback);
+}

@@ -1,0 +1,22 @@
+{
+  "module": "issuecenter",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.issuecenter.statemachine.IssueCenterStateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:IssueCenter:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.issuecenter.statemachine.IssueCenterStateMachineSynchronizer"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.issuecenter.home",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:IssueCenter:Home",
+        "builder" : "com.amazon.rabbit.issuecenter.statemachine.IssueCenterTaskHandlerBuilder"
+      }
+    }
+  ]
+}

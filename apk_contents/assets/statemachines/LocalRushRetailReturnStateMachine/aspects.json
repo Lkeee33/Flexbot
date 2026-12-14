@@ -1,0 +1,58 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "ScanReturnedPackages",
+            "Style": "PopWhenRevisiting"
+        },
+        {
+            "Comment": "Call support, available on all screens",
+            "Type": "HelpMenu",
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 1.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachine",
+                            "Parameters": {
+                                "orderIds": [],
+                                "packages": [],
+                                "isSecureDelivery": false
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Comment": "Manually enter package ID",
+            "Type": "HelpMenu",
+            "States": [
+                "ScanReturnedPackages"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuEnterPackageIdTitle",
+                    "RestartOnResume": true,
+                    "UseOwnNavigationStack": true,
+                    "Priority": 2.0,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "LocalRushRetailManualEntryStateMachine",
+                            "Parameters": {
+                                "returnableItems.$": "$.returnableItems"
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
+

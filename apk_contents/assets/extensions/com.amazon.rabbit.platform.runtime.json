@@ -1,0 +1,17 @@
+{
+  "module": "com.amazon.rabbit.platform.runtime",
+  "extensionPoints": [
+    {
+      "id": "com.amazon.rabbit.platform.runtime.extensions.State"
+    },
+    {
+      "id": "com.amazon.rabbit.platform.runtime.extensions.PresentationStyle"
+    },
+    {
+      "id": "com.amazon.rabbit.platform.extensions.Scope"
+    },
+    {
+      "id": "com.amazon.rabbit.platform.runtime.extensions.StateMachineRepository"
+    }
+  ]
+}

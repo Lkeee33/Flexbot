@@ -1,0 +1,17 @@
+{
+	"StartAt": "ManuallyEnterDriversLicense",
+	"States": {
+		"ManuallyEnterDriversLicense": {
+			"Comment": "Let the driver enter their license number",
+			"Type": "Task",
+			"Resource": "rabbit:compliance:EnterDriversLicense",
+			"ResultPath": "$.ManuallyEnterDriversLicense",
+			"Next": "EndSuccess"
+		},
+		"EndSuccess": {
+			"Type": "Pass",
+			"End": true,
+			"OutputPath": "$.ManuallyEnterDriversLicense"
+		}
+	}
+}

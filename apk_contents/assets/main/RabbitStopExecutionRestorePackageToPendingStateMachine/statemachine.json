@@ -1,0 +1,139 @@
+{
+  "Comment": "Restores the delivery fulfillment(s) for one or more transport requests back to the pending (never-attempted) state in the platform datastore. Input: { \"trIds\": [\"<tr id>\", ...] }. Used by the missing-package restore flow to keep the FIPS fulfillment model in sync with the legacy TR reset.",
+  "Version": "1.0",
+  "StartAt": "SelectTrIdToFulfillmentIdsMap",
+  "States": {
+    "SelectTrIdToFulfillmentIdsMap": {
+      "Comment": "Look up the fulfillment ids owned by these trIds from the trIdToFulfillmentIdsMap table",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "trIdToFulfillmentIdsMap",
+            "predicates": [
+              {
+                "operands.$": "States.Array('id', $.trIds)",
+                "type": "IN"
+              }
+            ],
+            "type": ""
+          }
+        ]
+      },
+      "ResultPath": "$.trIdMapResult",
+      "Resource": "rabbit:Select",
+      "Next": "CheckTrIdMapExists"
+    },
+    "CheckTrIdMapExists": {
+      "Comment": "Verify at least one trId maps to at least one fulfillment id",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.trIdMapResult.records[0].data[0].value[0]",
+          "IsPresent": true,
+          "Next": "ExtractFulfillmentIds"
+        }
+      ],
+      "Default": "ExitNoFulfillments"
+    },
+    "ExtractFulfillmentIds": {
+      "Comment": "Flatten the fulfillment ids owned by these trIds",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillmentIds.$": "$.trIdMapResult.records[0].data[*].value[*]"
+      },
+      "ResultPath": "$.extracted",
+      "Next": "SelectFulfillments"
+    },
+    "SelectFulfillments": {
+      "Comment": "Fetch the full fulfillment records for the owned fulfillment ids",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "fulfillment",
+            "predicates": [
+              {
+                "operands.$": "States.Array('id', $.extracted.fulfillmentIds)",
+                "type": "IN"
+              }
+            ],
+            "type": ""
+          }
+        ]
+      },
+      "ResultPath": "$.fulfillmentsResult",
+      "Resource": "rabbit:Select",
+      "Next": "CheckFulfillmentsExist"
+    },
+    "CheckFulfillmentsExist": {
+      "Comment": "Verify fulfillment data exists in the datastore",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fulfillmentsResult.records[0].data[0].id",
+          "IsPresent": true,
+          "Next": "CaptureCurrentFulfillments"
+        }
+      ],
+      "Default": "ExitNoFulfillments"
+    },
+    "CaptureCurrentFulfillments": {
+      "Comment": "Keep the current (pre-reset) fulfillments to diff against during upsert",
+      "Type": "Pass",
+      "InputPath": "$.fulfillmentsResult.records[0].data",
+      "ResultPath": "$.currentFulfillments",
+      "Next": "PrepareRestoreInput"
+    },
+    "PrepareRestoreInput": {
+      "Comment": "Wrap the current fulfillments as the intrinsic input { fulfillments: [...] }",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillments.$": "$.currentFulfillments"
+      },
+      "ResultPath": "$.restoreInput",
+      "Next": "RestoreFulfillments"
+    },
+    "RestoreFulfillments": {
+      "Comment": "Reset delivery fulfillments to NOT_STARTED / NONE / null completionStatus; non-delivery fulfillments are returned unchanged",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillments.$": "Rabbit.Task('rabbit:onroad:RestoreFulfillmentsToPending', $.restoreInput)"
+      },
+      "ResultPath": "$.restored",
+      "Next": "UpsertFulfillments"
+    },
+    "UpsertFulfillments": {
+      "Comment": "Diff and upsert the reset fulfillments back to the datastore",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionUpsertDataStateMachine",
+        "stateMachineInput": {
+          "modelKey": "id",
+          "table": "fulfillment",
+          "currentModels.$": "$.currentFulfillments",
+          "updatedModels.$": "$.restored.fulfillments"
+        }
+      },
+      "ResultPath": "$.upsertResult",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "ExitWithoutError"
+    },
+    "ExitNoFulfillments": {
+      "Comment": "No fulfillment data found for any of these trIds - nothing to restore",
+      "Type": "Pass",
+      "Parameters": {
+        "result": false
+      },
+      "End": true
+    },
+    "ExitWithoutError": {
+      "Comment": "Restore complete",
+      "Type": "Pass",
+      "Parameters": {
+        "result": true
+      },
+      "End": true
+    }
+  }
+}

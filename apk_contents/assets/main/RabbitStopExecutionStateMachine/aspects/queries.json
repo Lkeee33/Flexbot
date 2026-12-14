@@ -1,0 +1,203 @@
+{
+  "queries": [
+    {
+      "name": "FetchFulfillmentDependencies",
+      "query": {
+          "queries": [
+              {
+                 "table" : "fulfillment",
+                 "modifiers": ["DISTINCT"],
+                 "predicates": [{
+                     "operands.$": ["id", "$.models.fulfillments[*].dependencies[?(@.type == 'FULFILLMENT')].id"],
+                     "type": "IN"
+                  }],
+                  "type": ""
+               }
+            ]
+         }
+    },
+    {
+      "name": "ReadAllDataForStop",
+      "query": {
+        "queries": [
+          {
+            "table" : "fulfillment",
+            "predicates": [{
+              "operands.$": ["stopId", "$.stopId"],
+              "type": "eq"
+            }],
+            "type": ""
+          },
+          {
+            "table" : "substop",
+            "predicates": [{
+              "operands.$": ["stopId", "$.stopId"],
+              "type": "eq"
+            }],
+            "type": ""
+          },
+          {
+            "table" : "stop",
+            "predicates": [{
+              "operands.$": ["id", "$.stopId"],
+              "type": "eq"
+            }],
+            "type": ""
+          },
+          {
+            "table" : "package",
+            "modifiers": ["DISTINCT"],
+            "fields": [
+                "package.*"
+             ],
+            "joinClauses": [{
+              "joinOperator": "in",
+              "table": "fulfillment",
+              "joinConstraint": [
+                {
+                  "complexExpression.$": "States.Format('externalRefId = package.id AND stopId = \\'{}\\'', $.stopId)"
+                }
+              ]
+	        }],
+            "type": ""
+          },
+          {
+            "table" : "container",
+            "modifiers": ["DISTINCT"],
+            "fields": [
+                "container.*"
+             ],
+            "joinClauses": [{
+              "joinOperator": "in",
+              "table": "fulfillment",
+              "joinConstraint": [
+                {
+                      "complexExpression.$": "States.Format('externalRefId = container.id AND stopId = \\'{}\\'', $.stopId)"
+                }
+              ]
+	        }],
+            "type": ""
+          },
+          {
+            "table" : "address",
+            "modifiers": ["DISTINCT"],
+            "fields": [
+                "address.*"
+             ],
+            "joinClauses": [
+              {
+                "joinOperator": "lo",
+                "table": "substop",
+                "joinConstraint": [
+                   {
+                        "complexExpression.$": "States.Format('address.id = substop.addressId AND substop.stopId = \\'{}\\'', $.stopId)"
+                   }
+                 ]
+              },
+              {
+                "joinOperator": "lo",
+                "table": "stop",
+                "joinConstraint": [
+                   {
+                        "complexExpression.$": "States.Format('address.id = stop.addressId AND stop.id = \\'{}\\'', $.stopId)"
+                   }
+                 ]
+              }
+            ],
+            "predicates": [
+              {
+                  "operands": ["substop.id"],
+                  "type": "is_not_null"
+              },
+              {
+                  "operands": ["stop.id"],
+                  "type": "is_not_null"
+              }
+            ],
+            "type": "or"
+          },
+          {
+            "table" : "workflowConstruct",
+            "modifiers": ["DISTINCT"],
+            "fields": [
+                "workflowConstruct.*"
+             ],
+            "joinClauses": [
+              {
+                "joinOperator": "lo",
+                "table": "fulfillment",
+                "joinConstraint": [
+                   {
+                        "complexExpression.$": "States.Format('workflowConstruct.targetId = fulfillment.id AND workflowConstruct.targetType = \\'FULFILLMENT\\' AND fulfillment.stopId = \\'{}\\'', $.stopId)"
+                   }
+                 ]
+              },
+              {
+                "joinOperator": "lo",
+                "table": "stop",
+                "joinConstraint": [
+                   {
+                        "complexExpression.$": "States.Format('workflowConstruct.targetId = stop.id AND workflowConstruct.targetType = \\'STOP\\' AND stop.id = \\'{}\\'', $.stopId)"
+                   }
+                 ]
+              },
+              {
+                "joinOperator": "lo",
+                "table": "substop",
+                "joinConstraint": [
+                   {
+                       "complexExpression.$": "States.Format('workflowConstruct.targetId = substop.id AND workflowConstruct.targetType = \\'SUBSTOP\\' AND substop.stopId = \\'{}\\'', $.stopId)"
+                   }
+                 ]
+              },
+              {
+                "joinOperator": "lo",
+                "table": "address",
+                "joinConstraint": [
+                   {
+                       "complexExpression.$": "States.Format('workflowConstruct.targetId = address.id AND workflowConstruct.targetType = \\'ADDRESS\\' AND address.id IN ( SELECT substop.addressId FROM substop WHERE substop.stopId = \\'{}\\' UNION SELECT stop.addressId FROM stop WHERE stop.id = \\'{}\\')', $.stopId, $.stopId)"
+                   }
+                 ]
+              },
+              {
+                "joinOperator": "lo",
+                "table": "package",
+                "joinConstraint": [
+                   {
+                       "complexExpression.$": "States.Format('workflowConstruct.targetId = package.id AND workflowConstruct.targetType = \\'PACKAGE\\' AND package.id IN ( SELECT fulfillment.externalRefId FROM fulfillment WHERE fulfillment.stopId = \\'{}\\')', $.stopId)"
+                   }
+                 ]
+              }
+            ],
+            "predicates": [
+              {
+                  "operands": ["fulfillment.id"],
+                  "type": "is_not_null"
+              },
+              {
+                  "operands": ["stop.id"],
+                  "type": "is_not_null"
+              },
+              {
+                  "operands": ["substop.id"],
+                  "type": "is_not_null"
+              },
+              {
+                  "operands": ["address.id"],
+                  "type": "is_not_null"
+              },
+              {
+                  "operands": ["package.id"],
+                  "type": "is_not_null"
+              }
+            ],
+            "type": "or"
+          },
+          {
+            "table" : "dependencyStatusReasonMap"
+          }
+        ]
+      }
+    }
+  ]
+}

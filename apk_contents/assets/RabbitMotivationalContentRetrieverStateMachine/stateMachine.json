@@ -1,0 +1,304 @@
+{
+    "StartAt": "RetrieveDataModelForCurrentSession",
+    "States": {
+        "RetrieveDataModelForCurrentSession": {
+          "Comment": "Retrieves the data model for the current session which matches the mid route screen type",
+          "Type": "Task",
+          "Parameters": {
+              "queries": [
+                  {
+                      "table": "MotivationalContentModel",
+                      "predicates": [
+                          {
+                              "operands.$": "States.Array('id', $.currentSessionIdByScreenType)",
+                              "type": "eq"
+                          }
+                      ],
+                      "type": ""
+                  }
+              ]
+          },
+          "Resource": "rabbit:Select",
+          "ResultPath": "$.storedSessionDataModel",
+          "Next": "DoesDataModelExistForCurrentSession",
+          "Catch": [
+            {
+              "ErrorEquals": [
+                "no such table: MotivationalContentModel (code: 1)"
+              ],
+              "ResultPath": "$.garbage",
+              "Next": "ExitWithoutContent"
+            }
+          ]
+        },
+        "DoesDataModelExistForCurrentSession": {
+            "Comment": "Checks if the data fetched for the currentSessionId and deviceScreen isn't empty. If it is empty, we exit the state machine.",
+            "Type": "Choice",
+            "Choices": [
+                {
+                  "And": [
+                    {
+                      "Variable": "$.storedSessionDataModel.records",
+                      "IsPresent": true
+                    },
+                    {
+                      "Variable": "$.storedSessionDataModel.records",
+                      "IsNull": false
+                    },
+                    {
+                      "Variable": "$.storedSessionDataModel.records.length()",
+                      "NumericGreaterThan": 0
+                    },
+                    {
+                      "Variable": "$.storedSessionDataModel.records[0].data",
+                      "IsPresent": true
+                    },
+                    {
+                      "Variable": "$.storedSessionDataModel.records[0].data",
+                      "IsNull": false
+                    },
+                    {
+                      "Variable": "$.storedSessionDataModel.records[0].data.length()",
+                      "NumericGreaterThan": 0
+                    },
+                    {
+                      "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+                      "IsPresent": true
+                    },
+                    {
+                      "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+                      "IsNull": false
+                    },
+                    {
+                      "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements.length()",
+                      "NumericGreaterThan": 0
+                    }
+                  ],
+                  "Next": "RecordMetric.DoesDataModelExistForCurrentSession.Success"
+                }
+            ],
+            "Default": "RecordMetric.DoesDataModelExistForCurrentSession.Failure"
+        },
+        "RecordMetric.DoesDataModelExistForCurrentSession.Failure": {
+            "Type": "Task",
+            "Comment": "Record metric for no data available in the data store. So, we will exit right after recording this metric",
+            "Parameters": {
+              "events": [
+                {
+                  "eventName": "state_launched",
+                  "attributes": {
+                    "STATE_MACHINE_NAME": "RabbitMotivationalContentRetrieverStateMachine",
+                    "STATE_NAME": "DoesDataModelExistForCurrentSession",
+                    "WORKFLOW_TYPE": "TransporterMotivation",
+                    "SUBTYPE.$": "$.deviceScreen"
+                  },
+                  "metrics": {
+                    "SUCCESS": 0.0
+                  }
+                }
+              ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "ExitWithoutContent"
+          },
+        "RecordMetric.DoesDataModelExistForCurrentSession.Success": {
+            "Type": "Task",
+            "Comment": "Record metric for data available in the data store but yet to validate whether we can return the content out of the state machine",
+            "Parameters": {
+              "events": [
+                {
+                  "eventName": "state_launched",
+                  "attributes": {
+                    "STATE_MACHINE_NAME": "RabbitMotivationalContentRetrieverStateMachine",
+                    "STATE_NAME": "DoesDataModelExistForCurrentSession",
+                    "WORKFLOW_TYPE": "TransporterMotivation",
+                    "SUBTYPE.$": "$.deviceScreen"
+                  },
+                  "metrics": {
+                    "SUCCESS": 1.0
+                  }
+                }
+              ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "ValidateConditions"
+          },
+        "ValidateConditions": {
+          "Comment": "Perform fetch and validate conditions given by the stored data model",
+          "Type": "Task",
+          "Resource": "rabbit:transporterMotivation:ValidateConditions",
+          "Parameters": {
+            "dataModel.$": "$.storedSessionDataModel.records[0].data[0].dataModel",
+            "hasCompetingContent.$": "$.hasCompetingContent"
+          },
+          "ResultPath": "$.validationResult",
+          "Next": "ShouldUpdateDataModelForCurrentSession"
+        },
+        "ShouldUpdateDataModelForCurrentSession": {
+            "Comment": "Check if the data model needs to be updated in the data base",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.validationResult.shouldUpdateDataModel",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.validationResult.shouldUpdateDataModel",
+                            "IsNull": false
+                        },
+                        {
+                            "Variable": "$.validationResult.shouldUpdateDataModel",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "AssignUpdatedDataModelForCurrentSession"
+                }
+            ],
+            "Default": "ShouldReturnMotivationalContent"
+        },
+        "AssignUpdatedDataModelForCurrentSession": {
+          "Comment": "Assign updated data model before returning content to ensure SM contains up-to-date data",
+          "Type": "Task",
+          "Parameters": {
+            "records": [
+              {
+                "metadata": {
+                  "table": "MotivationalContentModel"
+                },
+                "data": [
+                  {
+                    "id.$": "$.currentSessionIdByScreenType",
+                    "dataModel.$": "$.validationResult.updatedDataModel",
+                    "screenType.$": "$.deviceScreen"
+                  }
+                ]
+              }
+            ]
+          },
+          "Resource": "rabbit:Upsert",
+          "ResultPath": "$.garbage",
+          "Next": "ShouldReturnMotivationalContent"
+        },
+        "ShouldReturnMotivationalContent": {
+          "Comment": "Check if content should be returned based on validation result",
+          "Type": "Choice",
+          "Choices": [
+              {
+                  "And": [
+                      {
+                          "Variable": "$.validationResult.dataModelToReturn",
+                          "IsPresent": true
+                      },
+                      {
+                          "Variable": "$.validationResult.dataModelToReturn",
+                          "IsNull": false
+                      },
+                      {
+                          "Variable": "$.validationResult.dataModelToReturn.screenElements",
+                          "IsPresent": true
+                      },
+                      {
+                          "Variable": "$.validationResult.dataModelToReturn.screenElements",
+                          "IsNull": false
+                      },
+                      {
+                          "Variable": "$.validationResult.dataModelToReturn.screenElements.length()",
+                          "NumericGreaterThan": 0
+                      }
+                  ],
+                  "Next": "SendAcknowledgement"
+              }
+          ],
+          "Default": "RecordMetric.Retriever.Failure"
+        },
+        "SendAcknowledgement": {
+          "Comment": "This task publishes a message to the backend to indicate that a specific transporter motivation content will be returned.",
+          "Type": "Task",
+          "Resource": "rabbit:MessageBusPublishMessage",
+          "Parameters": {
+            "topic": "CardDisplayAcknowledgement-FromRabbit",
+            "timeoutMs": 30000,
+            "maxRetries": 2,
+            "messageContent": {
+              "sessionId.$": "$.currentSessionId",
+              "screenType.$": "$.deviceScreen",
+              "contentTypes.$": "$.validationResult.presentedContentTypes"
+            }
+          },
+          "ResultPath": "$.garbage",
+          "Next": "RecordMetric.Retriever.Success"
+        },
+        "RecordMetric.Retriever.Failure": {
+            "Type": "Task",
+            "Comment": "Record metric for when the retriever state machine doesn't have content to return due to conditions not being valid",
+            "Parameters": {
+              "events": [
+                {
+                  "eventName": "state_launched",
+                  "attributes": {
+                    "STATE_MACHINE_NAME": "RabbitMotivationalContentRetrieverStateMachine",
+                    "STATE_NAME": "ShouldReturnMotivationalContent",
+                    "WORKFLOW_TYPE": "TransporterMotivation",
+                    "SUBTYPE.$": "$.deviceScreen"
+                  },
+                  "metrics": {
+                    "SUCCESS": 0.0
+                  }
+                }
+              ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "ExitWithoutContent"
+          },
+        "RecordMetric.Retriever.Success": {
+            "Type": "Task",
+            "Comment": "Record metric for when the retriever state machine has content to return",
+            "Parameters": {
+              "events": [
+                {
+                  "eventName": "state_launched",
+                  "attributes": {
+                    "STATE_MACHINE_NAME": "RabbitMotivationalContentRetrieverStateMachine",
+                    "STATE_NAME": "ShouldReturnMotivationalContent",
+                    "WORKFLOW_TYPE": "TransporterMotivation",
+                    "SUBTYPE.$": "$.deviceScreen"
+                  },
+                  "metrics": {
+                    "SUCCESS": 1.0
+                  }
+                }
+              ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "ReturnMotivationalContentIfAny"
+          },
+        "ReturnMotivationalContentIfAny": {
+          "Comment": "Return the data model for content presentation",
+          "Type": "Pass",
+          "Parameters": {
+            "screenElements.$": "$.validationResult.dataModelToReturn.screenElements",
+            "isContentAvailable": true,
+            "screenType.$": "$.deviceScreen",
+            "version.$": "$.validationResult.dataModelToReturn.version",
+            "stopPercentage.$": "$.validationResult.dataModelToReturn.stopPercentage"
+          },
+          "End": true
+        },
+        "ExitWithoutContent": {
+          "Comment": "Return the data model for mid route content presentation",
+          "Type": "Pass",
+          "Parameters": {
+            "screenElements": null,
+            "isContentAvailable": false,
+            "screenType.$": "$.deviceScreen"
+          },
+          "End": true
+        }
+    }
+}

@@ -1,0 +1,100 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "states": [
+          "DequeueMessageBusMessages",
+          "FetchStandingDocumentFromQueue",
+          "FetchAchievementsDocumentFromQueue",
+          "FetchRewardsDocumentFromQueue",
+          "FetchBenefitProvidersFromQueue",
+          "FetchPromotionsV2FromQueue",
+          "FetchPromotionsFromQueue",
+          "FetchConfigsFromQueue",
+          "ChallengesHome",
+          "ChallengesV2Home",
+          "PromotionV2Details",
+          "ActivityHub"
+        ]
+      }
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:OverrideState",
+      "Extension": {
+        "states": ["ActivityHub"],
+        "predicate": {
+          "Variable": "$.directStartMode",
+          "StringEquals": "rewards"
+        }
+      },
+      "Parameters": {
+        "workflowType": "rewards"
+      }
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:OverrideState",
+      "Extension": {
+        "states": ["ActivityHub"],
+        "predicate": {
+          "Variable": "$.directStartMode",
+          "StringEquals": "standings"
+        }
+      },
+      "Parameters": {
+        "workflowType": "standings"
+      }
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:OverrideState",
+      "Extension": {
+        "states": ["ActivityHub"],
+        "predicate": {
+          "Variable": "$.directStartMode",
+          "StringEquals": "challenges"
+        }
+      },
+      "Parameters": {
+        "workflowType": "challenges"
+      }
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:OverrideState",
+      "Extension": {
+        "states": ["ActivityHub"],
+        "predicate": {
+          "Variable": "$.directStartMode",
+          "StringEquals": "challengesV2"
+        }
+      },
+      "Parameters": {
+        "workflowType": "challengesV2"
+      }
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:OverrideState",
+      "Extension": {
+        "states": ["ActivityHub"],
+        "predicate": {
+          "Variable": "$.directStartMode",
+          "StringEquals": "compliments"
+        }
+      },
+      "Parameters": {
+        "workflowType": "compliments"
+      }
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "PerformanceInsights",
+      "Style": "Modal",
+      "Priority": "0.0"
+    }
+  ]
+}

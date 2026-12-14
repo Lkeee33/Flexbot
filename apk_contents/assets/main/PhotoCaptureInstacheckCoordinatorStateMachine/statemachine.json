@@ -1,0 +1,85 @@
+{
+    "StartAt": "InjectMLPhotoFeedbackEnabled",
+    "Comment": "Launches PhotoCaptureStateMachine and InstacheckLoadModelStateMachine in parallel so the ML model is ready by the time the image is captured. Hardcodes ML feedback flags so callers don't need to opt in — using this coordinator is the opt-in.",
+    "States": {
+        "InjectMLPhotoFeedbackEnabled": {
+            "Type": "Pass",
+            "Comment": "Hardcode isMLPhotoFeedbackEnabled=true into the input forwarded to PhotoCaptureStateMachine. PhotoCaptureStateMachine still gates on this flag so native callers (LaunchReusablePhotoCaptureActivity) can opt out.",
+            "Result": true,
+            "ResultPath": "$.isMLPhotoFeedbackEnabled",
+            "Next": "LaunchPhotoCaptureAndLoadInstacheckModel"
+        },
+        "LaunchPhotoCaptureAndLoadInstacheckModel": {
+            "Type": "Parallel",
+            "Comment": "Runs RPC photo capture UI flow with Instacheck load model in background",
+            "ResultPath": "$.parallelStateResult",
+            "Next": "CleanUpInstacheckModel",
+            "Branches": [
+                {
+                    "StartAt": "LaunchPhotoCapture",
+                    "Comment": "RPC photo capture UI flow branch",
+                    "States": {
+                        "LaunchPhotoCapture": {
+                            "Type": "Task",
+                            "Parameters": {
+                                "stateMachineName": "PhotoCaptureStateMachine",
+                                "stateMachineInput.$": "$"
+                            },
+                            "ResultPath": "$.workflowResult",
+                            "Resource": "rabbit:platform:StateMachineLaunchTask",
+                            "End": true
+                        }
+                    }
+                },
+                {
+                    "StartAt": "LaunchInstacheckLoadModel",
+                    "Comment": "Instacheck ML model load branch. isBodhiModelEnabled is hardcoded true since using this coordinator implies ML feedback is enabled.",
+                    "States": {
+                        "LaunchInstacheckLoadModel": {
+                            "Type": "Task",
+                            "Parameters": {
+                                "stateMachineName": "InstacheckLoadModelStateMachine",
+                                "stateMachineInput": {
+                                    "featureFlags": {
+                                        "isBodhiModelEnabled": true
+                                    },
+                                    "stopId.$": "$.stopId",
+                                    "source.$": "$.rpcWorkflowType"
+                                },
+                                "launchInBackground": true
+                            },
+                            "ResultPath": "$.unused",
+                            "Resource": "rabbit:platform:StateMachineLaunchTask",
+                            "End": true
+                        }
+                    }
+                }
+            ]
+        },
+        "CleanUpInstacheckModel": {
+            "Type": "Task",
+            "Comment": "Release the Bodhi model now that capture is complete. Inference runs inside PhotoCaptureStateMachine, i.e. inside the Parallel above, so the model is done being used by the time we get here. Release is best-effort: the Catch keeps a failure here from discarding a photo the driver already captured. Its ResultPath must not be $.parallelStateResult, or the error payload would overwrite the captured result that ForwardResult reads.",
+            "Parameters": {
+                "stopId.$": "$.stopId"
+            },
+            "Resource": "rabbit:instacheck:EgregiousDeliveryCleanUpModelTask",
+            "ResultPath": "$.unused",
+            "Catch": [
+                {
+                    "ErrorEquals": ["States.ALL"],
+                    "ResultPath": "$.cleanUpError",
+                    "Next": "ForwardResult"
+                }
+            ],
+            "Next": "ForwardResult"
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "Parameters": {
+                "workflowResult.$": "$.parallelStateResult[0].workflowResult"
+            },
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

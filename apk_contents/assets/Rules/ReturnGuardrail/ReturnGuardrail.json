@@ -1,0 +1,31 @@
+[
+    {
+        "name": "RETURN_GUARDRAIL",
+        "version": "1.0",
+        "conditions": {
+            "operator": "AND",
+            "conditions": [
+                {
+                    "valuePath": "{$.selectedReasonCode}",
+                    "operand": "IN",
+                    "thresholdPath": "$.transporterInputs.return_guardrail.eligibleReasonCodes",
+                    "defaultThreshold": "[\"MISSING\", \"DAMAGED\", \"NOT_WANTED\", \"INCORRECT_ITEMS\", \"PRODUCT_DAMAGE\"]"
+                },
+                {
+                    "valuePath": "{$.reasonCodeUsageCount}",
+                    "operand": "GREATER_THAN_OR_EQUALS",
+                    "thresholdPath": "$.transporterInputs.return_guardrail.thresholds.{$.selectedReasonCode}",
+                    "defaultThreshold": "3"
+                }
+            ]
+        },
+        "action": {
+            "type": "RETURN_GUARDRAIL_SDS_FRICTION"
+        },
+        "ruleMetadata": {
+            "countries": ["ALL"],
+            "businessTypes": ["ALL"],
+            "transporterTypes": ["ALL"]
+        }
+    }
+]

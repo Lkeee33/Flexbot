@@ -1,0 +1,498 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": true
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "Je bent gearriveerd op de {nth} bestemming.",
+                "upcoming": "Je bent gearriveerd op de {nth} bestemming."
+            },
+            "left": {
+                "default": "Je bent gearriveerd. De {nth} bestemming bevindt zich links.",
+                "upcoming": "Je bent gearriveerd. De {nth} bestemming bevindt zich links."
+            },
+            "right": {
+                "default": "Je bent gearriveerd. De {nth} bestemming bevindt zich rechts.",
+                "upcoming": "Je bent gearriveerd. De {nth} bestemming bevindt zich rechts."
+            },
+            "sharp left": {
+                "default": "Je bent gearriveerd. De {nth} bestemming bevindt zich links.",
+                "upcoming": "Je bent gearriveerd. De {nth} bestemming bevindt zich links."
+            },
+            "sharp right": {
+                "default": "Je bent gearriveerd. De {nth} bestemming bevindt zich rechts.",
+                "upcoming": "Je bent gearriveerd. De {nth} bestemming bevindt zich rechts."
+            },
+            "slight left": {
+                "default": "Je bent gearriveerd. De {nth} bestemming bevindt zich links.",
+                "upcoming": "Je bent gearriveerd. De {nth} bestemming bevindt zich links."
+            },
+            "slight right": {
+                "default": "Je bent gearriveerd. De {nth} bestemming bevindt zich rechts.",
+                "upcoming": "Je bent gearriveerd. De {nth} bestemming bevindt zich rechts."
+            },
+            "straight": {
+                "default": "Je bent gearriveerd. De {nth} bestemming bevindt zich voor je.",
+                "upcoming": "Je bent gearriveerd. De {nth} bestemming bevindt zich voor je."
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "oost",
+                "north": "noord",
+                "northeast": "noordoost",
+                "northwest": "noordwest",
+                "south": "zuid",
+                "southeast": "zuidoost",
+                "southwest": "zuidwest",
+                "west": "west"
+            },
+            "lanes": {
+                "ox": "Links aanhouden",
+                "oxo": "Links of rechts blijven",
+                "xo": "Rechts aanhouden",
+                "xox": "In het midden blijven"
+            },
+            "modifier": {
+                "left": "links",
+                "right": "rechts",
+                "sharp left": "linksaf",
+                "sharp right": "rechtsaf",
+                "slight left": "links",
+                "slight right": "rechts",
+                "straight": "rechtdoor",
+                "uturn": "omkeren"
+            },
+            "ordinalize": {
+                "1": "1e",
+                "10": "10e",
+                "2": "2e",
+                "3": "3e",
+                "4": "4e",
+                "5": "5e",
+                "6": "6e",
+                "7": "7e",
+                "8": "8e",
+                "9": "9e"
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "Ga {modifier}",
+                "destination": "Ga {modifier} richting {destination}",
+                "exit": "Ga {modifier} naar {way_name}",
+                "name": "Ga {modifier} naar {way_name}"
+            },
+            "sharp left": {
+                "default": "Linksaf",
+                "destination": "Linksaf richting {destination}",
+                "name": "Make a sharp left to stay on {way_name}"
+            },
+            "sharp right": {
+                "default": "Rechtsaf",
+                "destination": "Rechtsaf richting {destination}",
+                "name": "Make a sharp right to stay on {way_name}"
+            },
+            "slight left": {
+                "default": "Links aanhouden",
+                "destination": "Links aanhouden richting {destination}",
+                "name": "Links aanhouden naar {way_name}"
+            },
+            "slight right": {
+                "default": "Rechts aanhouden",
+                "destination": "Rechts aanhouden richting {destination}",
+                "name": "Rechts aanhouden naar {way_name}"
+            },
+            "straight": {
+                "default": "Ga rechtdoor",
+                "destination": "Ga rechtdoor richting {destination}",
+                "distance": "Continue straight for {distance}",
+                "name": "Ga rechtdoor naar {way_name}",
+                "namedistance": "Continue on {way_name} for {distance}"
+            },
+            "uturn": {
+                "default": "Keer om",
+                "destination": "Keer om richting {destination}",
+                "name": "Keer om naar {way_name}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "Vertrek in {direction}elijke richting",
+                "name": "Neem {way_name} in {direction}elijke richting",
+                "namedistance": "Head {direction} on {way_name} for {distance}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "Ga {modifier}",
+                "destination": "Ga {modifier} richting {destination}",
+                "name": "Ga {modifier} naar {way_name}"
+            },
+            "straight": {
+                "default": "Ga in de aangegeven richting",
+                "destination": "Ga richting {destination}",
+                "name": "Ga naar {way_name}"
+            },
+            "uturn": {
+                "default": "Keer om",
+                "destination": "Keer om richting {destination}",
+                "name": "Keer om naar {way_name}"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "Ga {modifier}",
+                "destination": "Ga {modifier} richting {destination}",
+                "name": "Ga {modifier} naar {way_name}"
+            },
+            "left": {
+                "default": "Ga linksaf",
+                "destination": "Ga linksaf richting {destination}",
+                "name": "Ga linksaf naar {way_name}"
+            },
+            "right": {
+                "default": "Ga rechtsaf",
+                "destination": "Ga rechtsaf richting {destination}",
+                "name": "Ga rechtsaf naar {way_name}"
+            },
+            "straight": {
+                "default": "Ga rechtdoor",
+                "destination": "Ga rechtdoor richting {destination}",
+                "name": "Ga rechtdoor naar {way_name}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "Ga {modifier}",
+                "destination": "Ga {modifier} richting {destination}",
+                "name": "Ga {modifier} naar {way_name}"
+            },
+            "left": {
+                "default": "Ga linksaf",
+                "destination": "Ga linksaf richting {destination}",
+                "name": "Ga linksaf naar {way_name}"
+            },
+            "right": {
+                "default": "Ga rechtsaf",
+                "destination": "Ga rechtsaf richting {destination}",
+                "name": "Ga rechtsaf naar {way_name}"
+            },
+            "straight": {
+                "default": "Ga rechtdoor",
+                "destination": "Ga rechtdoor richting {destination}",
+                "name": "Ga rechtdoor naar {way_name}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "Ga {modifier} op de splitsing",
+                "destination": "Ga {modifier} op de splitsing richting {destination}",
+                "name": "Ga {modifier} op de splitsing naar {way_name}"
+            },
+            "sharp left": {
+                "default": "Linksaf op de splitsing",
+                "destination": "Linksaf op de splitsing richting {destination}",
+                "name": "Linksaf op de splitsing naar {way_name}"
+            },
+            "sharp right": {
+                "default": "Rechtsaf op de splitsing",
+                "destination": "Rechtsaf op de splitsing richting {destination}",
+                "name": "Rechtsaf op de splitsing naar {way_name}"
+            },
+            "slight left": {
+                "default": "Links aanhouden op de splitsing",
+                "destination": "Links aanhouden op de splitsing richting {destination}",
+                "name": "Links aanhouden op de splitsing naar {way_name}"
+            },
+            "slight right": {
+                "default": "Rechts aanhouden op de splitsing",
+                "destination": "Rechts aanhouden op de splitsing richting {destination}",
+                "name": "Rechts aanhouden op de splitsing naar {way_name}"
+            },
+            "uturn": {
+                "default": "Keer om",
+                "destination": "Keer om richting {destination}",
+                "name": "Keer om naar {way_name}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "Bij de splitsing {modifier}",
+                "destination": "Bij de splitsing {modifier} richting {destination}",
+                "name": "Bij de splitsing {modifier} naar {way_name}"
+            },
+            "sharp left": {
+                "default": "Bij de splitsing linksaf",
+                "destination": "Bij de splitsing linksaf richting {destination}",
+                "name": "Bij de splitsing linksaf naar {way_name}"
+            },
+            "sharp right": {
+                "default": "Bij de splitsing rechtsaf",
+                "destination": "Bij de splitsing rechtsaf richting {destination}",
+                "name": "Bij de splitsing rechtsaf naar {way_name}"
+            },
+            "slight left": {
+                "default": "Bij de splitsing links aanhouden",
+                "destination": "Bij de splitsing links aanhouden richting {destination}",
+                "name": "Bij de splitsing links aanhouden naar {way_name}"
+            },
+            "slight right": {
+                "default": "Bij de splitsing rechts aanhouden",
+                "destination": "Bij de splitsing rechts aanhouden richting {destination}",
+                "name": "Bij de splitsing rechts aanhouden naar {way_name}"
+            },
+            "straight": {
+                "default": "Bij de splitsing rechtdoor",
+                "destination": "Bij de splitsing rechtdoor richting {destination}",
+                "name": "Bij de splitsing rechtdoor naar {way_name}"
+            },
+            "uturn": {
+                "default": "Keer om",
+                "destination": "Keer om richting {destination}",
+                "name": "Keer om naar {way_name}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "Neem het veer",
+                "destination": "Neem het veer naar {destination}",
+                "name": "Neem het veer {way_name}"
+            }
+        },
+        "new name": {
+            "default": {
+                "default": "Ga {modifier}",
+                "destination": "Ga {modifier} richting {destination}",
+                "name": "Ga {modifier} naar {way_name}"
+            },
+            "sharp left": {
+                "default": "Linksaf",
+                "destination": "Linksaf richting {destination}",
+                "name": "Linksaf naar {way_name}"
+            },
+            "sharp right": {
+                "default": "Rechtsaf",
+                "destination": "Rechtsaf richting {destination}",
+                "name": "Rechtsaf naar {way_name}"
+            },
+            "slight left": {
+                "default": "Links aanhouden",
+                "destination": "Links aanhouden richting {destination}",
+                "name": "Links aanhouden naar {way_name}"
+            },
+            "slight right": {
+                "default": "Rechts aanhouden",
+                "destination": "Rechts aanhouden richting {destination}",
+                "name": "Rechts aanhouden naar {way_name}"
+            },
+            "straight": {
+                "default": "Ga in de aangegeven richting",
+                "destination": "Ga rechtdoor richting {destination}",
+                "name": "Ga rechtdoor naar {way_name}"
+            },
+            "uturn": {
+                "default": "Keer om",
+                "destination": "Keer om richting {destination}",
+                "name": "Keer om naar {way_name}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "Ga {modifier}",
+                "destination": "Ga {modifier} richting {destination}",
+                "name": "Ga {modifier} naar {way_name}"
+            },
+            "uturn": {
+                "default": "Keer om",
+                "destination": "Keer om richting {destination}",
+                "name": "Keer om naar {way_name}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "Neem de afrit",
+                "destination": "Neem de afrit richting {destination}",
+                "exit": "Take exit {exit}",
+                "exit_destination": "Take exit {exit} towards {destination}",
+                "name": "Neem de afrit naar {way_name}"
+            },
+            "left": {
+                "default": "Neem de afrit links",
+                "destination": "Neem de afrit links richting {destination}",
+                "exit": "Take exit {exit} on the left",
+                "exit_destination": "Take exit {exit} on the left towards {destination}",
+                "name": "Neem de afrit links naar {way_name}"
+            },
+            "right": {
+                "default": "Neem de afrit rechts",
+                "destination": "Neem de afrit rechts richting {destination}",
+                "exit": "Take exit {exit} on the right",
+                "exit_destination": "Take exit {exit} on the right towards {destination}",
+                "name": "Neem de afrit rechts naar {way_name}"
+            },
+            "sharp left": {
+                "default": "Neem de afrit links",
+                "destination": "Neem de afrit links richting {destination}",
+                "exit": "Take exit {exit} on the left",
+                "exit_destination": "Take exit {exit} on the left towards {destination}",
+                "name": "Neem de afrit links naar {way_name}"
+            },
+            "sharp right": {
+                "default": "Neem de afrit rechts",
+                "destination": "Neem de afrit rechts richting {destination}",
+                "exit": "Take exit {exit} on the right",
+                "exit_destination": "Take exit {exit} on the right towards {destination}",
+                "name": "Neem de afrit rechts naar {way_name}"
+            },
+            "slight left": {
+                "default": "Neem de afrit links",
+                "destination": "Neem de afrit links richting {destination}",
+                "exit": "Take exit {exit} on the left",
+                "exit_destination": "Take exit {exit} on the left towards {destination}",
+                "name": "Neem de afrit links naar {way_name}"
+            },
+            "slight right": {
+                "default": "Neem de afrit rechts",
+                "destination": "Neem de afrit rechts richting {destination}",
+                "exit": "Take exit {exit} on the right",
+                "exit_destination": "Take exit {exit} on the right towards {destination}",
+                "name": "Neem de afrit rechts naar {way_name}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "Neem de oprit",
+                "destination": "Neem de oprit richting {destination}",
+                "name": "Neem de oprit naar {way_name}"
+            },
+            "left": {
+                "default": "Neem de oprit links",
+                "destination": "Neem de oprit links richting {destination}",
+                "name": "Neem de oprit links naar {way_name}"
+            },
+            "right": {
+                "default": "Neem de oprit rechts",
+                "destination": "Neem de oprit rechts richting {destination}",
+                "name": "Neem de oprit rechts naar {way_name}"
+            },
+            "sharp left": {
+                "default": "Neem de oprit links",
+                "destination": "Neem de oprit links richting {destination}",
+                "name": "Neem de oprit links naar {way_name}"
+            },
+            "sharp right": {
+                "default": "Neem de oprit rechts",
+                "destination": "Neem de oprit rechts richting {destination}",
+                "name": "Neem de oprit rechts naar {way_name}"
+            },
+            "slight left": {
+                "default": "Neem de oprit links",
+                "destination": "Neem de oprit links richting {destination}",
+                "name": "Neem de oprit links naar {way_name}"
+            },
+            "slight right": {
+                "default": "Neem de oprit rechts",
+                "destination": "Neem de oprit rechts richting {destination}",
+                "name": "Neem de oprit rechts naar {way_name}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name} ({ref})",
+            "one in distance": "In {distance}, {instruction_one}",
+            "two linked": "{instruction_one}, then {instruction_two}",
+            "two linked by distance": "{instruction_one}, then, in {distance}, {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "Ga het knooppunt op",
+                    "destination": "Verlaat het knooppunt richting {destination}",
+                    "name": "Verlaat het knooppunt naar {way_name}"
+                },
+                "exit": {
+                    "default": "Ga het knooppunt op en neem afslag {exit_number}",
+                    "destination": "Ga het knooppunt op en neem afslag {exit_number} richting {destination}",
+                    "name": "Ga het knooppunt op en neem afslag {exit_number} naar {way_name}"
+                },
+                "name": {
+                    "default": "Ga het knooppunt {rotary_name} op",
+                    "destination": "Verlaat het knooppunt {rotary_name} richting {destination}",
+                    "name": "Verlaat het knooppunt {rotary_name} naar {way_name}"
+                },
+                "name_exit": {
+                    "default": "Ga het knooppunt {rotary_name} op en neem afslag {exit_number}",
+                    "destination": "Ga het knooppunt {rotary_name} op en neem afslag {exit_number} richting {destination}",
+                    "name": "Ga het knooppunt {rotary_name} op en neem afslag {exit_number} naar {way_name}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "Ga de rotonde op",
+                    "destination": "Verlaat de rotonde richting {destination}",
+                    "name": "Verlaat de rotonde naar {way_name}"
+                },
+                "exit": {
+                    "default": "Ga de rotonde op en neem afslag {exit_number}",
+                    "destination": "Ga de rotonde op en neem afslag {exit_number} richting {destination}",
+                    "name": "Ga de rotonde op en neem afslag {exit_number} naar {way_name}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "Ga {modifier} op de rotonde",
+                "destination": "Ga {modifier} op de rotonde richting {destination}",
+                "name": "Ga {modifier} op de rotonde naar {way_name}"
+            },
+            "left": {
+                "default": "Ga links op de rotonde",
+                "destination": "Ga links op de rotonde richting {destination}",
+                "name": "Ga links op de rotonde naar {way_name}"
+            },
+            "right": {
+                "default": "Ga rechts op de rotonde",
+                "destination": "Ga rechts op de rotonde richting {destination}",
+                "name": "Ga rechts op de rotonde naar {way_name}"
+            },
+            "straight": {
+                "default": "Rechtdoor op de rotonde",
+                "destination": "Rechtdoor op de rotonde richting {destination}",
+                "name": "Rechtdoor op de rotonde naar {way_name}"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "Ga {modifier}",
+                "destination": "Ga {modifier} richting {destination}",
+                "name": "Ga {modifier} naar {way_name}"
+            },
+            "left": {
+                "default": "Ga linksaf",
+                "destination": "Ga linksaf richting {destination}",
+                "name": "Ga linksaf naar {way_name}"
+            },
+            "right": {
+                "default": "Ga rechtsaf",
+                "destination": "Ga rechtsaf richting {destination}",
+                "name": "Ga rechtsaf naar {way_name}"
+            },
+            "straight": {
+                "default": "Ga rechtdoor",
+                "destination": "Ga rechtdoor richting {destination}",
+                "name": "Ga rechtdoor naar {way_name}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}"
+            },
+            "no_lanes": {
+                "default": "Rechtdoor"
+            }
+        }
+    }
+}

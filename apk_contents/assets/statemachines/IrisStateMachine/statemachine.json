@@ -1,0 +1,141 @@
+{
+  "StartAt": "IsHeadless",
+  "States": {
+    "IsHeadless": {
+      "Comment": "Feedback is headless if no sheets are provided.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.feedbackData.sheets.length()",
+          "NumericEquals": 0,
+          "Next": "LaunchHeadlessFeedback"
+        }
+      ],
+      "Default": "LaunchCollectFeedback"
+    },
+    "LaunchHeadlessFeedback": {
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "HeadlessFeedback",
+        "stateMachineInput.$": "$"
+      },
+      "ResultPath": "$.feedbackResult",
+      "Next": "CheckUserResponded"
+    },
+    "LaunchCollectFeedback": {
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "InputFeedback",
+        "stateMachineInput.$": "$"
+      },
+      "ResultPath": "$.feedbackResult",
+      "Next": "CheckUserResponded"
+    },
+    "CheckUserResponded": {
+      "Comment": "Check to see if the user skipped the survey.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.feedbackResult.message.input.userSkippedSurvey",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.feedbackResult.message.input.userSkippedSurvey",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "Finish"
+        }
+      ],
+      "Default": "LaunchPublishFeedback"
+    },
+    "LaunchPublishFeedback": {
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "PublishFeedback",
+        "stateMachineInput.$": "$"
+      },
+      "ResultPath": "$.feedbackResult",
+      "Next": "CheckIfSubmissionFailed"
+    },
+    "CheckIfSubmissionFailed": {
+      "Comment": "Check to see if the message failed to submit.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.feedbackResult.message.input.unableToSubmit",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.feedbackResult.message.input.unableToSubmit",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "Finish"
+        }
+      ],
+      "Default": "CheckSuppressIdentifier"
+    },
+    "CheckSuppressIdentifier": {
+      "Comment": "Search for the provided identifier in the user's responses.",
+      "Type": "Pass",
+      "InputPath": "$.feedbackResult.message.input.submittedFeedback[?($.suppressConfirmationResponseIdentifier in @.answerIdList)]",
+      "ResultPath": "$.suppressResponse",
+      "Next": "SuppressConfirmationChoice"
+    },
+    "SuppressConfirmationChoice": {
+      "Comment": "Determine whether to show the confirmation toast or not. Checks both UI and Headless flows",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.suppressResponse[0]",
+              "IsPresent": true
+            },
+            {
+              "And": [
+                {
+                  "Variable": "$.feedbackData.sheets.length()",
+                  "NumericEquals": 0
+                },
+                {
+                  "Variable": "$.suppressConfirmationResponseIdentifier",
+                  "IsPresent": true
+                },
+                {
+                  "Variable": "$.suppressConfirmationResponseIdentifier",
+                  "IsNull": false
+                }
+              ]
+            }
+          ],
+          "Next": "Finish"
+        }
+      ],
+      "Default": "LaunchPresentConfirmation"
+    },
+    "LaunchPresentConfirmation": {
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "PresentConfirmation",
+        "stateMachineInput.$": "$"
+      },
+      "ResultPath": "$.presentConfirmationResult",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Pass",
+      "OutputPath": "$.feedbackResult.message",
+      "End": true
+    }
+  }
+}

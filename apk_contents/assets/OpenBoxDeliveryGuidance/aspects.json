@@ -1,0 +1,7 @@
+{
+  "Aspects": [{
+    "Type": "PresentationStyle",
+    "State": "ShowGuidance",
+    "Style": "Modal"
+  }]
+}

@@ -1,0 +1,11 @@
+{
+  "StartAt": "CallCustomer",
+  "States": {
+    "CallCustomer": {
+      "Type": "Task",
+      "InputPath": "$",
+      "Resource": "rabbit:app:CallCustomer",
+      "End": true
+    }
+  }
+}

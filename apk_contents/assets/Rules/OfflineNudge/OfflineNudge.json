@@ -1,0 +1,39 @@
+[
+    {
+        "name": "OFFLINE_NUDGE",
+        "version": "1.0",
+        "conditions": {
+            "operator": "AND",
+            "conditions": [
+                {
+                    "valuePath": "{$.number_of_consecutive_offline_deliveries}",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "$.transporterInputs.number_of_consecutive_offline_deliveries.thresholds.offline_nudge",
+                    "defaultThreshold": "1"
+                },
+                {
+                    "valuePath": "{$.minutes_since_last_offline_nudge}",
+                    "defaultValue": "0",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "$.transporterInputs.minutes_since_last_offline_nudge.thresholds.offline_nudge",
+                    "defaultThreshold": "30"
+                }
+            ]
+        },
+        "action": {
+            "type": "OFFLINE_NUDGE"
+        },
+        "ruleMetadata": {
+            "countries": [
+                "ALL"
+            ],
+            "businessTypes": [
+                "ALL"
+            ],
+            "transporterTypes": [
+                "ALL"
+            ]
+        }
+    }
+]

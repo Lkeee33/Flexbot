@@ -1,0 +1,129 @@
+{
+  "StartAt": "LocalizeStrings",
+  "States": {
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames" : [
+          "swipeToFinish",
+          "reportProblemSummaryTitle",
+          "cancelAppointmentTitle",
+          "cancelAppointmentSubtitle",
+          "cancelAppointmentSummaryHeader"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "SelectExceptionReason"
+    },
+    "SelectExceptionReason": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.cancelAppointmentTitle",
+        "subtitle.$": "$.strings.cancelAppointmentSubtitle",
+        "substopBundles.$": "$.substopBundles",
+        "fulfillments.$": "$.substopBundles[*].fulfillmentBundles[*].fulfillment",
+        "reasonToDisplayStringMap.$": "$.reasonToDisplayStringMap"
+      },
+      "ResultPath": "$.selectExceptionReason",
+      "Resource": "rabbit:onroad:SelectExceptionReasonTask",
+      "Next": "UpdateFulfillmentsInMemory"
+    },
+    "UpdateFulfillmentsInMemory": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.substopBundles[*].fulfillmentBundles[*]",
+        "reason.$": "$.selectExceptionReason.option",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.updatedFulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "PassIntrinsicInput"
+    },
+    "PassIntrinsicInput": {
+      "Comment": "Pass state to model input for intrinstic function",
+      "Type": "Pass",
+      "Parameters": {
+        "substops.$": "$.substopBundles",
+        "fulfillments.$": "$.updatedFulfillments"
+      },
+      "ResultPath": "$.intrinsticInput",
+      "Next": "UpdateSubstopBundles"
+    },
+    "UpdateSubstopBundles": {
+      "Comment": "Pass state w intrinstic task to update substopBundles with updatedFulfillments in memory",
+      "Type": "Pass",
+      "Parameters": {
+        "bundles.$": "Rabbit.Task('rabbit:onroad:UpdateSubstopFulfillmentsTask', $.intrinsticInput)"
+      },
+      "ResultPath": "$.updatedSubstopBundles",
+      "Next": "ConfirmExceptionReason"
+    },
+    "ConfirmExceptionReason": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.strings.reportProblemSummaryTitle",
+          "reasonHeader.$": "$.strings.cancelAppointmentSummaryHeader",
+          "primaryReasonTitle.$": "$.selectExceptionReason.displayText",
+          "primaryButtonTitle.$": "$.strings.swipeToFinish"
+        },
+        "addAddressFeedback": false,
+        "childContract": {
+          "type": "ReviewReplenishmentsSummaryContract",
+          "allowBackPress": true,
+          "fulfillments.$": "$.updatedFulfillments"
+        }
+      },
+      "ResultPath": "$.confirmExceptionReason",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "RecordMetrics"
+    },
+    "RecordMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_marked_undeliverable",
+            "attributes": {
+              "WORKFLOW_TYPE": "AB_IRS",
+              "ADDRESS_ID.$": "$.substopBundles[0].addressBundle.address.id",
+              "STOP_ID.$": "$.substopBundles[0].fulfillmentBundles[0].fulfillment.stopId",
+              "REASON_CODE.$": "$.selectExceptionReason.option",
+              "FULFILLMENT_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.updatedSubstopBundles.bundles[*].fulfillmentBundles[*].fulfillment.id)"
+            },
+            "metrics": {
+              "PACKAGE_COUNT.$": "States.ArrayLength($.updatedSubstopBundles.bundles[*].fulfillmentBundles)"
+            }
+          }
+        ]
+      },
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "ResultPath": "$.garbage",
+      "Next": "CreateFulfillmentUpdates"
+    },
+    "CreateFulfillmentUpdates": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.updatedSubstopBundles.bundles[*].fulfillmentBundles[*]",
+        "status": "COMPLETED",
+        "reason.$": "$.selectExceptionReason.option",
+        "completionStatus": "FAILED",
+        "computeTypeDataForFulfillment": true
+      },
+      "ResultPath": "$.workflowResult",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "WRITE_FULFILLMENT_UPDATES",
+        "updatedFulfillments.$": "$.workflowResult"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    }
+  }
+}

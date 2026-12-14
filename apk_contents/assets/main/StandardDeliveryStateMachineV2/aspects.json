@@ -1,0 +1,109 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchReasonSelectionStateMachine",
+            "Style": "Default"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchReasonSelectionStateMachine",
+            "Style": "PopWhenRevisiting"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "DisplayDeliverySummary",
+            "Style": "PopWhenRevisiting"
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "DisplayDeliverySummary"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 6.0,
+                    "RestartOnResume": false,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachine",
+                            "Parameters": {
+                                "address.$": "$.primaryStopBundle.primaryStop.addressBundle",
+                                "orderIds.$": "$.models.fulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuCallCustomerTitle",
+                    "Priority": 5.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallCustomerStateMachine",
+                            "Parameters": {
+                                "action": ""
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuTextCustomerTitle",
+                    "Priority": 4.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitTextCustomerStateMachine",
+                            "Parameters": {
+                                "action": "",
+                                "useInAppChat.$": "$.featureFlags.standardDeliveryFeatureFlags.useInAppChat"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuUnableToDeliverTitle",
+                    "CaptionKey": "helpMenuUnableToDeliverBody",
+                    "Priority": 3.0,
+                    "RestartOnResume": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitMarkExceptionStateMachineV4",
+                            "Parameters": {
+                                "stopType": "DELIVERY",
+                                "stopBundle.$": "$.primaryStopBundle.primaryStop",
+                                "workflowConstructs.$": "$.allWorkflowConstructs"
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuProblemWithPackageTitle",
+                    "Priority": 2.0,
+                    "RestartOnResume": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitReturnPackagesStateMachineV4",
+                            "Parameters": {
+                                "stopType": "DELIVERY",
+                                "stopBundle.$": "$.primaryStopBundle.primaryStop",
+                                "workflowConstructs.$": "$.allWorkflowConstructs"
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

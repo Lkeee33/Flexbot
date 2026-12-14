@@ -1,0 +1,58 @@
+{
+    "StartAt": "ParallelReactivity",
+    "States": {
+        "ParallelReactivity": {
+            "Type": "Parallel",
+            "Comment": "Runs POD UI flow with Instacheck load model in background if needed",
+            "ResultPath": "$.parallelStateResult",
+            "Next": "ForwardResult",
+            "Branches": [
+                {
+                    "StartAt": "LaunchPhotoOnDelivery",
+                    "Comment": "POD UI flow branch",
+                    "States": {
+                        "LaunchPhotoOnDelivery": {
+                            "Type": "Task",
+                            "Parameters": {
+                                "stateMachineName": "PhotoOnDeliveryStateMachineV2",
+                                "stateMachineInput.$": "$"
+                            },
+                            "ResultPath": "$.workflowResult",
+                            "Resource": "rabbit:platform:StateMachineLaunchTask",
+                            "End": true
+                        }
+                    }
+                },
+                {
+                    "StartAt": "LaunchInstacheckLoadModel",
+                    "Comment": "POD UI flow branch",
+                    "States": {
+                        "LaunchInstacheckLoadModel": {
+                            "Type": "Task",
+                            "Parameters": {
+                                "stateMachineName": "InstacheckLoadModelStateMachine",
+                                "stateMachineInput": {
+                                    "featureFlags.$": "$.featureFlags",
+                                    "stopId.$": "$.stopId",
+                                    "source": "PHOTO_ON_DELIVERY"
+                                },
+                                "launchInBackground": true
+                            },
+                            "ResultPath": "$.unused",
+                            "Resource": "rabbit:platform:StateMachineLaunchTask",
+                            "End": true
+                        }
+                    }
+                }
+            ]
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "Parameters": {
+                "workflowResult.$": "$.parallelStateResult[0].workflowResult"
+            },
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,286 @@
+{
+    "StartAt": "InitializeStrings",
+    "States": {
+        "InitializeStrings": {
+            "Type": "Pass",
+            "Comment": "Listing string resource keys to be localized",
+            "Parameters": {
+                "contentToBeLocalized": [
+                    "delivery_customer_present_header",
+                    "delivery_customer_present_body",
+                    "delivery_customer_present_acknowledge",
+                    "delivery_customer_present_cancel",
+                    "continueButton",
+                    "delivery_recipient_suggested_location_single",
+                    "delivery_recipient_suggested_location_multiple",
+                    "reason_household_member",
+                    "delivery_recipient_more_options",
+                    "attendedDeliveryReasonSelectionSubtitle"
+                ]
+            },
+            "ResultPath": "$.strings",
+            "Next": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+            "Type": "Task",
+            "Comment": "Get translated strings from the resource keys",
+            "Parameters": {
+                "stringResNames.$": "$.strings.contentToBeLocalized"
+            },
+            "ResultPath": "$.strings",
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "Next": "CheckForHelpMenuRestart"
+        },
+        "CheckForHelpMenuRestart": {
+            "Type": "Choice",
+            "Comment": "Checks whether the state machine is starting because of help menu items finishing",
+            "Choices": [
+                {
+                    "Variable": "$.Lifecycle",
+                    "StringEquals": "Restart",
+                    "Next": "HandleHelpMenuRestart"
+                }
+            ],
+            "Default": "HandleHelpMenuRestart"
+        },
+        "HandleHelpMenuRestart": {
+            "Comment": "If help menu restarted by return/UTD, finish SM with special output",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.helpMenu.restartType",
+                    "IsPresent": true,
+                    "Next": "CompileHelpMenuRestartResult"
+                }
+            ],
+            "Default": "GetMailSlotDimensions"
+        },
+        "GetMailSlotDimensions": {
+            "Type": "Task",
+            "Comment": "Filter reason codes based on region, TODO - rabbit:common:GetAppLocalization missing on Android",
+            "Parameters": {
+                "isAlternateMailSlotDimensionsAvailable.$": "$.reasonSelectionFeatureFlags.alternateMailslotDimensionEnabled"
+            },
+            "ResultPath": "$.mailSlotDimensions",
+            "Resource": "rabbit:onroad:GetMailSlotDimensionsTask",
+            "Next": "CompileSuccessOptions"
+        },
+        "CompileSuccessOptions": {
+            "Type": "Pass",
+            "Parameters": {
+                "substopId.$": "$.stopId",
+                "options.$": "$.successOptions"
+            },
+            "ResultPath": "$.successOptions",
+            "Next": "CompilePreferredOptions"
+        },
+        "CompilePreferredOptions": {
+            "Type": "Pass",
+            "Parameters": {
+                "substopId.$": "$.stopId",
+                "options.$": "$.preferredSuccessOptions"
+            },
+            "ResultPath": "$.preferredSuccessOptions",
+            "Next": "CompileGetOperationAttributeInput"
+        },
+        "CompileGetOperationAttributeInput": {
+            "Type": "Pass",
+            "Comment": "Gathers input for GetOperationAttributeForDeliveryTask",
+            "Parameters": {
+                "substopBundles.$": "$.stopBundle.substopBundles",
+                "stopType": "DELIVERY"
+            },
+            "ResultPath": "$.getOperationAttributeInput",
+            "Next": "FilterFulfillmentReasonCodes"
+        },
+        "FilterFulfillmentReasonCodes": {
+            "Type": "Task",
+            "Comment": "Filter reason codes based on region",
+            "Parameters": {
+                "successOptions.$": "States.Array($.successOptions)",
+                "preferredSuccessOptions.$": "States.Array($.preferredSuccessOptions)",
+                "reasonCodeConfigs.$": "$.reasonConfigs",
+                "packagesDimensions.$": "$.packagesDimensions",
+                "mailSlotDimensions.$": "$.mailSlotDimensions",
+                "reasonSelectionFeatureFlags.$": "$.reasonSelectionFeatureFlags",
+                "workflowConstructs.$": "$.workflowConstructs",
+                "countryCode.$": "Rabbit.Task('rabbit:common:GetCountryCode', '')",
+                "accessCodesLists.$": "$.stopBundle.substopBundles[*].addressBundle.address.accessCodes",
+                "isSWAOrder.$": "$.isSWAOrder",
+                "operationAttribute.$": "Rabbit.Task('rabbit:lasthundredyards:GetOperationAttributeForDeliveryTask', $.getOperationAttributeInput)"
+            },
+            "ResultPath": "$.filterReasonCodeResult",
+            "Resource": "rabbit:delivery:FilterFulfillmentReasonCodes",
+            "Next": "CompilePrimaryStopReasonCodes"
+        },
+        "CompilePrimaryStopReasonCodes": {
+            "Type": "Pass",
+            "Comment": "Returns the validReasons for main stop Id",
+            "InputPath": "$.filterReasonCodeResult[0]",
+            "ResultPath": "$.validReasons",
+            "Next": "CheckValidReasonOptionsSize"
+        },
+        "CheckValidReasonOptionsSize": {
+            "Type": "Choice",
+            "Comment": "Checks if we have more than 1 reason code option to display",
+            "Choices": [
+                {
+                    "Variable": "$.validReasons.validOptions.length()",
+                    "NumericEquals": 1,
+                    "Next": "CompileSingleOptionResult"
+                }
+            ],
+            "Default": "LaunchFetchGuidancePhotoAttributesStateMachine"
+        },
+        "LaunchFetchGuidancePhotoAttributesStateMachine": {
+            "Type": "Task",
+            "Comment": "Gather photo attributes for reason selection guidance photo thumbnails",
+            "Parameters": {
+                "stateMachineName": "FetchGuidancePhotoAttributesStateMachine",
+                "stateMachineInput": {
+                    "substops.$": "$.stopBundle.substopBundles[?(@.substop.id in $.actionableSubstopIds)]"
+                },
+                "launchInBackground": true
+            },
+            "ResultPath": "$.guidancePhotoAttributes",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "ConvertGuidancePhotoAttributesToGalleryModels"
+        },
+        "ConvertGuidancePhotoAttributesToGalleryModels": {
+            "Type": "Task",
+            "Comment": "Convert Guidance Photo Attributes to Gallery Models",
+            "Parameters": {
+                "addressId.$": "$.addressId",
+                "stopId.$": "$.stopId",
+                "isAttended.$": "$.isAttended",
+                "useLegacyPolaroid": false,
+                "photoAttributes.$": "$.guidancePhotoAttributes"
+            },
+            "ResultPath": "$.galleryModels",
+            "Resource": "rabbit:polaroid:ConvertGuidancePhotoAttributesTask",
+            "Next": "CheckIfAttended"
+        },
+        "CheckIfAttended" : {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.isAttended",
+                    "BooleanEquals": true,
+                    "Next": "SetAttendedSubtitle"
+                }
+            ],
+            "Default": "DisplayReasonCodeSelection"
+        },
+        "SetAttendedSubtitle": {
+            "Type": "Pass",
+            "InputPath": "$.strings.attendedDeliveryReasonSelectionSubtitle",
+            "ResultPath": "$.subtitle",
+            "Next": "DisplayReasonCodeSelection"
+        },
+        "DisplayReasonCodeSelection": {
+            "Type": "Task",
+            "Comment": "Present reason code options and notes associated with order",
+            "Parameters": {
+                "stopId.$": "$.stopId",
+                "title.$": "$.title",
+                "subtitle.$": "$.subtitle",
+                "customerName.$": "$.customerName",
+                "isMultipleAddressDelivery.$": "$.isMultipleAddressDelivery",
+                "selectedReasonCode.$": "$.selectedReasonCode",
+                "validReasonOptions.$": "$.validReasons.validOptions",
+                "preferredReasonOptions.$": "$.validReasons.validPreferredOptions",
+                "substopBundles.$": "$.stopBundle.substopBundles",
+                "isSWAOrder.$": "$.isSWAOrder",
+                "reasonSelectionFeatureFlags.$": "$.reasonSelectionFeatureFlags",
+                "reasonToDisplayStringMap.$": "$.reasonToDisplayStringMap",
+                "dialogDetails": {
+                    "title.$": "$.strings.delivery_customer_present_header",
+                    "subtitle.$": "$.strings.delivery_customer_present_body",
+                    "primaryButtonTitle.$": "$.strings.delivery_customer_present_acknowledge",
+                    "secondaryButtonTitle.$": "$.strings.delivery_customer_present_cancel"
+                },
+                "primaryButtonTitle.$": "$.strings.continueButton",
+                "singleRecipientLabel.$": "$.strings.delivery_recipient_suggested_location_single",
+                "multipleRecipientLabel.$": "$.strings.delivery_recipient_suggested_location_multiple",
+                "defaultHouseholdReasonLabel.$": "$.strings.reason_household_member",
+                "moreOptionsLabel.$": "$.strings.delivery_recipient_more_options",
+                "transporterId.$": "$.transporterId",
+                "galleryModels.$": "$.galleryModels"
+            },
+            "ResultPath": "$.reasonCodeSelection",
+            "Resource": "rabbit:delivery:SelectReasonCodeTask",
+            "Next": "CheckReasonCodeSelectionResult"
+        },
+        "CheckReasonCodeSelectionResult": {
+            "Type": "Choice",
+            "Comment": "Check Reason Code Selection result to determine the next step",
+            "Choices": [
+                {
+                    "Variable": "$.reasonCodeSelection.action",
+                    "StringEquals": "LAUNCH_GALLERY",
+                    "Next": "LaunchGalleryStateMachine"
+                }
+            ],
+            "Default": "CompileReasonSelectionResult"
+
+        },
+        "LaunchGalleryStateMachine": {
+            "Type": "Task",
+            "Parameters": {
+                "stateMachineName": "GalleryStateMachine",
+                "stateMachineInput": {
+                    "addressId.$": "$.reasonCodeSelection.photoGalleryStateMachineAttributes.addressId",
+                    "stopId.$": "$.reasonCodeSelection.photoGalleryStateMachineAttributes.stopId",
+                    "galleryLoadedFrom.$": "$.reasonCodeSelection.photoGalleryStateMachineAttributes.galleryLoadedFrom",
+                    "photoAttributeType.$": "$.reasonCodeSelection.photoGalleryStateMachineAttributes.photoAttributeType",
+                    "galleryMode.$": "$.reasonCodeSelection.photoGalleryStateMachineAttributes.galleryMode",
+                    "galleryModels.$": "$.reasonCodeSelection.photoGalleryStateMachineAttributes.galleryModelList",
+                    "thumbnailPhotoReasonCode.$": "$.reasonCodeSelection.thumbnailPhotoReasonCode",
+                    "scannableIds.$": "$.scannableIds"
+                }
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "DisplayReasonCodeSelection"
+        },
+        "CompileReasonSelectionResult": {
+            "Type": "Pass",
+            "Comment": "Set selected reason code and share results from Geofence State machines",
+            "Parameters": {
+                "selectedReasonCodeKey.$": "$.reasonCodeSelection.selectedReasonCodeKey",
+                "selectedFulfillmentReasonCodeKey.$": "$.reasonCodeSelection.selectedFulfillmentReasonCodeKey",
+                "selectedReasonCodeDisplayString.$": "$.reasonCodeSelection.selectedReasonCodeDisplayString",
+                "action.$": "$.reasonCodeSelection.action"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "CompileSingleOptionResult": {
+            "Type": "Pass",
+            "Comment": "Set selected reason code and share results from Geofence State machines",
+            "Parameters": {
+                "selectedReasonCodeKey.$": "$.validReasons.validReasonCodes[0].reasonCode",
+                "selectedFulfillmentReasonCodeKey.$": "$.validReasons.validReasonCodes[0].fulfillmentReasonCode",
+                "selectedReasonCodeDisplayString.$": "$.localizationMap.localizedReasonCodeStringMap[?(@.validReasons.validReasonCodes[0].reasonCode)]",
+                "action": "SUCCESS"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "CompileHelpMenuRestartResult": {
+            "Type": "Pass",
+            "Comment": "Set selected reason code and share results from Geofence State machines",
+            "Parameters": {
+                "helpMenuResult.$": "$.helpMenu",
+                "action": "HELP_MENU_RESTART"
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ForwardResult"
+        },
+        "ForwardResult": {
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

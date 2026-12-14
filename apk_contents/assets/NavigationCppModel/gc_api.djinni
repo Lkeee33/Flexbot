@@ -1,0 +1,252 @@
+@library "gen/navguide.djinni"
+@extern "../yaml/CorePlatform.yaml"
+
+# Wraps up a GC response for a route request
+ground_control_get_route_and_guidance_response = record {
+
+    # The matching routes
+    guidanceResponse: list<ExtendedGuidanceResponse>;
+
+    # Details on the matches between the request and the user's downloaded offline regions.  Populated for offline requests only.
+    offlineMatches: optional<list<offline_region_match>>;
+}
+
+# Callback for guidance (route) requests
+ground_control_get_route_and_guidance_callback = interface +j +o {
+
+    # Called when a route is successfully fetched from its data source
+    on_success(source: ApiDataSource, response: ground_control_get_route_and_guidance_response);
+
+    # Called when a route request fails.  offline_matches only populated for offline requests.
+    on_error(source: ApiDataSource, error: NavigateRouteError, message: string, secondaryErrorCode: i32, offline_matches: optional<list<offline_region_match>>);
+
+    # Called when retrying a failed route request using a different data source
+    on_retrying(failure_source: ApiDataSource, error: NavigateRouteError, message: string, secondaryErrorCode: i32);
+
+    # Called when the secondary hybrid request returns a response after the first one has already been processed
+    on_subsequent_hybrid_response(chosen_source: ApiDataSource, source: ApiDataSource, response: ground_control_get_route_and_guidance_response);
+}
+
+ground_control_get_route_cost_callback = interface +j +o {
+    on_success(source: ApiDataSource, response: ETAUpdateResponse);
+    on_error(source: ApiDataSource, error: NavigateRouteError, diagnostics: optional<list<DiagnosticChildren>>, message: string);
+}
+
+# One trip's outcome within a batch route fetch. Exactly one of guidanceResponse or error is set,
+# because a batch can route some trips and fail others.
+ground_control_batch_trip_result = record {
+
+    # The client-generated trip id this result answers, matching the requested TripMetadata.tripId.
+    tripId: string;
+
+    # The matching route for this trip. Absent when this trip failed.
+    guidanceResponse: optional<ExtendedGuidanceResponse>;
+
+    # Why this trip failed. Absent when this trip succeeded.
+    error: optional<NavigateRouteError>;
+
+    # Human-readable detail for error, including any fatal path-finding diagnostic.
+    errorMessage: optional<string>;
+
+    # Secondary error code surfaced from a fatal path-finding diagnostic (e.g. SPS
+    # PathNotFoundErrorCode). Zero unless such a diagnostic is present.
+    secondaryErrorCode: i32;
+
+    # Which data source produced this trip. Always the batch's own source today, since only
+    # GroundControl serves batch requests. Present so a later offline or hybrid batch can report a
+    # per-trip winner without changing this record.
+    source: ApiDataSource;
+}
+
+# Wraps up a GC response for a batch route request.
+ground_control_batch_get_route_and_guidance_response = record {
+
+    # One result per requested trip, in the order the server returned them. Callers match results
+    # to their own requests by tripId rather than by index.
+    results: list<ground_control_batch_trip_result>;
+
+    # The raw response body, once for the whole batch. Each trip's guidanceResponse leaves its own
+    # api_response empty, because the body describes every trip and a copy per trip grows with the
+    # square of the trip count.
+    api_response: string;
+}
+
+# Callback for batch guidance (route) requests. A per-trip failure is reported inside on_success as
+# that trip's ground_control_batch_trip_result.error; on_error means the whole batch failed and no trip has a result.
+ground_control_batch_get_route_and_guidance_callback = interface +j +o {
+
+    # Called when the batch request itself succeeded, whatever the per-trip outcomes were
+    on_success(source: ApiDataSource, response: ground_control_batch_get_route_and_guidance_response);
+
+    # Called when the whole batch request fails, e.g. transport error, auth failure, or unparseable
+    # body. offline_matches stays absent while batch is served only by GroundControl. It is in the
+    # signature because a later offline batch reports region matches on failure, the way
+    # ground_control_get_route_and_guidance_callback::on_error already does.
+    on_error(source: ApiDataSource, error: NavigateRouteError, message: string, secondaryErrorCode: i32, offline_matches: optional<list<offline_region_match>>);
+}
+
+# A wrapper for additional properties associated with a GuidanceResponse
+ExtendedGuidanceResponse = record {
+    trackerMode: string;
+
+    # Initial utterance generate for the trip
+    initialUtterance: optional<InitialUtterance>;
+
+    # True if the route begins with a u-turn.
+    isUturnAtStart: optional<bool>;
+
+    # Array of maneuvers for the entire route involving multiple segments.
+    # minItems: 1
+    maneuvers: list<NavManeuver>;
+
+    # Guidance Response for all stops in multi-stop route request.
+    # minItems: 0
+    maneuversForStops: list<optional<ExtendedGuidanceResponse>>;
+
+    # Array of street names associated with all distinctly named segments of the route.
+    # minItems: 1
+    names: list<NavStreetNames>;
+
+    # List of Nav Context points
+    navContextPoints: optional<list<NavContextPoint>>;
+
+    # List of actions to be executed by client application
+    pointActions: list<PointAction>;
+
+    # Array of lon-lat pairs for the entire route involving multiple segments.
+    # minItems: 2
+    shape: list<list<f64>>;
+
+    # Start course.
+    startCourse: f64;
+
+    # Total distance travelled, never negative.
+    # minimum: 0
+    totalDistance: f64;
+
+    # Total estimated travel time, never negative.
+    # minimum: 0
+    totalTime: f64;
+
+    type: GuidanceResponseType;
+
+    coralType: GuidanceResponseCoraltype;
+
+    # Version of the dataset which was used to generate response.
+    version: string;
+
+    # The trip associated with this response.
+    # TODO: NAVINT-3342 remove optionality once server-side changes deployed (NAVINT-3334)
+    tripId: optional<string>;
+
+    # Unique client identifier for the request that generated this response.
+    # TODO: NAVINT-3342 remove optionality once server-side changes deployed (NAVINT-3334)
+    clientRequestId: optional<string>;
+
+    # Server-side request identifier.
+    responseId: string;
+
+    # Planned stop represents the previously planned stop that the user has traveled to. If available, it is to be sent along in any route requests.
+    plannedStop: optional<PlannedStop>;
+
+    # True, when route is using a location-aware/provided origin segment. False, otherwise.
+    isUsingProvidedOriginSegment: optional<bool>;
+
+    # True, if alternate location provided was used as start snap for the current trip.
+    didUseAlternateStartAsOrigin: bool;
+
+    # WayfindingMode
+    wayfindingMode: NavWayfindingMode;
+
+    # DestinationSideOfStreet
+    destinationSideOfStreet: DestSideOfStreet;
+
+    # The type of destination geocode this trip ends at.
+    destinationType: DestinationGeocodeType;
+
+    # Contains all trips associated with this request, including "Up Next" etc. Empty unless the corresponding request specifies supportsNewTripDataModel == true.
+    # The first leg of the first trip is also copied onto this response's own fields for backwards compatibility, so consumers that predate the multi-leg trip model keep working.
+    # Each trip's legs are identifiers only (TripLeg.tripLegId); resolve them against tripLegs below.
+    trips: list<GuidanceTrip>;
+
+    # All legs referenced by trips above. Trips refer to these by TripLeg.tripLegId rather than embedding them, so a leg shared by more than one trip is only sent once.
+    tripLegs: list<TripLeg>;
+
+    # List of safety cues
+    safetyCues: optional<list<SafetyCue>>;
+
+    # Version of the dataset which was used to generate response.
+    datasetId: string;
+
+    # List of diagnostics: populated only if an error occurred.
+    diags: list<DiagnosticChildren>;
+
+    segmentShapeMap: map<i64, list<Coordinate>>;
+
+    time_distance_lookup: list<list<f64>>;
+
+    # TODO: NAVINT-3344 this value is always an empty string - remove
+    identifier: string;
+
+    is_valid: bool;
+
+    api_response: string;
+
+    api_source: ApiDataSource;
+
+    routeSegments: list<RouteSegment>;
+
+    trafficSegments: list<TrafficSegment>;
+
+    timeReceived: date;
+
+    # Offset on first segment.
+    startOffset: f64;
+
+    # Offset on last segment.
+    endOffset: f64;
+
+    # indicates if the response is from cache
+    isCached: optional<bool>;
+}
+
+InitialUtterance = record {
+
+    # type of initial utterance generated
+    type : InitialUtteranceType;
+}
+
+InitialUtteranceType = enum {
+   NONE;
+   CONTINUE_DIRECTION;
+   EXIT_PARKING;
+   UTURN;
+   PROCEED_TO_PATH;
+   EC_NOT_FOUND;
+}
+
+# Holds constants and methods needed for making GroundControl and MEDAS API calls
+gc_api_utilities = interface +c {
+    # Common instance providing the standard API constants and endpoints
+    static shared(): gc_api_utilities;
+
+    const GroundControlNAEndpoint: string = "https://gc-na.amazon.com";
+    const GroundControlINEndpoint: string = "https://gc-in.amazon.com";
+    const GroundControlEUEndpoint: string = "https://gc-eu.amazon.com";
+    const GroundControlFEEndpoint: string = "https://gc-fe.amazon.com";
+    const GroundControlNAGammaEndpoint: string = "https://gc-na-preprod.amazon.com";
+    const GroundControlINGammaEndpoint: string = "https://gc-in-preprod.amazon.com";
+    const GroundControlEUGammaEndpoint: string = "https://gc-eu-preprod.amazon.com";
+    const GroundControlFEGammaEndpoint: string = "https://gc-fe-preprod.amazon.com";
+    const GroundControlUniversalEndpoint: string = "https://auto.navigation.maps.a2z.com";
+
+    const MedasListRegionsV3ServicePath: string = "/regions/list/v3";
+    const MedasRegionArtifactServicePath: string = "/offline/artifacts";
+
+    # Returns the fully-qualified endpoint for the given args
+    get_endpoint_for_country(country_code: string, target_environment: TargetEnvironment): string;
+
+    # Returns the base headers required for a GC request
+    base_request_headers(token: optional<string>): map<string, string>;
+}
+

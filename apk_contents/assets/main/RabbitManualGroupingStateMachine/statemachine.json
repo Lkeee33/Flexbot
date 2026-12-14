@@ -1,0 +1,225 @@
+{
+    "Comment": "State machine for manual grouping which allows user to group and ungroup stops based on preference",
+    "Version": "1.0",
+    "StartAt": "LaunchLastHundredYardsManualGrouping",
+    "States": {
+        "LaunchLastHundredYardsManualGrouping": {
+            "Type": "Task",
+            "Comment": "Show Last hundred yards manual grouping view",
+            "Parameters": {
+                "stop.$": "$.stop",
+                "groupableStops.$": "$.groupableStops",
+                "ungroupableStopsWithReason.$": "$.ungroupableStopsWithReason",
+                "startIndexOfNextGroupableStops.$": "$.startIndexOfNextGroupableStops",
+                "errorCode.$": "$.errorCode"
+            },
+            "ResultPath": "$.manualGroupingResults",
+            "Resource": "rabbit:lasthundredyards:ManualGroupingTask",
+            "Next": "ShouldExitManualGroupingStateMachine",
+            "Catch": [{
+                "ErrorEquals": [
+                    "States.ALL"
+                ],
+                "ResultPath": "$.garbage",
+                "Next": "ExitWithError"
+            }]
+        },
+        "ShouldExitManualGroupingStateMachine": {
+            "Type": "Choice",
+            "Comment": "Check if user clicks update button to update manual grouping result",
+            "Choices": [{
+                "Variable": "$.manualGroupingResults.isUpdated",
+                "BooleanEquals": true,
+                "Next": "GetLumosRegroupingFulfillmentWeblabTreatment"
+            }],
+            "Default": "ExitWithoutError"
+        },
+        "GetLumosRegroupingFulfillmentWeblabTreatment": {
+            "Type": "Pass",
+            "Parameters": {
+                "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"LUMOS_REGROUPING_FULFILLMENT\"}'))"
+            },
+            "ResultPath": "$.lumosRegroupingFulfillmentWeblab",
+            "Next": "ShouldContinueLumosRequest"
+        },
+        "ShouldContinueLumosRequest": {
+            "Type": "Choice",
+            "Choices": [{
+                "Variable": "$.lumosRegroupingFulfillmentWeblab.treatment",
+                "StringEquals": "T1",
+                "Next": "SendEditItineraryRequest"
+            }],
+            "Default": "ExitWithoutError"
+        },
+        "SendEditItineraryRequest": {
+            "Type": "Task",
+            "Comment": "Send EditItineraryRequest to server and reconcile response into itinerary database models",
+            "Parameters": {
+                "primaryStop.$": "$.stop",
+                "groupableStops.$": "$.groupableStops",
+                "selectedFulfillmentIds.$": "$.manualGroupingResults.lastHundredYardsManuallyGroupedFulfillmentIds",
+                "unselectedFulfillmentIds.$": "$.manualGroupingResults.lastHundredYardsManuallyUngroupedFulfillmentIds"
+            },
+            "ResultPath": "$.sendEditItineraryRequestResults",
+            "Resource": "rabbit:lasthundredyards:SendEditItineraryRequestTask",
+            "Next": "UpdateManualGroupingErrorCode"
+        },
+        "UpdateManualGroupingErrorCode": {
+            "Comment": "Update the errorCode for manual grouping state",
+            "Type": "Pass",
+            "InputPath": "$.sendEditItineraryRequestResults.errorCode",
+            "ResultPath": "$.errorCode",
+            "Next": "ShouldRelaunchManualGroupingState"
+        },
+        "ShouldRelaunchManualGroupingState": {
+            "Type": "Choice",
+            "Comment": "Check result of manual grouping reconcilation to determine if manual grouping state needs to be relaunched",
+            "Choices": [{
+                "Variable": "$.sendEditItineraryRequestResults.isSuccess",
+                "BooleanEquals": true,
+                "Next": "SelectAllStopIdToGroupableStopIdsMap"
+            }],
+            "Default": "LaunchLastHundredYardsManualGrouping"
+        },
+        "SelectAllStopIdToGroupableStopIdsMap": {
+            "Comment": "Retrieve all stopIdToGroupableStopIdsMap",
+            "Type": "Task",
+            "Parameters": {
+                "queries": [{
+                    "table": "stopIdToGroupableStopIdsMap"
+                }]
+            },
+            "ResultPath": "$.selectOutput",
+            "Resource": "rabbit:Select",
+            "Next": "UpdateSelectOutput"
+        },
+        "UpdateSelectOutput": {
+            "Comment": "Debugging: Rebuilds $.models from datastore models for verification",
+            "Type": "Pass",
+            "Parameters": {
+                "stopIdToGroupableStopIdsMap.$": "$.selectOutput.records[?(@.metadata.table == 'stopIdToGroupableStopIdsMap')].data"
+            },
+            "ResultPath": "$.selectOutput",
+            "Next": "ReconcileResponseIntoModels"
+        },
+        "ReconcileResponseIntoModels": {
+            "Type": "Task",
+            "Comment": "Reconcile EditItineraryResponse into fulfillment models",
+            "Parameters": {
+                "stops.$": "$.stops",
+                "substops.$": "$.substops",
+                "fulfillments.$": "$.fulfillments",
+                "editItineraryFulfillmentResponse.$": "$.sendEditItineraryRequestResults.editItinerarySequenceResponse",
+                "stopIdToGroupableStopIdsMap.$": "$.selectOutput.stopIdToGroupableStopIdsMap[0]"
+            },
+            "ResultPath": "$.manualGroupingReconcileResults",
+            "Resource": "rabbit:lasthundredyards:ReconcileEditItineraryResponseTask",
+            "Next": "SaveReconciledModelsIntoDatabase"
+        },
+        "SaveReconciledModelsIntoDatabase": {
+            "Type": "Task",
+            "Comment": "Save models updated after reconciliation into the db",
+            "Resource": "rabbit:Upsert",
+            "Parameters": {
+                "records": [{
+                        "metadata": {
+                            "table": "fulfillment"
+                        },
+                        "data.$": "$.manualGroupingReconcileResults.updatedFulfillments"
+                    },
+                    {
+                        "metadata": {
+                            "table": "stop"
+                        },
+                        "data.$": "$.manualGroupingReconcileResults.updatedStops"
+                    },
+                    {
+                        "metadata": {
+                            "table": "substop"
+                        },
+                        "data.$": "$.manualGroupingReconcileResults.updatedSubstops"
+                    },
+                    {
+                        "metadata": {
+                            "table": "stopIdToGroupableStopIdsMap"
+                        },
+                        "data.$": "$.manualGroupingReconcileResults.updatedStopIdToGroupableStopIdsMap"
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Next": "DeleteStopFromDatabase",
+            "Catch": [{
+                "ErrorEquals": [
+                    "States.ALL"
+                ],
+                "ResultPath": "$.garbage",
+                "Next": "ExitWithError"
+            }]
+        },
+        "DeleteStopFromDatabase": {
+            "Type": "Task",
+            "Comment": "This will delete records from stop table",
+            "Parameters": {
+                "records": [{
+                    "metadata": {
+                        "table": "stop"
+                    },
+                    "ids.$": "$.manualGroupingReconcileResults.removedStopIds"
+                }]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:Delete",
+            "Next": "DeleteSubstopFromDatabase",
+            "Catch": [{
+                "ErrorEquals": [
+                    "States.ALL"
+                ],
+                "ResultPath": "$.garbage",
+                "Next": "ExitWithError"
+            }]
+        },
+        "DeleteSubstopFromDatabase": {
+            "Type": "Task",
+            "Comment": "This will delete records from substop table",
+            "Parameters": {
+                "records": [{
+                    "metadata": {
+                        "table": "substop"
+                    },
+                    "ids.$": "$.manualGroupingReconcileResults.removedSubstopIds"
+                }]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:Delete",
+            "Next": "ExitWithoutError",
+            "Catch": [{
+                "ErrorEquals": [
+                    "States.ALL"
+                ],
+                "ResultPath": "$.garbage",
+                "Next": "ExitWithError"
+            }]
+        },
+
+        "ExitWithError": {
+            "Comment": "Pass state to exit with error",
+            "Type": "Pass",
+            "Parameters": {
+                "isUpdated": false,
+                "status": "COMPLETED_WITH_EXCEPTIONS"
+            },
+            "End": true
+        },
+        "ExitWithoutError": {
+            "Comment": "Pass state to exit without error",
+            "Type": "Pass",
+            "Parameters": {
+                "isUpdated.$": "$.manualGroupingResults.isUpdated",
+                "lastHundredYardsManuallyGroupedFulfillmentIds.$": "$.manualGroupingResults.lastHundredYardsManuallyGroupedFulfillmentIds",
+                "status": "COMPLETED_WITHOUT_EXCEPTIONS"
+            },
+            "End": true
+        }
+    }
+}

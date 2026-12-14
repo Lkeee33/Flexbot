@@ -1,0 +1,19 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "FetchQuestions",
+      "Style": "Modal"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "AskQuestion",
+      "Style": "Modal"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "SendResponse",
+      "Style": "Modal"
+    }
+  ]
+}

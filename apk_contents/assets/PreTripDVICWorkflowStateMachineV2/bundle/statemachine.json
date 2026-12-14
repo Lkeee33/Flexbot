@@ -1,0 +1,968 @@
+{
+  "StartAt": "CheckNetworkConnectivityAndGetSessionId",
+  "States": {
+    "CheckNetworkConnectivityAndGetSessionId": {
+      "Comment": "This is an empty screen to present spinning UX and check network connectivity",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:loading",
+      "Parameters": {
+        "blocking": true
+      },
+      "Next": "RetrievePreTripDVICStatus",
+      "ResultPath": "$.NetworkStatusCheck"
+    },
+    "RetrievePreTripDVICStatus": {
+      "Comment": "Sync with backend to get current DVIC status",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:servicereqeust",
+      "Parameters": {
+        "timeoutMs": 15000,
+        "maxRetries": 1,
+        "topic.$": "$.RetrieveDVICStatusRequestTopic",
+        "requestBody": {
+          "sessionId.$": "$.sessionId"
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "StateMachineInputInvalidException(MissingSessionID)",
+            "NetworkNotConnectedException",
+            "GatewayException",
+            "TimeoutException",
+            "UnexpectedClientException"
+          ],
+          "ResultPath": "$.RetrievePreTripDVICStatus",
+          "Next": "CheckIfFallbackScanRequired"
+        }
+      ],
+      "ResultPath": "$.RetrievePreTripDVICStatus",
+      "Next": "NextStepOnPreTripDVICStatus"
+    },
+    "NextStepOnPreTripDVICStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isSwitchVehicle",
+          "BooleanEquals": true,
+          "Next": "DriverScanVIN"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.RetrievePreTripDVICStatus.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Not": {
+                "Variable": "$.RetrievePreTripDVICStatus.response.preTripDVICStatus",
+                "StringEquals": "REQUIRED"
+              }
+            }
+          ],
+          "Next": "PassPreTripDVICNotNeededFlagToResult"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.RetrievePreTripDVICStatus.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.RetrievePreTripDVICStatus.response.preTripDVICStatus",
+              "StringEquals": "REQUIRED"
+            }
+          ],
+          "Next": "DriverScanVIN"
+        },
+        {
+          "Variable": "$.RetrievePreTripDVICStatus.status",
+          "StringEquals": "UNRETRYABLE_ERROR",
+          "Next": "UnwrapErrorInfoFromRetrievePreTripDVICStatusResponse"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "UnwrapErrorInfoFromRetrievePreTripDVICStatusResponse": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "rescanErrorType.$": "$.RetrievePreTripDVICStatus.response.error.type"
+      },
+      "ResultPath": "$.rescanError",
+      "Next": "HandleUnretryableError"
+    },
+    "HandleUnretryableError": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.rescanError.rescanErrorType",
+          "StringEquals": "VehicleNotFoundException",
+          "Next": "DriverScanVIN"
+        },
+        {
+          "Variable": "$.rescanError.rescanErrorType",
+          "StringEquals": "VehicleNotActiveException",
+          "Next": "DriverScanVIN"
+        },
+        {
+          "Variable": "$.rescanError.rescanErrorType",
+          "StringEquals": "InvalidDOTComplianceException",
+          "Next": "DriverScanVIN"
+        },
+        {
+          "Variable": "$.rescanError.rescanErrorType",
+          "StringEquals": "VehicleAlreadyLinkedException",
+          "Next": "DriverScanVIN"
+        },
+        {
+          "Variable": "$.rescanError.rescanErrorType",
+          "StringEquals": "TSMSSessionNotFoundException",
+          "Next": "PassPreTripDVICNotNeededFlagToResult"
+        },
+        {
+          "Variable": "$.rescanError.rescanErrorType",
+          "StringEquals": "TemplateNotFoundException",
+          "Next": "PaperInspection"
+        }
+      ],
+      "Default": "PaperInspection"
+    },
+    "CheckIfFallbackScanRequired": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.stationLaunchOption",
+          "StringEquals": "T1",
+          "Next": "PassPreTripDVICSkipFlagToResult"
+        },
+        {
+          "Variable": "$.sessionChanged",
+          "BooleanEquals": true,
+          "Next": "DriverScanVIN"
+        }
+      ],
+      "Default": "PassPreTripDVICNotNeededFlagToResult"
+    },
+    "DriverScanVIN": {
+      "Comment": "Launch child state machine to ask drivers scan VIN",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "ScanVINWorkflowStateMachine",
+        "stateMachineInput": {
+          "transporterId.$": "$.transporterId",
+          "rescanError.$": "$.rescanError"
+        }
+      },
+      "ResultPath": "$.DriverScanVIN",
+      "Next": "NextStepAfterScanVIN"
+    },
+    "NextStepAfterScanVIN": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.DriverScanVIN.scanVINResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "CheckVehicleStatus"
+        },
+        {
+          "Variable": "$.DriverScanVIN.scanVINResult.taskStatus",
+          "StringEquals": "NETWORK_OUTAGE",
+          "Next": "RecordNetworkOutageDuringScanVIN"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "RecordNetworkOutageDuringScanVIN": {
+      "Type": "Pass",
+      "Result": {
+        "error": "NetworkOutageDetected",
+        "state": "DriverScanVIN"
+      },
+      "ResultPath": "$.FallbackReasonOtherThanRequestFailure",
+      "Next": "CheckIfPaperInspectionRequired"
+    },
+    "CheckVehicleStatus": {
+      "Comment": "Sync with backend to get current vehicle status, issues and inspection checklists",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:servicereqeust",
+      "Parameters": {
+        "timeoutMs": 15000,
+        "maxRetries": 1,
+        "topic.$": "$.CheckVehicleStatusRequestTopic",
+        "requestBody": {
+          "sessionId.$": "$.sessionId",
+          "vin.$": "$.DriverScanVIN.scanVINResult.vin",
+          "scanTimestamp.$": "$.DriverScanVIN.scanVINResult.scanTimestamp",
+          "locale.$": "$.locale"
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "StateMachineInputInvalidException(ScanTimestampInvalid)",
+            "NetworkNotConnectedException",
+            "GatewayException",
+            "TimeoutException",
+            "UnexpectedClientException"
+          ],
+          "ResultPath": "$.CheckVehicleStatus",
+          "Next": "CheckIfPaperInspectionRequired"
+        }
+      ],
+      "ResultPath": "$.CheckVehicleStatus",
+      "Next": "NextStepOnVehicleStatus"
+    },
+    "CheckIfPaperInspectionRequired": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Not": {
+            "Variable": "$.stationLaunchOption",
+            "StringEquals": "C"
+          },
+          "Next": "PassPreTripDVICSkipFlagToResult"
+        }
+      ],
+      "Default": "PaperInspection"
+    },
+    "NextStepOnVehicleStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.CheckVehicleStatus.status",
+          "StringEquals": "NO_INTERNET_CONNECTION",
+          "Next": "RescanVINAfterCheckVehicleStatus_Offline"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.CheckVehicleStatus.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Not": {
+                "Variable": "$.CheckVehicleStatus.response.preTripDVICStatus",
+                "StringEquals": "REQUIRED"
+              }
+            }
+          ],
+          "Next": "PassPreTripDVICNotNeededFlagToResult"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.CheckVehicleStatus.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.CheckVehicleStatus.response.preTripDVICStatus",
+              "StringEquals": "REQUIRED"
+            },
+            {
+              "Variable": "$.CheckVehicleStatus.response.vehicleInformation.vehicleOperationalStatus",
+              "StringEquals": "OPERATIONAL"
+            }
+          ],
+          "Next": "CheckIfDocumentComplianceCheckEnabled"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.CheckVehicleStatus.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.CheckVehicleStatus.response.preTripDVICStatus",
+              "StringEquals": "REQUIRED"
+            },
+            {
+              "Not": {
+                "Variable": "$.CheckVehicleStatus.response.vehicleOperationalStatus",
+                "StringEquals": "OPERATIONAL"
+              }
+            }
+          ],
+          "Next": "RescanVINAfterCheckVehicleStatus_InactiveVehicle"
+        },
+        {
+          "Variable": "$.CheckVehicleStatus.status",
+          "StringEquals": "UNRETRYABLE_ERROR",
+          "Next": "UnwrapErrorInfoFromCheckVehicleStatusResponse"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "RescanVINAfterCheckVehicleStatus_Offline": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "rescanErrorType.$": "$.CheckVehicleStatus.status"
+      },
+      "ResultPath": "$.rescanError",
+      "Next": "DriverScanVIN"
+    },
+    "RescanVINAfterCheckVehicleStatus_InactiveVehicle": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "rescanErrorType.$": "$.CheckVehicleStatus.response.vehicleInformation.vehicleOperationalStatus",
+        "vehicleData.$": "$.CheckVehicleStatus.response.vehicleInformation"
+      },
+      "ResultPath": "$.rescanError",
+      "Next": "DriverScanVIN"
+    },
+    "UnwrapErrorInfoFromCheckVehicleStatusResponse": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "rescanErrorType.$": "$.CheckVehicleStatus.response.error.type"
+      },
+      "ResultPath": "$.rescanError",
+      "Next": "HandleUnretryableError"
+    },
+    "PrepareForDriverCertifyVehicleRepair": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "issues.$": "$.CheckVehicleStatus.response.issues",
+        "transporterId.$": "$.transporterId",
+        "vehicleData.$": "$.CheckVehicleStatus.response.vehicleInformation",
+        "recertifyError.$": "$.recertifyError"
+      },
+      "ResultPath": "$.PrepareForDriverCertifyVehicleRepair",
+      "Next": "DriverCertifyVehicleRepair"
+    },
+    "DriverCertifyVehicleRepair": {
+      "Comment": "Launch child state machine to ask drivers to certify if previous issues of the vehicle are fixed",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "CertifyRepairsWorkflowStateMachine",
+        "stateMachineInput": {
+          "issues.$": "$.PrepareForDriverCertifyVehicleRepair.issues",
+          "transporterId.$": "$.PrepareForDriverCertifyVehicleRepair.transporterId",
+          "vehicleData.$": "$.PrepareForDriverCertifyVehicleRepair.vehicleData",
+          "recertifyError.$": "$.PrepareForDriverCertifyVehicleRepair.recertifyError"
+        }
+      },
+      "ResultPath": "$.DriverCertifyVehicleRepair",
+      "Next": "NextStepAfterRepairCertification"
+    },
+    "NextStepAfterRepairCertification": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.DriverCertifyVehicleRepair.certifyResult.taskStatus",
+              "StringEquals": "SUCCEEDED"
+            },
+            {
+              "Variable": "$.DriverCertifyVehicleRepair.certifyResult.noCertifiableIssues",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "PrepareForPreTripVehicleInspection"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.DriverCertifyVehicleRepair.certifyResult.taskStatus",
+              "StringEquals": "SUCCEEDED"
+            },
+            {
+              "Variable": "$.DriverCertifyVehicleRepair.certifyResult.noCertifiableIssues",
+              "BooleanEquals": false
+            }
+          ],
+          "Next": "SubmitRepairCertification"
+        },
+        {
+          "Variable": "$.DriverCertifyVehicleRepair.certifyResult.taskStatus",
+          "StringEquals": "NETWORK_OUTAGE",
+          "Next": "RecordNetworkOutageDuringCertifyRepair"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "RecordNetworkOutageDuringCertifyRepair": {
+      "Type": "Pass",
+      "Result": {
+        "error": "NetworkOutageDetected",
+        "state": "DriverCertifyVehicleRepair"
+      },
+      "ResultPath": "$.FallbackReasonOtherThanRequestFailure",
+      "Next": "PaperInspection"
+    },
+    "SubmitRepairCertification": {
+      "Comment": "Submit certify results to backend and retrieve current vehicle status",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:servicereqeust",
+      "Parameters": {
+        "timeoutMs": 15000,
+        "maxRetries": 1,
+        "topic.$": "$.SubmitRepairCertificationRequestTopic",
+        "requestBody": {
+          "sessionId.$": "$.sessionId",
+          "vin.$": "$.DriverScanVIN.scanVINResult.vin",
+          "certificationResponses.$": "$.DriverCertifyVehicleRepair.certifyResult.repairCertificationReport",
+          "idempotenceId.$": "$.CheckVehicleStatus.response.idempotenceId",
+          "certificationTimestamp.$": "$.DriverCertifyVehicleRepair.certifyResult.certificationTimestamp"
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "StateMachineInputInvalidException(CertifyTimestampInvalid)",
+            "NetworkNotConnectedException",
+            "GatewayException",
+            "TimeoutException",
+            "UnexpectedClientException"
+          ],
+          "ResultPath": "$.SubmitRepairCertification",
+          "Next": "PaperInspection"
+        }
+      ],
+      "ResultPath": "$.SubmitRepairCertification",
+      "Next": "NextStepOnRepairCertificationResult"
+    },
+    "NextStepOnRepairCertificationResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.SubmitRepairCertification.status",
+          "StringEquals": "NO_INTERNET_CONNECTION",
+          "Next": "RecertifyAfterSubmitRepairCertification_Offline"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.SubmitRepairCertification.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.SubmitRepairCertification.response.vehicleOperationalStatus",
+              "StringEquals": "OPERATIONAL"
+            },
+            {
+              "Variable": "$.PreTripVehicleInspection.vehicleInspectionResult.restartMode",
+              "IsPresent": false
+            }
+          ],
+          "Next": "PrepareForPreTripVehicleInspection"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.SubmitRepairCertification.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.SubmitRepairCertification.response.vehicleOperationalStatus",
+              "StringEquals": "OPERATIONAL"
+            },
+            {
+              "Variable": "$.PreTripVehicleInspection.vehicleInspectionResult.restartMode",
+              "IsPresent": true
+            }
+          ],
+          "Next": "PrepareForPreTripVehicleInspectionAfterRestart"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.SubmitRepairCertification.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Not": {
+                "Variable": "$.SubmitRepairCertification.response.vehicleOperationalStatus",
+                "StringEquals": "OPERATIONAL"
+              }
+            }
+          ],
+          "Next": "RescanVINAfterRepairCertification_InactiveVehicle"
+        },
+        {
+          "Variable": "$.SubmitRepairCertification.status",
+          "StringEquals": "UNRETRYABLE_ERROR",
+          "Next": "UnwrapErrorInfoFromSubmitRepairCertificationResponse"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "RecertifyAfterSubmitRepairCertification_Offline": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "issues.$": "$.DriverCertifyVehicleRepair.certifyResult.reusableIssueList",
+        "transporterId.$": "$.transporterId",
+        "vehicleData.$": "$.CheckVehicleStatus.response.vehicleInformation",
+        "recertifyError.$": "$.SubmitRepairCertification.status"
+      },
+      "ResultPath": "$.PrepareForDriverCertifyVehicleRepair",
+      "Next": "DriverCertifyVehicleRepair"
+    },
+    "RescanVINAfterRepairCertification_InactiveVehicle": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "rescanErrorType.$": "$.SubmitRepairCertification.response.vehicleOperationalStatus",
+        "vehicleData.$": "$.CheckVehicleStatus.response.vehicleInformation"
+      },
+      "ResultPath": "$.rescanError",
+      "Next": "DriverScanVIN"
+    },
+    "UnwrapErrorInfoFromSubmitRepairCertificationResponse": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "rescanErrorType.$": "$.SubmitRepairCertification.response.error.type"
+      },
+      "ResultPath": "$.rescanError",
+      "Next": "HandleUnretryableError"
+    },
+    "CheckIfDocumentComplianceCheckEnabled": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.preRouteDocumentComplianceCheckEnabled",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.preRouteDocumentComplianceCheckEnabled",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.CheckVehicleStatus.response.vehicleInformation.gvwrClass",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.CheckVehicleStatus.response.vehicleInformation.serviceTier",
+              "IsPresent": true
+            }
+          ],
+          "Next": "CheckIfDocumentComplianceCheckAlreadyDone"
+        }
+      ],
+      "Default": "PrepareForDriverCertifyVehicleRepair"
+    },
+    "CheckIfDocumentComplianceCheckAlreadyDone": {
+      "Comment": "If the driver has already passed the document compliance check, don't make them do it again",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.DocumentComplianceCheck.allRequiredDocumentsValid",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.DocumentComplianceCheck.allRequiredDocumentsValid",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "PrepareForDriverCertifyVehicleRepair"
+        }
+      ],
+      "Default": "PrepareForDocumentComplianceCheck"
+    },
+    "PrepareForDocumentComplianceCheck": {
+      "Type": "Pass",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "sessionId.$": "$.sessionId",
+        "vehicleGvwrClass.$": "$.CheckVehicleStatus.response.vehicleInformation.gvwrClass",
+        "vehicleServiceTier.$": "$.CheckVehicleStatus.response.vehicleInformation.serviceTier"
+      },
+      "ResultPath": "$.PrepareForDocumentComplianceCheck",
+      "Next": "DocumentComplianceCheck"
+    },
+    "DocumentComplianceCheck": {
+      "Comment": "Launch child state machine to verify drivers have required documents",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "PreRouteDocumentComplianceCheckStateMachine",
+        "stateMachineInput": {
+          "transporterId.$": "$.PrepareForDocumentComplianceCheck.transporterId",
+          "sessionId.$": "$.PrepareForDocumentComplianceCheck.sessionId",
+          "vehicleGvwrClass.$": "$.PrepareForDocumentComplianceCheck.vehicleGvwrClass",
+          "vehicleServiceTier.$": "$.PrepareForDocumentComplianceCheck.vehicleServiceTier"
+        }
+      },
+      "ResultPath": "$.DocumentComplianceCheck",
+      "Next": "NextStepAfterDocumentComplianceCheck"
+    },
+    "NextStepAfterDocumentComplianceCheck": {
+      "Comment": "In case of errors in compliance state machine, default case just continues with DVIC.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.DocumentComplianceCheck.allRequiredDocumentsValid",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.DocumentComplianceCheck.allRequiredDocumentsValid",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "PrepareForDriverCertifyVehicleRepair"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.DocumentComplianceCheck.allRequiredDocumentsValid",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.DocumentComplianceCheck.allRequiredDocumentsValid",
+              "BooleanEquals": false
+            }
+          ],
+          "Next": "DriverScanVIN"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.DocumentComplianceCheck.Error",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.DocumentComplianceCheck.Error",
+              "StringEquals": "NETWORK_OUTAGE"
+            }
+          ],
+          "Next": "PrepareForDriverCertifyVehicleRepair"
+        }
+      ],
+      "Default": "PrepareForDriverCertifyVehicleRepair"
+    },
+    "PrepareForPreTripVehicleInspection": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "vehicleData.$": "$.CheckVehicleStatus.response.vehicleInformation",
+        "inspectionTemplate.$": "$.CheckVehicleStatus.response.inspectionTemplate",
+        "reinspectError.$": "$.reinspectError",
+        "workflowType.$": "$.workflowType",
+        "vin.$": "$.DriverScanVIN.scanVINResult.vin",
+        "idempotenceId.$": "$.CheckVehicleStatus.response.idempotenceId",
+        "dependentInspectionIds.$": "$.CheckVehicleStatus.response.dependentInspectionIds",
+        "enabledFeatures.$": "$.CheckVehicleStatus.response.enabledFeatures",
+        "restartMode": null
+      },
+      "ResultPath": "$.PrepareForPreTripVehicleInspection",
+      "Next": "PreTripVehicleInspection"
+    },
+    "PrepareForPreTripVehicleInspectionAfterRestart": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "vehicleData.$": "$.CheckVehicleStatus.response.vehicleInformation",
+        "inspectionTemplate.$": "$.CheckVehicleStatus.response.inspectionTemplate",
+        "reinspectError.$": "$.reinspectError",
+        "workflowType.$": "$.workflowType",
+        "vin.$": "$.DriverScanVIN.scanVINResult.vin",
+        "idempotenceId.$": "$.CheckVehicleStatus.response.idempotenceId",
+        "dependentInspectionIds.$": "$.CheckVehicleStatus.response.dependentInspectionIds",
+        "enabledFeatures.$": "$.CheckVehicleStatus.response.enabledFeatures",
+        "restartMode": "$.PreTripVehicleInspection.vehicleInspectionResult.restartMode"
+      },
+      "ResultPath": "$.PrepareForPreTripVehicleInspection",
+      "Next": "PreTripVehicleInspection"
+    },
+    "PreTripVehicleInspection": {
+      "Comment": "Launch child state machine to ask the drivers to do vehicle inspection on the app",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "VehicleInspectionWorkflowStateMachine",
+        "stateMachineInput": {
+          "transporterId.$": "$.PrepareForPreTripVehicleInspection.transporterId",
+          "vehicleData.$": "$.PrepareForPreTripVehicleInspection.vehicleData",
+          "inspectionTemplate.$": "$.PrepareForPreTripVehicleInspection.inspectionTemplate",
+          "reinspectError.$": "$.PrepareForPreTripVehicleInspection.reinspectError",
+          "workflowType.$": "$.PrepareForPreTripVehicleInspection.workflowType",
+          "vin.$": "$.PrepareForPreTripVehicleInspection.vin",
+          "idempotenceId.$": "$.PrepareForPreTripVehicleInspection.idempotenceId",
+          "dependentInspectionIds.$": "$.PrepareForPreTripVehicleInspection.dependentInspectionIds",
+          "enabledFeatures.$": "$.PrepareForPreTripVehicleInspection.enabledFeatures",
+          "restartMode.$": "$.PrepareForPreTripVehicleInspection.restartMode",
+          "isPreTrip": true
+        }
+      },
+      "ResultPath": "$.PreTripVehicleInspection",
+      "Next": "NextStepAfterPreTripVehicleInspection"
+    },
+    "NextStepAfterPreTripVehicleInspection": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.PreTripVehicleInspection.vehicleInspectionResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "SubmitPreTripVehicleInspection"
+        },
+        {
+          "Variable": "$.PreTripVehicleInspection.vehicleInspectionResult.taskStatus",
+          "StringEquals": "NETWORK_OUTAGE",
+          "Next": "RecordNetworkOutageDuringInspection"
+        },
+        {
+          "Variable": "$.PreTripVehicleInspection.vehicleInspectionResult.taskStatus",
+          "StringEquals": "RESTART_INSPECTION",
+          "Next": "CheckVehicleStatus"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "RecordNetworkOutageDuringInspection": {
+      "Type": "Pass",
+      "Result": {
+        "error": "NetworkOutageDetected",
+        "state": "PreTripVehicleInspection"
+      },
+      "ResultPath": "$.FallbackReasonOtherThanRequestFailure",
+      "Next": "PaperInspection"
+    },
+    "SubmitPreTripVehicleInspection": {
+      "Comment": "Submit vehicle inspection results to backend and retrieve current vehicle status",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:servicereqeust",
+      "Parameters": {
+        "timeoutMs": 15000,
+        "maxRetries": 1,
+        "topic.$": "$.SubmitPreTripVehicleInspectionRequestTopic",
+        "requestBody": {
+          "sessionId.$": "$.sessionId",
+          "vin.$": "$.DriverScanVIN.scanVINResult.vin",
+          "scanTimestamp.$": "$.DriverScanVIN.scanVINResult.scanTimestamp",
+          "inspectionResponses.$": "$.PreTripVehicleInspection.vehicleInspectionResult.inspectionReport",
+          "inspectionStartTimestamp.$": "$.PreTripVehicleInspection.vehicleInspectionResult.inspectionStartTimestamp",
+          "inspectionEndTimestamp.$": "$.PreTripVehicleInspection.vehicleInspectionResult.inspectionEndTimestamp",
+          "idempotenceId.$": "$.CheckVehicleStatus.response.idempotenceId",
+          "dependentInspectionIds.$": "$.CheckVehicleStatus.response.dependentInspectionIds"
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "StateMachineInputInvalidException(ScanTimestampInvalid)",
+            "StateMachineInputInvalidException(InspectionStartTimestampInvalid)",
+            "StateMachineInputInvalidException(InspectionEndTimestampInvalid)",
+            "NetworkNotConnectedException",
+            "GatewayException",
+            "TimeoutException",
+            "UnexpectedClientException"
+          ],
+          "ResultPath": "$.SubmitPreTripVehicleInspection",
+          "Next": "PaperInspection"
+        }
+      ],
+      "ResultPath": "$.SubmitPreTripVehicleInspection",
+      "Next": "NextStepOnPreTripVehicleInspectionResult"
+    },
+    "NextStepOnPreTripVehicleInspectionResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.SubmitPreTripVehicleInspection.status",
+          "StringEquals": "NO_INTERNET_CONNECTION",
+          "Next": "ReinspectAfterSubmitPreTripVehicleInspection_Offline"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.SubmitPreTripVehicleInspection.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.SubmitPreTripVehicleInspection.response.vehicleOperationalStatus",
+              "StringEquals": "OPERATIONAL"
+            }
+          ],
+          "Next": "PassSuccessFlagToResult"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.SubmitPreTripVehicleInspection.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Not": {
+                "Variable": "$.SubmitPreTripVehicleInspection.response.vehicleOperationalStatus",
+                "StringEquals": "OPERATIONAL"
+              }
+            }
+          ],
+          "Next": "RescanVINAfterSubmitPreTripVehicleInspection_InactiveVehicle"
+        },
+        {
+          "Variable": "$.SubmitPreTripVehicleInspection.status",
+          "StringEquals": "UNRETRYABLE_ERROR",
+          "Next": "UnwrapErrorInfoFromSubmitPreTripVehicleInspectionResponse"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "ReinspectAfterSubmitPreTripVehicleInspection_Offline": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "vehicleData.$": "$.CheckVehicleStatus.response.vehicleInformation",
+        "inspectionTemplate.$": "$.PreTripVehicleInspection.vehicleInspectionResult.inspectionTemplate",
+        "reinspectError.$": "$.SubmitPreTripVehicleInspection.status",
+        "workflowType.$": "$.PrepareForPreTripVehicleInspection.workflowType",
+        "vin.$": "$.PrepareForPreTripVehicleInspection.vin",
+        "idempotenceId.$": "$.PrepareForPreTripVehicleInspection.idempotenceId",
+        "restartMode.$": "$.PrepareForPreTripVehicleInspection.restartMode"
+      },
+      "ResultPath": "$.PrepareForPreTripVehicleInspection",
+      "Next": "PreTripVehicleInspection"
+    },
+    "RescanVINAfterSubmitPreTripVehicleInspection_InactiveVehicle": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "rescanErrorType.$": "$.SubmitPreTripVehicleInspection.response.vehicleOperationalStatus",
+        "vehicleData.$": "$.CheckVehicleStatus.response.vehicleInformation"
+      },
+      "ResultPath": "$.rescanError",
+      "Next": "DriverScanVIN"
+    },
+    "UnwrapErrorInfoFromSubmitPreTripVehicleInspectionResponse": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "rescanErrorType.$": "$.SubmitPreTripVehicleInspection.response.error.type"
+      },
+      "ResultPath": "$.rescanError",
+      "Next": "HandleUnretryableError"
+    },
+    "PaperInspection": {
+      "Comment": "Fallback case when backend is down: Present a screen in the app to let drivers do paper inspection",
+      "Type": "Task",
+      "Parameters": {
+        "isPreTrip": true
+      },
+      "Resource": "rabbit:vehicleinspection:PaperInspection",
+      "ResultPath": "$.PaperInspection",
+      "Next": "NextStepAfterPaperInspection"
+    },
+    "NextStepAfterPaperInspection": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.isSwitchVehicle",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.PaperInspection.paperInspectionResult.taskStatus",
+              "StringEquals": "SUCCEEDED"
+            }
+          ],
+          "Next": "EndInPaperInspectionForSwitchVehicle"
+        },
+        {
+          "Variable": "$.PaperInspection.paperInspectionResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "PassPaperInspectionFlagToResult"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "EndInPaperInspectionForSwitchVehicle": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInPaperInspection"
+      },
+      "ResultPath": "$.EndState",
+      "End": true
+    },
+    "PassPaperInspectionFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInPaperInspection"
+      },
+      "ResultPath": "$.EndState",
+      "Next": "EndInPaperInspection"
+    },
+    "EndInPaperInspection": {
+      "Type": "Fail",
+      "Error": "PreTripDVICFallbackToPaperInspection"
+    },
+    "PassFailureFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndWithInternalFailure"
+      },
+      "ResultPath": "$.EndState",
+      "Next": "EndWithInternalFailure"
+    },
+    "EndWithInternalFailure": {
+      "Type": "Fail",
+      "Error": "PreTripDVICFailedForInternalError"
+    },
+    "PassSuccessFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInSuccess"
+      },
+      "ResultPath": "$.EndState",
+      "Next": "EndInSuccess"
+    },
+    "EndInSuccess": {
+      "Type": "Succeed"
+    },
+    "PassPreTripDVICNotNeededFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndForPreTripDVICNotNeeded"
+      },
+      "ResultPath": "$.EndState",
+      "Next": "EndForPreTripDVICNotNeeded"
+    },
+    "EndForPreTripDVICNotNeeded": {
+      "Type": "Succeed"
+    },
+    "PassPreTripDVICSkipFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInRequestFailureWithoutPaperInspection"
+      },
+      "ResultPath": "$.EndState",
+      "Next": "NextStepForDVICSkip"
+    },
+    "NextStepForDVICSkip": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isSwitchVehicle",
+          "BooleanEquals": true,
+          "Next": "EndInRequestFailureWithoutPaperInspectionForSwitchVehicle"
+        }
+      ],
+      "Default": "EndInRequestFailureWithoutPaperInspection"
+    },
+    "EndInRequestFailureWithoutPaperInspection": {
+      "Type": "Fail",
+      "Error": "PreTripDVICEndInRequestFailureWithoutPaperInspection"
+    },
+    "EndInRequestFailureWithoutPaperInspectionForSwitchVehicle": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

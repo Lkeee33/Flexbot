@@ -1,0 +1,18 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:StateMachineLaunch",
+      "Extension": {
+        "integrationPoint": "Intercept",
+        "states": ["IrisIngress"]
+      },
+      "Parameters": {
+        "launchInParallel": false,
+        "resultPath": "aspectResult",
+        "stateMachineName": "IrisStateMachine",
+        "stateMachineInput.$": "$.translatedStopData"
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Logger interface used to facilitate communication between native and platform-specific logging facilities
+logger = interface +o +j {
+    v(file: string, func: string, line: i32, txt: string);
+    d(file: string, func: string, line: i32, txt: string);
+    i(file: string, func: string, line: i32, txt: string);
+    w(file: string, func: string, line: i32, txt: string);
+    e(file: string, func: string, line: i32, txt: string);
+}
+
+# this class must be initialized from the mobile code
+# prior to any other native API call.
+logger_initializer = interface +c {
+    static init(logger_impl: logger);
+}

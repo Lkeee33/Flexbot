@@ -1,0 +1,99 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "DisplayReasonCodeSelection",
+            "Style": "Default"
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "DisplayReasonCodeSelection"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 7.0,
+                    "RestartOnResume": false,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachine",
+                            "Parameters": {
+                                "address.$": "$.callSupport.address",
+                                "orderIds.$": "$.callSupport.orderIds",
+                                "packages.$": "$.callSupport.packages"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuCallCustomerTitle",
+                    "Priority": 5.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallCustomerStateMachine",
+                            "Parameters": {
+                                "action": ""
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuTextCustomerTitle",
+                    "Priority": 4.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitTextCustomerStateMachine",
+                            "Parameters": {
+                                "action": "",
+                                "useInAppChat.$": "$.useInAppChat"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuUnableToDeliverTitle",
+                    "CaptionKey": "helpMenuUnableToDeliverBody",
+                    "Priority": 3.0,
+                    "RestartOnResume": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitMarkExceptionStateMachineV4",
+                            "Parameters": {
+                                "stopType": "DELIVERY",
+                                "stopBundle.$": "$.stopBundle",
+                                "workflowConstructs.$": "$.workflowConstructs"
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuProblemWithPackageTitle",
+                    "Priority": 2.0,
+                    "RestartOnResume": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitReturnPackagesStateMachineV4",
+                            "Parameters": {
+                                "stopType": "DELIVERY",
+                                "stopBundle.$": "$.stopBundle",
+                                "workflowConstructs.$": "$.workflowConstructs"
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

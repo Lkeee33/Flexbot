@@ -1,0 +1,134 @@
+{
+  "StartAt": "RetrieveGuidanceDocuments",
+  "States": {
+    "RetrieveGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for gather ease guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          { "id": "GatherEaseGuidance", "type": "CarouselGuidance" }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidances",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it",
+      "Type": "Task",
+      "InputPath": "$.eligibleGuidances",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "GatherEaseGuidance", "guidanceContent.$": "$.GatherEaseGuidance"}
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidances"
+    },
+    "ShouldProcessGuidances": {
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Type": "Choice",
+      "InputPath": "$",
+      "Choices": [{
+        "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "ShowGatherEaseGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "ShowGatherEaseGuidance": {
+      "Comment": "Show the gather ease guidance to the user",
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].GatherEaseGuidance",
+        "workflowType.$": "$.workflowType"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showGatherEaseGuidanceResult",
+      "Next": "PerformGatherEaseGuidanceAction"
+    },
+    "PerformGatherEaseGuidanceAction": {
+      "Comment": "Responding to the user action performed on the gather ease guidance",
+      "Type": "Choice",
+      "InputPath": "$.showGatherEaseGuidanceResult",
+      "Choices": [
+        {
+          "Variable": "$.action",
+          "StringEquals": "Completed",
+          "Next": "UpdateGuidanceStatus"
+        },
+        {
+          "Variable": "$.action",
+          "StringEquals": "Dismissed",
+          "Next": "UpdateGuidanceStatus"
+        }
+      ],
+      "Default": "DefaultErrorState",
+      "ResultPath": "$.performGatherEaseGuidanceActionResult"
+    },
+    "UpdateGuidanceStatus": {
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Type": "Task",
+      "Parameters": {
+        "guidances": [
+          { "documentId": "GatherEaseGuidance",
+            "guidanceContent.$": "$.eligibleGuidances.GatherEaseGuidance",
+            "guidanceStatus.$": "$.showGatherEaseGuidanceResult.status"
+          }
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRiseForGatherEaseGuidance"
+    },
+    "ShouldUpdateRiseForGatherEaseGuidance": {
+      "Comment": "Decide if a RISe event is neccessary for gather ease guidance",
+      "Type": "Choice",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showGatherEaseGuidanceResult.status",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showGatherEaseGuidanceResult.status",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEventForGatherEaseGuidance"
+      }],
+      "Default": "DefaultSuccessState",
+      "ResultPath": "$.garbage.choice"
+    },
+    "SendRiseEventForGatherEaseGuidance": {
+      "Comment": "Send RISe event for gather ease guidance. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId": "GatherEaseGuidanceStatus",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGuidances.GatherEaseGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGuidances.GatherEaseGuidance.suggestionId",
+          "experimentId.$": "$.eligibleGuidances.GatherEaseGuidance.experimentId",
+          "status.$": "$.showGatherEaseGuidanceResult.status"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForGatherEaseGuidance",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    },
+    "DefaultErrorState": {
+      "Type": "Fail",
+      "Cause": "No Action Matches!"
+    }
+  }
+}

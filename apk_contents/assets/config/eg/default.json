@@ -1,0 +1,2092 @@
+{
+  "default": {
+    "shouldCallCustomerForException": true,
+    "madsConnectTimeout": 10000,
+    "enableDialCallDirectly": true,
+    "enableCallCustomerDirectly": true,
+    "collectGeoTraces": true,
+    "filterGeocodeByScope": true,
+    "geocodeScopeFilterCriterion": 13,
+    "enableStopRegrouping": true,
+    "enableNoSequencing": true,
+    "showFullAddress": true,
+    "maxOverpay": "2400",
+    "defaultCurrency": "EGP",
+    "emergencySupportNumber": "122",
+    "amazonSafetyHelplineNumber": "0 800 000 9761",
+    "customerVerifiedDelivery": true,
+    "customerVerifiedDeliveryEnhancedExperience": true,
+    "acceptableGeocodeScopes": [
+      10,
+      12,
+      13
+    ]
+  },
+  "PRIME_NOW": {
+    "enableServiceAreaSelection": true,
+    "enableOnboarding": true,
+    "enablePickupLateTag": false,
+    "syncPickupEventsInPriority": true,
+    "enableBarcodeTruncation": true,
+    "enableDeliveryGeofencing": true,
+    "deliveryOptions": [
+      {
+        "reasonCode": "DELIVERED_TO_SAFE_LOCATION",
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "REQUIRE_ATTENDANT"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_SAFE_LOCATION"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_CUSTOMER",
+        "isAttended": true,
+        "showForOperationAttributes": [
+          "STANDARD"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_HOUSEHOLD_MEMBER"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_RECEPTIONIST",
+        "isAttended": true,
+        "isRecipientNameRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_RECEPTIONIST"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_MAIL_ROOM",
+        "isPhotoOnDelivery": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "REQUIRE_ATTENDANT"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_MAIL_ROOM"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_MAIL_ROOM_CLERK",
+        "isAttended": true,
+        "isRecipientNameRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "showForTrInstructions": [
+          "REQUIRE_ATTENDANT"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_MAIL_ROOM_CLERK"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_OTHER_AS_INSTRUCTED",
+        "isAttended": true,
+        "isRecipientNameRequired": true,
+        "requiresCustomerNotes": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_OTHER_AS_INSTRUCTED"
+      }
+    ],
+    "undeliverableOptions": [
+      {
+        "reasonCode": "NO_SECURE_LOCATION",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "REQUIRE_ATTENDANT"
+        ],
+        "fulfillmentReasonCode": "NO_SECURE_LOCATION"
+      },
+      {
+        "reasonCode": "AGE_VERIFICATION_FAILED",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "showOption": false
+      },
+      {
+        "reasonCode": "CUSTOMER_UNAVAILABLE",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "showForTrInstructions": [
+          "REQUIRE_ATTENDANT",
+          "REQUIRE_SIGNATURE",
+          "REQUIRE_RECIPIENT_NAME"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "CUSTOMER_UNAVAILABLE"
+      },
+      {
+        "reasonCode": "PAYMENT_NOT_READY",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "showForTrInstructions": [
+          "CASH_ON_DELIVERY"
+        ]
+      },
+      {
+        "reasonCode": "OTP_NOT_AVAILABLE",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "pickupReasonCodeForExchange": "CUSTOMER_UNAVAILABLE",
+        "showForTrInstructions": [
+          "ENHANCED_DELIVERY_VERIFICATION"
+        ],
+        "showOption": false
+      },
+      {
+        "reasonCode": "ADDRESS_NOT_FOUND",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "fulfillmentReasonCode": "ADDRESS_NOT_FOUND"
+      },
+      {
+        "reasonCode": "UNSAFE_DUE_TO_DOG",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "availableOutsideGeofence": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "UNSAFE_DUE_TO_DOG"
+      },
+      {
+        "reasonCode": "INACCESSIBLE_DELIVERY_LOCATION",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "fulfillmentReasonCode": "INACCESSIBLE"
+      }
+    ],
+    "unPickupableOptions": [
+      {
+        "reasonCode": "CUSTOMER_UNAVAILABLE",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "CUSTOMER_UNAVAILABLE"
+      },
+      {
+        "reasonCode": "MERCHANT_UNAVAILABLE",
+        "showForTrPickupInstruction": [
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "MERCHANT_UNAVAILABLE"
+      },
+      {
+        "reasonCode": "NO_PAPERWORK",
+        "showForTrPickupInstruction": [
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ]
+      },
+      {
+        "reasonCode": "TR_CANCELLED",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ]
+      },
+      {
+        "reasonCode": "OTHER",
+        "showForTrPickupInstruction": [
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ]
+      },
+      {
+        "reasonCode": "POOR_PACKAGING",
+        "showForOperationLevels": [
+          "PACKAGE"
+        ],
+        "fulfillmentReasonCode": "IMPROPERLY_PACKAGED"
+      },
+      {
+        "reasonCode": "ADDRESS_NOT_FOUND",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "ADDRESS_NOT_FOUND"
+      }
+    ],
+    "returnOptions": [
+      {
+        "returnMenuReason": "ORDER_NO_LONGER_WANTED",
+        "reasonCode": "NO_ITEMS_DELIVERED",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "NO_LONGER_WANTED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": false,
+        "fulfillmentReasonCode": "NOT_WANTED"
+      },
+      {
+        "returnMenuReason": "ITEM_INCORRECT",
+        "reasonCode": "INCORRECT_ITEMS",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_INCORRECT",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": false,
+        "canOperateOnPackages": false,
+        "hideForTrInstructions": [
+          "SUPPRESS_ITEM_REJECT_OPTIONS"
+        ],
+        "fulfillmentReasonCode": "INCORRECT_ITEMS"
+      },
+      {
+        "returnMenuReason": "PACKAGE_MISSING",
+        "reasonCode": "OBJECT_MISSING",
+        "statusCode": "NOT_DELIVERED",
+        "itemReasonCode": "ITEM_MISSING",
+        "itemStatusCode": "NOT_DELIVERED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "hideForTrInstructions": [
+          "SUPPRESS_ITEM_REJECT_OPTIONS"
+        ],
+        "fulfillmentReasonCode": "MISSING"
+      },
+      {
+        "returnMenuReason": "ITEM_MISSING",
+        "reasonCode": "OBJECT_MISSING",
+        "statusCode": "NOT_DELIVERED",
+        "itemReasonCode": "ITEM_MISSING",
+        "itemStatusCode": "NOT_DELIVERED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": false,
+        "canOperateOnPackages": false,
+        "hideForTrInstructions": [
+          "SUPPRESS_ITEM_REJECT_OPTIONS"
+        ],
+        "fulfillmentReasonCode": "MISSING"
+      },
+      {
+        "returnMenuReason": "ITEM_DAMAGED",
+        "reasonCode": "DAMAGED",
+        "statusCode": "NOT_DELIVERED",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "NOT_DELIVERED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": false,
+        "canOperateOnPackages": false,
+        "hideForTrInstructions": [
+          "SUPPRESS_ITEM_REJECT_OPTIONS"
+        ],
+        "fulfillmentReasonCode": "DAMAGED"
+      },
+      {
+        "returnMenuReason": "ITEM_NO_LONGER_WANTED",
+        "reasonCode": "NO_ITEMS_DELIVERED",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "NO_LONGER_WANTED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": false,
+        "canOperateOnPackages": false,
+        "hideForTrInstructions": [
+          "SUPPRESS_ITEM_REJECT_OPTIONS"
+        ],
+        "fulfillmentReasonCode": "NOT_WANTED"
+      },
+      {
+        "returnMenuReason": "AGE_RESTRICTED_PACKAGE",
+        "reasonCode": "AGE_VERIFICATION_FAILED",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": false,
+        "canOperateOnPackages": false,
+        "showInMenu": false
+      },
+      {
+        "returnMenuReason": "PACKAGE_DAMAGED",
+        "reasonCode": "DAMAGED",
+        "statusCode": "NOT_DELIVERED",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "NOT_DELIVERED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "hideForTrInstructions": [
+          "SUPPRESS_ITEM_REJECT_OPTIONS"
+        ],
+        "fulfillmentReasonCode": "DAMAGED",
+        "isPhotoRequired": true
+      }
+    ],
+    "spooReturnOptions": [
+      {
+        "returnMenuReason": "BAG_ID_MISMATCH",
+        "reasonCode": "BAG_ID_MISMATCH",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "DELIVERY_REJECTED",
+        "itemStatusCode": "REJECTED",
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "showForTrInstructions": [
+          "EDV_VERIFY_BAG_ID"
+        ],
+        "pickupReasonCodeForExchange": "TR_CANCELLED"
+      }
+    ]
+  },
+  "AMZL": {
+    "mailSlotDimensions": [
+      0.352,
+      0.249,
+      0.025
+    ],
+    "enableOnboarding": true,
+    "showNoRecipientNeededMessage": true,
+    "supportPhoneNumber": "+208000060614",
+    "enableDeliveryGeofencing": true,
+    "deliveryOptions": [
+      {
+        "reasonCode": "DELIVERED_TO_HOUSEHOLD_MEMBER",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "showForOperationAttributes": [
+          "STANDARD"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_HOUSEHOLD_MEMBER"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_STORE",
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "showForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "COUNTER"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_NEIGHBOR",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "isDoorNumberRequired": true,
+        "isRecipientNameRequired": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "showForOperationAttributes": [
+          "STANDARD"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_NEIGHBOR"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_RECEPTIONIST",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "isRecipientNameRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_RECEPTIONIST"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_MAIL_ROOM_CLERK",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_MAIL_ROOM_CLERK"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_SECURITY_GUARD",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "isRecipientNameRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_SECURITY_GUARD"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_FRONT_DOOR",
+        "isPhotoOnDelivery": true,
+        "hideForTrInstructions": [
+          "REQUIRE_ATTENDANT",
+          "REQUIRE_SIGNATURE",
+          "DELIVER_TO_STORE",
+          "VERIFY_AGE"
+        ],
+        "showForOperationAttributes": [
+          "STANDARD"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_FRONT_DOOR"
+      }
+    ],
+    "undeliverableOptions": [
+      {
+        "reasonCode": "BUSINESS_CLOSED",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "showForTrInstructions": [
+          "REQUIRE_ATTENDANT",
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "BUSINESS_CLOSED"
+      },
+      {
+        "reasonCode": "LATE_DELIVERY",
+        "statusCode": "NOT_DELIVERED",
+        "itemReasonCode": "LATE_DELIVERY",
+        "itemStatusCode": "NOT_DELIVERED",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "TOO_LATE"
+      },
+      {
+        "reasonCode": "FAILED_TO_CONTACT",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "FAILED_TO_CONTACT"
+      },
+      {
+        "reasonCode": "PAYMENT_NOT_READY",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "showForTrInstructions": [
+          "CASH_ON_DELIVERY"
+        ]
+      },
+      {
+        "reasonCode": "CUSTOMER_UNAVAILABLE",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "CUSTOMER_UNAVAILABLE"
+      },
+      {
+        "reasonCode": "ADDRESS_NOT_FOUND",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "ADDRESS_NOT_FOUND"
+      },
+      {
+        "reasonCode": "OTP_NOT_AVAILABLE",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "showForTrInstructions": [
+          "ENHANCED_DELIVERY_VERIFICATION"
+        ],
+        "showOption": false
+      },
+      {
+        "reasonCode": "INACCESSIBLE_DELIVERY_LOCATION",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "fulfillmentReasonCode": "INACCESSIBLE"
+      },
+      {
+        "reasonCode": "LOCKER_ISSUE",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "LOCKER_ISSUE"
+      },
+      {
+        "reasonCode": "PARTIAL_DELIVERY",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "showOption": false,
+        "fulfillmentReasonCode": "PARTIAL_DELIVERY"
+      },
+      {
+        "reasonCode": "BAD_WEATHER",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "availableOutsideGeofence": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "BAD_WEATHER"
+      },
+      {
+        "reasonCode": "UNSAFE_DUE_TO_DOG",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "availableOutsideGeofence": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "UNSAFE_DUE_TO_DOG"
+      },
+      {
+        "reasonCode": "NO_SECURE_LOCATION",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "hideForTrInstructions": [
+          "REQUIRE_ATTENDANT",
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "NO_SECURE_LOCATION"
+      }
+    ],
+    "cancelExchangeOptions": [
+      {
+        "reasonCode": "CUSTOMER_UNAVAILABLE",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "pickupReasonCodeForExchange": "CUSTOMER_UNAVAILABLE",
+        "fulfillmentReasonCode": "CUSTOMER_UNAVAILABLE"
+      },
+      {
+        "reasonCode": "EXCH_PICKUP_FAILED",
+        "statusCode": "NOT_DELIVERED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "pickupReasonCodeForExchange": "UNEXPECTED_ITEM"
+      },
+      {
+        "reasonCode": "INCORRECT_ITEMS",
+        "statusCode": "REJECTED",
+        "itemStatusCode": "REJECTED",
+        "itemReasonCode": "ITEM_INCORRECT",
+        "pickupReasonCodeForExchange": "TR_CANCELLED",
+        "showOption": false,
+        "fulfillmentReasonCode": "INCORRECT_ITEMS"
+      }
+    ],
+    "unPickupableOptions": [
+      {
+        "reasonCode": "CUSTOMER_UNAVAILABLE",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "CUSTOMER_UNAVAILABLE"
+      },
+      {
+        "reasonCode": "RESCHEDULED_BY_CUSTOMER",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "RESCHEDULED_BY_CUSTOMER"
+      },
+      {
+        "reasonCode": "TR_CANCELLED",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "PACKAGE"
+        ]
+      },
+      {
+        "reasonCode": "INACCESSIBLE_DELIVERY_LOCATION",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "INACCESSIBLE"
+      },
+      {
+        "reasonCode": "BUSINESS_CLOSED",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP",
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "BUSINESS_CLOSED"
+      },
+      {
+        "reasonCode": "OUT_OF_DELIVERY_TIME",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "availableOutsideGeofence": true
+      },
+      {
+        "reasonCode": "SHIPMENT_NOT_READY",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER"
+        ],
+        "showForOperationLevels": [
+          "PACKAGE"
+        ],
+        "allowSelectAll": true,
+        "fulfillmentReasonCode": "PICKUP_NOT_READY"
+      },
+      {
+        "reasonCode": "ADDRESS_NOT_FOUND",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "ADDRESS_NOT_FOUND"
+      },
+      {
+        "reasonCode": "INACCESSIBLE_PICKUP_LOCATION",
+        "showForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "INACCESSIBLE"
+      },
+      {
+        "reasonCode": "LOCKER_ISSUE",
+        "showForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER"
+        ],
+        "fulfillmentReasonCode": "LOCKER_ISSUE"
+      },
+      {
+        "reasonCode": "WRONG_IMEI_NUMBER",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_CHARGER",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_PACKAGING",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_PRICE_TAG",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "WRONG_SERIAL_NUMBER",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_PRODUCT_BOX",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "UNEXPECTED_ITEM",
+        "isItemVerificationOption": true,
+        "fulfillmentReasonCode": "UNEXPECTED_ITEM"
+      }
+    ],
+    "returnOptions": [
+      {
+        "returnMenuReason": "PACKAGE_NO_LONGER_WANTED",
+        "reasonCode": "NO_ITEMS_DELIVERED",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "NO_LONGER_WANTED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "isValidForGroupReturn": false,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "NOT_WANTED"
+      },
+      {
+        "returnMenuReason": "ITEM_INCORRECT",
+        "reasonCode": "INCORRECT_ITEMS",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_INCORRECT",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "INCORRECT_ITEMS"
+      },
+      {
+        "returnMenuReason": "PRODUCT_DAMAGE",
+        "reasonCode": "PRODUCT_DAMAGE",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "PRODUCT_DAMAGE"
+      },
+      {
+        "returnMenuReason": "PACKAGE_DAMAGED",
+        "reasonCode": "DAMAGED",
+        "statusCode": "NOT_DELIVERED",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "NOT_DELIVERED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "DAMAGED",
+        "isPhotoRequired": true
+      },
+      {
+        "returnMenuReason": "PACKAGE_MISSING",
+        "reasonCode": "OBJECT_MISSING",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "ITEM_MISSING",
+        "itemStatusCode": "NOT_DELIVERED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "fulfillmentReasonCode": "MISSING"
+      }
+    ],
+    "servicesCanceledOptions": [
+      {
+        "servicesCanceledReason": "PRODUCT_DEFECTIVE"
+      },
+      {
+        "servicesCanceledReason": "SERVICE_WINDOW_TIMEOUT"
+      },
+      {
+        "servicesCanceledReason": "LOCATION_NOT_READY"
+      },
+      {
+        "servicesCanceledReason": "MISSING_TOOLS"
+      },
+      {
+        "servicesCanceledReason": "NOT_TRAINED"
+      },
+      {
+        "servicesCanceledReason": "CUSTOMER_REJECTED_SERVICE"
+      }
+    ],
+    "newPickupWindows": {
+      "cReturnPickupWindows": [
+        {
+          "startTime": "07:00",
+          "endTime": "13:00"
+        },
+        {
+          "startTime": "13:00",
+          "endTime": "19:00"
+        }
+      ],
+      "mfnPickupWindows": [
+        {
+          "startTime": "10:00",
+          "endTime": "13:00"
+        },
+        {
+          "startTime": "13:00",
+          "endTime": "16:00"
+        }
+      ]
+    },
+    "spooReturnOptions": [
+      {
+        "returnMenuReason": "BAG_ID_MISMATCH",
+        "reasonCode": "BAG_ID_MISMATCH",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "DELIVERY_REJECTED",
+        "itemStatusCode": "REJECTED",
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "showForTrInstructions": [
+          "EDV_VERIFY_BAG_ID"
+        ],
+        "pickupReasonCodeForExchange": "TR_CANCELLED"
+      }
+    ],
+    "exchangeReturnOptions": [
+      {
+        "returnMenuReason": "PACKAGE_NO_LONGER_WANTED",
+        "reasonCode": "NO_ITEMS_DELIVERED",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "NO_LONGER_WANTED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": false,
+        "pickupReasonCodeForExchange": "TR_CANCELLED",
+        "fulfillmentReasonCode": "NOT_WANTED"
+      },
+      {
+        "returnMenuReason": "ITEM_INCORRECT",
+        "reasonCode": "INCORRECT_ITEMS",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_INCORRECT",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": false,
+        "pickupReasonCodeForExchange": "TR_CANCELLED",
+        "fulfillmentReasonCode": "INCORRECT_ITEMS"
+      },
+      {
+        "returnMenuReason": "PRODUCT_DAMAGE",
+        "reasonCode": "PRODUCT_DAMAGE",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": false,
+        "pickupReasonCodeForExchange": "TR_CANCELLED",
+        "fulfillmentReasonCode": "PRODUCT_DAMAGE"
+      }
+    ]
+  },
+  "AMXL": {
+    "mailSlotDimensions": [
+      0.352,
+      0.249,
+      0.025
+    ],
+    "enableOnboarding": true,
+    "showNoRecipientNeededMessage": true,
+    "enableDeliveryGeofencing": true,
+    "deliveryOptions": [
+      {
+        "reasonCode": "DELIVERED_TO_CUSTOMER",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "autopopulateCustomerName": true,
+        "showForOperationAttributes": [
+          "STANDARD"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_HOUSEHOLD_MEMBER"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_STORE",
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "showForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "COUNTER"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_NEIGHBOR",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "isDoorNumberRequired": true,
+        "isRecipientNameRequired": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "showForOperationAttributes": [
+          "STANDARD"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_NEIGHBOR"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_RECEPTIONIST",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "isRecipientNameRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_RECEPTIONIST"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_MAIL_ROOM_CLERK",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_MAIL_ROOM_CLERK"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_SECURITY_GUARD",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "isRecipientNameRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_SECURITY_GUARD"
+      }
+    ],
+    "undeliverableOptions": [
+      {
+        "reasonCode": "BUSINESS_CLOSED",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "showForTrInstructions": [
+          "REQUIRE_ATTENDANT"
+        ],
+        "fulfillmentReasonCode": "BUSINESS_CLOSED"
+      },
+      {
+        "reasonCode": "LATE_DELIVERY",
+        "statusCode": "NOT_DELIVERED",
+        "itemReasonCode": "LATE_DELIVERY",
+        "itemStatusCode": "NOT_DELIVERED",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "TOO_LATE"
+      },
+      {
+        "reasonCode": "FAILED_TO_CONTACT",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "FAILED_TO_CONTACT"
+      },
+      {
+        "reasonCode": "PAYMENT_NOT_READY",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "showForTrInstructions": [
+          "CASH_ON_DELIVERY"
+        ]
+      },
+      {
+        "reasonCode": "CUSTOMER_UNAVAILABLE",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "CUSTOMER_UNAVAILABLE"
+      },
+      {
+        "reasonCode": "ADDRESS_NOT_FOUND",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "ADDRESS_NOT_FOUND"
+      },
+      {
+        "reasonCode": "OTP_NOT_AVAILABLE",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "showForTrInstructions": [
+          "ENHANCED_DELIVERY_VERIFICATION"
+        ],
+        "showOption": false
+      },
+      {
+        "reasonCode": "INACCESSIBLE_DELIVERY_LOCATION",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "fulfillmentReasonCode": "INACCESSIBLE"
+      },
+      {
+        "reasonCode": "LOCKER_ISSUE",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "LOCKER_ISSUE"
+      },
+      {
+        "reasonCode": "PARTIAL_DELIVERY",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "showOption": false,
+        "fulfillmentReasonCode": "PARTIAL_DELIVERY"
+      },
+      {
+        "reasonCode": "UNSAFE_DUE_TO_DOG",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "availableOutsideGeofence": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "UNSAFE_DUE_TO_DOG"
+      },
+      {
+        "reasonCode": "NO_SECURE_LOCATION",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "hideForTrInstructions": [
+          "REQUIRE_ATTENDANT",
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "NO_SECURE_LOCATION"
+      }
+    ],
+    "unPickupableOptions": [
+      {
+        "reasonCode": "CUSTOMER_UNAVAILABLE",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "CUSTOMER_UNAVAILABLE"
+      },
+      {
+        "reasonCode": "RESCHEDULED_BY_CUSTOMER",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "RESCHEDULED_BY_CUSTOMER"
+      },
+      {
+        "reasonCode": "TR_CANCELLED",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "PACKAGE"
+        ]
+      },
+      {
+        "reasonCode": "INACCESSIBLE_DELIVERY_LOCATION",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "INACCESSIBLE"
+      },
+      {
+        "reasonCode": "BUSINESS_CLOSED",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP",
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "BUSINESS_CLOSED"
+      },
+      {
+        "reasonCode": "OUT_OF_DELIVERY_TIME",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "availableOutsideGeofence": true
+      },
+      {
+        "reasonCode": "SHIPMENT_NOT_READY",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER"
+        ],
+        "showForOperationLevels": [
+          "PACKAGE"
+        ],
+        "allowSelectAll": true,
+        "fulfillmentReasonCode": "PICKUP_NOT_READY"
+      },
+      {
+        "reasonCode": "ADDRESS_NOT_FOUND",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "ADDRESS_NOT_FOUND"
+      },
+      {
+        "reasonCode": "INACCESSIBLE_PICKUP_LOCATION",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "INACCESSIBLE"
+      },
+      {
+        "reasonCode": "LOCKER_ISSUE",
+        "showForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER"
+        ],
+        "fulfillmentReasonCode": "LOCKER_ISSUE"
+      },
+      {
+        "reasonCode": "POOR_PACKAGING",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN"
+        ],
+        "hideForTrPickupInstruction": [
+          "PICKUP_AT_LOCKER",
+          "PICKUP_AT_STORE"
+        ],
+        "showForOperationLevels": [
+          "PACKAGE"
+        ],
+        "fulfillmentReasonCode": "IMPROPERLY_PACKAGED"
+      },
+      {
+        "reasonCode": "WRONG_IMEI_NUMBER",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_CHARGER",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_PACKAGING",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_PRICE_TAG",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "WRONG_SERIAL_NUMBER",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_PRODUCT_BOX",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "UNEXPECTED_ITEM",
+        "isItemVerificationOption": true,
+        "fulfillmentReasonCode": "UNEXPECTED_ITEM"
+      }
+    ],
+    "returnOptions": [
+      {
+        "returnMenuReason": "PACKAGE_NO_LONGER_WANTED",
+        "reasonCode": "NO_ITEMS_DELIVERED",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "NO_LONGER_WANTED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "isValidForGroupReturn": false,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "NOT_WANTED"
+      },
+      {
+        "returnMenuReason": "ITEM_INCORRECT",
+        "reasonCode": "INCORRECT_ITEMS",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_INCORRECT",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "INCORRECT_ITEMS"
+      },
+      {
+        "returnMenuReason": "PRODUCT_DAMAGE",
+        "reasonCode": "PRODUCT_DAMAGE",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "PRODUCT_DAMAGE"
+      },
+      {
+        "returnMenuReason": "PACKAGE_DAMAGED",
+        "reasonCode": "DAMAGED",
+        "statusCode": "NOT_DELIVERED",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "NOT_DELIVERED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "DAMAGED",
+        "isPhotoRequired": true
+      },
+      {
+        "returnMenuReason": "PACKAGE_MISSING",
+        "reasonCode": "OBJECT_MISSING",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "ITEM_MISSING",
+        "itemStatusCode": "NOT_DELIVERED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "MISSING"
+      }
+    ],
+    "servicesCanceledOptions": [
+      {
+        "servicesCanceledReason": "PRODUCT_DEFECTIVE"
+      },
+      {
+        "servicesCanceledReason": "SERVICE_WINDOW_TIMEOUT"
+      },
+      {
+        "servicesCanceledReason": "LOCATION_NOT_READY"
+      },
+      {
+        "servicesCanceledReason": "MISSING_TOOLS"
+      },
+      {
+        "servicesCanceledReason": "NOT_TRAINED"
+      },
+      {
+        "servicesCanceledReason": "CUSTOMER_REJECTED_SERVICE"
+      },
+      {
+        "servicesCanceledReason": "NOT_ABLE_TO_HAUL_AWAY"
+      }
+    ],
+    "newPickupWindows": {
+      "cReturnPickupWindows": [
+        {
+          "startTime": "07:00",
+          "endTime": "13:00"
+        },
+        {
+          "startTime": "13:00",
+          "endTime": "19:00"
+        }
+      ],
+      "mfnPickupWindows": [
+        {
+          "startTime": "10:00",
+          "endTime": "13:00"
+        },
+        {
+          "startTime": "13:00",
+          "endTime": "16:00"
+        }
+      ]
+    },
+    "spooReturnOptions": [
+      {
+        "returnMenuReason": "BAG_ID_MISMATCH",
+        "reasonCode": "BAG_ID_MISMATCH",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "DELIVERY_REJECTED",
+        "itemStatusCode": "REJECTED",
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "showForTrInstructions": [
+          "EDV_VERIFY_BAG_ID"
+        ],
+        "pickupReasonCodeForExchange": "TR_CANCELLED"
+      }
+    ],
+    "exchangeReturnOptions": [
+      {
+        "returnMenuReason": "PACKAGE_NO_LONGER_WANTED",
+        "reasonCode": "NO_ITEMS_DELIVERED",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "NO_LONGER_WANTED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": false,
+        "pickupReasonCodeForExchange": "TR_CANCELLED",
+        "fulfillmentReasonCode": "NOT_WANTED"
+      },
+      {
+        "returnMenuReason": "ITEM_INCORRECT",
+        "reasonCode": "INCORRECT_ITEMS",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_INCORRECT",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": false,
+        "pickupReasonCodeForExchange": "TR_CANCELLED",
+        "fulfillmentReasonCode": "INCORRECT_ITEMS"
+      },
+      {
+        "returnMenuReason": "PRODUCT_DAMAGE",
+        "reasonCode": "PRODUCT_DAMAGE",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": false,
+        "pickupReasonCodeForExchange": "TR_CANCELLED",
+        "fulfillmentReasonCode": "PRODUCT_DAMAGE"
+      }
+    ]
+  },
+  "MIDDLE_MILE": {
+    "showNavigationDisclaimer": true,
+    "enableCallDispatcher": false
+  },
+  "MFN": {
+    "mailSlotDimensions": [
+      0.352,
+      0.249,
+      0.025
+    ],
+    "enableDialCallDirectly": false,
+    "deliveryOptions": [
+      {
+        "reasonCode": "DELIVERED_TO_CUSTOMER",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "isRecipientNameRequired": false,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "autopopulateCustomerName": true,
+        "showForOperationAttributes": [
+          "STANDARD"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_HOUSEHOLD_MEMBER"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_STORE",
+        "isSignatureRequired": false,
+        "isRecipientNameRequired": false,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY"
+        ],
+        "showForTrInstructions": [
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "COUNTER"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_NEIGHBOR",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "isDoorNumberRequired": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "showForOperationAttributes": [
+          "STANDARD"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_NEIGHBOR"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_RECEPTIONIST",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_RECEPTIONIST"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_MAIL_ROOM_CLERK",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_MAIL_ROOM_CLERK"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_SECURITY_GUARD",
+        "isAttended": true,
+        "isSignatureRequired": true,
+        "isRecipientNameRequired": true,
+        "showForOperationAttributes": [
+          "STANDARD",
+          "BULK_DELIVERY",
+          "BULK_DELIVERY_ADDENDUM"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "DELIVERED_TO_SECURITY_GUARD"
+      },
+      {
+        "reasonCode": "DELIVERED_TO_LOCKER",
+        "isSignatureRequired": false,
+        "isRecipientNameRequired": false,
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "showForOperationAttributes": [
+          "STANDARD"
+        ],
+        "fulfillmentReasonCode": "LOCKER"
+      }
+    ],
+    "undeliverableOptions": [
+      {
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "reasonCode": "BUSINESS_CLOSED",
+        "itemStatusCode": "NOT_DELIVERED",
+        "itemReasonCode": "NONE",
+        "isPhotoRequired": true,
+        "showForTrInstructions": [
+          "REQUIRE_ATTENDANT"
+        ],
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "BUSINESS_CLOSED"
+      },
+      {
+        "statusCode": "NOT_DELIVERED",
+        "reasonCode": "LATE_DELIVERY",
+        "itemStatusCode": "NOT_DELIVERED",
+        "itemReasonCode": "LATE_DELIVERY",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "TOO_LATE"
+      },
+      {
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "reasonCode": "FAILED_TO_CONTACT",
+        "itemStatusCode": "NOT_DELIVERED",
+        "itemReasonCode": "NONE",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "fulfillmentReasonCode": "FAILED_TO_CONTACT"
+      },
+      {
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "reasonCode": "PAYMENT_NOT_READY",
+        "itemStatusCode": "NOT_DELIVERED",
+        "itemReasonCode": "NONE",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER",
+          "DELIVER_TO_STORE"
+        ],
+        "showForTrInstructions": [
+          "CASH_ON_DELIVERY"
+        ]
+      },
+      {
+        "reasonCode": "CUSTOMER_UNAVAILABLE",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "CUSTOMER_UNAVAILABLE"
+      },
+      {
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "reasonCode": "ADDRESS_NOT_FOUND",
+        "itemStatusCode": "NOT_DELIVERED",
+        "itemReasonCode": "NONE",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "ADDRESS_NOT_FOUND"
+      },
+      {
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "reasonCode": "OTP_NOT_AVAILABLE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "itemReasonCode": "NONE",
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "showForTrInstructions": [
+          "ENHANCED_DELIVERY_VERIFICATION"
+        ],
+        "showOption": false
+      },
+      {
+        "reasonCode": "INACCESSIBLE_DELIVERY_LOCATION",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "fulfillmentReasonCode": "INACCESSIBLE"
+      },
+      {
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "reasonCode": "LOCKER_ISSUE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "itemReasonCode": "NONE",
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "LOCKER_ISSUE"
+      },
+      {
+        "statusCode": "NOT_DELIVERED",
+        "reasonCode": "LOCKER_SPACE_INSUFFICIENT",
+        "itemStatusCode": "NOT_DELIVERED",
+        "itemReasonCode": "NONE",
+        "showOption": false,
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "SPACE_TOO_SMALL"
+      },
+      {
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "reasonCode": "NO_LOCKER_AVAILABLE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "itemReasonCode": "NONE",
+        "showOption": false,
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "DELIVERY_SPACE_FULL"
+      },
+      {
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "reasonCode": "PARTIAL_DELIVERY",
+        "itemStatusCode": "NOT_DELIVERED",
+        "itemReasonCode": "NONE",
+        "showOption": false,
+        "fulfillmentReasonCode": "PARTIAL_DELIVERY"
+      },
+      {
+        "reasonCode": "NO_SECURE_LOCATION",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "itemReasonCode": "NONE",
+        "itemStatusCode": "NOT_DELIVERED",
+        "isPhotoRequired": true,
+        "hideForTrInstructions": [
+          "REQUIRE_ATTENDANT",
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "NO_SECURE_LOCATION"
+      }
+    ],
+    "unPickupableOptions": [
+      {
+        "reasonCode": "CUSTOMER_UNAVAILABLE",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "CUSTOMER_UNAVAILABLE"
+      },
+      {
+        "reasonCode": "RESCHEDULED_BY_CUSTOMER",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "RESCHEDULED_BY_CUSTOMER"
+      },
+      {
+        "reasonCode": "TR_CANCELLED",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "PACKAGE"
+        ]
+      },
+      {
+        "reasonCode": "INACCESSIBLE_DELIVERY_LOCATION",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "INACCESSIBLE"
+      },
+      {
+        "reasonCode": "BUSINESS_CLOSED",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "BUSINESS_CLOSED"
+      },
+      {
+        "reasonCode": "OUT_OF_DELIVERY_TIME",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "availableOutsideGeofence": true
+      },
+      {
+        "reasonCode": "SHIPMENT_NOT_READY",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "PACKAGE"
+        ],
+        "allowSelectAll": true,
+        "fulfillmentReasonCode": "PICKUP_NOT_READY"
+      },
+      {
+        "reasonCode": "ADDRESS_NOT_FOUND",
+        "showForTrPickupInstruction": [
+          "CUSTOMER_RETURN",
+          "MFN_PICK_UP"
+        ],
+        "showForOperationLevels": [
+          "STOP"
+        ],
+        "fulfillmentReasonCode": "ADDRESS_NOT_FOUND"
+      },
+      {
+        "reasonCode": "WRONG_IMEI_NUMBER",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_CHARGER",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_PACKAGING",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_PRICE_TAG",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "WRONG_SERIAL_NUMBER",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "NO_PRODUCT_BOX",
+        "isItemVerificationOption": true
+      },
+      {
+        "reasonCode": "UNEXPECTED_ITEM",
+        "isItemVerificationOption": true,
+        "fulfillmentReasonCode": "UNEXPECTED_ITEM"
+      }
+    ],
+    "returnOptions": [
+      {
+        "returnMenuReason": "PACKAGE_NO_LONGER_WANTED",
+        "itemReasonCode": "NO_LONGER_WANTED",
+        "itemStatusCode": "REJECTED",
+        "reasonCode": "NO_ITEMS_DELIVERED",
+        "statusCode": "REJECTED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "isValidForGroupReturn": false,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "NOT_WANTED"
+      },
+      {
+        "returnMenuReason": "ITEM_INCORRECT",
+        "itemReasonCode": "ITEM_INCORRECT",
+        "itemStatusCode": "REJECTED",
+        "reasonCode": "INCORRECT_ITEMS",
+        "statusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "INCORRECT_ITEMS"
+      },
+      {
+        "returnMenuReason": "PRODUCT_DAMAGE",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "REJECTED",
+        "reasonCode": "PRODUCT_DAMAGE",
+        "statusCode": "REJECTED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "hideForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "PRODUCT_DAMAGE"
+      },
+      {
+        "returnMenuReason": "PACKAGE_DAMAGED",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "NOT_DELIVERED",
+        "reasonCode": "DAMAGED",
+        "statusCode": "NOT_DELIVERED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "DAMAGED",
+        "isPhotoRequired": true
+      },
+      {
+        "returnMenuReason": "PACKAGE_MISSING",
+        "itemReasonCode": "ITEM_MISSING",
+        "itemStatusCode": "NOT_DELIVERED",
+        "reasonCode": "OBJECT_MISSING",
+        "statusCode": "DELIVERY_ATTEMPTED",
+        "requireCustomerPresence": false,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "showForTrInstructions": [
+          "DELIVER_TO_LOCKER"
+        ],
+        "fulfillmentReasonCode": "MISSING"
+      }
+    ],
+    "newPickupWindows": {
+      "cReturnPickupWindows": [
+        {
+          "startTime": "07:00",
+          "endTime": "10:00"
+        },
+        {
+          "startTime": "10:00",
+          "endTime": "13:00"
+        },
+        {
+          "startTime": "13:00",
+          "endTime": "16:00"
+        },
+        {
+          "startTime": "16:00",
+          "endTime": "19:00"
+        }
+      ],
+      "mfnPickupWindows": [
+        {
+          "startTime": "10:00",
+          "endTime": "13:00"
+        },
+        {
+          "startTime": "13:00",
+          "endTime": "16:00"
+        }
+      ]
+    },
+    "spooReturnOptions": [
+      {
+        "returnMenuReason": "BAG_ID_MISMATCH",
+        "itemReasonCode": "DELIVERY_REJECTED",
+        "itemStatusCode": "REJECTED",
+        "reasonCode": "BAG_ID_MISMATCH",
+        "statusCode": "REJECTED",
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": true,
+        "showForTrInstructions": [
+          "EDV_VERIFY_BAG_ID"
+        ],
+        "pickupReasonCodeForExchange": "TR_CANCELLED"
+      }
+    ],
+    "exchangeReturnOptions": [
+      {
+        "returnMenuReason": "PACKAGE_NO_LONGER_WANTED",
+        "reasonCode": "NO_ITEMS_DELIVERED",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "NO_LONGER_WANTED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": false,
+        "pickupReasonCodeForExchange": "TR_CANCELLED",
+        "fulfillmentReasonCode": "NOT_WANTED"
+      },
+      {
+        "returnMenuReason": "ITEM_INCORRECT",
+        "reasonCode": "INCORRECT_ITEMS",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_INCORRECT",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": false,
+        "pickupReasonCodeForExchange": "TR_CANCELLED",
+        "fulfillmentReasonCode": "INCORRECT_ITEMS"
+      },
+      {
+        "returnMenuReason": "PRODUCT_DAMAGE",
+        "reasonCode": "PRODUCT_DAMAGE",
+        "statusCode": "REJECTED",
+        "itemReasonCode": "ITEM_DAMAGED",
+        "itemStatusCode": "REJECTED",
+        "requireCustomerPresence": true,
+        "canOperateOnOrder": true,
+        "canOperateOnPackages": false,
+        "pickupReasonCodeForExchange": "TR_CANCELLED",
+        "fulfillmentReasonCode": "PRODUCT_DAMAGE"
+      }
+    ]
+  }
+}

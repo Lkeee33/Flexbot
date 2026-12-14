@@ -1,0 +1,27 @@
+{
+  "module" : "com.amazon.rabbit.android.communication.iris",
+  "extensionPoints" : [
+    {
+      "id" : "com.amazon.rabbit.android.communication.iris.test"
+    }
+  ],
+  "extensions" : [
+    {
+      "id": "com.amazon.rabbit.android.driversafety.hazardfeedback.doghazarddatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:hazardfeedback:DogHazardFeedbackStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.driversafety.hazardfeedback.statemachine.DogHazardFeedbackStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.driversafety.hazardfeedback.fetchandtranslatestopdata",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:hazardfeedback:FetchAndTranslateStopDataTask",
+        "builder": "com.amazon.rabbit.android.driversafety.hazardfeedback.fetchandtranslatestopdata.FetchAndTranslateStopDataTaskHandlerBuilder"
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "StartAt": "TextCustomer",
+  "States": {
+    "TextCustomer": {
+      "Type": "Task",
+      "Comment": "Send messages to the customer by text or use in app chat",
+      "InputPath": "$",
+      "Resource": "rabbit:app:TextCustomer",
+      "End": true
+    }
+  }
+}

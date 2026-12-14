@@ -1,0 +1,24 @@
+{
+  "StartAt": "StartUnscanPackagesTask",
+  "States": {
+    "StartUnscanPackagesTask": {
+      "Type": "Task",
+      "Comment": "Starts the unscan package task",
+      "Parameters": {
+        "stop.$": "$.stop",
+        "workflowType": "LHY_FULFILLMENT_SCAN"
+      },
+      "Resource": "rabbit:onroad:UnscanPackagesTask",
+      "ResultPath": "$.unscanResult",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "unscanResult.$": "$.unscanResult",
+        "restartType": "UNSCAN_COMPLETED"
+      },
+      "End": true
+    }
+  }
+}

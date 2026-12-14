@@ -1,0 +1,16 @@
+{
+  "Comment": "Extension state machine used for the offer acknowledgment screen",
+  "Version": "1.0",
+  "StartAt": "PresentOffer",
+  "States": {
+    "PresentOffer": {
+      "Type": "Task",
+      "Comment": "Displays a screen which shows users the offer information",
+      "InputPath": "$",
+      "Resource": "rabbit:routeassignment:PresentOffer",
+      "ResultPath": "$.outputResult",
+      "OutputPath": "$.outputResult",
+      "End": true
+    }
+  }
+}

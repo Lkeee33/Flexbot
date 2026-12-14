@@ -1,0 +1,64 @@
+{
+  "StartAt": "RetrieveNewsfeed.MessageBus",
+  "States": {
+    "RetrieveNewsfeed.MessageBus": {
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusReceiveMessage",
+      "ResultPath": "$.message",
+      "Parameters": {
+        "topic": "RabbitNewsfeed.Content",
+        "nonBlocking": false
+      },
+      "Next": "PrepareUpsertAndUpdateBadge",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "RetrieveNewsfeed.MessageBus"
+        }
+      ]
+    },
+    "PrepareUpsertAndUpdateBadge": {
+      "Comment": "Parrallel task to insert into repo and badging",
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "PrepareUpsert",
+          "States": {
+            "PrepareUpsert": {
+              "Comment": "Flattens data in preparation for repo",
+              "Type": "Task",
+              "InputPath": "$.message.messageContent",
+              "Resource": "rabbit:updates:prepareUpsertNewsfeedItem",
+              "ResultPath": "$.records",
+              "Next": "UpsertItem"
+            },
+            "UpsertItem": {
+              "Comment": "Inserts data into the repo",
+              "Type": "Task",
+              "Resource": "rabbit:Upsert",
+              "ResultPath": "$.garbage",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "UpdateBadge",
+          "States": {
+            "UpdateBadge": {
+              "Comment": "Update Badge",
+              "Type": "Task",
+              "InputPath": "$.message.messageContent",
+              "Resource": "rabbit:updates:updateNewsfeedBadge",
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "RetrieveNewsfeed.MessageBus",
+      "ResultPath": "$.message"
+    }
+  }
+}

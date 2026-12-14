@@ -1,0 +1,27 @@
+network_info = interface +o +j {
+    is_connected_to_wifi(): bool;
+    is_signal_strength_available(): bool;
+    signal_strength(): i32;
+}
+
+network_type = enum {
+    WIFI;
+    CELLULAR;
+    NONE;
+}
+
+# Interface for listening to changes in network connectivity status
+network_change_listener = interface +c {
+    # Indicates that the available network type has changed on the device
+    # @param network_type the new available network type
+    on_network_change(network_type: network_type);
+
+    # DEPRECATED: legacy method for setting an offline download network preference
+    set_network_preference(network_type: network_type);
+}
+
+network_change_listeners_holder = interface +o +j {
+    get_current_network_type(): network_type;
+    add_listener(network_change_listener: network_change_listener);
+    remove_listener(network_change_listener: network_change_listener);
+}

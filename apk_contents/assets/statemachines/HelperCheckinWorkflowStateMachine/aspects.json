@@ -1,0 +1,7 @@
+{
+    "Aspects": [{
+        "State": "QRGenerator",
+        "Type": "PresentationStyle",
+        "Style": "Default"
+    }]
+} 

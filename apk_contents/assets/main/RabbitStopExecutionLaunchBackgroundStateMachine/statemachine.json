@@ -1,0 +1,29 @@
+{
+  "Comment": "This is a statemachine run in parallel with LaunchNavagationSM",
+  "Version": "1.0",
+  "StartAt": "LaunchSecureDeliveryEnhancedPrecheck",
+  "States": {
+      "LaunchSecureDeliveryEnhancedPrecheck": {
+          "Type": "Task",
+          "Parameters": {
+              "stateMachineName": "SecureDeliveryEnhancedPrecheckStateMachine",
+              "stateMachineInput.$": "$"
+          },
+          "Resource": "rabbit:platform:StateMachineLaunchTask",
+          "ResultPath": "$.garbage",
+          "Catch": [
+              {
+                  "ErrorEquals": [ "States.ALL" ],
+                  "ResultPath": "$.garbage",
+                  "Next": "EndPass"
+              }
+          ],
+          "Next": "EndPass"
+      },
+      "EndPass": {
+          "Comment": "Exit gracefully for failed tasks",
+          "Type": "Pass",
+          "End": true
+      }
+  }
+}

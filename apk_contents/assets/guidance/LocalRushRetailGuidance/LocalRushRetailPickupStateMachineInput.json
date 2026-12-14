@@ -1,0 +1,88 @@
+{
+  "guidanceDocuments": [{
+    "LocalRushRetailFirstTimePickupCarouselGuidance": {
+      "type": "CarouselGuidance",
+      "carouselGuidanceType": "GENERIC",
+      "guidanceId": "LocalRushRetailFirstTimePickup",
+      "suggestionId": "SimulationSuggestionID",
+      "carouselGuidancePages": [
+        {
+          "primaryButtonText": "Next",
+          "hasExitButton": false,
+          "mediaContent": {
+            "mediaData": {
+              "image": {
+                "type": "FIXED_ASSET",
+                "resourceId": "local_rush_retail_pickup_1"
+              }
+            },
+            "type": "IMAGE"
+          },
+          "textContentSections": [
+            {
+              "title": "Go to the store(s)",
+              "body": "Follow the in-app directions and map to help you find the stores in the the mall. You can go to the stores in any order.",
+              "isContextualInformation": false
+            },
+            {
+              "body": "Before you go, check to see how many packages you’ll be picking up. You might want to bring a bag to help you.",
+              "isContextualInformation": false
+            }
+          ]
+        },
+        {
+          "primaryButtonText": "Next",
+          "hasExitButton": false,
+          "mediaContent": {
+            "mediaData": {
+              "image": {
+                "type": "FIXED_ASSET",
+                "resourceId": "local_rush_retail_pickup_2"
+              }
+            },
+            "type": "IMAGE"
+          },
+          "textContentSections": [
+            {
+              "title": "Ask for package(s)",
+              "body": "Once you're inside the store, find a store associate and ask them for the packages for your route.",
+              "isContextualInformation": false
+            }
+          ]
+        },
+        {
+          "primaryButtonText": "Got it",
+          "hasExitButton": false,
+          "mediaContent": {
+            "mediaData": {
+              "image": {
+                "type": "FIXED_ASSET",
+                "resourceId": "local_rush_retail_pickup_3"
+              }
+            },
+            "type": "IMAGE"
+          },
+          "textContentSections": [
+            {
+              "title": "Pick up package(s)",
+              "body": "Check the app to see which package(s) you’re picking up.",
+              "isContextualInformation": false
+            },
+            {
+              "body": "Follow the instructions posted in the staging area.",
+              "isContextualInformation": false
+            },
+            {
+              "body": "Scan the package(s) assigned to you to complete pickup.",
+              "isContextualInformation": false
+            },
+            {
+              "body": "Then, go to any other stores on your list.",
+              "isContextualInformation": false
+            }
+          ]
+        }
+      ]
+    }
+  }]
+}

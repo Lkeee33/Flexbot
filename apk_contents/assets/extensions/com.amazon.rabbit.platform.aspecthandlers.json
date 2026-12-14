@@ -1,0 +1,34 @@
+{
+  "module": "com.amazon.rabbit.platform.aspecthandlers",
+  "extensionPoints": [
+  ],
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.platform.aspects.handlers.StateMachineLaunch",
+      "extensionPointId": "com.amazon.rabbit.platform.runtime.extensions.State",
+      "config": {
+        "arn": "rabbit:platform:StateMachineLaunch",
+        "class": "com.amazon.rabbit.platform.aspects.handlers.StateMachineLaunchAspectBuilder",
+        "integrationPoint": "Intercept",
+        "asynchronous": true
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.aspects.handlers.PutContextualData",
+      "extensionPointId": "com.amazon.rabbit.platform.runtime.extensions.State",
+      "config": {
+        "arn": "rabbit:platform:PutDataAspect",
+        "class": "com.amazon.rabbit.platform.aspects.handlers.PutContextualDataAspectBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.integration.OverrideAspectHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.runtime.extensions.State",
+      "config": {
+        "arn": "rabbit:platform:OverrideState",
+        "integrationPoint": "Intercept",
+        "class": "com.amazon.rabbit.platform.aspects.handlers.OverrideStateAspectBuilder"
+      }
+    }
+  ]
+}

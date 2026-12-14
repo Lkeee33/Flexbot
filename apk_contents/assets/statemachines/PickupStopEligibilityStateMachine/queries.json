@@ -1,0 +1,26 @@
+{
+    "queries": [
+        {
+            "name": "FetchMarketTypeIdForFulfillmentsInStop",
+            "query": {
+                "queries": [
+                    {
+                        "table": "fulfillment",
+                        "fields": ["id", "clientMetaData"],
+                        "predicates": [
+                            {
+                                "operands.$": "States.Array('stopId', $.stopId)",
+                                "type": "eq"
+                            },
+                            {
+                                "operands.$": "States.Array('type', 'STATION_PICKUP')",
+                                "type": "eq"
+                            }
+                        ],
+                        "type": "and"
+                    }
+                ]
+            }
+        }
+    ]
+}

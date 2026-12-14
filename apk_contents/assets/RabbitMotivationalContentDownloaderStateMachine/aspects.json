@@ -1,0 +1,23 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "States": [
+          "RetrieveDataModelForCurrentSession",
+          "DoesDataModelExistForCurrentSession",
+          "EvaluateRequestResponseGating",
+          "FetchStartOfSessionModel.Publish",
+          "StartOfSessionModelResolver.PublishReceive",
+          "SetSessionModelAsNull",
+          "FetchStartOfSessionModel.RequestResponse",
+          "StartOfSessionModelResolver.RequestResponse",
+          "IsStartOfSessionModelValid",
+          "ImageCachingTask",
+          "StoreStartOfSessionModel"
+        ]
+      }
+    }
+  ]
+}

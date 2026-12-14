@@ -1,0 +1,28 @@
+{
+  "queries": [
+    {
+      "name": "FetchTransferDispatchWorkflowConstructs",
+      "query": {
+        "queries": [
+          {
+            "table" : "workflowConstruct",
+            "fields": [
+              "workflowConstruct.*"
+            ],
+            "predicates": [
+              {
+                "operands": ["type", "TRANSFER_DISPATCH"],
+                "type": "eq"
+              },
+              {
+                "operands.$": "States.Array('targetId', $.models.substops[0].substop.id)",
+                "type": "eq"
+              }
+            ],
+            "type": "and"
+          }
+        ]
+      }
+    }
+  ]
+}

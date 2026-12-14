@@ -1,0 +1,16 @@
+{
+  "Comment": "This is the state machine used for the DA Standings component",
+  "Version": "1.0",
+  "StartAt": "DASWebView",
+  "States": {
+    "DASWebView": {
+      "Comment": "Start DAStandings WebView BRIC",
+      "Resource": "rabbit:DAStandings:DASWebView",
+      "Type": "Task",
+      "Parameters": {
+      },
+      "ResultPath": "$.garbage",
+      "End": true
+    }
+  }
+}

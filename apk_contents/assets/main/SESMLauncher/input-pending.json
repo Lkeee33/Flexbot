@@ -1,0 +1,377 @@
+{
+    "models": {
+        "stops": [
+            {
+                "id": "stop-id-1",
+                "sequenceNumber": 1,
+                "isVisibleWhenNotExecutable": true,
+                "startTime": "10:00 AM",
+                "endTime": "4:00 PM",
+                "addressId": "address-id",
+                "roadEntryGeocode": {
+                    "latitude": 47.6153867,
+                    "longitude": -122.3179255,
+                    "geocodeConfidence": "HIGH",
+                    "tolerance": 50.0,
+                    "scope": 1
+                }
+            }
+        ],
+        "substops": [
+            {
+                "id": "substop-id-1",
+                "sequenceNumber": 1,
+                "stopId": "stop-id-1",
+                "addressId": "address-id",
+                "doorstepGeocode": {
+                    "latitude": 47.6153867,
+                    "longitude": -122.3179255,
+                    "geocodeConfidence": "HIGH",
+                    "tolerance": 50.0,
+                    "scope": 1
+                }
+            }
+        ],
+        "addresses": [
+            {
+                "id": "address-id",
+                "addressType": "LOCKER",
+                "name": "Carrot",
+                "line1": "1222 E Pine St A",
+                "zipCode": "98122",
+                "city": "Seattle",
+                "state": "WA",
+                "country": "US",
+                "accessCodes": [],
+                "existingBusinessHours": {
+                    "MONDAY": {
+                        "open": false
+                    },
+                    "TUESDAY": {
+                        "open": true,
+                        "openHours": 900,
+                        "closeHours": 1300
+                    },
+                    "WEDNESDAY": {
+                        "open": true,
+                        "openHours": 900,
+                        "closeHours": 1300
+                    },
+                    "THURSDAY": {
+                        "open": true,
+                        "openHours": 900,
+                        "closeHours": 1300
+                    },
+                    "FRIDAY": {
+                        "open": true,
+                        "openHours": 900,
+                        "closeHours": 1300
+                    },
+                    "SATURDAY": {
+                        "open": true,
+                        "openHours": 900,
+                        "closeHours": 1300
+                    },
+                    "SUNDAY": {
+                        "open": false
+                    }
+                },
+                "phoneNumber": "+180023408123"
+            }
+        ],
+        "fulfillments": [
+            {
+                "id": "fulfillment-id-1",
+                "type": "LOCKER_DELIVERY",
+                "status": "COMPLETED",
+                "completionStatus": "FAILED",
+                "reason": "BUSINESS_CLOSED",
+                "successOptions": [
+                  "LOCKER"
+                ],
+                "exceptionOptions": [
+                  {
+                    "reason": "MISSING",
+                    "operationLevel": "FULFILLMENT",
+                    "isVisible": true
+                  },
+                  {
+                    "reason": "DAMAGED",
+                    "operationLevel": "FULFILLMENT",
+                    "isVisible": true
+                  },
+                  {
+                    "reason": "INACCESSIBLE",
+                    "operationLevel": "STOP",
+                    "isVisible": true
+                  },
+                  {
+                    "reason": "LOCKER_ISSUE",
+                    "operationLevel": "SUBSTOP",
+                    "isVisible": true
+                  },
+                  {
+                    "reason": "BUSINESS_CLOSED",
+                    "operationLevel": "SUBSTOP",
+                    "isVisible": true
+                  },
+                  {
+                    "reason": "FULL"
+                  },
+                  {
+                    "reason": "SPACE_TOO_SMALL"
+                  }
+                ],
+                "reattemptableOptions": [
+                    "MISSING",
+                    "INACCESSIBLE",
+                    "LOCKER_ISSUE",
+                    "BUSINESS_CLOSED",
+                    "FULL",
+                    "SPACE_TOO_SMALL"
+                ],  
+                "dependencies": [
+                    {
+                        "id": "fulfillment-id-2",
+                        "type": "FULFILLMENT",
+                        "completionStatus": "SUCCESS",
+                        "reasons": ["ACCESS_CLOSED", "OPEN"]
+                    },
+                    {
+                        "id": "fulfillment-id-3",
+                        "type": "FULFILLMENT",
+                        "completionStatus": "SUCCESS",
+                        "reasons": ["ACCESS_CLOSED", "OPEN"]
+                    },
+                    {
+                        "id": "t1",
+                        "type": "TRANSPORT_REQUEST",
+                        "completionStatus": "FAILED",
+                        "reasons": ["ACCESS_CLOSED", "OPEN"]
+                    }
+                ],
+                "substopId": "substop-id-1",
+                "stopId": "stop-id-1",
+                "externalRefId": "package-id-1"
+            },
+            {
+                "id": "fulfillment-id-2",
+                "type": "LOCKER_DELIVERY",
+                "status": "COMPLETED",
+                "completionStatus": "SUCCESS",
+                "reason": "LOCKER",
+                "successOptions": [
+                  "LOCKER"
+                ],
+                "exceptionOptions": [
+                  {
+                    "reason": "MISSING",
+                    "operationLevel": "FULFILLMENT",
+                    "isVisible": true
+                  },
+                  {
+                    "reason": "DAMAGED",
+                    "operationLevel": "FULFILLMENT",
+                    "isVisible": true
+                  },
+                  {
+                    "reason": "INACCESSIBLE",
+                    "operationLevel": "STOP",
+                    "isVisible": true
+                  },
+                  {
+                    "reason": "LOCKER_ISSUE",
+                    "operationLevel": "SUBSTOP",
+                    "isVisible": true
+                  },
+                  {
+                    "reason": "BUSINESS_CLOSED",
+                    "operationLevel": "SUBSTOP",
+                    "isVisible": true
+                  },
+                  {
+                    "reason": "FULL"
+                  },
+                  {
+                    "reason": "SPACE_TOO_SMALL"
+                  }
+                ],
+                "reattemptableOptions": [
+                    "MISSING",
+                    "INACCESSIBLE",
+                    "LOCKER_ISSUE",
+                    "BUSINESS_CLOSED",
+                    "FULL",
+                    "SPACE_TOO_SMALL"
+                ],  
+                "dependencies": [ 
+                    {
+                        "id": "fulfillment-id-1",
+                        "type": "FULFILLMENT",
+                        "completionStatus": "SUCCESS",
+                        "reasons": [ "ACCESS_CLOSED", "OPEN" ]
+                    },
+                    {
+                        "id": "fulfillment-id-3",
+                        "type": "FULFILLMENT",
+                        "completionStatus": "SUCCESS",
+                        "reasons": ["ACCESS_CLOSED", "OPEN"]
+                    },
+                    {
+                        "id": "t2",
+                        "type": "TRANSPORT_REQUEST",
+                        "completionStatus": "SUCCESS",
+                        "reasons": ["ACCESS_CLOSED", "OPEN"]
+                    } 
+                ],
+                "substopId": "substop-id-1",
+                "stopId": "stop-id-1",
+                "externalRefId": "package-id-2"
+            },
+            {
+                "id": "fulfillment-id-3",
+                "type": "LOCKER_PICKUP",
+                "status": "NOT_STARTED",
+                "reason": "LOCKER",
+                "successOptions": [
+                    "LOCKER"
+                ],
+                "exceptionOptions": [
+                {
+                    "reason": "MISSING",
+                    "operationLevel": "FULFILLMENT",
+                    "isVisible": true
+                },
+                {
+                    "reason": "DAMAGED",
+                    "operationLevel": "FULFILLMENT",
+                    "isVisible": true
+                },
+                {
+                    "reason": "INACCESSIBLE",
+                    "operationLevel": "STOP",
+                    "isVisible": true
+                },
+                {
+                    "reason": "LOCKER_ISSUE",
+                    "operationLevel": "SUBSTOP",
+                    "isVisible": true
+                },
+                {
+                    "reason": "BUSINESS_CLOSED",
+                    "operationLevel": "SUBSTOP",
+                    "isVisible": true
+                },
+                {
+                    "reason": "FULL"
+                },
+                {
+                    "reason": "SPACE_TOO_SMALL"
+                }
+                ],
+                "reattemptableOptions": [
+                    "MISSING",
+                    "INACCESSIBLE",
+                    "LOCKER_ISSUE",
+                    "BUSINESS_CLOSED",
+                    "FULL",
+                    "SPACE_TOO_SMALL"
+                ],
+                "dependencies": [],
+                "substopId": "substop-id-1",
+                "stopId": "stop-id-1",
+                "externalRefId": "package-id-3"
+            }
+        ],
+        "packages": [
+            {
+                "id": "package-id-1",
+                "scannableId": "TBA123450000",
+                "sortAssistId": "BOBA",
+                "packageType": "POLYBAG",
+                "packageSize": "MEDIUM",
+                "labelInfo": {
+                    "customerName": "Michael Scott"
+                },
+                "containerId": "container-id-1"
+            },
+            {
+                "id": "package-id-2",
+                "scannableId": "TBA123460000",
+                "sortAssistId": "FOOD",
+                "packageType": "BOX",
+                "packageSize": "MEDIUM",
+                "labelInfo": {
+                    "customerName": "Jim Halpert"
+                },
+                "containerId": "container-id-1"
+            },
+            {
+                "id": "package-id-3",
+                "scannableId": "TBA123470000",
+                "sortAssistId": "MIAN",
+                "packageType": "BOX",
+                "packageSize": "SMALL",
+                "labelInfo": {
+                "customerName": "Dwight K. Schrute"
+                },
+                "containerId": "container-id-1"
+            }
+        ],
+        "containers": [
+            {
+                "id": "container-id-1",
+                "labelInfo": {
+                    "customerName": "Dwight K. Schrute"
+                },
+                "location": "location-1",
+                "scannableId": "TBA123480000",
+                "containerType": "BAG",
+                "isMovable": true,
+                "color": "BLACK",
+                "parentContainerId": "parent-container-id-1"
+            },
+            {
+                "id": "parent-container-id-1",
+                "labelInfo": {
+                    "customerName": "Dwight K. Schrute"
+                },
+                "location": "location-1",
+                "scannableId": "TBA123490000",
+                "containerType": "RACK",
+                "isMovable": false,
+                "color": "BLACK"
+            }
+        ],
+        "workflowConstructs": [
+            {
+                "id": "construct-id-3",
+                "type": "LOCKER_QR_CODE",
+                "targetType": "FULFILLMENT",
+                "targetId": "fulfillment-id-3",
+                "data": {
+                    "accessCode": "123456"
+                }
+            },
+            {
+                "id": "construct-id-1",
+                "type": "ADDRESS_NAME_LABEL",
+                "targetType": "ADDRESS",
+                "targetId": "address-id",
+                "data": {
+                    "label": "Locker Name:"
+                }
+            },
+            {
+                "id": "construct-id-6",
+                "type": "ACCESS_POINT_ID",
+                "targetType": "ADDRESS",
+                "targetId": "address-id",
+                "data": {
+                    "accessPointId": "locker-kiosk-id"
+                }
+            }
+        ],
+        "dependencyStatusReasonMap": []
+    }
+}

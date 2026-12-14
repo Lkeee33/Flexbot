@@ -1,0 +1,399 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "LastHundredYardsOverview",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "LastHundredYardsOverview",
+        "PerformStagingScan"
+      ],
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 5.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "Rabbit.Task('rabbit:onroad:StopAddressBundleCreator', $.models)",
+                "orderIds.$": "$.models.workflowConstructs[?(@.type == 'ORDER_ID')]",
+                "packages.$": "$.models.packages"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "LastHundredYardsOverview",
+        "PerformStagingScan"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.helpMenuOptions.unableToPickup",
+            "BooleanEquals": false
+          },
+          {
+            "Variable": "$.helpMenuOptions.unableToDeliver",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToDeliverTitle",
+          "CaptionKey": "helpMenuUnableToDeliverBody",
+          "Priority": 2.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitMarkExceptionStateMachineV3",
+              "Parameters": {
+                "stopType": "DELIVERY",
+                "addressBundle.$": "Rabbit.Task('rabbit:onroad:StopAddressBundleCreator', $.models)",
+                "geocode.$": "$.models.stop.roadEntryGeocode",
+                "substopBundles.$": "Rabbit.Task('rabbit:onroad:SubstopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                "reasonToDisplayStringMap": {
+                  "LOCKER_ISSUE.$": "$.localizedStrings.selectReasonLockerIssue",
+                  "INACCESSIBLE.$": "$.localizedStrings.selectReasonAccessProblem",
+                  "BUSINESS_CLOSED.$": "$.localizedStrings.selectReasonBusinessClosed",
+                  "ADDRESS_NOT_FOUND.$": "$.localizedStrings.selectReasonAddressNotFound",
+                  "PICKUP_NOT_READY.$": "$.localizedStrings.selectReasonShipmentNotReady",
+                  "ACCESS_CODE_ISSUE.$": "$.localizedStrings.selectReasonAccessCodeIssue",
+                  "MERCHANT_UNAVAILABLE.$": "$.localizedStrings.selectReasonMerchantUnavailable",
+                  "NO_SECURE_LOCATION.$": "$.localizedStrings.selectReasonNoSecureLocation",
+                  "BAD_WEATHER.$": "$.localizedStrings.selectReasonBadWeather",
+                  "TOO_LATE.$": "$.localizedStrings.selectReasonTooLate"
+                },
+                "workflowConstructs.$": "$.models.workflowConstructs"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "LastHundredYardsOverview",
+        "PerformStagingScan"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.helpMenuOptions.unableToPickup",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.unableToDeliver",
+            "BooleanEquals": false
+          }
+        ]
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToPickupTitle",
+          "CaptionKey": "helpMenuUnableToPickupBody",
+          "Priority": 2.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitMarkExceptionStateMachineV3",
+              "Parameters": {
+                "stopType": "PICKUP",
+                "addressBundle.$": "Rabbit.Task('rabbit:onroad:StopAddressBundleCreator', $.models)",
+                "geocode.$": "$.models.stop.roadEntryGeocode",
+                "substopBundles.$": "Rabbit.Task('rabbit:onroad:SubstopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                "reasonToDisplayStringMap": {
+                  "LOCKER_ISSUE.$": "$.localizedStrings.selectReasonLockerIssue",
+                  "INACCESSIBLE.$": "$.localizedStrings.selectReasonAccessProblem",
+                  "BUSINESS_CLOSED.$": "$.localizedStrings.selectReasonBusinessClosed",
+                  "ADDRESS_NOT_FOUND.$": "$.localizedStrings.selectReasonAddressNotFound",
+                  "PICKUP_NOT_READY.$": "$.localizedStrings.selectReasonShipmentNotReady",
+                  "ACCESS_CODE_ISSUE.$": "$.localizedStrings.selectReasonAccessCodeIssue",
+                  "NO_SECURE_LOCATION.$": "$.localizedStrings.selectReasonNoSecureLocation",
+                  "BAD_WEATHER.$": "$.localizedStrings.selectReasonBadWeather",
+                  "TOO_LATE.$": "$.localizedStrings.selectReasonTooLate"
+                },
+                "workflowConstructs.$": "$.models.workflowConstructs"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "LastHundredYardsOverview",
+        "PerformStagingScan"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.helpMenuOptions.unableToPickup",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.unableToDeliver",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Comment": "`UseOwnNavigationStack` is an iOS only configuration",
+      "Items": [
+        {
+          "TitleKey": "helpMenuUnableToDeliverOrPickupTitle",
+          "Priority": 2.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitMarkExceptionStateMachineV3",
+              "Parameters": {
+                "stopType": "COMMINGLED",
+                "addressBundle.$": "Rabbit.Task('rabbit:onroad:StopAddressBundleCreator', $.models)",
+                "geocode.$": "$.models.stop.roadEntryGeocode",
+                "substopBundles.$": "Rabbit.Task('rabbit:onroad:SubstopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                "reasonToDisplayStringMap": {
+                  "LOCKER_ISSUE.$": "$.localizedStrings.selectReasonLockerIssue",
+                  "INACCESSIBLE.$": "$.localizedStrings.selectReasonAccessProblem",
+                  "BUSINESS_CLOSED.$": "$.localizedStrings.selectReasonBusinessClosed",
+                  "ADDRESS_NOT_FOUND.$": "$.localizedStrings.selectReasonAddressNotFound",
+                  "PICKUP_NOT_READY.$": "$.localizedStrings.selectReasonShipmentNotReady",
+                  "ACCESS_CODE_ISSUE.$": "$.localizedStrings.selectReasonAccessCodeIssue",
+                  "NO_SECURE_LOCATION.$": "$.localizedStrings.selectReasonNoSecureLocation",
+                  "BAD_WEATHER.$": "$.localizedStrings.selectReasonBadWeather",
+                  "TOO_LATE.$": "$.localizedStrings.selectReasonTooLate"
+                },
+                "workflowConstructs.$": "$.models.workflowConstructs"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "LastHundredYardsOverview",
+        "PerformStagingScan"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.callCustomer",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallCustomerTitle",
+          "Priority": 4.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {
+                "action": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "LastHundredYardsOverview",
+        "PerformStagingScan"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.callHubStoreRepresentative",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallHubStoreTitle",
+          "Priority": 4.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {
+                "action": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "LastHundredYardsOverview",
+        "PerformStagingScan"
+      ],
+      "Predicate": {
+        "Or": [
+          {
+            "Variable": "$.helpMenuOptions.textCustomer",
+            "BooleanEquals": true
+          },
+          {
+            "Variable": "$.helpMenuOptions.inAppChat",
+            "BooleanEquals": true
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuTextCustomerTitle",
+          "Priority": 3.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "action": "",
+                "useInAppChat.$": "$.helpMenuOptions.inAppChat"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "LastHundredYardsOverview",
+        "PerformStagingScan"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.textHubStoreRepresentative",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuTextHubStoreTitle",
+          "Priority": 3.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "action": "",
+                "useInAppChat": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "LastHundredYardsOverview",
+        "PerformStagingScan"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "garageDeliveryInstructions",
+          "Priority": 0.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureDeliveryGarageCarouselGuidanceStateMachine"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "LastHundredYardsOverview"
+      ],
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "garagePickupInstructions",
+          "Priority": 0.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "SecureDeliveryGarageCarouselGuidanceStateMachine",
+              "Parameters": {
+                "workflowType" : "SECURE_PICKUP"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "HelpMenu",
+      "Predicate": {
+        "Variable": "$.helpMenuOptions.returnPackages",
+        "BooleanEquals": true
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuProblemWithPackageTitle",
+          "Priority": 1.0,
+          "RestartOnResume": true,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitReturnPackagesStateMachineV3",
+              "Parameters": {
+                "stopType": "COMMINGLED",
+                "addressBundle.$": "Rabbit.Task('rabbit:onroad:StopAddressBundleCreator', $.models)",
+                "substopBundles.$": "Rabbit.Task('rabbit:onroad:SubstopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                "reasonToDisplayStringMap": {
+                  "MISSING.$": "$.localizedStrings.returnItemsMissingTitle",
+                  "DAMAGED.$": "$.localizedStrings.returnItemsDamagedTitle",
+                  "PICKUP_NOT_READY.$": "$.localizedStrings.selectReasonShipmentNotReady",
+                  "NOT_WANTED.$": "$.localizedStrings.returnItemsNotWantedTitle"
+                },
+                "workflowConstructs.$": "$.models.workflowConstructs"
+              },
+              "Output": "$.helpMenuOutput"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

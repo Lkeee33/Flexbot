@@ -1,0 +1,7 @@
+{
+	"modelVersion": "1.0",
+	"modelFile": "bodhi_model.tflite",
+	"os": "Android",
+	"labelFile": "labels_bodhi.txt",
+	"_comment": "STD and Mean values stored in RabbitAndroidMachineLearning/constants.kt"
+}

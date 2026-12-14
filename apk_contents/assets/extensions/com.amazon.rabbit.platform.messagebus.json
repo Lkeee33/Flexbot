@@ -1,0 +1,45 @@
+{
+  "module" : "com.amazon.rabbit.platform.messagebustasks",
+  "extensions" : [
+    {
+      "id" : "com.amazon.rabbit.platform.messagebustasks.taskhandlers.MessageBusAssertContentSame",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:MessageBusAssertContentSame",
+        "builder" : "com.amazon.rabbit.platform.messagebustasks.taskhandlers.MessageBusAssertContentSameTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.platform.messagebustasks.taskhandlers.MessageBusPublishMessage",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:MessageBusPublishMessage",
+        "builder" : "com.amazon.rabbit.platform.messagebustasks.taskhandlers.MessageBusPublishTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.platform.messagebustasks.taskhandlers.MessageBusReceiveMessage",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:MessageBusReceiveMessage",
+        "builder" : "com.amazon.rabbit.platform.messagebustasks.taskhandlers.MessageBusReceiveTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.platform.messagebustasks.taskhandlers.MessageBusRequestResponse",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:MessageBusRequestResponse",
+        "builder" : "com.amazon.rabbit.platform.messagebustasks.taskhandlers.MessageBusRequestResponseTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.platform.messagebustasks.taskhandlers.LargeMessageRequestResponse",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:LargeMessageRequestResponse",
+        "builder" : "com.amazon.rabbit.platform.messagebustasks.taskhandlers.LargeMessageRequestResponseTaskHandlerBuilder"
+      }
+    }
+  ]
+}

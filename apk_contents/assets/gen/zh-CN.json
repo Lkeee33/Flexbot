@@ -1,0 +1,396 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": false
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "您已经到达您的{nth}个目的地",
+                "upcoming": "您已经到达您的{nth}个目的地"
+            },
+            "left": {
+                "default": "您已经到达您的{nth}个目的地，在道路左侧",
+                "upcoming": "您已经到达您的{nth}个目的地，在道路左侧"
+            },
+            "right": {
+                "default": "您已经到达您的{nth}个目的地，在道路右侧",
+                "upcoming": "您已经到达您的{nth}个目的地，在道路右侧"
+            },
+            "sharp left": {
+                "default": "您已经到达您的{nth}个目的地，在道路左侧",
+                "upcoming": "您已经到达您的{nth}个目的地，在道路左侧"
+            },
+            "sharp right": {
+                "default": "您已经到达您的{nth}个目的地，在道路右侧",
+                "upcoming": "您已经到达您的{nth}个目的地，在道路右侧"
+            },
+            "slight left": {
+                "default": "您已经到达您的{nth}个目的地，在道路左侧",
+                "upcoming": "您已经到达您的{nth}个目的地，在道路左侧"
+            },
+            "slight right": {
+                "default": "您已经到达您的{nth}个目的地，在道路右侧",
+                "upcoming": "您已经到达您的{nth}个目的地，在道路右侧"
+            },
+            "straight": {
+                "default": "您已经到达您的{nth}个目的地，在您正前方",
+                "upcoming": "您已经到达您的{nth}个目的地，在您正前方"
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "东",
+                "north": "北",
+                "northeast": "东北",
+                "northwest": "西北",
+                "south": "南",
+                "southeast": "东南",
+                "southwest": "西南",
+                "west": "西"
+            },
+            "lanes": {
+                "ox": "靠左直行",
+                "oxo": "保持在道路两侧直行",
+                "xo": "靠右直行",
+                "xox": "保持在道路中间直行"
+            },
+            "modifier": {
+                "left": "向左",
+                "right": "向右",
+                "sharp left": "向左",
+                "sharp right": "向右",
+                "slight left": "向左",
+                "slight right": "向右",
+                "straight": "直行",
+                "uturn": "调头"
+            },
+            "ordinalize": {
+                "1": "第一",
+                "10": "第十",
+                "2": "第二",
+                "3": "第三",
+                "4": "第四",
+                "5": "第五",
+                "6": "第六",
+                "7": "第七",
+                "8": "第八",
+                "9": "第九"
+            },
+            "units": {
+                "feet": "英尺",
+                "kilometers": "千米",
+                "meters": "米",
+                "miles": "英里"
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "{modifier}行驶",
+                "destination": "{modifier}行驶，前往{destination}",
+                "exit": "{modifier}行驶，上{way_name}",
+                "name": "继续{modifier}，上{way_name}"
+            },
+            "sharp left": {
+                "default": "Make a sharp left",
+                "destination": "Make a sharp left towards {destination}",
+                "name": "Make a sharp left to stay on {way_name}"
+            },
+            "sharp right": {
+                "default": "Make a sharp right",
+                "destination": "Make a sharp right towards {destination}",
+                "name": "Make a sharp right to stay on {way_name}"
+            },
+            "uturn": {
+                "default": "调头",
+                "destination": "调头后前往{destination}",
+                "name": "调头上{way_name}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "出发向{direction}",
+                "name": "出发向{direction}，上{way_name}",
+                "namedistance": "Head {direction} on {way_name} for {distance}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "{modifier}行驶",
+                "destination": "{modifier}行驶，前往{destination}",
+                "name": "{modifier}行驶，上{way_name}"
+            },
+            "straight": {
+                "default": "继续直行",
+                "destination": "继续直行，前往{destination}",
+                "name": "继续直行，上{way_name}"
+            },
+            "uturn": {
+                "default": "在道路尽头调头",
+                "destination": "在道路尽头调头，前往{destination}",
+                "name": "在道路尽头调头上{way_name}"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "{modifier}转弯",
+                "destination": "{modifier}转弯，前往{destination}",
+                "name": "{modifier}转弯，上{way_name}"
+            },
+            "left": {
+                "default": "左转",
+                "destination": "左转，前往{destination}",
+                "name": "左转，上{way_name}"
+            },
+            "right": {
+                "default": "右转",
+                "destination": "右转，前往{destination}",
+                "name": "右转，上{way_name}"
+            },
+            "straight": {
+                "default": "直行",
+                "destination": "直行，前往{destination}",
+                "name": "直行，上{way_name}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "{modifier}转弯",
+                "destination": "{modifier}转弯，前往{destination}",
+                "name": "{modifier}转弯，上{way_name}"
+            },
+            "exit": {
+                "name": "从 {way_name} 的第 {exit_number} 出口驶出"
+            },
+            "left": {
+                "default": "左转",
+                "destination": "左转，前往{destination}",
+                "name": "左转，上{way_name}"
+            },
+            "right": {
+                "default": "右转",
+                "destination": "右转，前往{destination}",
+                "name": "右转，上{way_name}"
+            },
+            "straight": {
+                "default": "直行",
+                "destination": "直行，前往{destination}",
+                "name": "直行，上{way_name}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "在岔道保持{modifier}",
+                "destination": "在岔道保持{modifier}，前往{destination}",
+                "name": "在岔道保持{modifier}，上{way_name}"
+            },
+            "uturn": {
+                "default": "调头",
+                "destination": "调头，前往{destination}",
+                "name": "调头，上{way_name}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "{modifier}并道",
+                "destination": "{modifier}并道，前往{destination}",
+                "name": "{modifier}并道，上{way_name}"
+            },
+            "straight": {
+                "default": "直行并道",
+                "destination": "直行并道，前往{destination}",
+                "name": "直行并道，上{way_name}"
+            },
+            "uturn": {
+                "default": "调头",
+                "destination": "调头，前往{destination}",
+                "name": "调头，上{way_name}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "乘坐轮渡",
+                "destination": "乘坐开往{destination}的轮渡",
+                "name": "乘坐{way_name}轮渡"
+            }
+        },
+        "name": {
+            "exit": "出口 {exit}",
+            "exit with street": "{exit} - {street}",
+            "roundabout": "环岛",
+            "tunnel": "隧道",
+            "unnamed": "未命名道路"
+        },
+        "new name": {
+            "default": {
+                "default": "继续{modifier}",
+                "destination": "继续{modifier}，前往{destination}",
+                "name": "继续{modifier}，上{way_name}"
+            },
+            "straight": {
+                "default": "继续直行",
+                "destination": "Continue towards {destination}",
+                "name": "Continue onto {way_name}"
+            },
+            "uturn": {
+                "default": "调头",
+                "destination": "调头，前往{destination}",
+                "name": "调头，上{way_name}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "继续{modifier}",
+                "destination": "继续{modifier}，前往{destination}",
+                "name": "继续{modifier}，上{way_name}"
+            },
+            "uturn": {
+                "default": "调头",
+                "destination": "调头，前往{destination}",
+                "name": "调头，上{way_name}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "上匝道",
+                "destination": "通过匝道前往{destination}",
+                "exit": "Take exit {exit}",
+                "exit_destination": "Take exit {exit} towards {destination}",
+                "name": "通过匝道驶入{way_name}"
+            },
+            "left": {
+                "default": "通过左边的匝道",
+                "destination": "通过左边的匝道前往{destination}",
+                "exit": "Take exit {exit} on the left",
+                "exit_destination": "Take exit {exit} on the left towards {destination}",
+                "name": "通过左边的匝道驶入{way_name}"
+            },
+            "right": {
+                "default": "通过右边的匝道",
+                "destination": "通过右边的匝道前往{destination}",
+                "exit": "Take exit {exit} on the right",
+                "exit_destination": "Take exit {exit} on the right towards {destination}",
+                "name": "通过右边的匝道驶入{way_name}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "通过匝道",
+                "destination": "通过匝道前往{destination}",
+                "name": "通过匝道驶入{way_name}"
+            },
+            "left": {
+                "default": "通过左边的匝道",
+                "destination": "通过左边的匝道前往{destination}",
+                "name": "通过左边的匝道驶入{way_name}"
+            },
+            "right": {
+                "default": "通过右边的匝道",
+                "destination": "通过右边的匝道前往{destination}",
+                "name": "通过右边的匝道驶入{way_name}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name}（{ref}）",
+            "one in distance": "In {distance}, {instruction_one}",
+            "two linked": "{instruction_one}, then {instruction_two}",
+            "two linked by distance": "{instruction_one}, then, in {distance}, {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "进入环岛",
+                    "destination": "通过环岛前往{destination}",
+                    "name": "通过环岛后驶入{way_name}"
+                },
+                "exit": {
+                    "default": "进入环岛并从{exit_number}出口驶出",
+                    "destination": "进入环岛后从{exit_number}出口驶出前往{destination}",
+                    "name": "进入环岛后从{exit_number}出口驶出进入{way_name}"
+                },
+                "name": {
+                    "default": "进入{rotary_name}环岛",
+                    "destination": "通过{rotary_name}环岛后前往{destination}",
+                    "name": "通过{rotary_name}环岛后驶入{way_name}"
+                },
+                "name_exit": {
+                    "default": "进入{rotary_name}环岛后从{exit_number}出口驶出",
+                    "destination": "进入{rotary_name}环岛后从{exit_number}出口驶出前往{destination}",
+                    "name": "进入{rotary_name}环岛后从{exit_number}出口驶出进入{way_name}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "进入环岛",
+                    "destination": "通过环岛后前往{destination}",
+                    "name": "通过环岛后驶入{way_name}"
+                },
+                "exit": {
+                    "default": "进入环岛后从{exit_number}出口驶出",
+                    "destination": "进入环岛后从{exit_number}出口驶出前往{destination}",
+                    "name": "进入环岛后从{exit_number}出口驶出前往{way_name}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "在环岛{modifier}行驶",
+                "destination": "在环岛{modifier}行驶，前往{destination}",
+                "name": "在环岛{modifier}行驶，上{way_name}"
+            },
+            "left": {
+                "default": "在环岛左转",
+                "destination": "在环岛左转，前往{destination}",
+                "name": "在环岛左转，上{way_name}"
+            },
+            "right": {
+                "default": "在环岛右转",
+                "destination": "在环岛右转，前往{destination}",
+                "name": "在环岛右转，上{way_name}"
+            },
+            "straight": {
+                "default": "在环岛继续直行",
+                "destination": "在环岛继续直行，前往{destination}",
+                "name": "在环岛继续直行，上{way_name}"
+            }
+        },
+        "tunnel": {
+            "default": {
+                "name": "进入隧道，沿 {way_name} 继续行驶"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "{modifier}转弯",
+                "destination": "{modifier}转弯，前往{destination}",
+                "name": "{modifier}转弯，上{way_name}"
+            },
+            "left": {
+                "default": "左转",
+                "destination": "左转，前往{destination}",
+                "name": "左转，上{way_name}"
+            },
+            "right": {
+                "default": "右转",
+                "destination": "右转，前往{destination}",
+                "name": "右转，上{way_name}"
+            },
+            "straight": {
+                "default": "直行",
+                "destination": "直行，前往{destination}",
+                "name": "直行，上{way_name}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}",
+                "left": "沿 {way_name} 左侧行驶",
+                "right": "沿 {way_name} 右侧行驶"
+            },
+            "no_lanes": {
+                "default": "继续直行"
+            }
+        }
+    }
+}

@@ -1,0 +1,56 @@
+[
+    {
+        "name": "PHOTO_LOCATION_MATCH",
+        "version": "1.0",
+        "conditions": {
+            "operator": "OR",
+            "conditions": [
+                {
+                    "operator": "AND",
+                    "conditions": [
+                        {
+                            "valuePath": "{$.hardblockCount}",
+                            "defaultValue": "0",
+                            "operand": "LESS_THAN",
+                            "thresholdPath": "$.transporterInputs.photo_location_match_hardblock_count.thresholds.photo_location_match",
+                            "defaultThreshold": "2"
+                        },
+                        {
+                            "valuePath": "{$.photoLocationMatchScore}",
+                            "defaultValue": "10000",
+                            "operand": "LESS_THAN",
+                            "thresholdPath": "$.transporterInputs.photo_location_match_score.thresholds.HARDBLOCK",
+                            "defaultThreshold": "4000"
+                        }
+                    ],
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "LOCATION_MISMATCH",
+                            "allowBypass": false
+                        }
+                    }
+                },
+                {
+                    "valuePath": "{$.photoLocationMatchScore}",
+                    "defaultValue": "10000",
+                    "operand": "LESS_THAN",
+                    "thresholdPath": "$.transporterInputs.photo_location_match_score.thresholds.SOFTBLOCK",
+                    "defaultThreshold": "7000",
+                    "action": {
+                        "type": "SHOW_PHOTO_FEEDBACK",
+                        "actionMetadata": {
+                            "photoFeedback": "LOCATION_MISMATCH",
+                            "allowBypass": true
+                        }
+                    }
+                }
+            ]
+        },
+        "ruleMetadata": {
+            "countries": ["ALL"],
+            "businessTypes": ["ALL"],
+            "transporterTypes": ["ALL"]
+        }
+    }
+]

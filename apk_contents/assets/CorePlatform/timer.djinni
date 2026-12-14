@@ -1,0 +1,39 @@
+# Defines the type of the timestamps delivered to the timer_callback.on_tick() method
+TimerClockType = enum {
+    # A relative time value guaranteed to monotonically increase. Do not assume anything based on the absolute value of a
+    # steady timestamp; it's only useful for calculating reliable durations between timestamps.
+    # Useful in cases where precise duration calculations are required.
+    STEADY_CLOCK;
+
+    # An absolute time value (i.e. unix timestamp). Subject to drift-possibly backwards-when the device's clock is adjusted, so using in
+    # sensitive duration calculations is not recommended.
+    WALL_CLOCK;
+}
+
+# Callback interface to receive timer firing events
+timer_callback = interface {
+
+    # Tells the platform-layer implementation which type of timestamp desired in on_tick()
+    # The return value should be hardcoded by your implementation
+    get_clock_type(): TimerClockType;
+
+    # Method called when the parent timer fires
+    # @param signalTimeMs time in milliseconds; value will depend on what get_clock_type() returns
+    on_tick(signalTimeMs: i64);
+}
+
+# A timer instance which fires events after a specified delay and optional repeat interval
+timer = interface +o +j {
+
+    # Start a new timer instance
+    # @param callback The callback that will receive timer firing events
+    # @param delayMs The time to wait before the first timer firing event
+    # @param intervalMs The time to wait between timer firing events
+    # @param repeat Whether to continuously fire the timer
+    # @return A unique id for the timer - use this to stop the timer if desired
+    start(callback: timer_callback, delayMs: i64, intervalMs: i64, repeat: bool): i32;
+
+    # Stop a timer and destroy it
+    # @param timerId The id of the timer to stop
+    stop(timerId: i32);
+}

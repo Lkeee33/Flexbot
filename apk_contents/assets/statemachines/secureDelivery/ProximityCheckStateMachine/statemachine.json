@@ -1,0 +1,162 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "ForwardResult"
+        }
+      ],
+      "Default": "InitializeHelpModel"
+    },
+    "InitializeHelpModel": {
+      "Type": "Pass",
+      "Result": {
+        "fallbackReason": {
+          "code": "",
+          "failureReason": ""
+        }
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "InitializeResultModel"
+    },
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {
+        "proximityType": ""
+      },
+      "ResultPath": "$.result",
+      "Next": "InitializeStrings"
+    },
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "securePickupTitle",
+          "secureDeliveryDeliverTitle",
+          "secureDeliveryGarageAttemptStandardDeliveryAction",
+          "securePickupGarageCancelPickupAction",
+          "secureDeliveryProximityCheckFailureBody",
+          "securePickupProximityCheckFailureBody",
+          "secureDeliveryProximityCheckFailureTitle",
+          "secureDeliveryProximityCheckOperationMessage",
+          "secureDeliveryProximityCheckOperationTitle",
+          "secureDeliveryGarageFoundPrimaryAction",
+          "secureDeliveryGarageUnlockAutoOpenStepStandInstructionBodyV2",
+          "secureDeliveryGarageManualOpenStepBody",
+          "secureDeliveryGarageSwipeToOpenV2"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "DetermineWorkflowSpecificResources"
+    },
+    "DetermineWorkflowSpecificResources": {
+      "Comment": "Build the per-workflow resources in one task; takes the whole input because the legacy launcher omits workflowType, isAutoOpen and isRevampedGarageDeliveryFlow",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:GetProximityCheckWorkflowResourcesTask",
+      "ResultPath": "$.workflowResources",
+      "Next": "ValidateIsInsideGeofence"
+    },
+    "ValidateIsInsideGeofence": {
+      "Type": "Task",
+      "Parameters": {
+        "geocode.$": "$.accessPointData.geocode"
+      },
+      "Resource": "rabbit:securedelivery:ValidateGeofenceTask",
+      "ResultPath": "$.geofenceValidationResult",
+      "Next": "CheckGeofenceValidationResult"
+    },
+    "CheckGeofenceValidationResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.geofenceValidationResult.isInsideGeofence",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.workflowResources.isRevampedGarageDeliveryFlow",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.workflowResources.isRevampedGarageDeliveryFlow",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "PerformProximityCheck"
+        },
+        {
+          "Variable": "$.geofenceValidationResult.isInsideGeofence",
+          "BooleanEquals": true,
+          "Next": "SetGPSProximityType"
+        }
+      ],
+      "Default": "PerformProximityCheck"
+    },
+    "PerformProximityCheck": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "trIds.$": "$.trIds",
+        "geocode.$": "$.accessPointData.geocode",
+        "title.$": "$.workflowResources.title",
+        "operationTitle.$": "$.strings.secureDeliveryProximityCheckOperationTitle",
+        "operationMessage.$": "$.strings.secureDeliveryProximityCheckOperationMessage",
+        "accessPointMedia.$": "$.accessPointData.accessPointMedia",
+        "addressBundle.$": "$.itineraryModels.substops[0].addressBundle",
+        "supportsBluetoothProximityCheck.$": "$.accessPointData.supportsBluetoothProximityCheck",
+        "secureDeliveryType.$": "$.secureDeliveryType",
+        "secretKey.$": "$.accessPointData.secretKey",
+        "deviceMediaKey.$": "$.accessPointData.deviceMediaKey",
+        "isRevampedGarageDeliveryFlow.$": "$.workflowResources.isRevampedGarageDeliveryFlow",
+        "stepBody.$": "$.workflowResources.stepBody",
+        "ctaType.$": "$.workflowResources.ctaType",
+        "ctaLabel.$": "$.workflowResources.ctaLabel",
+        "garageLocationInstruction.$": "$.workflowResources.garageLocationInstruction",
+        "commonAttributes.$": "$.workflowResources.commonAttributes"
+      },
+      "Resource": "rabbit:securedelivery:PerformSecureDeliveryProximityCheckTask",
+      "ResultPath": "$.proximityCheckResult",
+      "Next": "SetProximityType"
+    },
+    "SetProximityType": {
+      "Type": "Pass",
+      "Parameters": {
+        "proximityType.$": "$.proximityCheckResult.proximityType"
+      },
+      "ResultPath": "$.result",
+      "Next": "ForwardResult"
+    },
+    "SetGPSProximityType": {
+      "Type": "Pass",
+      "Parameters": {
+        "proximityType": "GPS"
+      },
+      "ResultPath": "$.result",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason.$": "$.helpMenu.fallbackReason",
+        "proximityType.$": "$.result.proximityType"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    }
+  }
+}

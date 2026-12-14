@@ -1,0 +1,9 @@
+@import "context.djinni"
+@extern "yaml/NavigationCppSDK.yaml"
+
+feedback_provider = interface +c {
+    static create_provider(context: Context): feedback_provider;
+
+    get_previous_routes(): list<RouteFeedbackData>;
+    store_address(address: string, address_id: optional<string>, latitude: f64, longitude: f64);
+}

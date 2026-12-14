@@ -1,0 +1,60 @@
+{
+  "StartAt": "QueryFeatureGate",
+  "States": {
+    "QueryFeatureGate": {
+      "Type": "Pass",
+      "Parameters": {
+        "weblab.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"SSD_COLOR_AIDED_SEARCH\"}'))",
+        "srecon.$": "Rabbit.Task('rabbit:common:GetSReConValueTask', States.StringToJson('{\"srecon\":\"SSD_COLOR_AIDED_SEARCH\"}'))"
+      },
+      "ResultPath": "$.queryFeatureGates",
+      "Next": "EvaluateFeatureGate"
+    },
+    "EvaluateFeatureGate": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.queryFeatureGates.weblab",
+              "StringEquals": "T2"
+            },
+            {
+              "And": [
+                {
+                  "Variable": "$.queryFeatureGates.weblab",
+                  "StringEquals": "T1"
+                },
+                {
+                  "Variable": "$.queryFeatureGates.srecon",
+                  "BooleanEquals": true
+                }
+              ]
+            }
+          ],
+          "Next": "LaunchNaviGuidance"
+        }
+      ],
+      "Default": "DefaultSuccessState"
+    },
+    "LaunchNaviGuidance": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "NaviGuidanceIngress",
+        "stateMachineInput": {
+          "launchNaviGuidanceRequest": {
+            "guidanceWorkflowType": "GenericCarouselBackendContent",
+            "guidanceId": "ColoredPackageSSDSortAssistGuidance"
+          }
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.launchNaviGuidance",
+      "End": true
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    }
+  }
+}

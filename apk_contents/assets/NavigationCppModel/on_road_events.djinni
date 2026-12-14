@@ -1,0 +1,186 @@
+@import "gen/navguide.djinni"
+@import "transporter.djinni"
+
+#
+# Definitions for On Road Events
+#
+
+# ECSafetyCueType
+ECSafetyCueType = enum {
+    LOW_CLEARANCE;
+    RAILWAY_CROSSING;
+    SCHOOL_ZONE;
+    UNPAVED_ROAD;
+    WEIGH_STATION;
+    RISKY_INTERSECTION;
+    HAZARD_SIGN;
+    BIKE_LANE;
+    TWO_WAY_STOP_SIGN;
+    RESTRICTED_CROSSING;
+    ARBITRARY;
+    EC_NOT_FOUND;
+}
+
+# ECSafetyCueSubType
+ECSafetyCueSubType = enum {
+    ANIMAL_CROSSING;
+    CHILDREN;
+    CURVE;
+    CURVES;
+    DANGEROUS_JUNCTION;
+    FROST_HEAVE;
+    GROUND_CLEARANCE;
+    ICE;
+    ILLEGAL_CROSSING;
+    ROAD_NARROWS;
+    SCHOOL_ZONE;
+    SLIPPERY;
+    TURN;
+    TURNS;
+    FIVE_MILES_AWAY;
+    ONE_MILE_AWAY;
+    WEIGH_STATION_EXIT;
+    ALMOST_CERTAIN;
+    HIGHLY_LIKELY;
+    LIKELY;
+    POSSIBLE;
+    UNLIKELY;
+    VERY_UNLIKELY;
+    HIGHLY_IMPROBABLE;
+    RARE;
+    MINOR_STOP_SINGLE;
+    MINOR_STOP_MULTIPLE;
+    NONE;
+    UNKNOWN;
+    EC_NOT_FOUND;
+}
+
+ECSafetyCueClassification = enum {
+    SC_CRITICAL;
+    SC_ADVISORY;
+    SC_INFORMATIONAL;
+    EC_NOT_FOUND;
+}
+
+# Represents a safety cue
+ECSafetyCue = record {
+    # The coordinates which represent the safety cue location.
+    coordinates: list<Coordinate>;
+
+    # The type of safety cue associated with these coordinates
+    type: ECSafetyCueType;
+
+    # Safety cue subtype associated with a given safety cue type
+    subType: ECSafetyCueSubType;
+
+    # Classification of the given safety cue
+    classification: ECSafetyCueClassification;
+
+    # The first segment where the safety cue is observed
+    segmentId: i64;
+
+    # The threshold used for comparison
+    threshold: optional<f64>;
+
+    # The arbitrary type identifier, required when type is ARBITRARY
+    arbitraryType: optional<string>;
+
+    # Human-readable text shown in the safety cue's label
+    displayText: optional<string>;
+}
+
+# Defines the type of on road event
+OnRoadEventType = enum {
+
+    # Contextual safety alerts
+    safety_alerts;
+
+    # Speed limit updates
+    speed_limit_update;
+}
+
+# Contains information on the on road safety status for a given location
+OnRoadSafetyStatus = record {
+    # The time this status was generated.
+    timestamp: date;
+
+    # The raw GPS location that generated this update
+    location: GPSLocation;
+
+    # The snapped location on the road, which was used to identify the issues
+    snappedLocation: ECRoadNetworkLocation;
+
+    # List of actions to be executed by client application
+    pointActions: list<Action>;
+
+    # The current safety issues, if any
+    # @note unable to use set<> due to hashing issues with ECSafetyCue
+    safetyCues: list<ECSafetyCue>;
+}
+
+# Contains information on the speed limit status for a given location
+OnRoadSpeedLimitStatus = record {
+    # The time this status was generated.
+    timestamp: date;
+
+    # The raw GPS location that generated this update
+    location: GPSLocation;
+
+    # The snapped location on the road, which was used to identify the status, if any
+    snappedLocation: optional<ECRoadNetworkLocation>;
+
+    # Flag indicating whether navigation is currently on
+    isNavigating: bool;
+
+    # Source used for computing a speed limit update
+    source: SpeedLimitDataSource;
+
+    # The current speed limit update
+    update: SpeedLimitUpdate;
+}
+
+#
+# Definitions for On Road Events Manager
+#
+
+# Defines the types of errors for an on road events operation
+OnRoadEventsErrorType = enum {
+    # No offline data available to snap
+    NoOfflineData;
+
+    # Error during the snapping process
+    Snapping;
+
+    # Error while looking up the segment
+    Lookup;
+
+    # Vehicle or its dimensions are not available
+    MissingVehicle;
+
+    # Error while getting safety cues from guide
+    SafetyCues;
+}
+
+# Represents an error that occurred during an on road events operation
+OnRoadEventsError = record {
+    # The type of error that occurred
+    type: OnRoadEventsErrorType;
+
+    # The location where the error occurred
+    location: optional<GPSLocation>;
+
+    # Detailed error message
+    message: string;
+} deriving (eq)
+
+# Represents the status of all on road events at any given time
+OnRoadEventsStatus = record {
+
+    safety_status : optional<OnRoadSafetyStatus>;
+
+    safety_error_status : optional<OnRoadEventsError>;
+
+    speed_limit_status : optional<OnRoadSpeedLimitStatus>;
+
+    speed_limit_error_status : optional<OnRoadEventsError>;
+}

@@ -1,0 +1,35 @@
+{
+  "Comment": "This is the state machine used for handle reportable items during Returns 2.0 (Rafiki).",
+  "Version": "0.0.1",
+  "StartAt": "ReturnIssueSelection",
+  "States": {
+    "ReturnIssueSelection": {
+      "Comment": "Select an issue for the reportable items.",
+      "Type": "Task",
+      "Resource": "rabbit:returns:ReturnIssueSelection",
+      "Parameters": {
+        "returnsVersion.$": "$.returnsVersion",
+        "enteredFromState.$": "$.enteredFromState",
+        "executionTime.$": "$.executionTime"
+      },
+      "ResultPath": "$.selectedIssue",
+      "Next": "ReturnIssuePackageSelection"
+    },
+    "ReturnIssuePackageSelection": {
+      "Comment": "Select all the issue packages. Update $.returnableItems accordingly.",
+      "Type": "Task",
+      "Resource": "rabbit:returns:ReturnIssuePackageSelection",
+      "Parameters": {
+        "returnsVersion.$": "$.returnsVersion",
+        "returnableItems.$": "$.returnableItems",
+        "selectedIssue.$": "$.selectedIssue",
+        "geocodesLatitude.$": "$.geocodesLatitude",
+        "geocodesLongitude.$": "$.geocodesLongitude",
+        "enteredFromState.$": "$.enteredFromState",
+        "executionTime.$": "$.executionTime"
+      },
+      "ResultPath": "$.removePackageSelectionOutput",
+      "End": true
+    }
+  }
+}

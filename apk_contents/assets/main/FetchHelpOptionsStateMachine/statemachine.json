@@ -1,0 +1,629 @@
+{
+  "StartAt": "SetHelpOptionsToFalse",
+  "Version": "1.0",
+  "States": {
+    "SetHelpOptionsToFalse": {
+      "Type": "Pass",
+      "Comment": "Disable all special use case fulfillments by default",
+      "Parameters": {
+        "callCustomer": false,
+        "callHubStoreRepresentative":false,
+        "textCustomer": false,
+        "textHubStoreRepresentative": false,
+        "inAppChat": false,
+        "unableToDeliver": false,
+        "unableToPickup": false,
+        "secureDeliveryCarouselGuidance": false,
+        "securePickupCarouselGuidance": false,
+        "unscanPackages": false,
+        "manuallyEnterPackageId": false,
+        "returnPackages": false,
+        "cancelAppointment": false,
+        "driverSupport": true
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ListFulfillmentTypeGroups"
+    },
+    "AreInProgressFulfillmentsAreEmpty": {
+      "Type": "Choice",
+      "Comment": "Skip to forward result if there aren't any in progress fulfillments",
+      "Choices": [
+        {
+          "Variable": "$.fulfillments.length()",
+          "NumericGreaterThan": 0,
+          "Next": "ListFulfillmentTypeGroups"
+        }
+      ],
+      "Default": "CheckConsolidatedUtdReasonSelectionGate"
+    },
+    "ListFulfillmentTypeGroups": {
+      "Type": "Pass",
+      "Comment": "Group fulfillment types by help options of interest",
+      "Parameters": {
+        "pickup": [
+          "PICKUP",
+          "LOCKER_PICKUP",
+          "LOCKER_RETURN",
+          "COUNTER_PICKUP",
+          "COUNTER_RETURN",
+          "ELOCKER_PICKUP"
+        ],
+        "customerPickup": [
+          "CUSTOMER_PICKUP"
+        ],
+        "delivery": [
+          "DELIVERY",
+          "VAS_ATTENDED_DELIVERY"
+        ],
+        "standardDelivery": [
+          "UNATTENDED_DELIVERY",
+          "STANDARD_DELIVERY"
+        ],
+        "accessPointDelivery": [
+          "LOCKER_DELIVERY",
+          "LOCKER_REDIRECT",
+          "COUNTER_DELIVERY",
+          "ELOCKER_DELIVERY"
+        ],
+        "secureDelivery": [
+          "SECURE_DELIVERY"
+        ],
+        "hubDelivery": [
+          "HUB_DELIVERY"
+        ],
+        "anchorPoint": [
+          "ANCHOR_POINT_DELIVERY"
+        ],
+        "replenishmentService": [
+          "INVENTORY_REPLENISHMENT_SERVICE"
+        ]
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "FilterFulfillmentTypeGroups"
+    },
+    "FilterFulfillmentTypeGroups": {
+      "Type": "Pass",
+      "Comment": "Filter fulfillments by fulfillment type groups",
+      "Parameters": {
+        "pickup.$": "$.fulfillments[?(@.type in $.fulfillmentTypeGroups.pickup)]",
+        "customerPickup.$": "$.fulfillments[?(@.type in $.fulfillmentTypeGroups.customerPickup)]",
+        "delivery.$": "$.fulfillments[?(@.type in $.fulfillmentTypeGroups.delivery)]",
+        "standardDelivery.$": "$.fulfillments[?(@.type in $.fulfillmentTypeGroups.standardDelivery)]",
+        "accessPointDelivery.$": "$.fulfillments[?(@.type in $.fulfillmentTypeGroups.accessPointDelivery)]",
+        "secureDelivery.$": "$.fulfillments[?(@.type in $.fulfillmentTypeGroups.secureDelivery)]",
+        "hubDelivery.$": "$.fulfillments[?(@.type in $.fulfillmentTypeGroups.hubDelivery)]",
+        "anchorPoint.$": "$.fulfillments[?(@.type in $.fulfillmentTypeGroups.anchorPoint)]",
+        "replenishmentService.$": "$.fulfillments[?(@.type in $.fulfillmentTypeGroups.replenishmentService)]"
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "CountFulfillmentTypeGroups"
+    },
+    "CountFulfillmentTypeGroups": {
+      "Type": "Pass",
+      "Comment": "Format the lengths so we only count the size of each list once",
+      "Parameters": {
+        "pickup.$": "$.fulfillmentTypeGroups.pickup.length()",
+        "customerPickup.$": "$.fulfillmentTypeGroups.customerPickup.length()",
+        "delivery.$": "$.fulfillmentTypeGroups.delivery.length()",
+        "standardDelivery.$": "$.fulfillmentTypeGroups.standardDelivery.length()",
+        "accessPointDelivery.$": "$.fulfillmentTypeGroups.accessPointDelivery.length()",
+        "secureDelivery.$": "$.fulfillmentTypeGroups.secureDelivery.length()",
+        "hubDelivery.$": "$.fulfillmentTypeGroups.hubDelivery.length()",
+        "anchorPoint.$": "$.fulfillmentTypeGroups.anchorPoint.length()",
+        "replenishmentService.$": "$.fulfillmentTypeGroups.replenishmentService.length()"
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "WhichFulfillmentTypeGroups"
+    },
+    "WhichFulfillmentTypeGroups": {
+      "Type": "Choice",
+      "Comment": "Set help menu options based on non empty fulfillment type groups",
+      "Choices": [
+        {
+          "Variable": "$.fulfillmentTypeGroups.customerPickup",
+          "NumericGreaterThan": 0,
+          "Next": "SetCustomerPickupOptions"
+        },
+        {
+          "Variable": "$.fulfillmentTypeGroups.pickup",
+          "NumericGreaterThan": 0,
+          "Next": "SetPickupOptions"
+        },
+        {
+          "Variable": "$.fulfillmentTypeGroups.delivery",
+          "NumericGreaterThan": 0,
+          "Next": "SetDeliveryOptions"
+        },
+        {
+          "Variable": "$.fulfillmentTypeGroups.standardDelivery",
+          "NumericGreaterThan": 0,
+          "Next": "SetStandardDeliveryOptions"
+        },
+        {
+          "Variable": "$.fulfillmentTypeGroups.accessPointDelivery",
+          "NumericGreaterThan": 0,
+          "Next": "SetAccessPointDeliveryOptions"
+        },
+        {
+          "Variable": "$.fulfillmentTypeGroups.secureDelivery",
+          "NumericGreaterThan": 0,
+          "Next": "FetchSecureAccessType"
+        },
+        {
+          "Variable": "$.fulfillmentTypeGroups.hubDelivery",
+          "NumericGreaterThan": 0,
+          "Next": "SetHubDeliveryOptions"
+        },
+        {
+          "Variable": "$.fulfillmentTypeGroups.anchorPoint",
+          "NumericGreaterThan": 0,
+          "Next": "SetAnchorPointDeliveryOptions"
+        },
+        {
+          "Variable": "$.fulfillmentTypeGroups.replenishmentService",
+          "NumericGreaterThan": 0,
+          "Next": "SetReplenishmentServiceOptions"
+        }
+      ],
+      "Default": "CheckConsolidatedUtdReasonSelectionGate"
+    },
+    "SetCustomerPickupOptions": {
+      "Type": "Pass",
+      "Comment": "Enable customer pickup specific options and copy existing values for irrelevant options",
+      "Parameters": {
+        "callCustomer": true,
+        "callHubStoreRepresentative.$": "$.helpMenuOptions.callHubStoreRepresentative",
+        "textCustomer": true,
+        "textHubStoreRepresentative.$": "$.helpMenuOptions.textHubStoreRepresentative",
+        "inAppChat": true,
+        "unableToDeliver.$": "$.helpMenuOptions.unableToDeliver",
+        "unableToPickup": true,
+        "secureDeliveryCarouselGuidance.$": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "States.ArrayContains($.workflowConstructs[*].type, 'GARAGE_ACCESS')",
+        "unscanPackages.$": "$.helpMenuOptions.unscanPackages",
+        "manuallyEnterPackageId.$": "$.helpMenuOptions.manuallyEnterPackageId",
+        "returnPackages.$": "$.helpMenuOptions.returnPackages",
+        "cancelAppointment.$": "$.helpMenuOptions.cancelAppointment",
+        "driverSupport.$": "$.helpMenuOptions.driverSupport"
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ZeroOutCustomerPickup"
+    },
+    "ZeroOutCustomerPickup": {
+      "Type": "Pass",
+      "Comment": "Set the length of customer pickup fulfillment type group to 0 since we have processed it",
+      "Parameters": {
+        "pickup.$": "$.fulfillmentTypeGroups.pickup",
+        "customerPickup": 0,
+        "delivery.$": "$.fulfillmentTypeGroups.delivery",
+        "standardDelivery.$": "$.fulfillmentTypeGroups.standardDelivery",
+        "accessPointDelivery.$": "$.fulfillmentTypeGroups.accessPointDelivery",
+        "secureDelivery.$": "$.fulfillmentTypeGroups.secureDelivery"
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "WhichFulfillmentTypeGroups"
+    },
+    "SetPickupOptions": {
+      "Type": "Pass",
+      "Comment": "Enable pickup specific options and copy existing values for irrelevant options",
+      "Parameters": {
+        "callCustomer.$": "$.helpMenuOptions.callCustomer",
+        "callHubStoreRepresentative.$": "$.helpMenuOptions.callHubStoreRepresentative",
+        "textCustomer.$": "$.helpMenuOptions.textCustomer",
+        "textHubStoreRepresentative.$": "$.helpMenuOptions.textHubStoreRepresentative",
+        "inAppChat.$": "$.helpMenuOptions.inAppChat",
+        "unableToDeliver.$": "$.helpMenuOptions.unableToDeliver",
+        "unableToPickup": true,
+        "secureDeliveryCarouselGuidance.$": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "unscanPackages.$": "$.helpMenuOptions.unscanPackages",
+        "manuallyEnterPackageId.$": "$.helpMenuOptions.manuallyEnterPackageId",
+        "returnPackages.$": "$.helpMenuOptions.returnPackages",
+        "cancelAppointment.$": "$.helpMenuOptions.cancelAppointment",
+        "driverSupport.$": "$.helpMenuOptions.driverSupport"
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ZeroOutPickup"
+    },
+    "ZeroOutPickup": {
+      "Type": "Pass",
+      "Comment": "Set the length of pickup fulfillment type group to 0 since we have processed it",
+      "Parameters": {
+        "pickup": 0,
+        "customerPickup.$": "$.fulfillmentTypeGroups.customerPickup",
+        "delivery.$": "$.fulfillmentTypeGroups.delivery",
+        "standardDelivery.$": "$.fulfillmentTypeGroups.standardDelivery",
+        "accessPointDelivery.$": "$.fulfillmentTypeGroups.accessPointDelivery",
+        "secureDelivery.$": "$.fulfillmentTypeGroups.secureDelivery"
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "WhichFulfillmentTypeGroups"
+    },
+    "SetDeliveryOptions": {
+      "Type": "Pass",
+      "Comment": "Enable delivery specific options and copy existing values for irrelevant options",
+      "Parameters": {
+        "callCustomer": true,
+        "callHubStoreRepresentative.$": "$.helpMenuOptions.callHubStoreRepresentative",
+        "textCustomer.$": "$.helpMenuOptions.textCustomer",
+        "textHubStoreRepresentative.$": "$.helpMenuOptions.textHubStoreRepresentative",
+        "inAppChat": true,
+        "unableToDeliver": true,
+        "unableToPickup.$": "$.helpMenuOptions.unableToPickup",
+        "secureDeliveryCarouselGuidance.$": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "unscanPackages.$": "$.helpMenuOptions.unscanPackages",
+        "manuallyEnterPackageId.$": "$.helpMenuOptions.manuallyEnterPackageId",
+        "returnPackages": true,
+        "cancelAppointment.$": "$.helpMenuOptions.cancelAppointment",
+        "driverSupport.$": "$.helpMenuOptions.driverSupport"
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ZeroOutDelivery"
+    },
+    "ZeroOutDelivery": {
+      "Type": "Pass",
+      "Comment": "Set the length of delivery fulfillment type group to 0 since we have processed it",
+      "Parameters": {
+        "pickup.$": "$.fulfillmentTypeGroups.pickup",
+        "customerPickup.$": "$.fulfillmentTypeGroups.customerPickup",
+        "delivery": 0,
+        "standardDelivery.$": "$.fulfillmentTypeGroups.standardDelivery",
+        "accessPointDelivery.$": "$.fulfillmentTypeGroups.accessPointDelivery",
+        "secureDelivery.$": "$.fulfillmentTypeGroups.secureDelivery"
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "WhichFulfillmentTypeGroups"
+    },
+    "SetStandardDeliveryOptions": {
+      "Type": "Pass",
+      "Comment": "Enable standard delivery options and copy existing values for irrelevant options",
+      "Parameters": {
+        "callCustomer": true,
+        "callHubStoreRepresentative.$": "$.helpMenuOptions.callHubStoreRepresentative",
+        "textCustomer.$": "$.helpMenuOptions.textCustomer",
+        "textHubStoreRepresentative.$": "$.helpMenuOptions.textHubStoreRepresentative",
+        "inAppChat": true,
+        "unableToDeliver": true,
+        "unableToPickup.$": "$.helpMenuOptions.unableToPickup",
+        "secureDeliveryCarouselGuidance.$": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "unscanPackages": true,
+        "manuallyEnterPackageId": true,
+        "returnPackages": true,
+        "cancelAppointment.$": "$.helpMenuOptions.cancelAppointment",
+        "driverSupport.$": "$.helpMenuOptions.driverSupport"
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ZeroOutStandardDelivery"
+    },
+    "ZeroOutStandardDelivery": {
+      "Type": "Pass",
+      "Comment": "Set the length of standard delivery fulfillment type group to 0 since we have processed it",
+      "Parameters": {
+        "pickup.$": "$.fulfillmentTypeGroups.pickup",
+        "customerPickup.$": "$.fulfillmentTypeGroups.customerPickup",
+        "delivery.$": "$.fulfillmentTypeGroups.delivery",
+        "standardDelivery": 0,
+        "accessPointDelivery.$": "$.fulfillmentTypeGroups.accessPointDelivery",
+        "secureDelivery.$": "$.fulfillmentTypeGroups.secureDelivery"
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "WhichFulfillmentTypeGroups"
+    },
+    "SetAccessPointDeliveryOptions": {
+      "Type": "Pass",
+      "Comment": "Enable access point delivery specific options and copy existing values for irrelevant options",
+      "Parameters": {
+        "callCustomer.$": "$.helpMenuOptions.callCustomer",
+        "callHubStoreRepresentative.$": "$.helpMenuOptions.callHubStoreRepresentative",
+        "textCustomer.$": "$.helpMenuOptions.textCustomer",
+        "textHubStoreRepresentative.$": "$.helpMenuOptions.textHubStoreRepresentative",
+        "inAppChat.$": "$.helpMenuOptions.inAppChat",
+        "unableToDeliver": true,
+        "unableToPickup.$": "$.helpMenuOptions.unableToPickup",
+        "secureDeliveryCarouselGuidance.$": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "unscanPackages.$": "$.helpMenuOptions.unscanPackages",
+        "manuallyEnterPackageId.$": "$.helpMenuOptions.manuallyEnterPackageId",
+        "returnPackages": true,
+        "cancelAppointment.$": "$.helpMenuOptions.cancelAppointment",
+        "driverSupport.$": "$.helpMenuOptions.driverSupport"
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ZeroOutAccessPointDelivery"
+    },
+    "ZeroOutAccessPointDelivery": {
+      "Type": "Pass",
+      "Comment": "Set the length of accesss point specific fulfillment type group to 0 since we have processed it",
+      "Parameters": {
+        "pickup.$": "$.fulfillmentTypeGroups.pickup",
+        "customerPickup.$": "$.fulfillmentTypeGroups.customerPickup",
+        "delivery.$": "$.fulfillmentTypeGroups.delivery",
+        "standardDelivery.$": "$.fulfillmentTypeGroups.standardDelivery",
+        "accessPointDelivery": 0,
+        "secureDelivery.$": "$.fulfillmentTypeGroups.secureDelivery"
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "WhichFulfillmentTypeGroups"
+    },
+    "FetchSecureAccessType": {
+      "Type": "Task",
+      "Comment": "Fetch the access type for secure delivery fulfillments",
+      "Parameters": {
+        "fulfillments.$": "$.fulfillments[?(@.type == 'SECURE_DELIVERY')]",
+        "substops.$": "$.substops"
+      },
+      "ResultPath": "$.accessType",
+      "Resource": "rabbit:securedelivery:GetAccessTypeFromDeviceAttributesTask",
+      "Next": "IsSecureOrStandard"
+    },
+    "IsSecureOrStandard": {
+      "Type": "Choice",
+      "Comment": "If we have device attributes and a supported access type, then we are delivering securely",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.accessType",
+              "IsPresent": true
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.accessType",
+                  "StringEquals": "IN_HOME"
+                },
+                {
+                  "Variable": "$.accessType",
+                  "StringEquals": "GARAGE"
+                },
+                {
+                  "Variable": "$.accessType",
+                  "StringEquals": "IN_BOX"
+                }
+              ]
+            }
+          ],
+          "Next": "GetSecureDeliveryGarageHelpMenuOptions"
+        }
+      ],
+      "Default": "SetDeliveryOptionsForSecureDelivery"
+    },
+    "SetDeliveryOptionsForSecureDelivery": {
+      "Type": "Pass",
+      "Comment": "Enable delivery specific options and copy existing values for irrelevant options",
+      "Parameters": {
+        "callCustomer": true,
+        "callHubStoreRepresentative.$": "$.helpMenuOptions.callHubStoreRepresentative",
+        "textCustomer.$": "$.helpMenuOptions.textCustomer",
+        "textHubStoreRepresentative.$": "$.helpMenuOptions.textHubStoreRepresentative",
+        "inAppChat": true,
+        "unableToDeliver": true,
+        "unableToPickup.$": "$.helpMenuOptions.unableToPickup",
+        "secureDeliveryCarouselGuidance.$": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "unscanPackages.$": "$.helpMenuOptions.unscanPackages",
+        "manuallyEnterPackageId.$": "$.helpMenuOptions.manuallyEnterPackageId",
+        "returnPackages": true,
+        "cancelAppointment.$": "$.helpMenuOptions.cancelAppointment",
+        "driverSupport.$": "$.helpMenuOptions.driverSupport"
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ZeroOutSecureDelivery"
+    },
+    "GetSecureDeliveryGarageHelpMenuOptions": {
+      "Type": "Pass",
+      "Parameters": {
+        "secureDeliveryCarouselGuidance": true
+      },
+      "ResultPath": "$.secureDeliveryOptions",
+      "Next": "SetSecureDeliveryOptions"
+    },
+    "SetSecureDeliveryOptions": {
+      "Type": "Pass",
+      "Comment": "Enable secure delivery specific options and copy existing values for irrelevant options",
+      "Parameters": {
+        "callCustomer": true,
+        "callHubStoreRepresentative.$": "$.helpMenuOptions.callHubStoreRepresentative",
+        "textCustomer": true,
+        "textHubStoreRepresentative.$": "$.helpMenuOptions.textHubStoreRepresentative",
+        "inAppChat.$": "$.helpMenuOptions.inAppChat",
+        "unableToDeliver": true,
+        "unableToPickup.$": "$.helpMenuOptions.unableToPickup",
+        "secureDeliveryCarouselGuidance.$": "$.secureDeliveryOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "unscanPackages.$": "$.helpMenuOptions.unscanPackages",
+        "manuallyEnterPackageId.$": "$.helpMenuOptions.manuallyEnterPackageId",
+        "returnPackages": true,
+        "cancelAppointment.$": "$.helpMenuOptions.cancelAppointment",
+        "driverSupport.$": "$.helpMenuOptions.driverSupport"
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ZeroOutSecureDelivery"
+    },
+    "ZeroOutSecureDelivery": {
+      "Type": "Pass",
+      "Comment": "Set the length of secure delivery fulfillment type group to 0 since we have processed it",
+      "Parameters": {
+        "pickup.$": "$.fulfillmentTypeGroups.pickup",
+        "customerPickup.$": "$.fulfillmentTypeGroups.customerPickup",
+        "delivery.$": "$.fulfillmentTypeGroups.delivery",
+        "standardDelivery.$": "$.fulfillmentTypeGroups.standardDelivery",
+        "accessPointDelivery.$": "$.fulfillmentTypeGroups.accessPointDelivery",
+        "secureDelivery": 0
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "WhichFulfillmentTypeGroups"
+    },
+    "SetHubDeliveryOptions": {
+      "Type": "Pass",
+      "Comment": "Enable hub delivery specific options and copy existing values for irrelevant options",
+      "Parameters": {
+        "callCustomer.$": "$.helpMenuOptions.callCustomer",
+        "callHubStoreRepresentative": true,
+        "textCustomer.$": "$.helpMenuOptions.textCustomer",
+        "textHubStoreRepresentative": true,
+        "inAppChat.$": "$.helpMenuOptions.inAppChat",
+        "unableToDeliver": true,
+        "unableToPickup.$": "$.helpMenuOptions.unableToPickup",
+        "secureDeliveryCarouselGuidance.$": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "unscanPackages.$": "$.helpMenuOptions.unscanPackages",
+        "manuallyEnterPackageId.$": "$.helpMenuOptions.manuallyEnterPackageId",
+        "returnPackages": true,
+        "cancelAppointment.$": "$.helpMenuOptions.cancelAppointment",
+        "driverSupport.$": "$.helpMenuOptions.driverSupport"
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ZeroOutHubDelivery"
+    },
+    "ZeroOutHubDelivery": {
+      "Type": "Pass",
+      "Comment": "Set the length of hub delivery specific fulfillment type group to 0 since we have processed it",
+      "Parameters": {
+        "pickup.$": "$.fulfillmentTypeGroups.pickup",
+        "customerPickup.$": "$.fulfillmentTypeGroups.customerPickup",
+        "delivery.$": "$.fulfillmentTypeGroups.delivery",
+        "standardDelivery.$": "$.fulfillmentTypeGroups.standardDelivery",
+        "accessPointDelivery.$": "$.fulfillmentTypeGroups.accessPointDelivery",
+        "secureDelivery.$": "$.fulfillmentTypeGroups.secureDelivery",
+        "hubDelivery": 0
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "WhichFulfillmentTypeGroups"
+    },
+    "SetAnchorPointDeliveryOptions": {
+      "Type": "Pass",
+      "Comment": "Enable anchor point delivery specific options and copy existing values for irrelevant options",
+      "Parameters": {
+        "callCustomer.$": "$.helpMenuOptions.callCustomer",
+        "callHubStoreRepresentative": false,
+        "textCustomer.$": "$.helpMenuOptions.textCustomer",
+        "textHubStoreRepresentative": false,
+        "inAppChat.$": "$.helpMenuOptions.inAppChat",
+        "unableToDeliver": false,
+        "unableToPickup.$": "$.helpMenuOptions.unableToPickup",
+        "secureDeliveryCarouselGuidance.$": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "unscanPackages.$": "$.helpMenuOptions.unscanPackages",
+        "manuallyEnterPackageId.$": "$.helpMenuOptions.manuallyEnterPackageId",
+        "returnPackages.$": "$.helpMenuOptions.returnPackages",
+        "cancelAppointment.$": "$.helpMenuOptions.cancelAppointment",
+        "driverSupport.$": "$.helpMenuOptions.driverSupport"
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ZeroOutAnchorPointDelivery"
+    },
+    "ZeroOutAnchorPointDelivery": {
+      "Type": "Pass",
+      "Comment": "Set the length of anchor point delivery specific fulfillment type group to 0 since we have processed it",
+      "Parameters": {
+        "pickup.$": "$.fulfillmentTypeGroups.pickup",
+        "customerPickup.$": "$.fulfillmentTypeGroups.customerPickup",
+        "delivery.$": "$.fulfillmentTypeGroups.delivery",
+        "standardDelivery.$": "$.fulfillmentTypeGroups.standardDelivery",
+        "accessPointDelivery.$": "$.fulfillmentTypeGroups.accessPointDelivery",
+        "secureDelivery.$": "$.fulfillmentTypeGroups.secureDelivery",
+        "anchorPoint": 0
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "WhichFulfillmentTypeGroups"
+    },
+    "SetReplenishmentServiceOptions": {
+      "Type": "Pass",
+      "Comment": "Enable replenishment service specific options and copy existing values for irrelevant options",
+      "Parameters": {
+        "callCustomer.$": "$.helpMenuOptions.callCustomer",
+        "callHubStoreRepresentative.$": "$.helpMenuOptions.callHubStoreRepresentative",
+        "textCustomer.$": "$.helpMenuOptions.textCustomer",
+        "textHubStoreRepresentative.$": "$.helpMenuOptions.textHubStoreRepresentative",
+        "inAppChat.$": "$.helpMenuOptions.inAppChat",
+        "unableToDeliver.$": "$.helpMenuOptions.unableToDeliver",
+        "unableToPickup.$": "$.helpMenuOptions.unableToPickup",
+        "secureDeliveryCarouselGuidance.$": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "unscanPackages.$": "$.helpMenuOptions.unscanPackages",
+        "manuallyEnterPackageId.$": "$.helpMenuOptions.manuallyEnterPackageId",
+        "returnPackages.$": "$.helpMenuOptions.returnPackages",
+        "cancelAppointment": true,
+        "driverSupport": false
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ZeroOutReplenishmentServiceOptions"
+    },
+    "ZeroOutReplenishmentServiceOptions": {
+      "Type": "Pass",
+      "Comment": "Set the length of replenishment service specific fulfillment type group to 0 since we have processed it",
+      "Parameters": {
+        "pickup.$": "$.fulfillmentTypeGroups.pickup",
+        "customerPickup.$": "$.fulfillmentTypeGroups.customerPickup",
+        "delivery.$": "$.fulfillmentTypeGroups.delivery",
+        "standardDelivery.$": "$.fulfillmentTypeGroups.standardDelivery",
+        "accessPointDelivery.$": "$.fulfillmentTypeGroups.accessPointDelivery",
+        "secureDelivery.$": "$.fulfillmentTypeGroups.secureDelivery",
+        "anchorPoint.$": "$.fulfillmentTypeGroups.anchorPoint",
+        "replenishmentService": 0
+      },
+      "ResultPath": "$.fulfillmentTypeGroups",
+      "Next": "WhichFulfillmentTypeGroups"
+    },
+    "CheckConsolidatedUtdReasonSelectionGate": {
+      "Type": "Task",
+      "Comment": "Check if the consolidated UTD/Returns Quick Actions screen is enabled. When enabled, suppress UTD/Returns help menu options so the driver uses the Detail Drawer button instead.",
+      "Parameters": {
+        "headless": true
+      },
+      "Resource": "rabbit:onroad:IsConsolidatedUtdReasonSelectionEnabled",
+      "ResultPath": "$.isConsolidatedUtdReasonSelectionEnabled",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Comment": "Task not registered on platform (e.g. iOS) — fall through unchanged",
+          "ResultPath": "$.garbage",
+          "Next": "ForwardResult"
+        }
+      ],
+      "Next": "ShouldSuppressForConsolidatedUtd"
+    },
+    "ShouldSuppressForConsolidatedUtd": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isConsolidatedUtdReasonSelectionEnabled",
+          "BooleanEquals": true,
+          "Next": "SuppressUtdReturnsHelpMenuOptions"
+        }
+      ],
+      "Default": "ForwardResult"
+    },
+    "SuppressUtdReturnsHelpMenuOptions": {
+      "Type": "Pass",
+      "Comment": "Suppress UTD/Returns options — driver accesses exception flows via DD button",
+      "Parameters": {
+        "callCustomer.$": "$.helpMenuOptions.callCustomer",
+        "callHubStoreRepresentative.$": "$.helpMenuOptions.callHubStoreRepresentative",
+        "textCustomer.$": "$.helpMenuOptions.textCustomer",
+        "textHubStoreRepresentative.$": "$.helpMenuOptions.textHubStoreRepresentative",
+        "inAppChat.$": "$.helpMenuOptions.inAppChat",
+        "unableToDeliver": false,
+        "unableToPickup.$":"$.helpMenuOptions.unableToPickup",
+        "secureDeliveryCarouselGuidance.$": "$.helpMenuOptions.secureDeliveryCarouselGuidance",
+        "securePickupCarouselGuidance.$": "$.helpMenuOptions.securePickupCarouselGuidance",
+        "unscanPackages.$": "$.helpMenuOptions.unscanPackages",
+        "manuallyEnterPackageId.$": "$.helpMenuOptions.manuallyEnterPackageId",
+        "returnPackages": false,
+        "cancelAppointment.$": "$.helpMenuOptions.cancelAppointment",
+        "driverSupport.$": "$.helpMenuOptions.driverSupport"
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Comment": "Output the set of enabled or disabled help menu options to use in aspect predicates",
+      "OutputPath": "$.helpMenuOptions",
+      "End": true
+    }
+  }
+}

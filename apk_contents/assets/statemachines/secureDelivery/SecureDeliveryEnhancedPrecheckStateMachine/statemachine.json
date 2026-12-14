@@ -1,0 +1,143 @@
+{
+  "Comment": "This is the state machine used for the prechecks of the applicable secure delivery garage status",
+  "Version": "1.0",
+  "StartAt": "ConvertModelBundles",
+  "States": {
+    "ConvertModelBundles": {
+      "Comment": "This task converts and replaces flat itinerary models into Bundles",
+      "Type": "Task",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.itineraryModels",
+      "Next": "SplitSecureDeliveryFulfillments"
+    },
+    "SplitSecureDeliveryFulfillments": {
+      "Comment": "Split fulfillments into actionable and non actionable fulfillments and overrides the itinerary model",
+      "Type": "Task",
+      "Parameters": {
+        "substops.$": "$.itineraryModels.substops",
+        "fulfillments.$": "$.itineraryModels.fulfillments[?(@.fulfillment.type == 'SECURE_DELIVERY')]"
+      },
+      "Resource": "rabbit:securedelivery:SplitSecureDeliveryFulfillmentsTask",
+      "ResultPath": "$.itineraryModels",
+      "Next": "InitAccessPointData"
+    },
+    "InitAccessPointData": {
+      "Comment": "Load access point data",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "programType.$": "$.programType",
+        "addressBundle.$": "$.itineraryModels.substops[0].addressBundle",
+        "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+        "doorstepGeocode.$": "$.itineraryModels.substops[0].substop.doorstepGeocode"
+      },
+      "Resource": "rabbit:securedelivery:InitAccessPointDataTask",
+      "ResultPath": "$.secureDeliveryModels",
+      "Next": "CheckForRequestsToFetch"
+    },
+    "CheckForRequestsToFetch": {
+      "Comment": "Check if there is any qualifying secure delivery in the itinerary",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.secureDeliveryModels.accessPointData",
+          "IsPresent": true,
+          "Next": "FetchRequests"
+        }
+      ],
+      "Default": "EndPass"
+    },
+    "FetchRequests": {
+      "Type": "Task",
+      "Parameters": {
+        "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+        "accessPointId.$": "$.secureDeliveryModels.accessPointData.accessPointId",
+        "secureDeliveryType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+        "secretKey.$": "$.secureDeliveryModels.accessPointData.secretKey",
+        "deviceMediaKey.$": "$.secureDeliveryModels.accessPointData.deviceMediaKey"
+      },
+      "Resource": "rabbit:securedelivery:FetchAccessFeasibilityTask",
+      "ResultPath": "$.feasibilityResult",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.garbage",
+          "Next": "FetchRequestsSecondTry"
+        }
+      ],
+      "Next": "CheckForRequestsToStore"
+    },
+    "FetchRequestsSecondTry": {
+      "Type": "Task",
+      "Parameters": {
+        "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+        "accessPointId.$": "$.secureDeliveryModels.accessPointData.accessPointId",
+        "secureDeliveryType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+        "secretKey.$": "$.secureDeliveryModels.accessPointData.secretKey",
+        "deviceMediaKey.$": "$.secureDeliveryModels.accessPointData.deviceMediaKey"
+      },
+      "Resource": "rabbit:securedelivery:FetchAccessFeasibilityTask",
+      "ResultPath": "$.feasibilityResult",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.garbage",
+          "Next": "EndPass"
+        }
+      ],
+      "Next": "CheckForRequestsToStore"
+    },
+    "CheckForRequestsToStore": {
+      "Comment": "Check if there's any validated response from fetch request",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.feasibilityResult",
+          "IsPresent": true,
+          "Next": "StoreRequests"
+        }
+      ],
+      "Default": "EndPass"
+    },
+    "StoreRequests": {
+      "Comment": "Save feasibility result to storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "fulfillmentSpecificData"
+            },
+            "data": [
+              {
+                "id": "SECURE_DELIVERY",
+                "requestIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+                "accessFeasibility.$": "$.feasibilityResult"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.garbage",
+          "Next": "EndPass"
+        }
+      ],
+      "Next": "EndPass"
+    },
+    "EndPass": {
+      "Comment": "Early exit state if there's no qualifying request",
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

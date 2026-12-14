@@ -1,0 +1,11 @@
+
+RouteFeedbackData = record {
+    timestamp: i64;
+    route_id: optional<string>;
+    sub_route_id: optional<string>;
+    request_id: string;
+    latitude: f64;
+    longitude: f64;
+    address: string;
+    address_id: optional<string>;
+}

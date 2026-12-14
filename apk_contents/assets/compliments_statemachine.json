@@ -1,0 +1,293 @@
+{
+  "Comment": "Compliments-specific state machine. Only subscribes to Compliments-related Message Bus topics.",
+  "Version": "1.0",
+  "StartAt": "IsComplimentsEnabledChoiceState",
+  "States": {
+    "IsComplimentsEnabledChoiceState": {
+      "Comment": "Check isComplimentsEnabled",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isComplimentsEnabled",
+          "BooleanEquals": false,
+          "Next": "ErrorHandler"
+        }
+      ],
+      "Default": "DequeueMessageBusMessages",
+      "ResultPath": "$.garbage"
+    },
+    "DequeueMessageBusMessages": {
+      "Comment": "Dequeue old MessageBus messages before sending the request - only Compliments topics",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:DequeueOldMessages",
+      "Parameters": {
+        "topics": [
+          "YourDashboard.LandingPageResponse",
+          "RabbitActivityHub.LifetimeCompliments"
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "MessageBusRequestConfigDocument"
+        }
+      ],
+      "Next": "MessageBusRequestConfigDocument"
+    },
+    "MessageBusRequestConfigDocument": {
+      "Comment": "Request config document (string translations and static content)",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "YourDashboard.LandingPageRequested",
+        "messageContent": {
+          "country.$": "$.countryCode",
+          "version.$": "$.appVersion",
+          "os": "ANDROID",
+          "preferredLocales.$": "$.preferredLocales"
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "MessageBusRequestActivityHub",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "MessageBusRequestActivityHub": {
+      "Comment": "Request only Compliments data from Message Bus",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "RabbitActivityHub.ActivityHubRequested",
+        "messageContent": {
+          "countryCode.$": "$.countryCode",
+          "version.$": "$.appVersion",
+          "os": "ANDROID",
+          "weblabs": {
+            "isRewardsEnabled": false,
+            "isGreenDotEnabled": false,
+            "isPromotionsFeatureEnabled": false,
+            "isComplimentsEnabled.$": "$.isComplimentsEnabled",
+            "isAchievementsEnabled": false,
+            "isChallengesEnabled": false,
+            "isBadgesMigrationEnabled": false,
+            "isRewardsMarketplaceEnabled": false,
+            "isStandingsV3Enabled": false
+          }
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "FetchLifetimeComplimentsFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchLifetimeComplimentsFromQueue": {
+      "Comment": "Receiving Lifetime Compliments document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "RabbitActivityHub.LifetimeCompliments",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.lifetimeComplimentsResponse",
+      "Next": "UnwrapLifetimeCompliments"
+    },
+    "UnwrapLifetimeCompliments": {
+      "Comment": "Unwrap Lifetime Compliments from message",
+      "Type": "Task",
+      "InputPath": "$.lifetimeComplimentsResponse",
+      "ResultPath": "$.lifetimeCompliments",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "FetchConfigsFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchConfigsFromQueue": {
+      "Comment": "Receiving Configs document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "YourDashboard.LandingPageResponse",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.configsDocumentResponse",
+      "Next": "UnwrapConfigsDocument"
+    },
+    "UnwrapConfigsDocument": {
+      "Comment": "Unwrap Configs document from message",
+      "Type": "Task",
+      "InputPath": "$.configsDocumentResponse",
+      "ResultPath": "$.configsDocument",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "SetupConfigsDocument",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "SetupConfigsDocument": {
+      "Comment": "Setup configs document (string translations and static content)",
+      "Type": "Task",
+      "Parameters": {
+        "configsDocument.$": "$.configsDocument"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:ActivityHub:SetupConfigsDocument",
+      "Next": "SetupComplimentsDocument",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "SetupComplimentsDocument": {
+      "Comment": "Setup Compliments document service with only Compliments-related data",
+      "Type": "Task",
+      "Parameters": {
+        "isRewardsEnabled": false,
+        "isGreenDotEnabled": false,
+        "isPromotionsFeatureEnabled": false,
+        "isComplimentsEnabled.$": "$.isComplimentsEnabled",
+        "isAchievementsEnabled": false,
+        "isChallengesEnabled": false,
+        "isBadgesMigrationEnabled": false,
+        "isRewardsMarketplaceEnabled": false,
+        "isRewardsProgressDialEnabled": false,
+        "isShareButtonEnabled.$": "$.isShareButtonEnabled",
+        "isStandingsRecordKeepingEnabled": false,
+        "isIssueCenterEnabled": false,
+        "isStandingsCDFEnabled": false,
+        "lifetimeCompliments.$": "$.lifetimeCompliments",
+        "countryCode.$": "$.countryCode"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:ActivityHub:SetupDocuments",
+      "Next": "ComplimentsHome",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "ComplimentsHome": {
+      "Comment": "Start the ComplimentsHome BRIC",
+      "Resource": "rabbit:ActivityHub:ComplimentsHome",
+      "Type": "Task",
+      "Parameters": {
+        "showCompliments": true
+      },
+      "ResultPath": "$.activityHub",
+      "Next": "ComplimentsHomeChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "ComplimentsHomeChoiceState": {
+      "Comment": "Choice state to determine which page to navigate to from Compliments Home",
+      "Type": "Choice",
+      "Parameters": {
+        "workflowType.$": "$.activityHub.workflowType"
+      },
+      "ResultPath": "$.garbage",
+      "Choices": [
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "complimentDetails",
+          "Next": "ObjectiveDetails"
+        }
+      ]
+    },
+    "ObjectiveDetails": {
+      "Comment": "Start the Objective Details BRIC",
+      "Resource": "rabbit:ActivityHub:ObjectiveDetails",
+      "Type": "Task",
+      "Parameters": {
+        "compliment.$": "$.activityHub.compliment",
+        "countryCode.$": "$.activityHub.countryCode"
+      },
+      "ResultPath": "$.garbage",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "ErrorHandler": {
+      "Comment": "Task handler for BRIC that displays error messages",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:ErrorHandler",
+      "Parameters": {
+        "errorInfo.$": "$.error-info"
+      },
+      "End": true
+    }
+  }
+}

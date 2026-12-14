@@ -1,0 +1,19 @@
+{
+  "Comment": "Extension state machine used for screen which displays the route information for transporters",
+  "Version": "1.0",
+  "StartAt": "RouteReady",
+  "States": {
+    "RouteReady": {
+      "Type": "Task",
+      "Comment": "Displays a screen which provides transporters the staging information for pickup",
+      "Parameters": {
+        "shelfList.$": "$.shelfList",
+        "routeId.$": "$.routeId"
+      },
+      "Resource": "rabbit:routeassignment:RouteReady",
+      "ResultPath": "$.outputResult",
+      "OutputPath": "$.outputResult",
+      "End": true
+    }
+  }
+}

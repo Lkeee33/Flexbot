@@ -1,0 +1,240 @@
+{
+  "faqs": [
+    {
+      "title": "Programa de Amazon Flex",
+      "identifier": "amazon_flex_program",
+      "faqEntries": [
+        {
+          "question": "¿Qué voy a entregar?",
+          "answer": "Podrás entregar los artículos solicitados a través de Amazon.es y Amazon Prime Now."
+        },
+        {
+          "question": "¿Puedo elegir barrios específicos o los tipos de productos que quiero entregar?",
+          "answer": "Los transportistas de Amazon Flex no pueden seleccionar un barrio determinado ni tener preferencias relacionadas con el contenido del paquete."
+        },
+        {
+          "question": "¿Dónde voy a entregar?",
+          "answer": "Entregarás en hogares y empresas del área cercana a la ubicación de recogida que se te ha asignado."
+        },
+        {
+          "question": "¿Con qué frecuencia puedo realizar entregas? ¿Es Amazon Flex una oportunidad a tiempo completo?",
+          "answer": "No, Amazon Flex proporciona una oportunidad flexible para aquellos transportistas que desean convertir su tiempo libre en ingresos adicionales. Los bloques de entrega disponibles pueden fluctuar de una semana a otra y no están garantizados."
+        },
+        {
+          "question": "¿Quién puede realizar entregas para Amazon Flex?",
+          "answer": "Buscamos transportistas que tengan al menos 18 años, permiso de conducir y un vehículo. Debes poder trabajar en España y pasar una comprobación de antecedentes."
+        },
+        {
+          "question": "¿En qué ciudades estáis?",
+          "answer": "Echa un vistazo a flex.amazon.es para consultar una lista actualizada de las ciudades donde Amazon Flex está funcionando."
+        },
+        {
+          "question": "¿Qué necesito para hacer entregas?",
+          "answer": "Necesitarás un smartphone Android 6 o superior con al menos 2 GB de RAM y una cámara para escanear. Para encontrar tu versión de Android, puedes consultar Ajustes -> Información del teléfono. Si no estás seguro del tamaño de la memoria (RAM) de tu teléfono, puedes buscar en Internet para averiguarlo. La aplicación Amazon Flex también está disponible para iOS (iPhone 6s o versiones más recientes con iOS 13 o superior). <br><br>Para entregar paquetes de Amazon.es, tu vehículo tiene que ser un sedán de tamaño medio con 2 o 4 puertas, o más grande. Los coches compactos, las furgonetas o los camiones de cualquier tamaño no son aptos para las entregas. El vehículo no puede superar las 2 toneladas de Masa Máxima Autorizada.<br>Para realizar las entregas de los pedidos Prime Now, puedes utilizar cualquier vehículo capaz de transportar de forma segura y fiable los paquetes de Amazon a los clientes.<br><br>Deberás disponer de un seguro de vehículos a motor o seguro comercial en España.<br><br>Puedes utilizar un coche alquilado o prestado siempre que tengas todas las licencias, permisos, seguros y otras autorizaciones necesarias para utilizar el vehículo."
+        },
+        {
+          "question": "¿Cuál es la diferencia entre Amazon.es y Prime Now?",
+          "answer": "En Amazon.es el número de paquetes puede variar y este número no determina el tiempo previsto para terminar tu ruta. La mayoría de pedidos de Amazon.es no necesitan que esté presente el destinatario, por este motivo puedes dejarlos en la recepción o al portero del edificio del cliente. <br><br>Los pedidos de Prime Now están asociados a un plazo de entrega y los clientes esperan que el pedido se entregue dentro de dicho plazo. Además de en los centros de logística urbanos, quizá tengas que recoger los pedidos de Prime Now en otras tiendas, y los pedidos pueden incluir artículos refrigerados o congelados, o alcohol en algunas ciudades."
+        },
+        {
+          "question": "¿Puedo llevar a un acompañante mientras realizo las entregas?",
+          "answer": "Como autónomo, es tu decisión si quieres que alguien te acompañe en el coche durante la recogida de los paquetes o tu ruta. Traer pasajeros cuando entregas con Amazon Flex puede no ser una buena idea, pues los tiempos de recogida pueden variar y algunas entregas pueden llevarte a estar lejos de tu vehículo por largos períodos de tiempo.<br><br>Por razones de seguridad, los pasajeros tienen que quedarse siempre en el coche mientras se encuentran en las instalaciones de Amazon o Prime Now. Para las recogidas de los pedidos de Prime Now en tiendas externas a Amazon, dependerá del criterio de la tienda.<br><br>Antes de decidir si llevas un pasajero contigo, valora el espacio que tienes en el coche para acomodar de forma segura a los ocupantes del vehículo y los paquetes.<br><br>En cualquier caso, tu actividad de entrega para Amazon Flex (incluyendo interacción con clientes o con la estación, y conducción del vehículo durante la realización de las entregas de Amazon Flex) no podrá ser realizada por un acompañante.<br><br>El incumplimiento de esta política puede afectar a tu elegibilidad para participar en el programa Amazon Flex."
+        }
+      ]
+    },
+    {
+      "title": "Aplicación de Amazon Flex",
+      "identifier": "amazon_flex_app",
+      "faqEntries": [
+        {
+          "question": "¿Cómo puedo obtener las últimas actualizaciones de la aplicación?",
+          "answer": "Todas las actualizaciones disponibles se instalarán automáticamente cuando cierres una sesión y vuelvas a iniciarla en la aplicación. Para cerrar la sesión, pulsa Menú -> Cuenta -> Cerrar sesión (en la parte inferior de la pantalla). Cuando hayas cerrado la sesión, pulsa el botón \"Iniciar sesión en Amazon\" para volver a iniciarla."
+        },
+        {
+          "question": "¿Qué debo hacer si tengo problemas técnicos en la aplicación?",
+          "answer": "Si tienes un problema técnico mientras utilizas la aplicación, cerrar la sesión y volver a iniciarla en la aplicación puede ayudar. Puedes enviar feedback a nuestro equipo técnico pulsando el botón de menú y, a continuación, \"Feedback\". También puedes enviar por correo electrónico la siguiente información a <a href=\"mailto:amazonflex-support@amazon.es\">amazonflex-support@amazon.es</a> para obtener ayuda:<br><br>1) Descripción del problema<br>2) Número de versión de la aplicación<br>3) Modelo del dispositivo<br>4) Versión del sistema operativo Android<br>5) Compañía telefónica<br>6)Fecha y hora en que se produjo el problema<br>7) Captura de pantalla del mensaje de error o el problema en la aplicación, si corresponde<br>8) Código de asistencia, si corresponde."
+        },
+        {
+          "question": "¿Cuáles son las principales cosas que es necesario saber sobre la app Amazon Flex?",
+          "answer": "1. La aplicación te permite marcar que has llegado a la estación de entrega hasta 5 minutos después del comienzo del bloque.<br>2. Cuando llegas a la estación de entrega, al deslizar \"He llegado\" en la app Amazon Flex, nuestros sistemas sabrán que has llegado y estás preparado para recoger las entregas.<br>3. La app Amazon Flex puede utilizar mucha batería del teléfono. Tener una batería completamente cargada o un cargador adicional para el teléfono garantizará que puedas completar tus bloques de entrega.<br>4. Es necesario escanear todos los paquetes antes de salir de la estación de entrega. Para escanearlos, la aplicación funciona mejor si sujetas el dispositivo a unos 30-60 centímetros del código QR o el código de barras del paquete (no llenará toda la pantalla). Al pulsar el icono de linterna en la pantalla de escaneado, se encenderá la luz del dispositivo para ayudar a escanear.<br>5. Las notas del cliente están disponibles en la aplicación en la pantalla \"Iniciar viaje\" y puede ser útil si el cliente ha recomendado dónde aparcar o qué entrada utilizar.<br>6. Si suena el teléfono durante la entrega, ¡puede ser el cliente! Los clientes esperan que respondas a la llamada si puedes hacerlo con seguridad.<br>7. Al pulsar el icono de interrogación en la parte superior derecha de la pantalla, se abrirá el menú Ayuda. En este menú, hay opciones para ponerte en contacto con el cliente y con el servicio de asistencia.<br>8. Para proteger la información de los clientes, la app Amazon Flex cerrará automáticamente la sesión y te pedirá que la inicies a intervalos regulares."
+        }
+      ]
+    },
+    {
+      "title": "Satisfacer las expectativas de los clientes",
+      "identifier": "meeting_customer_expectations",
+      "faqEntries": [
+        {
+          "question": "¿Interactuaré con los clientes de Amazon?",
+          "answer": "Sí, en ocasiones entregarás los pedidos directamente a los clientes de Amazon."
+        },
+        {
+          "question": "¿Qué esperan los clientes?",
+          "answer": "Los clientes esperan recibir sus pedidos de acuerdo con las instrucciones que has recibido del cliente o de Amazon en nombre del cliente, ya sea en la aplicación o de otro modo. Ten en cuenta que debes cumplir todas las leyes y normativas de salud y seguridad al ofrecer los servicios de entrega de Amazon Flex.<br><br>Si no estás entregando un pedido directamente a un cliente, los clientes esperan que los pedidos se dejen de acuerdo con sus instrucciones.<br><br>Si el cliente no ha proporcionado ninguna nota en la aplicación sobre dónde dejar un paquete, los clientes esperan que les llames. Si sigues teniendo alguna pregunta, no dudes en llamar al servicio de asistencia de Amazon.<br><br>Si el cliente no ha indicado nada en Amazon.es acerca de dónde dejar el paquete y no puedes contactar con él, el cliente puede:<br>1) Suponer que el paquete se ha entregado a un vecino, si así lo ha indicado el cliente;<br>2) Esperar ver una tarjeta \"Hoy hemos intentado entregarte tu paquete\" en la puerta; o bien <br>3) Esperar que su paquete se devuelva a la estación de entrega de Amazon para guardarlo de forma segura."
+        },
+        {
+          "question": "¿Cómo sé si estoy cumpliendo las expectativas de los clientes?",
+          "answer": "Te enviaremos un correo electrónico cada martes con un resumen de tu actividad de Amazon Flex de la semana anterior. Además, te notificaremos sobre el feedback de los clientes que ofrezcan sobre los servicios de Amazon Flex que proporciones. Te mantendremos informado acerca de qué tal lo estás haciendo."
+        }
+      ]
+    },
+    {
+      "title": "Programación y calendario",
+      "identifier": "scheduling_and_calendar",
+      "title": "Programación y calendario",
+      "faqEntries": [
+        {
+          "question": "¿Cómo puedo confirmar por adelantado los bloques de entrega?",
+          "answer": "Comienza estableciendo tu disponibilidad en la sección del calendario de la aplicación. Si has establecido la disponibilidad para un día de la semana, se mostrará un punto gris en esos días en la vista de calendario. Puedes actualizar la disponibilidad en cualquier momento. Cada viernes por la tarde, nuestro sistema automatizado crea al azar un número limitado de ofertas con estado \"Reservado\" con bloques de entrega para la siguiente semana (de domingo a sábado). Los bloques de entrega se reparten en función de la demanda de los clientes, su disponibilidad y el número de transportistas que están disponibles. Cada viernes por la noche, puedes aceptar las ofertas disponibles en la app. Las ofertas con estado \"Reservado\" deben aceptarse antes de que venzan. Los bloques aceptados aparecerán como puntos de color naranja en tu calendario de la aplicación."
+        },
+        {
+          "question": "¿Puedo inscribirme en un bloque de entrega sin establecer mi disponibilidad con antelación?",
+          "answer": "Puedes buscar bloques disponibles en la página de Ofertas en cualquier momento. Los bloques están disponibles a lo largo del día. Estos bloques estarán disponibles hasta que los colaboradores los acepten sobre una base de \"el primero en llegar, el primero en salir\", ¡y puede ir muy rápido!"
+        },
+        {
+          "question": "¿Cómo puedo informarme sobre los nuevos bloques abiertos?",
+          "answer": "Puedes recibir notificaciones push sobre los bloques abiertos directamente en tu dispositivo móvil durante el tiempo que has indicado que estás disponible para proporcionar servicios de entrega a Amazon Flex. En este momento, recibir una notificación no garantiza el bloque; tienes que abrir la app Amazon Flex y seleccionar el bloque."
+        },
+        {
+          "question": "¿Cómo puedo establecer la disponibilidad durante fechas concretas?",
+          "answer": "Si hay fechas concretas para la próxima semana en las que puedes realizar entregas de Amazon Flex, o en las que no puedes, actualiza tu disponibilidad durante ese día en el calendario antes de mediodía del viernes."
+        },
+        {
+          "question": "¿Qué supone cuando mi calendario muestra un fondo gris con puntos de color naranja?",
+          "answer": "Un fondo gris significa que no todavía no has configurado la disponibilidad para ese día o que el día se encuentra en el pasado. Los puntos naranjas indican que has aceptado una oferta para un bloque de entrega ese mismo día. Si no puedes realizar un bloque de entrega o te vas a retrasar, renuncia a él con antelación. Para renunciar a un bloque, pulsa el día en el calendario y sigue los pasos."
+        },
+        {
+          "question": "¿Qué ocurre si no puedo encargarme del bloque de entrega que he confirmado?",
+          "answer": "Si prevés que te vas a retrasar o que no vas a estar disponible para un bloque de entrega confirmado, renuncia a él con antelación en la aplicación. Si no renuncias a un bloque en la aplicación damos por supuesto que estarás disponible para realizar las entregas de Amazon Flex durante los bloques de entrega confirmados. Para renunciar a un bloque, pulsa el punto naranja del día que quieres renunciar y, a continuación, confírma la renuncia."
+        }
+      ]
+    },
+    {
+      "title": "Completando entregas",
+      "identifier": "delivery_requirements_expectations",
+      "faqEntries": [
+        {
+          "question": "¿Qué hago con los paquetes no entregados?",
+          "answer": "Si tienes paquetes no entregados al final de tu bloque, Amazon espera que los devuelvas al lugar de recogida original tan pronto como hayas terminado de entregar todos los demás paquetes. Si comienzas tu bloque antes de las 17:00, devuelve todos los artículos no entregados antes de las 22:00 del mismo día. Si comienzas tu bloque después de las 17:00 y no puedes devolver los paquetes antes de las 22:00, asegúrate de devolverlos antes de las 9:00 del día siguiente.<br/><br/><b>Estaciones de amazon.es:</b> La mayoría de estaciones de Amazon están abiertas hasta las 11 pm. Si vas a devolver un paquete después de las 6 de la tarde, necesitarás llamar al timbre de la puerta y solicitar asistencia. Busca las señales que te guíen a la zona de devoluciones de paquetes o pregunta al personal de la estación si necesitas ayuda.<br/><br/><b>Estaciones de Prime Now:</b> Las estaciones de Prime Now están abiertas hasta las 11 pm. Busca las señales que indiquen el punto de retorno de paquetes y asegúrate de escanear los paquetes no entregados antes de devolverlos usando el escáner. Si no puedes encontrar la zona de devolución de o si tienes problemas escaneando el paquete, por favor, pregunta al personal de la estación.<br/><br/><b>Tiendas:</b> Otros puntos de recogida tienen horarios diferentes. Si tu bloque finaliza antes de que la tienda haya cerrado, deberás devolver los paquetes no entregados en la misma estación tan pronto como hayas terminado el bloque. Si la tienda está cerrada, la devolución deberá realizarse a las 09:00h del día siguiente."
+        },
+        {
+          "question": "¿Qué se entiende por un pedido no entregado?",
+          "answer": "Un paquete no entregado es un paquete que has intentado entregar pero no has podido."
+        },
+        {
+          "question": "¿Qué hago si tengo problemas para realizar una entrega?",
+          "answer": "La aplicación contiene información útil como instrucciones para el cliente o códigos de acceso al edificio. Puedes utilizar el menú \"Ayuda\" en la esquina superior derecha de la aplicación para ponerte en contacto con el servicio de asistencia. Dado que no todos los clientes tienen un identificador de llamadas, puede ser útil intentar llamar al cliente una segunda vez si no responde después de tu primera llamada, o intentar enviarle un mensaje de texto al cliente.<br><br><b>Paquetes que no intentes entregar o no devuelvas a Amazon:</b><br><br>Amazon espera que todas sus entregas se realicen con éxito. Si encuentras alguna dificultad o te sientes inseguro con la entrega, comunícate con Soporte. Cuando la entrega no sea posible o segura, esperamos que devuelvas los paquetes al mismo lugar donde los recogiste. Si se cometen errores en las entregas de forma repetida o considerable y / o no devuelves los paquetes a la estación de reparto o tienda, tu elegibilidad para participar en el programa Amazon Flex puede verse afectada."
+        },
+        {
+          "question": "¿Qué hago si hay un perro en un lugar de entrega?",
+          "answer": "Cuando salgas a realizar repartos, probablemente te encontrarás con perros o mascotas. Muchos de ellos serán amistosos, pero algunos pueden no serlo.<br>Recuerda: tu seguridad es importante para nosotros y si alguna vez te sientes inseguro ante la presencia de un perro durante una entrega, no es necesario que entregues el paquete.<br>Simplemente llama a Soporte para obtener ayuda.<br>Cuando llegues a un lugar de entrega:<br><ul><li>Busca señales o carteles que avisen de la existencia de un perro, como señales de Cuidado con los perros, comederos y bebederos, juguetes, perreras o correas.</li><li>Si un lugar de entrega está dentro de una cerca o puerta y crees que puede haber un perro presente pero no ves ninguno, haz ruido con tus llaves o silba desde fuera antes de entrar. Esta es una buena forma de comprobar si hay un perro dentro.</li><li>Si crees que puede haber un perro cerca, pero no lo ves, ten cuidado al acercarte a la puerta del cliente.</li></ul>Si ves un perro en el camino de entrada o en el área de entrega del cliente:<br><ul><li>No te acerques al perro ni intentes acariciarlo. Si un perro se acerca a ti, tu instinto puede incitarte a dar media vuelta y salir corriendo, pero ten en cuenta que a la mayoría de los perros les encanta perseguir, por lo que huir podría alentarlos a hacerlo. En cambio, mantente con el lado de su cuerpo hacia el perro, quédate quieto y permite que el perro te olfatee.</li><li>Si ves un perro y no puedes saber si es amigable, busca señales de que el perro puede ser agresivo, como el pelo de la espalda y el cuello levantados; gruñir o mostrar los dientes; el cuerpo arqueado; una cola levantada sobre la espalda o debajo de las piernas; orejas erguidas hacia adelante o hacia atrás. Si notas alguno de estos signos o no estás seguro, mantente alejado del perro. Si no has entregado el paquete, llama al cliente para ver si puede ayudarte.</li>Si no te sientes cómodo entregando el paquete y es entre las 8 am y las 10 pm, llama o envía un mensaje de texto al cliente desde la aplicación para pedirle que salga y asegure al perro. Si no puedes ponerte en contacto con el cliente, llama al servicio de asistencia a través del menú \"Ayuda\" de la aplicación. Recuerda que puedes llamar al servicio de asistencia en cualquier momento durante tu entrega.</li></ul>"
+        }
+      ]
+    },
+    {
+      "title": "Comprobación de antecedentes",
+      "identifier": "background_check",
+      "faqEntries": [
+        {
+          "question": "¿Cuánto tardará la comprobación de mis antecedentes?",
+          "answer": "Se suele tomar una decisión en la comprobación de los antecedentes en un plazo de 2-5 dias a partir del momento en que recibamos toda la información y documentación solicitada. Si los resultados tardan más de lo previsto, suele ser debido a que no son correctos o a que se ha proporcionado la información inexacta. Si Accurate Background se pone en contacto contigo para pedirte más información, una rápida respuesta agilizará el proceso."
+        },
+        {
+          "question": "¿Qué incluye la comprobación de antecedentes?",
+          "answer": "La comprobación de antecedentes consiste en confirmar tienes un permiso de conducir válido y que no tienes alguna condena penal. Esto es importante porque estarás en contacto directo con nuestros clientes, gestionarás las entregas que están sujetas a secreto postal y transportarás valiosos productos. No realizamos la verificación del crédito como parte de la comprobación de antecedentes."
+        },
+        {
+          "question": "¿Cómo puedo averiguar el estado actual de mi comprobación de antecedentes?",
+          "answer": "Si estás esperando los resultados de la comprobación de antecedentes, ten paciencia. Mientras se está tramitando la comprobación de antecedentes, la tarea de la aplicación indicará 'En progreso'. Durante ese tiempo, Accurate Background puede ponerse en contacto contigo solicitando más información o una aclaración. En este caso, una repuesta rápida agilizará el proceso. Si has completado todas las demás tareas de incorporación, te notificaremos por correo electrónico cuando concluya la comprobación de antecedentes."
+        },
+        {
+          "question": "¿Cómo puedo cambiar la información de mi cuenta?",
+          "answer": "Puedes actualizar tu nombre, dirección y número de teléfono en la aplicación seleccionando 'Información básica' en la página 'Cuenta' de la aplicación."
+        },
+        {
+          "question": "¿Cómo puedo cambiar mi dirección de correo electrónico?",
+          "answer": "Puedes actualizar tu dirección de correo electrónico en Amazon.es. Inicia una sesión en Amazon.es con la dirección de correo electrónico asociada a tu cuenta de Amazon Flex. Visita tu cuenta (<a href='https://www.amazon.es/your-account'>https://www.amazon.es/your-account</a>) y haz clic en \"Cambiar la configuración de cuenta\" en la sección Configuración. Utiliza el botón \"Editar\" para actualizar la información. Esta opción no está disponible a través de la aplicación, solo a través de la versión de nuestro sitio web."
+        }
+      ]
+    },
+    {
+      "title": "Pago",
+      "identifier": "earnings",
+      "faqEntries": [
+        {
+          "question": "¿Cuánto ganaré?",
+          "answer": "La aplicación mostrará tus tarifas estimadas para cada bloque de entregas confirmado, así como una estimación del tiempo necesario para completar las entregas durante cada bloque."
+        },
+        {
+          "question": "¿Cuándo voy a cobrar?",
+          "answer": "Se te pagará los miércoles por todas las entregas realizadas durante los siete días anteriores (miércoles-martes). En función de tu banco, pueden pasar hasta cinco días laborables hasta que los fondos estén disponibles en tu cuenta bancaria."
+        },
+        {
+          "question": "¿Cómo recibo el pago?",
+          "answer": "Recibirás el pago automáticamente mediante un ingreso en la cuenta bancaria proporcionada durante el registro."
+        },
+        {
+          "question": "¿Se me reembolsará por kilometraje, aparcamiento o peajes?",
+          "answer": "No, no se te reembolsará ningún kilometraje, aparcamiento o peaje. Como colaborador independiente, eres responsable de tus propios gastos y de los costes derivados de ofrecer los servicios de entrega de Amazon Flex."
+        },
+        {
+          "question": "¿Cómo puedo consultar mis pagos anteriores?",
+          "answer": "Puedes acceder tanto a los pagos actuales como a los anteriores en la sección Ganancias de la app Amazon Flex. <br><br>También puedes consultar los correos electrónicos semanales que recibes que contienen información sobre el pago."
+        },
+        {
+          "question": "¿Cómo puedo cambiar la información de mi cuenta bancaria?",
+          "answer": "En cualquier momento puedes editar la información de tu cuenta bancaria en la app Amazon Flex<br><br>1) Ve al menú principal de la app Amazon Flex.<br>2) Ve a la sección \"Cuenta\".<br>3) Ve a la sección \"Información de la cuenta bancaria\".<br>4) Ahora deberías estar en la pantalla \"Información de la cuenta bancaria\", donde podrás verificar o cambiar tu nombre de cuenta, o el número de cuenta.<br>5) Una vez aplicados los cambios, haz clic en el botón \"Enviar\" en la parte inferior de la pantalla."
+        }
+      ]
+    },
+    {
+      "title": "Impuestos",
+      "identifier": "taxes",
+      "faqEntries": [
+        {
+          "question": "¿Por qué tengo que completar el formulario de información fiscal?",
+          "answer": "Amazon Flex requiere que todos los transportistas proporcionen información tributaria válida para cumplir con la normativa de declaración de impuestos. Como contratista independiente, eres el responsable de pagar los impuestos de tus ingresos ganados con Amazon Flex."
+        },
+        {
+          "question": "¿Qué nombre debo proporcionar durante el formulario de información fiscal?",
+          "answer": "Debes proporcionar el nombre legal utilizado en tus declaraciones fiscales."
+        },
+        {
+          "question": "¿Qué dirección debo proporcionar en el formulario de información de impuestos?",
+          "answer": "Debes indicar la dirección asociada con tu número de registro de IVA."
+        },
+        {
+          "question": "¿Qué documento debo subir en el paso de impuestos?",
+          "answer": "Tienes que subir una imagen de alguno de los siguientes documentos: 036, 037, RETA, CIRCE o el CERTIFICADO DE SITUACIÓN CENSAL.<br><br>La imagen debe mostrar una página completa del documento donde se muestre tu nombre completo y tu número de NIF / NIE. Si has iniciado tu actividad como autónomo en los últimos dos años, puedes optar a una retención de impuestos del 7%. Para optar a esta reducción del 7%, la foto debe contener, además, la fecha de inicio de la actividad como autónomo.<br><br>Te mostramos algunos ejemplos de imágenes correctas e incorrectas en el siguiente enlace: <a href=\"https://survey.eu.qualtrics.com/jfe/form/SV_a3KrSMfQt2xvXo1\">https://survey.eu.qualtrics.com/jfe/form/SV_a3KrSMfQt2xvXo1</a>"
+        },
+        {
+          "question": "He completado el paso de impuestos y todavía está en curso, ¿debo hacer algo más para completarlo?",
+          "answer": "Pulsa sobre el paso para verificar si hay un cambio en el estado del paso de impuestos. Si el paso de impuestos está en curso y has subido el documento requerido, no tienes que realizar nada más. El proceso de validación puede tardar entre 2 y 3 días laborales. Una vez completado, verás que el estado cambia a \"completado\", si está todo correcto, o a \"error\" si debes corregir algún dato."
+        },
+        {
+          "question": "He completado el paso de impuestos, pero aparece con el estado \"error\", ¿cómo lo soluciono?",
+          "answer": "Si el estado del paso de impuestos es \"error\", debes volver a realizarlo para poder colaborar con Amazon Flex.<br><br>Es posible que se te haya rechazado este paso por alguno de los siguientes motivos:<br>1.\tNo has subido ningún documento en el apartado de impuestos.<br>2.\tEl documento que has subido no es uno de los siguientes:<br>036/037/RETA/CIRCE/Certificado de Situación Censal<br>3.\tLa imagen del documento no muestra tu nombre, apellidos y tu número de NIF / NIE<br>4.\tEl documento que has subido corresponde a una sociedad. Recuerda que para colaborar con Amazon Flex debes ser autónomo.<br>5.\tEl documento que has subido tiene un NIF/NIE que no corresponde con el NIF/NIE que has introducido en la aplicación.<br>Para completarlo, sigue los siguientes pasos:<br>1.\tPASO 1: Abre la aplicación, haz clic en impuestos.<br>2.\tPASO 2: Completa el formulario de impuestos.<br>3.\tPASO 3: Cuando hayas rellenado los datos, tendrás que subir una imagen de alguno de los siguientes documentos: 036, 037, RETA, CIRCE o el CERTIFICADO DE SITUACIÓN CENSAL.<br><br>Te mostramos algunos ejemplos de imágenes correctas e incorrectas en el siguiente enlace: <a href=\"https://survey.eu.qualtrics.com/jfe/form/SV_a3KrSMfQt2xvXo1\">https://survey.eu.qualtrics.com/jfe/form/SV_a3KrSMfQt2xvXo1</a> "
+        },
+        {
+          "question": "He subido el documento incorrecto en el paso de impuestos.  ¿Cómo lo soluciono?",
+          "answer": "Si el estado del paso de impuestos es “en curso”, y no has subido el documento correcto, debes esperar hasta que estado del paso cambie a \"error\". Una vez el estado sea \"error\", podrás hacer clic en el paso para volver a realizarlo:<br>1.\tPASO 1: Abre la aplicación, haz clic en impuestos.<br>2.\tPASO 2: Completa el formulario de impuestos.<br>3.\tPASO 3: Cuando hayas rellenado los datos, tendrás que subir una imagen de alguno de los siguientes documentos: 036, 037, RETA, CIRCE o el CERTIFICADO DE SITUACIÓN CENSAL.<br><br>Te mostramos algunos ejemplos de imágenes correctas e incorrectas en el siguiente enlace:  <a href=\"https://survey.eu.qualtrics.com/jfe/form/SV_a3KrSMfQt2xvXo1\">https://survey.eu.qualtrics.com/jfe/form/SV_a3KrSMfQt2xvXo1</a>"
+        }
+
+      ]
+    },
+    {
+      "title": "Seguro",
+      "identifier": "insurance",
+      "faqEntries": [
+        {
+          "question": "¿Necesito algún seguro especial?",
+          "answer": "Es tu responsabilidad comprender todos los requisitos relativos al seguro que permita la entrega de paquetes y alimentos por cuenta ajena. Dependiendo de tu póliza de seguros, es posible que tengas que declarar un cambio de actividad con tu agente de seguros personal para garantizar la cobertura."
+        },
+        {
+          "question": "Mi compañía aseguradora no me permite entregar con Amazon Flex. ¿De qué opciones dispongo?",
+          "answer": "Tienes que estar correctamente asegurado mientras entregas paquetes y alimentos. Puedes buscar en distintos lugares y seleccionar la compañía aseguradora que te guste. Si tienes dificultades, te sugerimos que te pongas en contacto con Allianz, que respetará todos los descuentos que tengas con tu compañía aseguradora actual."
+        }
+      ]
+    }
+  ]
+}

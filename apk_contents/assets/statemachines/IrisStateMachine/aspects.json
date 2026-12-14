@@ -1,0 +1,82 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:Metrics",
+      "Parameters": {
+        "Metrics": [
+          {
+            "Type": "Duration",
+            "Identifier": "FeedbackCollectedDuration",
+            "EventScope": "StateMachine",
+            "Name": "TIME_SPENT_ON_PAGE_BY_USER_MILLIS",
+            "Parameters": {
+              "start": true
+            }
+          },
+          {
+            "Type": "String",
+            "EventScope": "StateMachine",
+            "Identifier": "TopicMetric",
+            "Name": "TOPIC",
+            "Parameters": {
+              "value.$": "$.topic"
+            }
+          }
+        ]
+      },
+      "Extension": {
+        "integrationPoint": "Before",
+        "states": [
+          "LaunchCollectFeedback"
+        ]
+      }
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:Metrics",
+      "Parameters": {
+        "Metrics": [
+          {
+            "Type": "Duration",
+            "Identifier": "FeedbackCollectedDuration",
+            "EventScope": "StateMachine",
+            "Name": "TIME_SPENT_ON_PAGE_BY_USER_MILLIS",
+            "Parameters": {
+              "end": true
+            }
+          }
+        ]
+      },
+      "Extension": {
+        "integrationPoint": "AfterSuccess",
+        "states": [
+          "LaunchCollectFeedback"
+        ]
+      }
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:Metrics",
+      "Parameters": {
+        "Metrics": [
+          {
+            "Type": "Duration",
+            "Identifier": "FeedbackCollectedDuration",
+            "EventScope": "StateMachine",
+            "Name": "TIME_SPENT_ON_PAGE_BY_USER_MILLIS",
+            "Parameters": {
+              "end": true
+            }
+          }
+        ]
+      },
+      "Extension": {
+        "integrationPoint": "AfterError",
+        "states": [
+          "LaunchCollectFeedback"
+        ]
+      }
+    }
+  ]
+}

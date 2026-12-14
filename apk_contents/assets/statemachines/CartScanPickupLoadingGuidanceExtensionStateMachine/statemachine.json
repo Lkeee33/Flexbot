@@ -1,0 +1,15 @@
+{
+    "Comment": "Dummy implementation of a PickupExtension state machine",
+    "Version": "1.0",
+    "StartAt": "EntryPoint",
+    "States": {
+        "EntryPoint": {
+            "Comment": "Starting point for state machine. Rename this to something more appropriate once we have an initial component.",
+            "Type": "Pass",
+            "Parameters": { "status": "SUCCESS", "pickupScanCompleted": true },
+            "ResultPath": "$.output",
+            "OutputPath": "$.output",
+            "End": true
+        }
+    }
+}

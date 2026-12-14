@@ -1,0 +1,750 @@
+@import "gc_api.djinni"
+@import "on_road_events.djinni"
+@extern "../yaml/GeospatialCppSDK.yaml"
+@import "contextual_navigation.djinni"
+@import "transporter.djinni"
+@import "route_prefetch.djinni"
+@import "PathDeviationModel.djinni"
+
+# The last known segments that the transporter was snapped to while on the route.
+ECRouteOriginSegments = record {
+    # The last known segment id's last traversed by the transporter
+    segmentIds: list<i64>;
+
+    # The datasetId used for the segments
+    datasetId: string;
+}
+
+# DestinationSideOfStreet
+DestinationSideOfStreet = enum {
+    UNKNOWN;
+    CENTER;
+    LEFT;
+    RIGHT;
+}
+
+TrafficSeverity = enum {
+    NORMAL;
+    MILD;
+    HEAVY;
+    EXTREMELY_HEAVY;
+}
+
+TrafficSegment = record {
+    segmentId: i64;
+    startLineIndex: i32;
+    endLineIndex: i32;
+    traffic: TrafficSeverity;
+    timeTraffic: f64;
+    timeNoTraffic: f64;
+    distance: f64;
+    segmentTransitClass: i64;
+} deriving (eq)
+
+# Indicates whether a route's response will be used and why
+RouteResponseUtilization = enum {
+    # The response is to be used for navigation
+    USED;
+
+    # The response is identical to the current route and will be discarded
+    IDENTICAL_TO_CURRENT;
+
+    # A response from another source (online/offline) will be used instead of this one
+    OTHER_SOURCE_USED;
+
+    # There is another success or fail associated with this response.
+    OTHER_RESULT_PRESENT;
+
+    # The response is to be cached and potentially used later
+    CACHED;
+}
+
+NavigateRouteError = enum {
+    none;
+    timed_out;
+    bad_destination;
+    bad_origin;
+    cannot_route;
+    unsafe_low_clearance_route;
+    empty_route;
+    net_error;
+    unknown_error;
+    no_match;
+    server_error;
+    no_detour;
+    ped_route_too_long;
+    origin_country_unsuppoted;
+    destination_country_unsupported;
+    unauthorized;
+    bicycle_route_too_long;
+    route_too_long;
+    gps_timeout;
+    cancelled;
+    internal;
+    server_response_error;
+
+    # Used internally if offline has no routing data for a request's origin and destination, should not be emitted in metrics.
+    no_routing_data;
+    service_unavailable;
+
+    # The request cannot run in the navigation provider's current state.
+    invalid_state;
+}
+
+# Client-defined detail for a NavigateRouteError, reported as its secondaryErrorCode when the
+# failure has no server-provided (SPS PathNotFoundErrorCode) code of its own.
+NavigateRouteSecondaryError = enum {
+    # No additional detail
+    none;
+
+    # The response had no fatal diagnostics but failed client-side validation
+    malformed_response;
+}
+
+RouteSegment = record +c {
+    start: GPSLocation;
+    end: GPSLocation;
+    course: f64;
+    distance: f64;
+    distanceFromStart: f64;
+}
+
+Segment = record {
+    start: Coordinate;
+    end: Coordinate;
+    course: f64;
+    distance: f64;
+    distanceFromStart: f64;
+} deriving (eq)
+
+Road = record {
+    primaryName: string;
+    secondaryName: string;
+} deriving (eq)
+
+
+# ManeuverDir
+ECManeuverDir = enum {
+    STRAIGHT;
+    LEFT;
+    RIGHT;
+    UTURN;
+    EC_NOT_FOUND;
+}
+
+# ManeuverLead
+ECManeuverLead = enum {
+    NO_ALTERNATIVES;
+    LEFT;
+    RIGHT;
+    AMBIGUOUS;
+    EC_NOT_FOUND;
+}
+
+Maneuver = record {
+    fromNames: list<string>;
+    fromRoutes: list<string>;
+    toNames: list<string>;
+    toShortNames: list<string>;
+    toRoutes: list<string>;
+    destinations: list<string>;
+    stackAdvise: bool;
+    exitName: string;
+    roundaboutExitNumber: i64;
+    fromSegmentIdx: i64;
+    toSegmentIdx: i64;
+    maneuver: ManeuverType;
+    point: Coordinate;
+    distance: f64;
+    currentRoad: Road;
+    nextRoad: Road;
+    instruction: optional<string>;
+    segments: list<Segment>;
+    lead: ECManeuverLead;
+    direction: ECManeuverDir;
+    turnAngle: f64;
+    roadsTowardsDestination: optional<list<string>>;
+    roadTowardsDestinationText: optional<string>;
+    exitNameText: optional<string>;
+    lanes: optional<list<LaneDetails>>;
+} deriving (eq)
+
+
+ECSpeedConstraintType = enum {
+    SCHOOL;
+    ADVISORY;
+    EC_NOT_FOUND;
+}
+
+DynamicSpeed = record {
+    maxSpeedKph: optional<i64>;
+    maxSpeedMph: optional<i64>;
+    maxSpeedMps: optional<i64>;
+    speedType: optional<ECSpeedConstraintType>;
+}
+
+Route = record {
+    trackerMode: string;
+    initialUtterance: optional<InitialUtterance>;
+    maneuvers: list<Maneuver>;
+    polyline: list<Coordinate>;
+    trafficSegments: list<TrafficSegment>;
+    contextPoints: list<ContextualPoint>;
+    safetyCues: list<ECSafetyCue>;
+    startCourse: f64;
+    totalDistance: f64;
+    totalTime: f64;
+    # remove/update the field after monitoring the metrics for destinationSideOfStreetFromGuidanceResponse field, sim : https://issues.amazon.com/issues/NAVINT-1534
+    destinationSideOfStreet: DestinationSideOfStreet;
+    apiResponse: string;
+    apiSource: ApiDataSource;
+    # The trip associated with this request
+    tripId: string;
+    # Unique identifier for this request
+    requestId: string;
+    # The request that generated this route
+    request: RouteRequest;
+    # TODO: NAVINT-3344 this value is always an empty string (obtained from ExtendedGuidanceResponse) - remove
+    identifier: string;
+    # Unique identifier for the response that generated this instance
+    responseId: string;
+    isUturnAtStart: bool;
+    wayfindingMode: WayfindingMode;
+    # this field would later be renamed to destinationSideOfStreet
+    destinationSideOfStreetFromGuidanceResponse: DestinationSideOfStreet;
+    didUseAlternateStartAsOrigin: bool;
+}
+
+# DEPRECATED legacy view of a NavTripResponse, kept so existing `SessionListener` implementations keep
+# working. Represents each trip by the leg travelled first, so multi-leg trips are not fully visible
+# here. Build it with `navigation::util::to_legacy_trip`.
+#
+# Use `TripRequestListener`/`NavTripResponse` instead to see every leg.
+Trip = record {
+    # The current route of travel: the first leg of the current trip.
+    currentRoute: Route;
+    # First leg of each route to the current destination. The route deemed most optimal is at index 0.
+    allRoutes: list<Route>;
+    # First leg of each trip to a destination after the current one, in order of destination.
+    multiStopRoutes: list<Route>;
+}
+
+# Classifies a NavTrip within a NavTripResponse.
+NavTripContext = enum {
+    unknown;
+    current;
+    upNext;
+    alternate;
+}
+
+# A single trip, modeled as an ordered list of sequential legs (paths).
+NavTrip = record {
+    # The trip identifier this NavTrip corresponds to.
+    tripId: string;
+    # Classifies this trip (current / up-next / alternate / ...).
+    tripContext: NavTripContext;
+    # The ordered legs of this trip.
+    legs: list<Route>;
+}
+
+# The top-level response for a routing request. Formerly named `Trip`; renamed to `NavTripResponse`
+# to make room for the per-trip `NavTrip` leg container. Trips are now modeled entirely as leg
+# containers (`NavTrip`) rather than flat routes.
+NavTripResponse = record {
+    # The current trip, as an ordered leg container. Its first leg is the current route of travel.
+    currentTrip: NavTrip;
+    # Every trip vended for this request — current, alternates and up-next — each a leg container
+    # classified by its own `tripContext`. The trip deemed most optimal is at index 0, and up-next
+    # trips (`tripContext` `upNext`) appear in order of destination. Use `navigation::util::all_routes`
+    # / `multi_stop_routes` to read the current-destination vs up-next first-leg views.
+    trips: list<NavTrip>;
+}
+
+# Metadata to be utilized by metrics given a trip.
+NavigationMetadata = record {
+    # Number of times a route has been refreshed during prefetch
+    refreshCount: optional<i32>;
+    # if the trip response is from cache
+    isCached: optional<bool>;
+}
+
+# Object for route information that's stored in the RouteStore
+StoredRoute = record {
+    timestamp: i64;
+    route_id: optional<string>;
+    sub_route_id: optional<string>;
+    request_id: string;
+    latitude: f64;
+    longitude: f64;
+    address: string;
+    address_id: optional<string>;
+}
+
+MeasurementUnit = enum {
+    imperial;
+    metric;
+}
+
+# The route origin type that we are given: parking, current.
+ECRouteOriginType = enum {
+    ROT_PARKING;
+    ROT_CURRENT;
+    EC_NOT_FOUND;
+}
+
+ECParkingLocationAsOriginFailReason = enum {
+    USER_DISTANCE_OVER_THRESHOLD;
+    NOT_ATTEMPTED;
+    NONE;
+    EC_NOT_FOUND;
+}
+
+ECRouteOriginConfig = record {
+    # The route origin type that is used as source: parking, current.
+    originType: ECRouteOriginType;
+
+    # The origin location to be used for the trip. parking or current.
+    originLocation: GPSLocation;
+
+    # The parking location determined from the previous trip
+    parkingLocation: optional<ParkingLocation>;
+
+    # True, if using parking location as route origin.
+    useParkingLocationAsOrigin: bool;
+
+    # Reason for using/not using parking location as route origin.
+    parkingLocationAsOriginFailReason: ECParkingLocationAsOriginFailReason;
+
+    # The last known traversed segments that the transporter was snapped to while on the trip.
+    lastKnownTraversedSegments: optional<ECRouteOriginSegments>;
+
+    # The last known location on road from the last successful snap.
+    lastKnownLocationOnRoad: optional<GPSLocation>;
+}
+
+# Planned stop represents the previously planned stop that the user has traveled to. If available, it is to be sent along in any route requests.
+ECPlannedStop = record {
+    # Location object of the planned stop
+    stop: optional<ECRoadNetworkLocation>;
+}
+
+RouteRequest = record +c {
+    # Unique identifier for the trip associated with this request
+    tripId: string;
+    # Unique identifier for this request
+    # Value is set when the request is dispatched to the server/offline data source
+    requestId: string;
+    # Ignored during navigation
+    source: optional<RouteRequestPosition>;
+    destination: RouteRequestPosition;
+    units: MeasurementUnit;
+    wayfindingMode: WayfindingMode;
+    gcConfigurationJson: optional<string>;
+    language: string;
+    offlineEnabled: bool;
+    hybridModeDelay: f64;
+    userId: optional<string>;
+    accessToken: optional<string>;
+    vehicleHeading: optional<f64>;
+    locationTraces: optional<list<GPSLocation>>;
+    reason: RouteRequestReason;
+    routeRequestSubReason: RouteRequestSubReason;
+    remainingDestinations: optional<list<RouteRequestPosition>>;
+    plannedStop: optional<ECPlannedStop>;
+    useAllStops: optional<bool>;
+    shapeOnlyStart: optional<i32>;
+    routeOriginConfig: optional<ECRouteOriginConfig>;
+    transporter: optional<Transporter>;
+    prefetchDisqualifyReason: RoutePrefetchDisqualifyReason;
+    isManualRetry: optional<bool>;
+    destinationBuildingOutline: optional<string>;
+}
+
+# Bundles the details of a failed route/guidance fetch as delivered to listeners.
+# Lives on the flattened (listener) side of the API: errorCode is the LNK-flattened
+# NavigateRouteError, not the raw enum used at the GC-callback boundary.
+NavigationFetchError = record {
+    # The data source (online/offline) that produced the failure
+    source: ApiDataSource;
+
+    # The route request that failed
+    request: RouteRequest;
+
+    # Offline region match info; only populated for offline requests
+    offlineMatches: optional<list<offline_region_match>>;
+
+    # int value of LNKNavigateRouteError
+    errorCode: i32;
+
+    # The detailed SPS error code (PathNotFoundErrorCode) or a NavigateRouteSecondaryError value, 0 when not applicable
+    secondaryErrorCode: i32;
+
+    # The error message from GroundControl
+    message: string;
+}
+
+# One trip in a batch route fetch.
+BatchTripRequest = record {
+    request: RouteRequest;
+}
+
+# One batch route fetch's request.
+BatchFetchRequest = record {
+    # The trips to route, each with its own tripId. Results are matched back by that id.
+    trips: list<BatchTripRequest>;
+}
+
+# Metadata to hold any stop related information
+RouteRequestPositionMetadata = record {
+    subRouteId: string;
+} deriving (eq)
+
+RouteRequestPosition = record {
+    location: GPSLocation;
+    roadEntryGeocode: optional<GPSLocation>;
+    addressString: optional<string>;
+    addressId: optional<string>;
+    serviceWindowStart: optional<i64>;
+    serviceWindowEnd: optional<i64>;
+    scannableIds: optional<list<string>>;
+    plannedParkingLocation: optional<ECCompositeGraphLocation>;
+    metadata: optional<RouteRequestPositionMetadata>;
+    isEligiblePlannedParking: bool;
+} deriving(eq)
+
+# Navigation experience used for the user to find their way to their destination
+WayfindingMode = enum {
+    # Mode provides detailed turn-by-turn navigation instructions
+    TURN_BY_TURN;
+
+    # Mode tracks the driver location and destination pin
+    # no banner or voice navigation instructions are provided
+    FOLLOW_ME;
+
+    # Mode provides turn-by-turn instructions to a point that is not the exact destination
+    TBT_AMBIGUOUS_DESTINATION;
+
+    # Mode provides route for walkers
+    WALKING;
+
+    # Mode only tracks the driver location
+    # Doesn't track destination pin and no navigation instructions
+    NO_NAVIGATION;
+}
+
+ElCaminoPlannedStop = record {
+    plannedStop: ECPlannedStop;
+    destination: RouteRequestPosition;
+}
+
+# The primary reason for a route request
+RouteRequestReason = enum {
+    unknown;
+
+    # a new route request
+    calculate;
+
+    # a reroute request
+    recalculate;
+
+    # ETAUpdate request
+    traffic;
+
+    detour;
+}
+
+# Additional details on the reason for a route request
+RouteRequestSubReason = enum {
+    # Unknown/not provided
+    unknown;
+
+    # No reason
+    none;
+
+    # Prefetching a route
+    prefetch;
+
+    # Attempting to upgrade from offline to online routing
+    upgradeToOnlineRoute;
+
+    # Unable to start original route as user is too far away from it
+    initialLocationTooFarFromRoute;
+
+    # User diverged from original route
+    divergedFromRoute;
+
+    # Original route's source dataset has expired - route must be refetched
+    datasetExpired;
+
+    # Previewing a route (side-channel fetch that may be promoted or discarded)
+    preview;
+}
+
+# Tracks the state of a route at the point that a route request is made
+RouteRequestContext = record +c {
+    reason: RouteRequestSubReason;
+    dataSource: ApiDataSource;
+    distanceFromSnappedSegment: f64;
+    angleFromSnappedSegment: f64;
+    timeSinceRouteBegan: i64;
+    distanceSinceRouteBegan: f64;
+    currentManeuverType: ManeuverType;
+    distanceOnCurrentManeuver: f64;
+    nextManeuverType: ManeuverType;
+    distanceToNextManeuver: f64;
+    completedManeuverCount: i32;
+    distanceToDestination: f64;
+    remainingManeuverCount: i32;
+    rapidDeviationCount: i32;
+
+    # list of statuses for recent points
+    recentPointsStatus: string;
+}
+
+AnnouncementUpdate = record {
+    utteranceId: string;
+    announcementText: string;
+    classification: UtteranceClassification;
+    maneuver: Maneuver;
+    safetyCue: optional<ECSafetyCue>;
+    # Ordered list of candidate types in the stacked utterance this announcement came from (from the source Action). Empty when absent.
+    utteranceTypes: list<UtteranceType>;
+    # Whether the stacked utterance is marked alert-only; lets clients filter for alert-only mode. False when absent.
+    isAlert: bool;
+}
+
+SnapType = enum {
+    NONE;
+    POSITION_TRACKER;
+    HMM;
+}
+
+PositionUpdate = record {
+    location: GPSLocation;
+    sourceLocation: optional<GPSLocation>;
+    maneuver: Maneuver;
+    snapType: SnapType;
+}
+
+ScheduleUpdate = record {
+    tripRemainingTime: f64;
+    tripRemainingDistance: f64;
+    maneuverRemainingTime: f64;
+    maneuverRemainingDistance: f64;
+    maneuver: Maneuver;
+    currentSegmentIndex: i64;
+    isUsingProvidedOriginSegment: optional<bool>;
+    apiSource: optional<string>;
+}
+
+RoadUpdate = record {
+    currentRoad: Road;
+    nextRoad: Road;
+    maneuver: Maneuver;
+}
+
+ManeuverUpdate = record {
+    maneuver: Maneuver;
+    remainingManeuvers: list<Maneuver>;
+}
+
+# Defines the confidence level of the location that speed limits are derived from
+LocationConfidenceLevel = enum {
+    NONE;
+    HIGH;
+}
+
+# Defines the source used for computing a speed limit update
+SpeedLimitDataSource = enum {
+
+    # based on realtime snapper's snapped segment data
+    REALTIME_SNAPPER;
+
+    # precomputed values during navigation which come from GuidanceResponse
+    PRECOMPUTED;
+}
+
+SpeedLimitUpdate = record {
+    fromSegmentIdx: i64;
+    toSegmentIdx: i64;
+    maxSpeedKph: optional<i64>;
+    maxSpeedMph: optional<i64>;
+    maxSpeedMps: optional<i64>;
+    segmentTransitClass: optional<i64>;
+    segmentId: optional<i64>;
+    segmentShape: optional<list<Coordinate>>;
+    datasetId: optional<string>;
+    location: GPSLocation;
+    postedMaxSpeedKph: optional<i64>;
+    postedMaxSpeedMph: optional<i64>;
+    postedMaxSpeedMps: optional<i64>;
+    confidenceLevel: LocationConfidenceLevel;
+}
+
+AggregatedMetric = record {
+    p0: f64;
+    p50: f64;
+    p99: f64;
+    p100: f64;
+    avg: f64;
+    cnt: i32;
+}
+
+TrackerMetrics = record {
+    count: i32;
+    processingDelayMs: AggregatedMetric;
+    renderingDelayMs: AggregatedMetric;
+    locationExtrapolationM: AggregatedMetric;
+    positionExtrapolationM: AggregatedMetric;
+    positionDistanceM: AggregatedMetric;
+    rollBackShort: i32;
+    rollBackLong: i32;
+    positionErrorM: AggregatedMetric;
+}
+
+TelemetryMetrics = record {
+    realGpsData: string;
+    fixedGpsData: string;
+    extrapolatedGpsData: string;
+    realSnappedData: string;
+    extrapolatedSnappedData: string;
+}
+
+RerouteUpdateType = enum {
+    considering;
+    abort_considering;
+    starting;
+    success;
+    failure;
+}
+
+RerouteUpdate = record {
+    rerouteUpdateType: RerouteUpdateType;
+    routeResponseUtilization: optional<RouteResponseUtilization>;
+    source: optional<ApiDataSource>;
+}
+
+# A Possible maneuver that can be made in a given lane.
+LaneManeuverType = enum {
+    STRAIGHT;
+    LEFT;
+    HARD_LEFT;
+    SLIGHT_LEFT;
+    RIGHT;
+    HARD_RIGHT;
+    SLIGHT_RIGHT;
+    UTURN;
+}
+
+# Contains the possible manuevers for a lane, the lane index, and which lane, if any, should be highlighted.
+LaneDetails = record {
+    # If present, this maneuver type should be highlighted to the user
+    guidance: optional<LaneManeuverType>;
+
+    # index of the lane, starting at 1
+    index: i32;
+
+    # All possible maneuver types for this lane including the guidance maneuver. Ex. [Left, Straight]
+    possible: list<LaneManeuverType>;
+} deriving (eq)
+
+# LaneGuidanceUpdate provides lane details to be shown in the navigation chrome.
+# Disables Lane info in navigation chrome when the list is empty.
+LaneGuidanceUpdate = record {
+    lanes: list<LaneDetails>;
+}
+
+NavigationState = enum {
+    idle;
+    fetching_routes;
+    fetched_routes;
+    navigating;
+    paused;
+    arriving;
+    finished;
+    cancelled;
+    errored;
+}
+
+# Announcement level options
+AnnouncementLevel = enum {
+
+    # All utterances are spoken
+    FULLVOICE;
+
+    # Some utterances are dropped based on classification.
+    WARNINGSONLY;
+
+    # No utterances are spoken
+    MUTE;
+}
+
+TrafficRequest = record {
+    # The trip associated with this request
+    tripId: string;
+    # Unique identifier for this request
+    # Value is populated when the request is dispatched to the server
+    requestId: string;
+    # The server-generated identifier for the trip path this request was generated for
+    parentServerRequestId: string;
+    # Ignored during navigation
+    segments: list<TrafficSegment>;
+    start: GPSLocation;
+    end: GPSLocation;
+    offlineEnabled: bool;
+    userId: optional<string>;
+    version: optional<string>;
+    transporter: optional<Transporter>;
+}
+
+SnapFallbackReason = enum {
+    NONE;
+    ERROR_GETTING_REGION_OFFLINE;
+    OFFLINE_REQUEST_RETURNED_EMPTY_REGION;
+    OFFLINE_REQUEST_ERROR;
+    ONLINE_REQUEST_ERROR;
+}
+
+# Reasons that navigation was cancelled
+NavigationCancellationReason = enum {
+    DSP_INITIATED;
+    DSP_UNSAFE_DRIVING;
+    SIP_TORNADO;
+    SIP_SEVERE_WEATHER;
+    SIP_EXCESSIVE_HEAT;
+}
+
+# Trip Progress information
+TripProgressInfo = record {
+    traversedSegments: list<TrafficSegment>;
+    traversedSegmentShape: list<list<Coordinate>>;
+    mapVersion: string;
+    course: optional<f32>;
+    distance: f32;
+}
+
+# Estimation Metrics
+EstimationMetrics = record {
+    estimatedCourse: optional<f32>;
+    startTime: date;
+    endTime: date;
+    estimatedDistance: f32;
+    sampleCount: i32;
+    gpsLocationsUsed: list<GPSLocation>;
+}
+
+# Structure to wrap all the required metric fields for course estimation
+CourseComparisonMetrics = record {
+    startTime: date;
+    endTime: date;
+    duration: i64;
+    actualCourse: optional<f32>;
+    actualDistance: f32;
+    advisedCourse: optional<f32>;
+    advisedDistance: f32;
+    sampleCount: i32;
+    actualGpsLocationsUsed: string;
+    traversedRsmSegmentsOnPath: string;
+    traversedRsmSegmentShapes: string;
+    mapVersion: string;
+}

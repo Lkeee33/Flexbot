@@ -1,0 +1,27 @@
+{
+  "Comment": "Exchange flow state machine",
+  "StartAt": "FormatResult",
+  "States": {
+    "FormatResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "CANCEL_EXCHANGE",
+        "reattemptReason": "EXCH_PICKUP_FAILED",
+        "activityType": "PICKUP",
+        "changedEvcValue": {
+          "adjustedVC": 0,
+          "convertToRegularPrice": 0,
+          "isEvcChanged": false
+        },
+        "exchangeResultType": "CANCEL_EXCHANGE"
+      },
+      "ResultPath": "$.result",
+      "Next": "PropagateResult"
+    },
+    "PropagateResult": {
+      "Type": "Pass",
+      "OutputPath": "$.result",
+      "End": true
+    }
+  }
+}

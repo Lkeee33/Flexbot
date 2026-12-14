@@ -1,0 +1,17 @@
+@extern "../yaml/CorePlatform.yaml"
+@extern "../yaml/GeospatialCppSDK.yaml"
+@extern "../yaml/MobileCppMetrics.yaml"
+@import "snapper.djinni"
+
+# Manages long running state and dependencies for snappers
+SnapperContext = interface +c {
+    # Create a new Snapper context
+    static createSnapperContext(
+        corePlatformContext: CorePlatformContext,
+        geospatialContext: GeospatialContext,
+        metricsContext: MetricsContext
+    ): SnapperContext;
+
+    # Create a new snapper instance
+    const createSnapperInstance(): ECLocationSnapper;
+}

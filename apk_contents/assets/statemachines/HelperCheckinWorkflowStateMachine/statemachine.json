@@ -1,0 +1,113 @@
+{
+    "Comment": "This state machine defines the Helper workflow of Ironhide Helper Checkin",
+    "Version": "1.0",
+    "StartAt": "ListStringResourceNames",
+    "States": {
+        "ListStringResourceNames": {
+          "Type": "Pass",
+          "Parameters": {
+            "strings": {
+              "stringResNames": [
+                "helper_checkin_title",
+                "helper_qr_gen_instruction_title",
+                "helper_qr_gen_instruction",
+                "helper_qr_gen_caption_text"
+              ]
+            }
+          },
+          "ResultPath": "$.result",
+          "Next": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+          "Type": "Task",
+          "Parameters": {
+            "stringResNames.$": "$.result.strings.stringResNames"
+          },
+          "ResultPath": "$.result.strings",
+          "Resource": "rabbit:common:LocalizeStringsTask",
+          "Next": "GetPDD"
+        },
+        "GetPDD": {
+          "Type": "Task",
+          "Parameters": {
+              "stateMachineName": "GetProviderDetailsDocumentStateMachine",
+              "stateMachineInput": {
+              }
+          },
+          "ResultPath": "$.document",
+          "Resource": "rabbit:platform:StateMachineLaunchTask",
+          "Next": "QRGeneratorContractChoice"
+      },
+      "QRGeneratorContractChoice": {
+        "Type": "Choice",
+        "Comment": "Determines type of QRGenerator contract that will be constructed (w/ or w/o error)",
+        "Choices": [{
+            "Variable": "$.document.document",
+            "IsPresent": true,
+            "Next": "QRGeneratorContract"
+          }
+        ],
+        "Default": "QRGeneratorContractFailure"
+      },
+      "QRGeneratorContract": {
+        "Type": "Pass",
+        "Parameters": {
+            "title.$": "$.result.strings.helper_checkin_title",
+            "instructionTitleText.$": "$.result.strings.helper_qr_gen_instruction_title",
+            "instructionText.$": "$.result.strings.helper_qr_gen_instruction",
+            "qrCodeString.$": "$.document.document.routeAssignments[0].routePartners[0].shortSessionId",
+            "qrCodeCaptionText.$": "States.Format('{}{}', $.result.strings.helper_qr_gen_caption_text, $.document.document.routeAssignments[0].routePartners[0].shortSessionId)",
+            "hostScreenTag": "helper_checkin_workflow"
+        },
+        "ResultPath": "$.contract",
+        "Next": "QRGenerator"
+      },
+      "QRGeneratorContractFailure": {
+        "Type": "Pass",
+        "Parameters": {
+            "title.$": "$.result.strings.helper_checkin_title",
+            "instructionTitleText.$": "$.result.strings.helper_qr_gen_instruction_title",
+            "instructionText.$": "$.result.strings.helper_qr_gen_instruction",
+            "qrCodeString": "",
+            "qrCodeCaptionText": "",
+            "hostScreenTag": "helper_checkin_workflow"
+        },
+        "ResultPath": "$.contract",
+        "Next": "QRGenerator"
+      },
+      "QRGenerator": {
+        "Type": "Task",
+        "Resource": "rabbit:ironhide:QrGenerator",
+        "Parameters": {
+            "title.$": "$.contract.title",
+           "instructionTitleText.$": "$.contract.instructionTitleText",
+            "instructionText.$": "$.contract.instructionText",
+            "qrCodeString.$": "$.contract.qrCodeString",
+            "qrCodeCaptionText.$": "$.contract.qrCodeCaptionText",
+            "hostScreenTag.$": "$.contract.hostScreenTag"
+        },
+        "ResultPath": "$.qrGen",
+        "Next": "QRGeneratorOutputChoice"
+      },
+      "QRGeneratorOutputChoice": {
+        "Type": "Choice",
+        "Comment": "Checks if QR Generator needs to be relaunched due to retry",
+        "Choices": [{
+            "Variable": "$.qrGen.retry",
+            "IsPresent": true,
+            "Next": "GetPDD"
+          }
+        ],
+        "Default": "RefreshItinerary"
+      },
+      "RefreshItinerary": {
+        "Type": "Task",
+        "Resource": "rabbit:common:RefreshItineraryTask",
+        "Parameters": {
+          "forceRefresh": true
+        },
+        "ResultPath": "$.refresh",
+        "End": true
+      }
+    }
+  }

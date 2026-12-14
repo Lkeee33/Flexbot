@@ -1,0 +1,3 @@
+{
+    "tables": ["fulfillment", "fulfillmentUpdate", "substop", "stop", "package", "address", "workflowConstruct", "container", "dependencyStatusReasonMap"]
+}

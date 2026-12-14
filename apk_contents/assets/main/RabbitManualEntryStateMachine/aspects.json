@@ -1,0 +1,56 @@
+{
+  "Aspects": [
+    {
+      "Type": "HelpMenu",
+      "UID": "ManualEntryHelpMenu",
+      "States": ["StartManualEntryTask"],
+      "Items": [
+        {
+          "TitleKey": "helpMenuTextCustomerTitle",
+          "Priority": 1,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitTextCustomerStateMachine",
+              "Parameters": {
+                "action": ""
+              }
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuCallCustomerTitle",
+          "Priority": 2,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallCustomerStateMachine",
+              "Parameters": {
+                "stopId.$": "$.fulfillmentBundles[0].fulfillment.stopId",
+                "action": ""
+              }
+            }
+          ]
+        },
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 3,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.fulfillmentBundles[0].packageBundle.address",
+                "orderIds.$": "$.fulfillmentBundles[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                "packages.$": "$.fulfillmentBundles[*].packageBundle.package"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

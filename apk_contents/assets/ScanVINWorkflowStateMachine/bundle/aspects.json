@@ -1,0 +1,24 @@
+{
+  "Aspects": [
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "ScanVIN"
+      ],
+      "Items": [
+        {
+          "TitleKey": "DVICManuallyEnterVINHelpOption",
+          "Priority": 0.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ManuallyEnterVINStateMachine",
+              "Output": "$.ManuallyEnterVIN"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    }
+  ]
+}

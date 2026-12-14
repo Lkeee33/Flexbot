@@ -1,0 +1,155 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchReasonSelectionStateMachine",
+            "Style": "Default"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "LaunchPostReasonSelectionStateMachine",
+            "Style": "Default"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "DisplayDeliverySummary",
+            "Style": "PopWhenRevisiting"
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "DisplayDeliverySummary",
+                "AddAccessCodes"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 6.0,
+                    "RestartOnResume": false,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachine",
+                            "Parameters": {
+                                "address.$": "$.primaryStopBundle.primaryStop.addressBundle",
+                                "orderIds.$": "$.models.fulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                                "packages.$": "$.models.fulfillments[*].packageBundle.package"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuCallCustomerTitle",
+                    "Priority": 5.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallCustomerStateMachine",
+                            "Parameters": {
+                                "action": ""
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuTextCustomerTitle",
+                    "Priority": 4.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitTextCustomerStateMachine",
+                            "Parameters": {
+                                "action": "",
+                                "useInAppChat.$": "$.featureFlags.attendedDeliveryFeatureFlags.useInAppChat"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuUnableToDeliverTitle",
+                    "CaptionKey": "helpMenuUnableToDeliverBody",
+                    "Priority": 3.0,
+                    "RestartOnResume": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitMarkExceptionStateMachineV3",
+                            "Parameters": {
+                                "stopType": "DELIVERY",
+                                "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                                "substopBundles.$": "$.models.substops",
+                                "reasonToDisplayStringMap": {
+                                    "ADDRESS_NOT_FOUND.$": "$.strings.reason_address_not_found",
+                                    "TOO_LATE.$": "$.strings.reason_too_late",
+                                    "FAILED_TO_CONTACT.$": "$.strings.reason_failed_to_contact",
+                                    "CUSTOMER_UNAVAILABLE.$": "$.strings.reason_customer_unavailable",
+                                    "BUSINESS_CLOSED.$": "$.strings.reason_business_closed"
+                                },
+                                "workflowConstructs.$": "$.models.actionableFulfillments[*].workflowConstructs[*]"
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuProblemWithPackageTitle",
+                    "Priority": 2.0,
+                    "RestartOnResume": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitReturnPackagesStateMachineV3",
+                            "Parameters": {
+                                "stopType": "DELIVERY",
+                                "addressBundle.$": "$.models.substops[0].addressBundle",
+                                "substopBundles.$": "Rabbit.Task('rabbit:onroad:SubstopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+                                "reasonToDisplayStringMap": {
+                                  "MISSING.$": "$.strings.reason_missing",
+                                  "DAMAGED.$": "$.strings.reason_damaged",
+                                  "NOT_WANTED.$": "$.strings.reason_not_wanted",
+                                  "INCORRECT_ITEMS.$": "$.strings.reason_incorrect_items",
+                                  "PRODUCT_DAMAGE.$": "$.strings.reason_product_damage"
+                                },
+                                "workflowConstructs": []
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Type": "Extension",
+            "Resource": "rabbit:platform:Metrics",
+            "Extension": {
+              "integrationPoint": "AfterSuccess",
+              "states": ["LaunchOBDGuidanceStateMachine"]
+            },
+            "Parameters": {
+              "Metrics": [
+                {
+                  "Type": "String",
+                  "EventScope": "StateMachine",
+                  "Name": "WORKFLOW_TYPE",
+                  "Parameters": {
+                    "value": "OPEN_BOX_DELIVERY"
+                  }
+                }
+              ]
+            }
+        },
+        {
+            "Type": "Extension",
+            "Resource": "rabbit:platform:EnableMetrics",
+            "Extension": {
+              "States": [
+                "LaunchOBDGuidanceStateMachine"
+              ]
+            }
+        }
+    ]
+}

@@ -1,0 +1,562 @@
+{
+  "StartAt": "InitializeStrings",
+  "States": {
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Comment": "Listing string resource keys to be localized",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "forward_note_device_offline_title",
+          "forward_note_device_offline_message",
+          "pleaseWaitTitle",
+          "finishWorkConfirmationHeader",
+          "finishWorkConfirmationBody",
+          "confirm",
+          "scanQRCode",
+          "check_in",
+          "continueButton",
+          "forward_node_assignment_error_alert_title",
+          "forward_node_assignment_error_alert_body",
+          "forward_node_route_already_assigned_alert_title",
+          "forward_node_route_already_assigned_alert_body",
+          "forward_node_invalid_route_id_alert_title",
+          "forward_node_invalid_route_id_alert_body",
+          "forward_node_check_in_header",
+          "forward_node_check_in_body",
+          "forward_node_check_in_manual_instructions",
+          "forward_node_no_more_routes_label",
+          "forward_node_no_more_routes_end_work",
+          "forward_node_finish_work_header",
+          "forward_node_finish_work_body",
+          "forward_node_manual_entry_title",
+          "forward_node_manual_entry_header",
+          "forward_node_manual_entry_code_description",
+          "forward_node_manual_entry_code_supplemental_text",
+          "forward_node_manual_entry_code_selectable_text",
+          "forward_node_pick_up_summary_title",
+          "forward_node_pick_up_summary_header",
+          "forward_node_pick_up_summary_primary_button",
+          "forward_node_loading_screen_message"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Comment": "Get translated strings from the resource keys",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "PromptCheckIn"
+    },
+    "PromptCheckIn": {
+      "Type": "Task",
+      "Comment": "Guide the walker to get ready to check in at the anchor point",
+      "Parameters": {
+        "title.$": "$.strings.check_in",
+        "image": "prompt_check_in_walker",
+        "imagePadding": [
+          "TOP",
+          "START",
+          "END"
+        ],
+        "header.$": "$.strings.forward_node_check_in_header",
+        "body.$": "$.strings.forward_node_check_in_body",
+        "primaryButtonTitle.$": "$.strings.check_in",
+        "metricTag": "promt_check_in_walker",
+        "hasBackButton": false
+      },
+      "Resource": "rabbit:common:DisplayLocalImageWithActionableTextTask",
+      "ResultPath": "$.promptCheckInResult",
+      "Next": "PresetAssignmentAlertError"
+    },
+    "PresetAssignmentAlertError": {
+      "Type": "Pass",
+      "Comment": "Preset the route assignment error alert values to null. Otherwise the next state will fail because JSON-Path can't resolve $.null.someProperty to null",
+      "Parameters": {
+        "bannerType": null,
+        "scanFeedback": null
+      },
+      "ResultPath": "$.assignmentAlertError",
+      "Next": "PresetFetchRouteResult"
+    },
+    "PresetFetchRouteResult": {
+      "Type": "Pass",
+      "Comment": "This ResultPath will be used to store the routeId sourced either from scanning or manual entry",
+      "Parameters": {
+        "routeId": null
+      },
+      "ResultPath": "$.fetchRouteResult",
+      "Next": "ScanRouteQRCode"
+    },
+    "ScanRouteQRCode": {
+      "Type": "Task",
+      "Comment": "Instruct walker to scan the driver's QR code in order to check in",
+      "Parameters": {
+        "res": {
+          "title.$": "$.strings.forward_node_manual_entry_code_selectable_text",
+          "manualEntryInstructions.$": "$.strings.forward_node_check_in_manual_instructions",
+          "footerLabel.$": "$.strings.forward_node_no_more_routes_label",
+          "footerButtonText.$": "$.strings.forward_node_no_more_routes_end_work"
+        },
+        "alertBanner": {
+          "bannerType.$": "$.assignmentAlertError.bannerType",
+          "scanFeedback.$": "$.assignmentAlertError.scanFeedback"
+        }
+      },
+      "ResultPath": "$.scanQRCodeResult",
+      "Resource": "rabbit:forwardnode:ScanRouteQRCodeTask",
+      "Next": "ResetAlertErrorResultPath"
+    },
+    "ResetAlertErrorResultPath": {
+      "Type": "Pass",
+      "Comment": "Prevents rendering a previous alert in case advancing to manual entry state",
+      "Parameters": {
+        "bannerType": null,
+        "scanFeedback": null
+      },
+      "ResultPath": "$.assignmentAlertError",
+      "Next": "DetermineScanResult"
+    },
+    "DetermineScanResult": {
+      "Type": "Choice",
+      "Comment": "Check if walker scanned the QR code successfully or wants to enter it manually",
+      "Choices": [
+        {
+          "Variable": "$.scanQRCodeResult.status",
+          "StringEquals": "SCAN_SUCCESS",
+          "Next": "GetScannedQRCodeValue"
+        },
+        {
+          "Variable": "$.scanQRCodeResult.status",
+          "StringEquals": "MANUAL_ENTRY",
+          "Next": "EnterQRCodeManually"
+        },
+        {
+          "Variable": "$.scanQRCodeResult.status",
+          "StringEquals": "EXIT_WITH_FOOTER",
+          "Next": "FinishWork"
+        }
+      ]
+    },
+    "GetScannedQRCodeValue": {
+      "Type": "Pass",
+      "Comment": "Retrieves scanned value from scanQRCodeResult when status was success and sets inputType to scanner",
+      "Parameters": {
+        "routeId.$": "$.scanQRCodeResult.value",
+        "inputType": "SCANNER"
+      },
+      "ResultPath": "$.fetchRouteResult",
+      "Next": "FetchRouteAssignment"
+    },
+    "EnterQRCodeManually": {
+      "Type": "Task",
+      "Comment": "Walker manually enters route QR code in order to get a route",
+      "Parameters": {
+        "title.$": "$.strings.forward_node_manual_entry_title",
+        "body.$": "$.strings.forward_node_manual_entry_header",
+        "additionalText.$": "$.strings.forward_node_manual_entry_code_supplemental_text",
+        "selectableText.$": "$.strings.forward_node_manual_entry_code_selectable_text",
+        "textEntryHint.$": "$.strings.forward_node_manual_entry_code_description",
+        "primaryButtonText.$": "$.strings.continueButton",
+        "alertBanner": {
+          "title.$": "$.assignmentAlertError.title",
+          "message.$": "$.assignmentAlertError.message"
+        }
+      },
+      "ResultPath": "$.enterQRCodeManuallyResult",
+      "Resource": "rabbit:common:CollectSingleTextEntryTask",
+      "Next": "DetermineManualEntryResult"
+    },
+    "DetermineManualEntryResult": {
+      "Type": "Choice",
+      "Comment": "Checks for action otherwise result contains an entered text value",
+      "Choices": [
+        {
+          "Variable": "$.enterQRCodeManuallyResult",
+          "StringEquals": "TEXT_CLICKED",
+          "Next": "PresetAssignmentAlertError"
+        }
+      ],
+      "Default": "GetEnteredQRCodeValue"
+    },
+    "GetEnteredQRCodeValue": {
+      "Type": "Pass",
+      "Comment": "Retrieves manually entered QR code value from enterQRCodeManuallyResult and sets inputType to manual",
+      "Parameters": {
+        "routeId.$": "$.enterQRCodeManuallyResult",
+        "inputType": "MANUAL"
+      },
+      "ResultPath": "$.fetchRouteResult",
+      "Next": "FetchRouteAssignment"
+    },
+    "FetchRouteAssignment": {
+      "Type": "Task",
+      "Comment": "Loading screen while we wait fetch for route assignment based on routeId passed",
+      "Parameters": {
+        "routeId.$": "$.fetchRouteResult.routeId",
+        "inputType.$": "$.fetchRouteResult.inputType",
+        "resources": {
+          "title.$": "$.strings.pleaseWaitTitle",
+          "bodyMessage.$": "$.strings.forward_node_loading_screen_message"
+        }
+      },
+      "Resource": "rabbit:forwardnode:FetchRouteAssignmentTask",
+      "ResultPath": "$.routeAssignmentResult",
+      "Next": "DidScanWrongCode"
+    },
+    "DidScanWrongCode": {
+      "Type": "Choice",
+      "Comment": "T2/T3 route ID shape gate: a scanned value that failed validation skipped the FIPS call entirely. Fork to the banner here, before DidReceiveRouteItinerary, so RecordFailedToReceiveItinerary is never entered and no user_checkedin_withqrcode SUCCESS=0 row is written for a rejection the dedicated user_started_workflow regex event already covers",
+      "Choices": [
+        {
+          "Variable": "$.routeAssignmentResult.wrongCodeScanned",
+          "BooleanEquals": true,
+          "Next": "PopulateInvalidRouteIdAlert"
+        }
+      ],
+      "Default": "DidReceiveRouteItinerary"
+    },
+    "DidReceiveRouteItinerary": {
+      "Type": "Choice",
+      "Comment": "Check if we got a route itinerary. If so proceed to pickup summary otherwise go back to scanning route QR code",
+      "Choices": [
+        {
+          "Variable": "$.routeAssignmentResult.success",
+          "BooleanEquals": true,
+          "Next": "GetPickUpSummaryFromItinerary"
+        }
+      ],
+      "Default": "RecordFailedToReceiveItinerary"
+    },
+    "RecordFailedToReceiveItinerary": {
+      "Type": "Task",
+      "Comment": "Record metric for failure of itinerary retrieval.",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_checkedin_withqrcode",
+            "attributes": {
+              "ROUTE_ID.$": "$.fetchRouteResult.routeId",
+              "WORKFLOW_TYPE": "WALKER",
+              "SCAN_METHOD.$": "$.fetchRouteResult.inputType",
+              "FAILURE_REASON.$": "$.routeAssignmentResult.rawFailureReason"
+            },
+            "metrics": {
+              "SUCCESS": 0.0,
+              "DURATION.$": "$.routeAssignmentResult.durationMs"
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "CheckRouteAssignmentError"
+    },
+    "CheckRouteAssignmentError": {
+      "Type": "Choice",
+      "Comment": "Network errors and already-assigned routes have custom alerts. Otherwise we show generic error assignment",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.routeAssignmentResult.failureReason",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.routeAssignmentResult.failureReason",
+              "StringEquals": "NETWORK_ERROR"
+            }
+          ],
+          "Next": "PopulateNetworkErrorAlert"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.routeAssignmentResult.failureReason",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.routeAssignmentResult.failureReason",
+              "StringEquals": "ROUTE_ALREADY_ASSIGNED"
+            }
+          ],
+          "Next": "GetRouteAlreadyAssignedAlertWeblabTreatment"
+        }
+      ],
+      "Default": "PopulateAssignmentErrorAlert"
+    },
+    "PopulateNetworkErrorAlert": {
+      "Type": "Pass",
+      "Comment": "Create network error alert in the input path so it appears on the scan QR screen",
+      "Parameters": {
+        "bannerType": "NETWORK_ERROR",
+        "scanFeedback": "FAILURE",
+        "title.$": "$.strings.forward_note_device_offline_title",
+        "message.$": "$.strings.forward_note_device_offline_message"
+      },
+      "ResultPath": "$.assignmentAlertError",
+      "Next": "DecideReturningScreen"
+    },
+    "GetRouteAlreadyAssignedAlertWeblabTreatment": {
+      "Type": "Pass",
+      "Comment": "Read the MMLCWeblabs.ROUTE_ALREADY_ASSIGNED_ALERT treatment. Evaluated here rather than at workflow start so only walkers who actually hit ROUTE_ALREADY_ASSIGNED are triggered into the experiment. An unknown tag or a lookup failure falls back to C, i.e. today's generic alert",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"ROUTE_ALREADY_ASSIGNED_ALERT\"}'))"
+      },
+      "ResultPath": "$.routeAlreadyAssignedAlertWeblab",
+      "Next": "IsRouteAlreadyAssignedAlertEnabled"
+    },
+    "IsRouteAlreadyAssignedAlertEnabled": {
+      "Type": "Choice",
+      "Comment": "T1 gets the dedicated already-assigned alert; every other treatment keeps the generic assignment error",
+      "Choices": [
+        {
+          "Variable": "$.routeAlreadyAssignedAlertWeblab.treatment",
+          "StringEquals": "T1",
+          "Next": "PopulateRouteAlreadyAssignedAlert"
+        }
+      ],
+      "Default": "PopulateAssignmentErrorAlert"
+    },
+    "PopulateRouteAlreadyAssignedAlert": {
+      "Type": "Pass",
+      "Comment": "Create the already-assigned alert in the input path so it appears on the scan QR screen. The route belongs to another transporter, so re-scanning the same code can never succeed",
+      "Parameters": {
+        "bannerType": "ROUTE_ALREADY_ASSIGNED",
+        "scanFeedback": "FAILURE",
+        "title.$": "$.strings.forward_node_route_already_assigned_alert_title",
+        "message.$": "$.strings.forward_node_route_already_assigned_alert_body"
+      },
+      "ResultPath": "$.assignmentAlertError",
+      "Next": "DecideReturningScreen"
+    },
+    "PopulateInvalidRouteIdAlert": {
+      "Type": "Pass",
+      "Comment": "Route id failed client-side shape validation, so no FIPS call was made. Surface the alert on the entry screen. Reached from DidScanWrongCode, so only on MMLCWeblabs.WALKER_PICKUP_QR_VALIDATION_METRIC T2 or T3",
+      "Parameters": {
+        "bannerType": "INVALID_ROUTE_ID",
+        "scanFeedback": "FAILURE",
+        "title.$": "$.strings.forward_node_invalid_route_id_alert_title",
+        "message.$": "$.strings.forward_node_invalid_route_id_alert_body"
+      },
+      "ResultPath": "$.assignmentAlertError",
+      "Next": "DecideReturningScreen"
+    },
+    "PopulateAssignmentErrorAlert": {
+      "Type": "Pass",
+      "Comment": "Create route assignment error alert in the input path so it appears on the scan QR screen",
+      "Parameters": {
+        "bannerType": "ASSIGNMENT_ERROR",
+        "scanFeedback": "FAILURE",
+        "title.$": "$.strings.forward_node_assignment_error_alert_title",
+        "message.$": "$.strings.forward_node_assignment_error_alert_body"
+      },
+      "ResultPath": "$.assignmentAlertError",
+      "Next": "DecideReturningScreen"
+    },
+    "DecideReturningScreen": {
+      "Type": "Choice",
+      "Comment": "Decides whether to return to scanner or manual entry",
+      "InputPath": "$.fetchRouteResult",
+      "Choices": [
+        {
+          "Variable": "$.inputType",
+          "StringEquals": "SCANNER",
+          "Next": "ScanRouteQRCode"
+        },
+        {
+          "Variable": "$.inputType",
+          "StringEquals": "MANUAL",
+          "Next": "EnterQRCodeManually"
+        }
+      ]
+    },
+    "GetPickUpSummaryFromItinerary": {
+      "Type": "Task",
+      "Comment": "Get input for the pick up summary state from local itinerary",
+      "Parameters": {},
+      "ResultPath": "$.pickUpSummary",
+      "Resource": "rabbit:ForwardNode:GetPickupItinerary",
+      "Next": "HasPickUpSummary"
+    },
+    "HasPickUpSummary": {
+      "Type": "Choice",
+      "Comment": "Check if we found a pick up summary from local itinerary",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.pickUpSummary.containers.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.pickUpSummary.oversizedPackages.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "SetTotalPackageCount"
+        }
+      ],
+      "Default": "RecordFailedToReceiveItinerary"
+    },
+    "SetTotalPackageCount": {
+      "Type": "Pass",
+      "Comment": "Set initial total package count to total number of OV packages",
+      "Parameters": {
+        "itemCount.$": "$.pickUpSummary.oversizedPackages.length()"
+      },
+      "ResultPath": "$.metrics",
+      "Next": "CheckContainerCount"
+    },
+    "CheckContainerCount": {
+      "Type": "Choice",
+      "Comment": "Check if we need to evaluate total container packages if containers are present",
+      "Choices": [
+        {
+          "Variable": "$.pickUpSummary.containers.length()",
+          "NumericGreaterThan": 0,
+          "Next": "EvaluateTotalPackageCount"
+        }
+      ],
+      "Default": "RecordDidReceiveItinerary"
+    },
+    "EvaluateTotalPackageCount": {
+      "Type": "Pass",
+      "Comment": "Set value for container package count to total count of packages under containers",
+      "Parameters": {
+        "itemCount.$": "States.MathAdd($.sum($.pickUpSummary.containers[*].numberOfPackages), $.pickUpSummary.oversizedPackages.length())"
+      },
+      "ResultPath": "$.metrics",
+      "Next": "RecordDidReceiveItinerary"
+    },
+    "RecordDidReceiveItinerary": {
+      "Type": "Task",
+      "Comment": "Record metric for successful itinerary retrieval",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_checkedin_withqrcode",
+            "attributes": {
+              "ROUTE_ID.$": "$.fetchRouteResult.routeId",
+              "WORKFLOW_TYPE": "WALKER",
+              "SCAN_METHOD.$": "$.fetchRouteResult.inputType"
+            },
+            "metrics": {
+              "SUCCESS": 1.0,
+              "CONTAINER_COUNT.$": "$.pickUpSummary.containers.length()",
+              "PACKAGE_COUNT.$": "$.pickUpSummary.oversizedPackages.length()",
+              "ITEM_COUNT.$": "$.metrics.itemCount",
+              "DURATION.$": "$.routeAssignmentResult.durationMs"
+            }
+          }
+        ]
+      },
+      "InputPath": "$",
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "PickUpSummaryPreview"
+    },
+    "PickUpSummaryPreview": {
+      "Type": "Task",
+      "Comment": "Display list of items that need to be picked up",
+      "Parameters": {
+        "title.$": "$.strings.forward_node_pick_up_summary_title",
+        "header.$": "$.strings.forward_node_pick_up_summary_header",
+        "subHeader.$": "$.pickUpSummary.subHeader",
+        "primaryButtonText.$": "$.strings.forward_node_pick_up_summary_primary_button",
+        "containers.$": "$.pickUpSummary.containers",
+        "packages.$": "$.pickUpSummary.oversizedPackages"
+      },
+      "ResultPath": "$.pickUpSummaryPreview",
+      "Resource": "rabbit:pickup:PickupSummaryWithContainerDetails",
+      "Next": "CompileHappyPathResult"
+    },
+    "FinishWork": {
+      "Type": "Task",
+      "Comment": "Guide the walker finish work",
+      "Parameters": {
+        "title.$": "$.strings.forward_node_no_more_routes_end_work",
+        "image": "finish_work_walker",
+        "imagePadding": [
+          "TOP",
+          "START",
+          "END"
+        ],
+        "header.$": "$.strings.forward_node_finish_work_header",
+        "body.$": "$.strings.forward_node_finish_work_body",
+        "primaryButtonTitle.$": "$.strings.forward_node_no_more_routes_end_work",
+        "metricTag": "finish_walker",
+        "hasBackButton": true
+      },
+      "Resource": "rabbit:common:DisplayLocalImageWithActionableTextTask",
+      "ResultPath": "$.garbage",
+      "Next": "FinishWorkConfirmation"
+    },
+    "FinishWorkConfirmation": {
+      "Type": "Task",
+      "Comment": "Prompts walker if they are sure about finishing work",
+      "Parameters": {
+        "title.$": "$.strings.forward_node_no_more_routes_end_work",
+        "image": "alert_warning_yellow_triangle",
+        "imagePadding": [
+          "TOP",
+          "START",
+          "END"
+        ],
+        "header.$": "$.strings.finishWorkConfirmationHeader",
+        "body.$": "$.strings.finishWorkConfirmationBody",
+        "primaryButtonTitle.$": "$.strings.confirm",
+        "secondaryButtonTitle.$": "$.strings.scanQRCode",
+        "metricTag": "finish_walker_confirmation",
+        "hasBackButton": false
+      },
+      "Resource": "rabbit:common:DisplayLocalImageWithActionableTextTask",
+      "ResultPath": "$.finishWorkConfirmationResult",
+      "Next": "DecideShouldFinishWork"
+    },
+    "DecideShouldFinishWork": {
+      "Type": "Choice",
+      "Comment": "Complete workflow or returns to the entry state for scanning which also resets previous alerts",
+      "Choices": [
+        {
+          "Variable": "$.finishWorkConfirmationResult",
+          "StringEquals": "PRIMARY_BUTTON",
+          "Next": "CompileFinishWorkResult"
+        },
+        {
+          "Variable": "$.finishWorkConfirmationResult",
+          "StringEquals": "SECONDARY_BUTTON",
+          "Next": "PresetAssignmentAlertError"
+        }
+      ]
+    },
+    "CompileHappyPathResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "nextAction": "continuePickup",
+        "workflowResult": {
+          "stopKey.$": "$.pickUpSummary.stopKey"
+        }
+      },
+      "ResultPath": "$.workflowResult",
+      "Next": "ForwardResult"
+    },
+    "CompileFinishWorkResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "nextAction": "finishWork"
+      },
+      "ResultPath": "$.workflowResult",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    }
+  }
+}

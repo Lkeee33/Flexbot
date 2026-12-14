@@ -1,0 +1,94 @@
+{
+    "Aspects": [
+      {
+        "Type": "Extension",
+        "Resource": "rabbit:platform:Metrics",
+        "Extension": {
+          "integrationPoint": "AfterSuccess",
+          "states": ["GetLocalizeStrings"]
+        },
+        "Parameters": {
+          "Metrics": [
+            {
+              "Type": "String",
+              "EventScope": "StateMachine",
+              "Name": "WORKFLOW_TYPE",
+              "Parameters": {
+                "value.$": "$.workflowType"
+              }
+            }
+          ]
+        }
+      },
+      { 
+        "Type": "Extension",
+        "Resource": "rabbit:platform:Metrics",
+        "Extension": {
+          "integrationPoint": "AfterError",
+          "states": ["GetLocalizeStrings"]
+        },
+        "Parameters": {
+          "Metrics": [
+            {
+              "Type": "String",
+              "EventScope": "StateMachine",
+              "Name": "WORKFLOW_TYPE",
+              "Parameters": {
+                "value.$": "$.workflowType"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "Type": "Extension",
+        "Resource": "rabbit:platform:Metrics",
+        "Extension": {
+          "integrationPoint": "AfterSuccess",
+          "states": ["LaunchRPCStateMachine", "LaunchRPCInstacheckCoordinatorStateMachine"]
+        },
+        "Parameters": {
+          "Metrics": [
+            {
+              "Type": "String",
+              "EventScope": "State",
+              "Name": "WORKFLOW_TYPE",
+              "Parameters": {
+                "value.$": "$.workflowType"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "Type": "Extension",
+        "Resource": "rabbit:platform:Metrics",
+        "Extension": {
+          "integrationPoint": "AfterError",
+          "states": ["LaunchRPCStateMachine", "LaunchRPCInstacheckCoordinatorStateMachine"]
+        },
+        "Parameters": {
+          "Metrics": [
+            {
+              "Type": "String",
+              "EventScope": "State",
+              "Name": "WORKFLOW_TYPE",
+              "Parameters": {
+                "value.$": "$.workflowType"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "Type": "Extension",
+        "Resource": "rabbit:platform:EnableMetrics",
+        "Extension": {
+          "States": [
+            "LaunchRPCStateMachine",
+            "LaunchRPCInstacheckCoordinatorStateMachine"
+          ]
+        }
+      }
+    ]
+}

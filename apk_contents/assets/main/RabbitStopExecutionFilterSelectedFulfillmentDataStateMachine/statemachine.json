@@ -1,0 +1,45 @@
+{
+    "Comment": "State machine for filtering model data for selected fulfillments",
+    "Version": "1.0",
+    "StartAt": "GetSelectedFulfillments",
+    "States": {
+    	"GetSelectedFulfillments": {
+            "Comment": "Get fulfillments for selected fulfillment ids",
+            "Type": "Pass",
+            "InputPath": "$.models.fulfillments[?(@.id in $.selectedFulfillmentIds)]",
+            "ResultPath":"$.selectedFulfillments",
+            "Next": "GetSubstops"
+        },
+        "GetSubstops": {
+            "Comment": "Get substops for selected fulfillments",
+            "Type": "Pass",
+            "InputPath": "$.models.substops[?(@.id in $.selectedFulfillments[*].substopId)]",
+            "ResultPath":"$.substops",
+            "Next": "GetRequiredIds"
+        },
+        "GetRequiredIds": {
+            "Comment": "Get address, substop and external reference ids",
+            "Type": "Pass",
+            "Parameters": {
+                "addressIds.$": "$.substops[*].addressId",
+                "substopIds.$": "$.substops[*].id",
+                "extRefIds.$": "$.selectedFulfillments[*].externalRefId"
+            },
+            "ResultPath":"$.ids",
+            "Next": "PrepareResult"
+        },
+        "PrepareResult": {
+            "Comment": "Build flat models with filtered data",
+            "Type": "Pass",
+            "Parameters": {
+                "fulfillments.$": "$.selectedFulfillments",
+                "substops.$": "$.substops",
+                "packages.$": "$.models.packages[?(@.id in $.ids.extRefIds)]",
+                "addresses.$": "$.models.addresses[?(@.id in $.ids.addressIds)]",
+                "containers.$": "$.models.containers",
+                "workflowConstructs.$": "$.models.workflowConstructs[?((@.targetType == 'ADDRESS' && @.targetId in $.ids.addressIds) || (@.targetType == 'FULFILLMENT' && @.targetId in $.selectedFulfillmentIds) || (@.targetType == 'PACKAGE' && @.targetId in $.ids.extRefIds) || (@.targetType == 'STOP' && @.targetId == $.models.stop.id) || (@.targetType == 'SUBSTOP' && @.targetId in $.ids.substopIds))]"
+            },
+            "End": true
+        }
+    }
+}

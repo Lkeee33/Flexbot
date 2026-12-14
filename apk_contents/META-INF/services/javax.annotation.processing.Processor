@@ -1,0 +1,5 @@
+com.amazon.rabbit.generator.processors.MetricsInterceptorProcessor
+com.google.auto.factory.processor.AutoFactoryProcessor
+com.google.auto.service.processor.AutoServiceProcessor
+lombok.launch.AnnotationProcessorHider$AnnotationProcessor
+lombok.launch.AnnotationProcessorHider$ClaimingProcessor

@@ -1,0 +1,25 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.stop;
+
+message Snapshot {
+  bytes bitmap = 1;
+  double top_left_lat = 2;
+  double top_left_lon = 3;
+  double bottom_right_lat = 4;
+  double bottom_right_lon = 5;
+  double van_lat = 6;
+  double van_lon = 7;
+  int32 bitmap_width = 8;
+  int32 bitmap_height = 9;
+  BitmapEncoding bitmap_encoding = 10;
+  // Angle (degrees clockwise from north) the snapshot was rendered at; 0.0 == north-up. JJ rotates its overlay and crop by this.
+  double render_bearing = 11;
+  // Van-up rollout signal: true when rendered van-up (even at 0 bearing); absent/false == pre-change Rabbit, treat as north-up.
+  bool is_van_up = 12;
+
+  enum BitmapEncoding {
+    BITMAP_ENCODING_WEBP = 0;
+    BITMAP_ENCODING_MASK_DEFLATE = 1;
+  }
+}

@@ -1,0 +1,655 @@
+{
+  "module": "onroad",
+  "comment": "Please register task handlers in alphabetical order by your unique task name, the name after the second colon in the arn",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.onroad.addaccesscode",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:AddAccessCodeTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.feedback.addaccesscode.AddAccessCodeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.addbusinesshours",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:AddBusinessHoursTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.feedback.addbusinesshours.AddBusinessHoursTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.callsupport",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:CallSupportTask",
+        "builder": "com.amazon.rabbit.android.onroad.callsupport.CallSupportWithPackagesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.callsupportV2",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:CallSupportTaskV2",
+        "builder": "com.amazon.rabbit.android.onroad.callsupportV2.CallSupportWithPackagesTaskHandlerBuilderV2"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.consolidateupdates",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:ConsolidateFulfillmentUpdatesTask",
+        "builder": "com.amazon.rabbit.android.onroad.data.consolidateupdates.ConsolidateFulfillmentUpdatesTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.convertmodelbundles",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:ConvertModelBundlesTask",
+        "builder": "com.amazon.rabbit.android.onroad.data.convertmodelbundles.ConvertModelBundlesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.createfulfillmentupdates",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:CreateFulfillmentUpdates",
+        "builder": "com.amazon.rabbit.android.onroad.data.createfulfillmentupdates.CreateFulfillmentUpdatesTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.displayqrcode",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:DisplayQRCodeTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.displayqrcode.DisplayQRCodeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.guidancecontentselector",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:GuidanceContentSelectorIntrinsic",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.SelectGuidanceContent"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.driverlanguageintrinsic",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:DriverLanguageIntrinsic",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.SelectDriverLanguageIntrinsic"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.ExecutableNotStartedFulfillmentIdsFilter",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:ExecutableNotStartedFulfillmentIdsFilter",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.ExecutableNotStartedFulfillmentIdsFilter"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.stopstatusevaluator",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:EvaluateStopStatusTask",
+        "builder": "com.amazon.rabbit.android.onroad.stops.statusevaluator.EvaluateStopStatusTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.filterfulfillments",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:FilterFulfillmentsTask",
+        "builder": "com.amazon.rabbit.android.onroad.filterfulfillments.FilterFulfillmentsBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.FulfillmentBundlesCreator",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:FulfillmentBundlesCreator",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.FulfillmentBundlesCreator"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.FulfillmentBundlesWrapper",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:FulfillmentBundlesWrapper",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.FulfillmentBundlesWrapper"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.FulfillmentModelsMerger",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:FulfillmentModelsMerger",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.FulfillmentModelsMerger"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.getdivertablefulfillments",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:GetDivertableFulfillmentsTask",
+        "class" : "com.amazon.rabbit.android.onroad.getdivertablefulfillments.GetDivertableFulfillmentsTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.getdivertingfulfillmentids",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:GetDivertingFulfillmentIdsTask",
+        "class" : "com.amazon.rabbit.android.onroad.getdivertingfulfillmentids.GetDivertingFulfillmentIdsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.getnextfulfillmentstatemachine",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:GetNextFulfillmentStateMachineTask",
+        "builder": "com.amazon.rabbit.android.onroad.getnextfulfillmentstatemachine.GetNextFulfillmentStateMachineBuilder"
+      }
+    },
+    {
+    "id": "com.amazon.rabbit.android.onroad.pendingmetadata.GetPendingWaypointMetadataTask",
+    "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+    "config": {
+      "arn": "rabbit:onroad:GetPendingWaypointMetadataTask",
+      "class": "com.amazon.rabbit.android.onroad.pendingmetadata.GetPendingWaypointMetadataTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.presentation.gotolocation",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:checkin:GoToLocation",
+        "builder" : "com.amazon.rabbit.android.onroad.presentation.gotolocation.taskhandler.checkin.GoToLocationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.ItineraryRecordSetFormatter",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:ItineraryRecordSetFormatter",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.ItineraryRecordSetFormatter"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.navigation.navigatetolocationtaskhandler",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:onroad:NavigateToLocation",
+        "builder" : "com.amazon.rabbit.android.onroad.navigation.NavigateToLocationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.mapfulfillmentupdates",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:MapFulfillmentUpdates",
+        "builder": "com.amazon.rabbit.android.onroad.mapfulfillmentupdates.MapFulfillmentUpdatesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.notifypackagesrelocated",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:NotifyPackagesRelocatedTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.notifypackagesrelocated.NotifyPackagesRelocatedTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.pendingmetadata.PendingStopMetadataTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:PendingStopMetadataTask",
+        "class": "com.amazon.rabbit.android.onroad.pendingmetadata.PendingStopMetadataTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.presentmessage",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:checkin:PresentMessage",
+        "builder" : "com.amazon.rabbit.android.presentmessage.taskhandler.PresentMessageTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.recordfulfillmentcompletemetrics",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+        "builder" : "com.amazon.rabbit.android.onroad.metrics.recordfulfillmentcompletemetrics.RecordFulfillmentCompleteMetricsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.metrics.recordfulfillmentinfometrics",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:onroad:RecordFulfillmentInfoMetrics",
+        "builder" : "com.amazon.rabbit.android.onroad.metrics.recordfulfillmentinfometrics.RecordFulfillmentInfoMetricsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.recordpackagecompletemetrics",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:onroad:RecordPackageCompleteMetricsTask",
+        "builder" : "com.amazon.rabbit.android.onroad.metrics.recordpackagecompletemetrics.RecordPackageCompleteMetricsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.RecordSetFormatter",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:RecordSetFormatter",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.RecordSetFormatter"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.returnelockerpackages",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:ReturnELockerPackagesTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.returnpackages.elocker.ReturnELockerPackagesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.getreasoncodeguardrails",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:GetReasonCodeGuardrailsDataTask",
+        "class": "com.amazon.rabbit.android.onroad.presentation.getreasoncodeguardrails.GetReasonCodeGuardrailsDataTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.returnpackages",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:ReturnPackagesTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.returnpackages.ReturnPackagesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.reviewsummary",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:ReviewSummaryTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.reviewsummary.ReviewSummaryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.savetransportrequestupdates",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:SaveTransportRequestUpdates",
+        "builder": "com.amazon.rabbit.android.onroad.data.savetransportrequestupdates.SaveTransportRequestUpdatesTaskBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.scanpackages",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:ScanPackagesTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.scanpackages.ScanPackagesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.selectelockerreturnreason",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:accesspoints:SelectELockerReturnReasonTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.selectreturnreason.elocker.SelectELockerReturnReasonTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.selectexceptionreason",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:SelectExceptionReasonTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.selectexceptionreason.SelectExceptionReasonTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.selectpackages",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:SelectPackagesTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.selectpackages.SelectPackagesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.selectreturnreason",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:SelectReturnReasonTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.selectreturnreason.SelectReturnReasonTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.selectsingleoption",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:SelectSingleOptionTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.selectsingleoption.SelectSingleOptionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.ees",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:onroad:SendEESeventTask",
+        "builder" : "com.amazon.rabbit.android.onroad.ees.ExecutionEventsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.startsearchingforbeacons",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:checkin:StartSearchingForBeacons",
+        "builder": "com.amazon.rabbit.android.onroad.startsearchingforbeacons.taskhandler.checkin.StartSearchingForBeaconsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.StopAddressBundleCreator",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:StopAddressBundleCreator",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.StopAddressBundleCreator"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.StopAddressCreator",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:StopAddressCreator",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.StopAddressCreator"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.StopBundleCreator",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:StopBundleCreator",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.StopBundleCreator"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.StopBundleWrapper",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:StopBundleWrapper",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.StopBundleWrapper"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.StopBundleListCreator",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:StopBundleListCreator",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.StopBundleListCreator"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.SelectedIdStopBundleCreator",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:SelectedIdStopBundleCreator",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.SelectedIdStopBundleCreator"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.StopExecutionStateMachineDataSynchronizer",
+      "extensionPointId" : "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config" : {
+        "dataType" : "StateMachine",
+        "arn": "rabbit:onroad:StopExecutionStateMachineDataSynchronizer",
+        "source" : "com.amazon.rabbit.android.onroad.data.StopExecutionStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.substopbundlecreator",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:SubstopBundleCreator",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.SubstopBundleCreator"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.SubstopBundleWrapper",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:SubstopBundleWrapper",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.SubstopBundleWrapper"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.stops.progress.status",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:StopProgressStatus",
+        "builder": "com.amazon.rabbit.android.onroad.stops.progress.status.StopProgressTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.stops.skipstatus.update",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:StopSkipStatusUpdate",
+        "builder": "com.amazon.rabbit.android.onroad.stops.skipstatus.update.StopSkipStatusUpdateTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.stopsummary",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:StopSummaryTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.stopsummary.StopSummaryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.updatefulfillmentbundles",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:UpdateFulfillmentBundlesTask",
+        "builder": "com.amazon.rabbit.android.onroad.updatefulfillmentbundles.UpdateFulfillmentBundlesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.updatepackagefulfillmentreasons",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+        "builder": "com.amazon.rabbit.android.onroad.updatefulfillmentreasons.UpdatePackageFulfillmentReasonsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.updatesubstopfulfillments",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:UpdateSubstopFulfillmentsTask",
+        "class": "com.amazon.rabbit.android.onroad.updatesubstopfulfillments.UpdateSubstopFulfillmentsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.viewembeddedguide",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:ViewEmbeddedGuideTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.viewembeddedguide.ViewEmbeddedGuideTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.watchvideo",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:WatchVideoTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.watchvideo.WatchVideoTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.onroad.intrinsics.filterflatmodelobjectsintrinsic",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:onroad:FilterFlatModelObjectsIntrinsic",
+        "class" : "com.amazon.rabbit.android.onroad.intrinsics.FilterFlatModelObjectsIntrinsic"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.presentation.notes.taskhandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:NotesAcknowledgmentTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.notes.taskhandler.NotesDialogTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.presentation.unscan.taskhandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:UnscanPackagesTask",
+        "builder": "com.amazon.rabbit.android.onroad.presentation.unscan.taskhandler.UnscanPackagesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.reasoncode.getavailablereasoncodeconfigs",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:GetAvailableReasonCodeConfigs",
+        "class": "com.amazon.rabbit.android.onroad.reasoncode.GetAvailableReasonCodeConfigsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.reasoncode.localization.reasoncodetolocalizedstringmapping",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:ReasonCodeToLocalizedStringMapping",
+        "class": "com.amazon.rabbit.android.onroad.reasoncode.localization.ReasonCodeToLocalizedStringMappingTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.reasoncode.filter.filterreasoncodes",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:FilterReasonCodes",
+        "class": "com.amazon.rabbit.android.onroad.reasoncode.filter.FilterReasonCodesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.reasoncode.filter.filterreasoncodeoptions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:FilterReasonCodeOptions",
+        "class": "com.amazon.rabbit.android.onroad.reasoncode.filter.FilterReasonCodeOptionsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.accesscodes.updateaddressaccesscodestask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:UpdateAddressAccessCodesTask",
+        "class": "com.amazon.rabbit.android.onroad.accesscodes.UpdateAddressAccessCodesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.reasoncode.opstype.getopstype",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:GetOpsType",
+        "class": "com.amazon.rabbit.android.onroad.reasoncode.opstype.GetOpsTypeTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.consolidatedutd.isconsolidatedutdreasonselectionenabled",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:IsConsolidatedUtdReasonSelectionEnabled",
+        "class": "com.amazon.rabbit.android.onroad.consolidatedutd.IsConsolidatedUtdReasonSelectionEnabledTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.location.getcountrycode",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:common:GetCountryCode",
+        "class": "com.amazon.rabbit.android.onroad.location.GetCountryCodeTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.getmailslotdimensions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:GetMailSlotDimensionsTask",
+        "class": "com.amazon.rabbit.android.onroad.getmailslotdimensions.GetMailSlotDimensionsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.checkiflocalfulfillment",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:CheckIfLocalFulfillment",
+        "class": "com.amazon.rabbit.android.onroad.intrinsics.CheckIfLocalFulfillment"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.markpackagesunscanned",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:MarkPackagesUnscanned",
+        "class": "com.amazon.rabbit.android.onroad.markpackagesunscanned.MarkPackagesUnscannedTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.retrievescannedpackages",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:RetrieveScannedPackages",
+        "class": "com.amazon.rabbit.android.onroad.retrievescannedpackages.RetrieveScannedPackagesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.getnonlocalidtask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:GetNonLocalIdTask",
+        "class": "com.amazon.rabbit.android.onroad.intrinsics.GetNonLocalIdTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.getscannedgenericlabels",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:GetScannedGenericLabels",
+        "class": "com.amazon.rabbit.android.onroad.getscannedgenericlabels.GetScannedGenericLabelsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.getextrahaulpickupaware",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:GetExtraHaulPickupAwareValues",
+        "class": "com.amazon.rabbit.android.onroad.getextrahaulpickupaware.GetExtraHaulPickupAwareValuesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.storeextrahaulpickupaware",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:StoreExtraHaulPickupAwareValues",
+        "class": "com.amazon.rabbit.android.onroad.storeextrahaulpickupaware.StoreExtraHaulPickupAwareValuesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.intrinsics.restorefulfillmentstopending",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:onroad:RestoreFulfillmentsToPending",
+        "class": "com.amazon.rabbit.android.onroad.intrinsics.RestoreFulfillmentsToPending"
+      }
+    }
+  ]
+}

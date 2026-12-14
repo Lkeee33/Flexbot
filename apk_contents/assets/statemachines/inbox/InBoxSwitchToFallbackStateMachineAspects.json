@@ -1,0 +1,61 @@
+{
+  "Aspects": [
+    {
+      "Comment": "Help Menu Items - Available throughout workflow except Locking State",
+      "Type": "HelpMenu",
+      "States": [
+        "SelectFallbackReason",
+        "SwitchToFallbackUnlocked",
+        "LockFailed",
+        "ConfirmLock",
+        "SwitchToFallbackLocked",
+        "HandedToCustomer"
+      ],
+      "Items": [
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallCustomer",
+          "Priority": 1,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "InBoxCallCustomerStateMachine",
+              "Parameters": {
+              }
+            }
+          ],
+          "RestartOnResume": false
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuTextCustomer",
+          "Priority": 2,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "InBoxTextCustomerStateMachine",
+              "Parameters": {
+              }
+            }
+          ],
+          "RestartOnResume": false
+        },
+        {
+          "TitleKey": "secureDeliveryHelpMenuCallSupport",
+          "Priority": 3,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "InBoxCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.models.addressBundles[0]",
+                "orderIds": [],
+                "packages.$": "$.models.packages",
+                "isSecureDelivery": true
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    }
+  ]
+}

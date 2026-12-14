@@ -1,0 +1,77 @@
+{
+  "Comment": "This state machine handles the workflow for presenting customer return instructions",
+  "StartAt": "InitializeResults",
+  "States": {
+    "InitializeResults": {
+      "Type": "Pass",
+      "Parameters": {
+        "consolidateInstructionsParameters": {},
+        "body": {},
+        "pendingInputFulfillments": {},
+        "validWorkflowConstructs": {}
+      },
+      "ResultPath": "$.results",
+      "Next": "EvaluatePendingInputFulfillments"
+    },
+    "EvaluatePendingInputFulfillments": {
+      "Type": "Pass",
+      "Comment": "Evaluate the subset of fulfillments passed to this FSM, which are either IN_PROGRESS or NOT_STARTED. Note: COMPLETED fulfillments can be passed to the FSM in the case of partial reattempts.",
+      "InputPath": "$.models.fulfillments[*].fulfillment[?(@.status=='IN_PROGRESS' || @.status=='NOT_STARTED')]",
+      "ResultPath": "$.results.pendingInputFulfillments",
+      "Next": "EvaluateValidWorkflowConstructs"
+    },
+    "EvaluateValidWorkflowConstructs": {
+      "Type": "Task",
+      "Comment": "Evaluate the valid workflow constructs based on pendingInputFulfillments",
+      "Parameters": {
+        "validWCKeys.$": "$.validWCKeys",
+        "validWCValues.$": "$.validWCValues",
+        "allWCList.$": "$.models.fulfillments[?(@.fulfillment.id in $.results.pendingInputFulfillments[*].id)].workflowConstructs[*].type"
+      },
+      "ResultPath": "$.results.validWorkflowConstructs",
+      "Resource": "rabbit:unifiedpickups:EvaluateValidWorkflowConstructs",
+      "Next": "SetAMXLInstructions"
+    },
+    "SetAMXLInstructions": {
+      "Comment": "Returns AMXL specific strings that need to be used",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.models.fulfillments",
+        "unifiedPickupCollectReturnAMXLAttendedBody.$": "$.unifiedPickupCollectReturnAMXLAttendedBody",
+        "unifiedPickupCollectReturnAMXLUnattendedBody.$": "$.unifiedPickupCollectReturnAMXLUnattendedBody"
+      },
+      "ResultPath": "$.results.body",
+      "Resource": "rabbit:unifiedpickups:SetAMXLInstructions",
+      "Next": "IsAMXLStringSet"
+    },
+    "IsAMXLStringSet": {
+      "Type": "Choice",
+      "Comment": "Check if AMXL string is set, if yes pass it along to FinishSuccessfully, else call NumericInstructions",
+      "Choices": [
+        {
+          "Variable": "$.results.body",
+          "IsNull": true,
+          "Next": "NumberInstructions"
+        }
+      ],
+      "Default": "FinishSuccessfully"
+    },
+    "NumberInstructions": {
+      "Comment": "Number the instructions and add the footer message",
+      "Type": "Task",
+      "Parameters": {
+        "instructionSets.$": "$.workflowConstructInstructionMap[?(@.workflowConstructType in $.results.validWorkflowConstructs || @.workflowConstructType == 'ANY')].instructions",
+        "footerMessage.$": "$.footerMessage"
+      },
+      "ResultPath": "$.results.body",
+      "Resource": "rabbit:unifiedpickups:NumberInstructions",
+      "Next": "FinishSuccessfully"
+    },
+    "FinishSuccessfully": {
+      "Type": "Succeed",
+      "Comment": "InputPath is for debugging only, should be removed when state machine is finalized",
+      "OutputPath": "$.results.body",
+      "ResultPath": "$.results.body"
+    }
+  }
+}

@@ -1,0 +1,498 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": true
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "Anda telah tiba di tujuan ke-{nth}",
+                "upcoming": "Anda telah tiba di tujuan ke-{nth}"
+            },
+            "left": {
+                "default": "Anda telah tiba di tujuan ke-{nth}, di sebelah kiri",
+                "upcoming": "Anda telah tiba di tujuan ke-{nth}, di sebelah kiri"
+            },
+            "right": {
+                "default": "Anda telah tiba di tujuan ke-{nth}, di sebelah kanan",
+                "upcoming": "Anda telah tiba di tujuan ke-{nth}, di sebelah kanan"
+            },
+            "sharp left": {
+                "default": "Anda telah tiba di tujuan ke-{nth}, di sebelah kiri",
+                "upcoming": "Anda telah tiba di tujuan ke-{nth}, di sebelah kiri"
+            },
+            "sharp right": {
+                "default": "Anda telah tiba di tujuan ke-{nth}, di sebelah kanan",
+                "upcoming": "Anda telah tiba di tujuan ke-{nth}, di sebelah kanan"
+            },
+            "slight left": {
+                "default": "Anda telah tiba di tujuan ke-{nth}, di sebelah kiri",
+                "upcoming": "Anda telah tiba di tujuan ke-{nth}, di sebelah kiri"
+            },
+            "slight right": {
+                "default": "Anda telah tiba di tujuan ke-{nth}, di sebelah kanan",
+                "upcoming": "Anda telah tiba di tujuan ke-{nth}, di sebelah kanan"
+            },
+            "straight": {
+                "default": "Anda telah tiba di tujuan ke-{nth}, lurus saja",
+                "upcoming": "Anda telah tiba di tujuan ke-{nth}, lurus saja"
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "timur",
+                "north": "utara",
+                "northeast": "timur laut",
+                "northwest": "barat laut",
+                "south": "selatan",
+                "southeast": "tenggara",
+                "southwest": "barat daya",
+                "west": "barat"
+            },
+            "lanes": {
+                "ox": "Tetap di kiri",
+                "oxo": "Tetap di kiri atau kanan",
+                "xo": "Tetap di kanan",
+                "xox": "Tetap di tengah"
+            },
+            "modifier": {
+                "left": "kiri",
+                "right": "kanan",
+                "sharp left": "tajam kiri",
+                "sharp right": "tajam kanan",
+                "slight left": "agak ke kiri",
+                "slight right": "agak ke kanan",
+                "straight": "lurus",
+                "uturn": "putar balik"
+            },
+            "ordinalize": {
+                "1": "1",
+                "10": "10",
+                "2": "2",
+                "3": "3",
+                "4": "4",
+                "5": "5",
+                "6": "6",
+                "7": "7",
+                "8": "8",
+                "9": "9"
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "Belok {modifier}",
+                "destination": "Belok {modifier} menuju {destination}",
+                "exit": "Belok {modifier} ke {way_name}",
+                "name": "Terus {modifier} ke {way_name}"
+            },
+            "sharp left": {
+                "default": "Belok kiri tajam",
+                "destination": "Belok kiri tajam menuju {destination}",
+                "name": "Make a sharp left to stay on {way_name}"
+            },
+            "sharp right": {
+                "default": "Belok kanan tajam",
+                "destination": "Belok kanan tajam menuju {destination}",
+                "name": "Make a sharp right to stay on {way_name}"
+            },
+            "slight left": {
+                "default": "Tetap agak di kiri",
+                "destination": "Tetap agak di kiri menuju {destination}",
+                "name": "Tetap agak di kiri ke {way_name}"
+            },
+            "slight right": {
+                "default": "Tetap agak di kanan",
+                "destination": "Tetap agak di kanan menuju {destination}",
+                "name": "Tetap agak di kanan ke {way_name}"
+            },
+            "straight": {
+                "default": "Lurus terus",
+                "destination": "Terus menuju {destination}",
+                "distance": "Continue straight for {distance}",
+                "name": "Terus ke {way_name}",
+                "namedistance": "Continue on {way_name} for {distance}"
+            },
+            "uturn": {
+                "default": "Putar balik",
+                "destination": "Putar balik menuju {destination}",
+                "name": "Putar balik ke arah {way_name}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "Arah {direction}",
+                "name": "Arah {direction} di {way_name}",
+                "namedistance": "Head {direction} on {way_name} for {distance}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "Belok {modifier}",
+                "destination": "Belok {modifier} menuju {destination}",
+                "name": "Belok {modifier} ke {way_name}"
+            },
+            "straight": {
+                "default": "Lurus terus",
+                "destination": "Tetap lurus menuju {destination}",
+                "name": "Tetap lurus ke {way_name} "
+            },
+            "uturn": {
+                "default": "Putar balik di akhir jalan",
+                "destination": "Putar balik menuju {destination} di akhir jalan",
+                "name": "Putar balik di {way_name} di akhir jalan"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "Lakukan {modifier}",
+                "destination": "Lakukan {modifier} menuju {destination}",
+                "name": "Lakukan {modifier} ke arah {way_name}"
+            },
+            "left": {
+                "default": "Belok kiri",
+                "destination": "Belok kiri menuju {destination}",
+                "name": "Belok kiri ke {way_name}"
+            },
+            "right": {
+                "default": "Belok kanan",
+                "destination": "Belok kanan menuju {destination}",
+                "name": "Belok kanan ke {way_name}"
+            },
+            "straight": {
+                "default": "Lurus",
+                "destination": "Lurus menuju {destination}",
+                "name": "Lurus arah {way_name}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "Lakukan {modifier}",
+                "destination": "Lakukan {modifier} menuju {destination}",
+                "name": "Lakukan {modifier} ke arah {way_name}"
+            },
+            "left": {
+                "default": "Belok kiri",
+                "destination": "Belok kiri menuju {destination}",
+                "name": "Belok kiri ke {way_name}"
+            },
+            "right": {
+                "default": "Belok kanan",
+                "destination": "Belok kanan menuju {destination}",
+                "name": "Belok kanan ke {way_name}"
+            },
+            "straight": {
+                "default": "Lurus",
+                "destination": "Lurus menuju {destination}",
+                "name": "Lurus arah {way_name}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "Tetap {modifier} di pertigaan",
+                "destination": "Tetap {modifier} di pertigaan menuju {destination}",
+                "name": "Tetap {modifier} di pertigaan ke {way_name}"
+            },
+            "sharp left": {
+                "default": "Belok kiri pada pertigaan",
+                "destination": "Belok kiri pada pertigaan menuju {destination}",
+                "name": "Belok kiri pada pertigaan ke arah {way_name}"
+            },
+            "sharp right": {
+                "default": "Belok kanan pada pertigaan",
+                "destination": "Belok kanan pada pertigaan menuju {destination}",
+                "name": "Belok kanan pada pertigaan ke arah {way_name}"
+            },
+            "slight left": {
+                "default": "Tetap di kiri pada pertigaan",
+                "destination": "Tetap di kiri pada pertigaan menuju {destination}",
+                "name": "Tetap di kiri pada pertigaan ke arah {way_name}"
+            },
+            "slight right": {
+                "default": "Tetap di kanan pada pertigaan",
+                "destination": "Tetap di kanan pada pertigaan menuju {destination}",
+                "name": "Tetap di kanan pada pertigaan ke arah {way_name}"
+            },
+            "uturn": {
+                "default": "Putar balik",
+                "destination": "Putar balik menuju {destination}",
+                "name": "Putar balik ke arah {way_name}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "Bergabung {modifier}",
+                "destination": "Bergabung {modifier} menuju {destination}",
+                "name": "Bergabung {modifier} ke arah {way_name}"
+            },
+            "sharp left": {
+                "default": "Bergabung di kiri",
+                "destination": "Bergabung di kiri menuju {destination}",
+                "name": "Bergabung di kiri ke arah {way_name}"
+            },
+            "sharp right": {
+                "default": "Bergabung di kanan",
+                "destination": "Bergabung di kanan menuju {destination}",
+                "name": "Bergabung di kanan ke arah {way_name}"
+            },
+            "slight left": {
+                "default": "Bergabung di kiri",
+                "destination": "Bergabung di kiri menuju {destination}",
+                "name": "Bergabung di kiri ke arah {way_name}"
+            },
+            "slight right": {
+                "default": "Bergabung di kanan",
+                "destination": "Bergabung di kanan menuju {destination}",
+                "name": "Bergabung di kanan ke arah {way_name}"
+            },
+            "straight": {
+                "default": "Bergabung lurus",
+                "destination": "Bergabung lurus menuju {destination}",
+                "name": "Bergabung lurus ke arah {way_name}"
+            },
+            "uturn": {
+                "default": "Putar balik",
+                "destination": "Putar balik menuju {destination}",
+                "name": "Putar balik ke arah {way_name}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "Naik ferry",
+                "destination": "Naik ferry menuju {destination}",
+                "name": "Naik ferry di {way_name}"
+            }
+        },
+        "new name": {
+            "default": {
+                "default": "Lanjutkan {modifier}",
+                "destination": "Lanjutkan {modifier} menuju {destination}",
+                "name": "Lanjutkan {modifier} menuju {way_name}"
+            },
+            "sharp left": {
+                "default": "Belok kiri tajam",
+                "destination": "Belok kiri tajam menuju {destination}",
+                "name": "Belok kiri tajam ke arah {way_name}"
+            },
+            "sharp right": {
+                "default": "Belok kanan tajam",
+                "destination": "Belok kanan tajam menuju {destination}",
+                "name": "Belok kanan tajam ke arah {way_name}"
+            },
+            "slight left": {
+                "default": "Lanjut dengan agak ke kiri",
+                "destination": "Tetap agak di kiri menuju {destination}",
+                "name": "Lanjut dengan agak di kiri ke {way_name}"
+            },
+            "slight right": {
+                "default": "Tetap agak di kanan",
+                "destination": "Tetap agak di kanan menuju {destination}",
+                "name": "Tetap agak di kanan ke {way_name}"
+            },
+            "straight": {
+                "default": "Lurus terus",
+                "destination": "Terus menuju {destination}",
+                "name": "Terus ke {way_name}"
+            },
+            "uturn": {
+                "default": "Putar balik",
+                "destination": "Putar balik menuju {destination}",
+                "name": "Putar balik ke arah {way_name}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "Lanjutkan {modifier}",
+                "destination": "Lanjutkan {modifier} menuju {destination}",
+                "name": "Lanjutkan {modifier} menuju {way_name}"
+            },
+            "uturn": {
+                "default": "Putar balik",
+                "destination": "Putar balik menuju {destination}",
+                "name": "Putar balik ke arah {way_name}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "Ambil jalan melandai",
+                "destination": "Ambil jalan melandai menuju {destination}",
+                "exit": "Take exit {exit}",
+                "exit_destination": "Take exit {exit} towards {destination}",
+                "name": "Ambil jalan melandai ke {way_name}"
+            },
+            "left": {
+                "default": "Ambil jalan yang melandai di sebelah kiri",
+                "destination": "Ambil jalan melandai di sebelah kiri menuju {destination}",
+                "exit": "Take exit {exit} on the left",
+                "exit_destination": "Take exit {exit} on the left towards {destination}",
+                "name": "Ambil jalan melandai di sebelah kiri ke arah {way_name}"
+            },
+            "right": {
+                "default": "Ambil jalan melandai di sebelah kanan",
+                "destination": "Ambil jalan melandai di sebelah kanan menuju {destination}",
+                "exit": "Take exit {exit} on the right",
+                "exit_destination": "Take exit {exit} on the right towards {destination}",
+                "name": "Ambil jalan melandai di sebelah kanan ke {way_name}"
+            },
+            "sharp left": {
+                "default": "Ambil jalan yang melandai di sebelah kiri",
+                "destination": "Ambil jalan melandai di sebelah kiri menuju {destination}",
+                "exit": "Take exit {exit} on the left",
+                "exit_destination": "Take exit {exit} on the left towards {destination}",
+                "name": "Ambil jalan melandai di sebelah kiri ke arah {way_name}"
+            },
+            "sharp right": {
+                "default": "Ambil jalan melandai di sebelah kanan",
+                "destination": "Ambil jalan melandai di sebelah kanan menuju {destination}",
+                "exit": "Take exit {exit} on the right",
+                "exit_destination": "Take exit {exit} on the right towards {destination}",
+                "name": "Ambil jalan melandai di sebelah kanan ke {way_name}"
+            },
+            "slight left": {
+                "default": "Ambil jalan yang melandai di sebelah kiri",
+                "destination": "Ambil jalan melandai di sebelah kiri menuju {destination}",
+                "exit": "Take exit {exit} on the left",
+                "exit_destination": "Take exit {exit} on the left towards {destination}",
+                "name": "Ambil jalan melandai di sebelah kiri ke arah {way_name}"
+            },
+            "slight right": {
+                "default": "Ambil jalan melandai di sebelah kanan",
+                "destination": "Ambil jalan melandai di sebelah kanan  menuju {destination}",
+                "exit": "Take exit {exit} on the right",
+                "exit_destination": "Take exit {exit} on the right towards {destination}",
+                "name": "Ambil jalan melandai di sebelah kanan ke {way_name}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "Ambil jalan melandai",
+                "destination": "Ambil jalan melandai menuju {destination}",
+                "name": "Ambil jalan melandai ke {way_name}"
+            },
+            "left": {
+                "default": "Ambil jalan yang melandai di sebelah kiri",
+                "destination": "Ambil jalan melandai di sebelah kiri menuju {destination}",
+                "name": "Ambil jalan melandai di sebelah kiri ke arah {way_name}"
+            },
+            "right": {
+                "default": "Ambil jalan melandai di sebelah kanan",
+                "destination": "Ambil jalan melandai di sebelah kanan  menuju {destination}",
+                "name": "Ambil jalan melandai di sebelah kanan ke {way_name}"
+            },
+            "sharp left": {
+                "default": "Ambil jalan yang melandai di sebelah kiri",
+                "destination": "Ambil jalan melandai di sebelah kiri menuju {destination}",
+                "name": "Ambil jalan melandai di sebelah kiri ke arah {way_name}"
+            },
+            "sharp right": {
+                "default": "Ambil jalan melandai di sebelah kanan",
+                "destination": "Ambil jalan melandai di sebelah kanan  menuju {destination}",
+                "name": "Ambil jalan melandai di sebelah kanan ke {way_name}"
+            },
+            "slight left": {
+                "default": "Ambil jalan yang melandai di sebelah kiri",
+                "destination": "Ambil jalan melandai di sebelah kiri menuju {destination}",
+                "name": "Ambil jalan melandai di sebelah kiri ke arah {way_name}"
+            },
+            "slight right": {
+                "default": "Ambil jalan melandai di sebelah kanan",
+                "destination": "Ambil jalan melandai di sebelah kanan  menuju {destination}",
+                "name": "Ambil jalan melandai di sebelah kanan ke {way_name}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name} ({ref})",
+            "one in distance": "In {distance}, {instruction_one}",
+            "two linked": "{instruction_one}, then {instruction_two}",
+            "two linked by distance": "{instruction_one}, then, in {distance}, {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "Masuk bundaran",
+                    "destination": "Masuk bundaran dan keluar menuju {destination}",
+                    "name": "Masuk bundaran dan keluar arah {way_name}"
+                },
+                "exit": {
+                    "default": "Masuk bundaran dan ambil jalan keluar {exit_number}",
+                    "destination": "Masuk bundaran dan ambil jalan keluar {exit_number} menuju {destination}",
+                    "name": "Masuk bundaran dan ambil jalan keluar {exit_number} arah {way_name}"
+                },
+                "name": {
+                    "default": "Masuk {rotary_name}",
+                    "destination": "Masuk {rotary_name} dan keluar menuju {destination}",
+                    "name": "Masuk {rotary_name} dan keluar arah {way_name}"
+                },
+                "name_exit": {
+                    "default": "Masuk {rotary_name} dan ambil jalan keluar {exit_number}",
+                    "destination": "Masuk {rotary_name} dan ambil jalan keluar {exit_number} menuju {destination}",
+                    "name": "Masuk {rotary_name} dan ambil jalan keluar {exit_number} arah {way_name}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "Masuk bundaran",
+                    "destination": "Masuk bundaran dan keluar menuju {destination}",
+                    "name": "Masuk bundaran dan keluar arah {way_name}"
+                },
+                "exit": {
+                    "default": "Masuk bundaran dan ambil jalan keluar {exit_number}",
+                    "destination": "Masuk bundaran dan ambil jalan keluar {exit_number} menuju {destination}",
+                    "name": "Masuk bundaran dan ambil jalan keluar {exit_number} arah {way_name}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "Di bundaran, lakukan {modifier}",
+                "destination": "Di bundaran, lakukan {modifier} menuju {destination}",
+                "name": "Di bundaran, lakukan {modifier} ke arah {way_name}"
+            },
+            "left": {
+                "default": "Di bundaran belok kiri",
+                "destination": "Di bundaran, belok kiri menuju {destination}",
+                "name": "Di bundaran, belok kiri arah {way_name}"
+            },
+            "right": {
+                "default": "Di bundaran belok kanan",
+                "destination": "Di bundaran belok kanan menuju {destination}",
+                "name": "Di bundaran belok kanan ke arah {way_name}"
+            },
+            "straight": {
+                "default": "Di bundaran tetap lurus",
+                "destination": "Di bundaran tetap lurus menuju {destination}",
+                "name": "Di bundaran tetap lurus ke arah {way_name}"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "Lakukan {modifier}",
+                "destination": "Lakukan {modifier} menuju {destination}",
+                "name": "Lakukan {modifier} ke arah {way_name}"
+            },
+            "left": {
+                "default": "Belok kiri",
+                "destination": "Belok kiri menuju {destination}",
+                "name": "Belok kiri ke {way_name}"
+            },
+            "right": {
+                "default": "Belok kanan",
+                "destination": "Belok kanan menuju {destination}",
+                "name": "Belok kanan ke {way_name}"
+            },
+            "straight": {
+                "default": "Lurus",
+                "destination": "Lurus menuju {destination}",
+                "name": "Lurus arah {way_name}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}"
+            },
+            "no_lanes": {
+                "default": "Lurus terus"
+            }
+        }
+    }
+}

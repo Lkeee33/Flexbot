@@ -1,0 +1,23 @@
+{
+  "StartAt": "GetSubstops",
+  "Comment": "Returns a JSON array of SubstopBundles for a list of substop IDs",
+  "States": {
+    "GetSubstops": {
+      "Comment": "Reads fulfillment records from the Data Store for substop IDs and formats them to match SubstopBundleCreator contract",
+      "Type": "Pass",
+      "Parameters": {
+        "formattedRecords.$": "Rabbit.Task('secureaccess:common:SubstopRecordSetFormatter', $$.extension.datastore.ReadAllFulfillmentSubstops)"
+      },
+      "Next": "ConvertRecordsToSubstopBundles"
+    },
+    "ConvertRecordsToSubstopBundles": {
+      "Comment": "Converts fulfilment models into a List of SubstopBundles.",
+      "Type": "Pass",
+      "Parameters": {
+        "substopBundles.$": "Rabbit.Task('rabbit:onroad:SubstopBundleCreator', $.formattedRecords)"
+      },
+      "OutputPath": "$.substopBundles",
+      "End": true
+    }
+  }
+}

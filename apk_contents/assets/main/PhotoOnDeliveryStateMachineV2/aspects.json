@@ -1,0 +1,135 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "TakePhotoOnDelivery",
+            "Style": "Default"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "TakePhotoOnDeliveryWithAutoReasonSelection",
+            "Style": "PopWhenRevisiting"
+        },
+        {
+            "Type": "PresentationStyle",
+            "State": "ShowPhotoCaptureFTUX",
+            "Style": "Modal"
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "ShowPhotoCaptureFTUX",
+                "TakePhotoOnDelivery",
+                "ConfirmPhotoOnDelivery",
+                "TakePhotoOnDeliveryWithAutoReasonSelection"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 4.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachineV2",
+                            "Parameters": {
+                                "orderId.$": "$.orderId",
+                                "trId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.contractIds)",
+                                "scannableId.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                                "isSecureDelivery": false
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "TakePhotoOnDelivery",
+                "TakePhotoOnDeliveryWithAutoReasonSelection"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuUnableToTakePhotoTitle",
+                    "CaptionKey": "helpMenuUnableToTakePhotoCaption",
+                    "Priority": 3.0,
+                    "RestartOnResume": true,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "UnableToTakePhotoStateMachineV2",
+                            "Parameters": {
+                                "stopId.$": "$.stopId",
+                                "trIds.$": "$.contractIds",
+                                "scannableIds.$": "$.scannableIds",
+                                "workflowType.$": "$.workflowType",
+                                "unableToTakePhotoConfigType": "UNABLE_TO_TAKE_PHOTO",
+                                "cacheType": "PHOTO_ON_DELIVERY",
+                                "photoId.$": "$.photoId.id",
+                                "photoMetadataId.$": "$.photoId.metadataId"
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "ShowPhotoCaptureFTUX",
+                "TakePhotoOnDelivery",
+                "TakePhotoOnDeliveryWithAutoReasonSelection",
+                "ConfirmPhotoOnDelivery"
+            ],
+            "Predicate": {
+                "Or": [
+                    {
+                        "Variable": "$.helpOptionGroup",
+                        "StringEquals": "CUSTOMER"
+                    },
+                    {
+                        "Variable": "$.helpOptionGroup",
+                        "StringEquals": "SECURE"
+                    }
+                ]
+            },
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallCustomerTitle",
+                    "Priority": 6.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallCustomerStateMachine",
+                            "Parameters": {
+                                "action": ""
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuTextCustomerTitle",
+                    "Priority": 5.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitTextCustomerStateMachine",
+                            "Parameters": {
+                                "action": "",
+                                "useInAppChat.$": "$.useInAppChat"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

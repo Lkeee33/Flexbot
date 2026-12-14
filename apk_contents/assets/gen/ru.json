@@ -1,0 +1,468 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": true
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "Вы прибыли в {nth} пункт назначения",
+                "upcoming": "Вы прибудете в {nth} пункт назначения"
+            },
+            "left": {
+                "default": "Вы прибыли в {nth} пункт назначения, он находится слева",
+                "upcoming": "Вы прибудете в {nth} пункт назначения, он будет слева"
+            },
+            "right": {
+                "default": "Вы прибыли в {nth} пункт назначения, он находится справа",
+                "upcoming": "Вы прибудете в {nth} пункт назначения, он будет справа"
+            },
+            "sharp left": {
+                "default": "Вы прибыли в {nth} пункт назначения, он находится слева сзади",
+                "upcoming": "Вы прибудете в {nth} пункт назначения, он будет слева сзади"
+            },
+            "sharp right": {
+                "default": "Вы прибыли в {nth} пункт назначения, он находится справа сзади",
+                "upcoming": "Вы прибудете в {nth} пункт назначения, он будет справа сзади"
+            },
+            "slight left": {
+                "default": "Вы прибыли в {nth} пункт назначения, он находится слева впереди",
+                "upcoming": "Вы прибудете в {nth} пункт назначения, он будет слева впереди"
+            },
+            "slight right": {
+                "default": "Вы прибыли в {nth} пункт назначения, он находится справа впереди",
+                "upcoming": "Вы прибудете в {nth} пункт назначения, он будет справа впереди"
+            },
+            "straight": {
+                "default": "Вы прибыли в {nth} пункт назначения, он находится перед Вами",
+                "upcoming": "Вы прибудете в {nth} пункт назначения, он будет перед Вами"
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "восточном",
+                "north": "северном",
+                "northeast": "северо-восточном",
+                "northwest": "северо-западном",
+                "south": "южном",
+                "southeast": "юго-восточном",
+                "southwest": "юго-западном",
+                "west": "западном"
+            },
+            "lanes": {
+                "ox": "Держитесь левее",
+                "oxo": "Держитесь слева или справа",
+                "xo": "Держитесь правее",
+                "xox": "Держитесь посередине"
+            },
+            "modifier": {
+                "left": "налево",
+                "right": "направо",
+                "sharp left": "налево",
+                "sharp right": "направо",
+                "slight left": "левее",
+                "slight right": "правее",
+                "straight": "прямо",
+                "uturn": "на разворот"
+            },
+            "ordinalize": {
+                "1": "первый",
+                "10": "десятый",
+                "2": "второй",
+                "3": "третий",
+                "4": "четвёртый",
+                "5": "пятый",
+                "6": "шестой",
+                "7": "седьмой",
+                "8": "восьмой",
+                "9": "девятый"
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "Двигайтесь {modifier}",
+                "destination": "Двигайтесь {modifier} в направлении {destination}",
+                "exit": "Двигайтесь {modifier} на {way_name:accusative}",
+                "name": "Двигайтесь {modifier} по {way_name:dative}"
+            },
+            "sharp left": {
+                "default": "Резко поверните налево",
+                "destination": "Резко поверните налево в направлении {destination}",
+                "name": "Резко поверните налево на {way_name:accusative}"
+            },
+            "sharp right": {
+                "default": "Резко поверните направо",
+                "destination": "Резко поверните направо в направлении {destination}",
+                "name": "Резко поверните направо на {way_name:accusative}"
+            },
+            "slight left": {
+                "default": "Плавно поверните налево",
+                "destination": "Плавно поверните налево в направлении {destination}",
+                "name": "Плавно поверните налево на {way_name:accusative}"
+            },
+            "slight right": {
+                "default": "Плавно поверните направо",
+                "destination": "Плавно поверните направо в направлении {destination}",
+                "name": "Плавно поверните направо на {way_name:accusative}"
+            },
+            "straight": {
+                "default": "Двигайтесь прямо",
+                "destination": "Продолжите движение в направлении {destination}",
+                "distance": "Двигайтесь прямо {distance}",
+                "name": "Продолжите движение по {way_name:dative}",
+                "namedistance": "Двигайтесь прямо {distance} по {way_name:dative}"
+            },
+            "uturn": {
+                "default": "Развернитесь",
+                "destination": "Развернитесь в направлении {destination}",
+                "name": "Развернитесь и продолжите движение по {way_name:dative}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "Двигайтесь в {direction} направлении",
+                "name": "Двигайтесь в {direction} направлении по {way_name:dative}",
+                "namedistance": "Двигайтесь {distance} в {direction} направлении по {way_name:dative}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "Поверните {modifier}",
+                "destination": "Поверните {modifier} в направлении {destination}",
+                "name": "Поверните {modifier} на {way_name:accusative}"
+            },
+            "straight": {
+                "default": "Двигайтесь прямо",
+                "destination": "Двигайтесь прямо в направлении {destination}",
+                "name": "Двигайтесь прямо по {way_name:dative}"
+            },
+            "uturn": {
+                "default": "В конце дороги развернитесь",
+                "destination": "В конце дороги развернитесь в направлении {destination}",
+                "name": "Развернитесь в конце {way_name:genitive}"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "Сверните с круговой развязки",
+                "destination": "Сверните с круговой развязки в направлении {destination}",
+                "name": "Сверните с круговой развязки на {way_name:accusative}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "Сверните с круговой развязки",
+                "destination": "Сверните с круговой развязки в направлении {destination}",
+                "name": "Сверните с круговой развязки на {way_name:accusative}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "На развилке двигайтесь {modifier}",
+                "destination": "На развилке двигайтесь {modifier} в направлении {destination}",
+                "name": "На развилке двигайтесь {modifier} на {way_name:accusative}"
+            },
+            "sharp left": {
+                "default": "На развилке резко поверните налево",
+                "destination": "На развилке резко поверните налево и продолжите движение в направлении {destination}",
+                "name": "На развилке резко поверните налево на {way_name:accusative}"
+            },
+            "sharp right": {
+                "default": "На развилке резко поверните направо",
+                "destination": "На развилке резко поверните направо и продолжите движение в направлении {destination}",
+                "name": "На развилке резко поверните направо на {way_name:accusative}"
+            },
+            "slight left": {
+                "default": "На развилке держитесь левее",
+                "destination": "На развилке держитесь левее и продолжите движение в направлении {destination}",
+                "name": "На развилке держитесь левее на {way_name:accusative}"
+            },
+            "slight right": {
+                "default": "На развилке держитесь правее",
+                "destination": "На развилке держитесь правее и продолжите движение в направлении {destination}",
+                "name": "На развилке держитесь правее на {way_name:accusative}"
+            },
+            "uturn": {
+                "default": "На развилке развернитесь",
+                "destination": "На развилке развернитесь и продолжите движение в направлении {destination}",
+                "name": "На развилке развернитесь на {way_name:prepositional}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "Перестройтесь {modifier}",
+                "destination": "Перестройтесь {modifier} в направлении {destination}",
+                "name": "Перестройтесь {modifier} на {way_name:accusative}"
+            },
+            "sharp left": {
+                "default": "Перестраивайтесь левее",
+                "destination": "Перестраивайтесь левее в направлении {destination}",
+                "name": "Перестраивайтесь левее на {way_name:accusative}"
+            },
+            "sharp right": {
+                "default": "Перестраивайтесь правее",
+                "destination": "Перестраивайтесь правее в направлении {destination}",
+                "name": "Перестраивайтесь правее на {way_name:accusative}"
+            },
+            "slight left": {
+                "default": "Перестройтесь левее",
+                "destination": "Перестройтесь левее в направлении {destination}",
+                "name": "Перестройтесь левее на {way_name:accusative}"
+            },
+            "slight right": {
+                "default": "Перестройтесь правее",
+                "destination": "Перестройтесь правее в направлении {destination}",
+                "name": "Перестройтесь правее на {way_name:accusative}"
+            },
+            "straight": {
+                "default": "Двигайтесь прямо",
+                "destination": "Продолжите движение в направлении {destination}",
+                "name": "Продолжите движение по {way_name:dative}"
+            },
+            "uturn": {
+                "default": "Развернитесь",
+                "destination": "Развернитесь в направлении {destination}",
+                "name": "Развернитесь на {way_name:prepositional}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "Погрузитесь на паром",
+                "destination": "Погрузитесь на паром в направлении {destination}",
+                "name": "Погрузитесь на паром {way_name}"
+            }
+        },
+        "new name": {
+            "default": {
+                "default": "Двигайтесь {modifier}",
+                "destination": "Двигайтесь {modifier} в направлении {destination}",
+                "name": "Двигайтесь {modifier} на {way_name:accusative}"
+            },
+            "sharp left": {
+                "default": "Резко поверните налево",
+                "destination": "Резко поверните налево и продолжите движение в направлении {destination}",
+                "name": "Резко поверните налево на {way_name:accusative}"
+            },
+            "sharp right": {
+                "default": "Резко поверните направо",
+                "destination": "Резко поверните направо и продолжите движение в направлении {destination}",
+                "name": "Резко поверните направо на {way_name:accusative}"
+            },
+            "slight left": {
+                "default": "Плавно поверните налево",
+                "destination": "Плавно поверните налево в направлении {destination}",
+                "name": "Плавно поверните налево на {way_name:accusative}"
+            },
+            "slight right": {
+                "default": "Плавно поверните направо",
+                "destination": "Плавно поверните направо в направлении {destination}",
+                "name": "Плавно поверните направо на {way_name:accusative}"
+            },
+            "straight": {
+                "default": "Двигайтесь прямо",
+                "destination": "Продолжите движение в направлении {destination}",
+                "name": "Продолжите движение по {way_name:dative}"
+            },
+            "uturn": {
+                "default": "Развернитесь",
+                "destination": "Развернитесь и продолжите движение в направлении {destination}",
+                "name": "Развернитесь на {way_name:prepositional}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "Двигайтесь {modifier}",
+                "destination": "Двигайтесь {modifier} в направлении {destination}",
+                "name": "Двигайтесь {modifier} по {way_name:dative}"
+            },
+            "uturn": {
+                "default": "Развернитесь",
+                "destination": "Развернитесь и продолжите движение в направлении {destination}",
+                "name": "Развернитесь на {way_name:prepositional}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "Сверните на съезд",
+                "destination": "Сверните на съезд в направлении {destination}",
+                "exit": "Сверните на съезд {exit}",
+                "exit_destination": "Сверните на съезд {exit} в направлении {destination}",
+                "name": "Сверните на съезд на {way_name:accusative}"
+            },
+            "left": {
+                "default": "Сверните на левый съезд",
+                "destination": "Сверните на левый съезд в направлении {destination}",
+                "exit": "Сверните на съезд {exit} слева",
+                "exit_destination": "Сверните на съезд {exit} слева в направлении {destination}",
+                "name": "Сверните на левый съезд на {way_name:accusative}"
+            },
+            "right": {
+                "default": "Сверните на правый съезд",
+                "destination": "Сверните на правый съезд в направлении {destination}",
+                "exit": "Сверните на съезд {exit} справа",
+                "exit_destination": "Сверните на съезд {exit} справа в направлении {destination}",
+                "name": "Сверните на правый съезд на {way_name:accusative}"
+            },
+            "sharp left": {
+                "default": "Поверните налево на съезд",
+                "destination": "Поверните налево на съезд в направлении {destination}",
+                "exit": "Поверните налево на съезд {exit}",
+                "exit_destination": "Поверните налево на съезд {exit} в направлении {destination}",
+                "name": "Поверните налево на съезд на {way_name:accusative}"
+            },
+            "sharp right": {
+                "default": "Поверните направо на съезд",
+                "destination": "Поверните направо на съезд в направлении {destination}",
+                "exit": "Поверните направо на съезд {exit}",
+                "exit_destination": "Поверните направо на съезд {exit} в направлении {destination}",
+                "name": "Поверните направо на съезд на {way_name:accusative}"
+            },
+            "slight left": {
+                "default": "Перестройтесь левее на съезд",
+                "destination": "Перестройтесь левее на съезд в направлении {destination}",
+                "exit": "Перестройтесь левее на {exit}",
+                "exit_destination": "Перестройтесь левее на съезд {exit} в направлении {destination}",
+                "name": "Перестройтесь левее на съезд на {way_name:accusative}"
+            },
+            "slight right": {
+                "default": "Перестройтесь правее на съезд",
+                "destination": "Перестройтесь правее на съезд в направлении {destination}",
+                "exit": "Перестройтесь правее на съезд {exit}",
+                "exit_destination": "Перестройтесь правее на съезд {exit} в направлении {destination}",
+                "name": "Перестройтесь правее на съезд на {way_name:accusative}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "Сверните на автомагистраль",
+                "destination": "Сверните на въезд на автомагистраль в направлении {destination}",
+                "name": "Сверните на въезд на {way_name:accusative}"
+            },
+            "left": {
+                "default": "Сверните на левый въезд на автомагистраль",
+                "destination": "Сверните на левый въезд на автомагистраль в направлении {destination}",
+                "name": "Сверните на левый въезд на {way_name:accusative}"
+            },
+            "right": {
+                "default": "Сверните на правый въезд на автомагистраль",
+                "destination": "Сверните на правый въезд на автомагистраль в направлении {destination}",
+                "name": "Сверните на правый въезд на {way_name:accusative}"
+            },
+            "sharp left": {
+                "default": "Поверните на левый въезд на автомагистраль",
+                "destination": "Поверните на левый въезд на автомагистраль в направлении {destination}",
+                "name": "Поверните на левый въезд на {way_name:accusative}"
+            },
+            "sharp right": {
+                "default": "Поверните на правый въезд на автомагистраль",
+                "destination": "Поверните на правый въезд на автомагистраль в направлении {destination}",
+                "name": "Поверните на правый въезд на {way_name:accusative}"
+            },
+            "slight left": {
+                "default": "Перестройтесь левее на въезд на автомагистраль",
+                "destination": "Перестройтесь левее на автомагистраль в направлении {destination}",
+                "name": "Перестройтесь левее на {way_name:accusative}"
+            },
+            "slight right": {
+                "default": "Перестройтесь правее на въезд на автомагистраль",
+                "destination": "Перестройтесь правее на автомагистраль в направлении {destination}",
+                "name": "Перестройтесь правее на {way_name:accusative}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name} ({ref})",
+            "one in distance": "Через {distance} {instruction_one}",
+            "two linked": "{instruction_one}, затем {instruction_two}",
+            "two linked by distance": "{instruction_one}, затем через {distance} {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "Продолжите движение по круговой развязке",
+                    "destination": "На круговой развязке сверните в направлении {destination}",
+                    "name": "На круговой развязке сверните на {way_name:accusative}"
+                },
+                "exit": {
+                    "default": "На круговой развязке сверните на {exit_number} съезд",
+                    "destination": "На круговой развязке сверните на {exit_number} съезд в направлении {destination}",
+                    "name": "На круговой развязке сверните на {exit_number} съезд на {way_name:accusative}"
+                },
+                "name": {
+                    "default": "Продолжите движение по {rotary_name:dative}",
+                    "destination": "На {rotary_name:prepositional} сверните в направлении {destination}",
+                    "name": "На {rotary_name:prepositional} сверните на {way_name:accusative}"
+                },
+                "name_exit": {
+                    "default": "На {rotary_name:prepositional} сверните на {exit_number} съезд",
+                    "destination": "На {rotary_name:prepositional} сверните на {exit_number} съезд в направлении {destination}",
+                    "name": "На {rotary_name:prepositional} сверните на {exit_number} съезд на {way_name:accusative}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "Продолжите движение по круговой развязке",
+                    "destination": "На круговой развязке сверните в направлении {destination}",
+                    "name": "На круговой развязке сверните на {way_name:accusative}"
+                },
+                "exit": {
+                    "default": "На круговой развязке сверните на {exit_number} съезд",
+                    "destination": "На круговой развязке сверните на {exit_number} съезд в направлении {destination}",
+                    "name": "На круговой развязке сверните на {exit_number} съезд на {way_name:accusative}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "На круговой развязке двигайтесь {modifier}",
+                "destination": "На круговой развязке двигайтесь {modifier} в направлении {destination}",
+                "name": "На круговой развязке двигайтесь {modifier} на {way_name:accusative}"
+            },
+            "left": {
+                "default": "На круговой развязке сверните налево",
+                "destination": "На круговой развязке сверните налево в направлении {destination}",
+                "name": "На круговой развязке сверните налево на {way_name:accusative}"
+            },
+            "right": {
+                "default": "На круговой развязке сверните направо",
+                "destination": "На круговой развязке сверните направо в направлении {destination}",
+                "name": "На круговой развязке сверните направо на {way_name:accusative}"
+            },
+            "straight": {
+                "default": "На круговой развязке двигайтесь прямо",
+                "destination": "На круговой развязке двигайтесь в направлении {destination}",
+                "name": "На круговой развязке двигайтесь по {way_name:dative}"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "Двигайтесь {modifier}",
+                "destination": "Двигайтесь {modifier}  в направлении {destination}",
+                "name": "Двигайтесь {modifier} на {way_name:accusative}"
+            },
+            "left": {
+                "default": "Поверните налево",
+                "destination": "Поверните налево в направлении {destination}",
+                "name": "Поверните налево на {way_name:accusative}"
+            },
+            "right": {
+                "default": "Поверните направо",
+                "destination": "Поверните направо  в направлении {destination}",
+                "name": "Поверните направо на {way_name:accusative}"
+            },
+            "straight": {
+                "default": "Двигайтесь прямо",
+                "destination": "Двигайтесь в направлении {destination}",
+                "name": "Двигайтесь по {way_name:dative}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}"
+            },
+            "no_lanes": {
+                "default": "Продолжайте движение прямо"
+            }
+        }
+    }
+}

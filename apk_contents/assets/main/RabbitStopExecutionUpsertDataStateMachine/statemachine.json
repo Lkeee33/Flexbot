@@ -1,0 +1,97 @@
+{
+  "Comment": "This child statemachine will diff two lists of models and upsert the changes to the corresponding table in the datastore",
+  "Version": "1.0",
+  "StartAt": "HasModels",
+  "States": {
+    "HasModels": {
+      "Comment": "Verify we have any models to compare",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.updatedModels.length()",
+          "NumericGreaterThan": 0,
+          "Next": "DiffModels"
+        }
+      ],
+      "Default": "ExitNoChanges"
+    },
+    "DiffModels": {
+      "Comment": "This will execute the TaskHandler DiffObjectList to compare two maps of objects and return objects from the 'updated' list that are new or different",
+      "Type": "Task",
+      "Parameters": {
+        "objectKey.$": "$.modelKey",
+        "objectListCurrent.$": "$.currentModels",
+        "objectListUpdated.$": "$.updatedModels" 
+      },
+      "ResultPath": "$.diffModels",
+      "Resource": "rabbit:itinerary:DiffObjectList",
+      "Next": "DidModelsGetRemoved"
+    },
+    "DidModelsGetRemoved": {
+      "Comment": "Verifies the result from the diff - if we have any objects removed process those",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.diffModels.objectsRemoved.length()",
+          "NumericGreaterThan": 0,
+          "Next": "DeleteModels"
+        }
+      ],
+      "Default": "DidModelsChange"
+    },
+    "DeleteModels": {
+      "Comment": "Delete only removed models from the corresponding table in the datastore",
+      "Type": "Task",
+      "Parameters": {
+        "records": [{
+          "metadata": {
+            "table.$": "$.table"
+          },
+          "ids.$": "$.diffModels.objectsRemoved[*].id"
+        }]
+      },
+      "ResultPath": "$.deleteOutput",
+      "Resource": "rabbit:Delete",
+      "Next": "DidModelsChange"
+    },
+    "DidModelsChange": {
+      "Comment": "Verifies the result from the diff - if we have any changes proceed to upsert",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.diffModels.objectsChanged.length()",
+          "NumericGreaterThan": 0,
+          "Next": "UpsertModels"
+        }
+      ],
+      "Default": "ExitNoChanges"
+    },
+    "UpsertModels": {
+      "Comment": "Upserts only changed models to the corresponding table in the datastore",
+      "Type": "Task",
+      "Parameters": {
+        "records": [{
+          "metadata": {
+            "table.$": "$.table"
+          },
+          "data.$": "$.diffModels.objectsChanged"
+        }]
+      },
+      "ResultPath": "$.upsertOutput",
+      "Resource": "rabbit:Upsert",
+      "Next": "ExitWithChanges"
+    },
+    "ExitNoChanges": {
+      "Comment": "Pass state to exit without changes",
+      "Type": "Pass",
+      "Parameters": { },
+      "End": true
+    },
+    "ExitWithChanges": {
+      "Comment": "Pass state to exit without error",
+      "Type": "Pass",
+      "OutputPath": "$.diffModels.objectsChanged",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,589 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "InitializeResultModel"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "UNABLE_TO_COMPLETE_STOP",
+          "Next": "UpdateFulfillmentsWithException"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "PACKAGE_UPDATE",
+          "Next": "ConsolidateAndSaveUpdates"
+        }
+      ]
+    },
+    "ConsolidateAndSaveUpdates": {
+      "Comment": "Consolidate updated fulfillments statuses and save updates to disk",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionConsolidateAndSaveUpdatesStateMachine",
+        "stateMachineInput": {
+          "fulfillmentIds.$": "$.models.fulfillments[*].fulfillment.id",
+          "fulfillmentUpdatesMap.$": "$.helpMenu.updatedFulfillments"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.savedUpdates",
+      "Next": "FilterUpdateData"
+    },
+    "FilterUpdateData": {
+      "Comment": "Pass state to filter reason and status from the helpMenu output",
+      "Type": "Pass",
+      "Parameters": {
+        "reason.$": "$.helpMenu.updatedFulfillments[*].reason",
+        "completionStatus.$": "$.helpMenu.updatedFulfillments[*].completionStatus"
+      },
+      "ResultPath": "$.filteredData",
+      "Next": "UpdateFulfillmentStatus"
+    },
+    "UpdateFulfillmentStatus": {
+      "Comment": "Task to update fulfillment bundles and using result to update fulfillment bundles in this state machine context",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.helpMenu.updatedFulfillments[*].referenceId",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.filteredData.reason[0]",
+        "completionStatus.$": "$.filteredData.completionStatus[0]"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "GetRemainingDispatches"
+    },
+    "GetRemainingDispatches": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments",
+      "Parameters": {
+        "dispatches.$": "$.[?(@.fulfillment.status!='COMPLETED')]"
+      },
+      "ResultPath": "$.remainingDispatches",
+      "Next": "AreThereAnyMoreDispatches"
+    },
+    "AreThereAnyMoreDispatches": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.remainingDispatches.dispatchs.length()",
+          "NumericGreaterThan": 0,
+          "Next": "GetItineraryRefreshOverrideGate"
+        }
+      ],
+      "Default": "GetFinalFulfillmentCount"
+    },
+    "UpdateFulfillmentsWithException": {
+      "Comment": "This state updates fulfillmentBundles using the reason returned by the help menu output",
+      "Type": "Task",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.filteredIds",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason.$": "$.helpMenu.reason",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.failedFulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "SetExceptionSummary"
+    },
+    "SetExceptionSummary": {
+      "Comment": "State to pass exception parameters for summary",
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.reportProblemSummaryHeader",
+        "primaryReasonTitle.$": "$.helpMenu.reasonTitle",
+        "failedFulfillments.$": "$.failedFulfillments",
+        "childContract": {
+          "type": "ReviewAnchorPointSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.failedFulfillments",
+          "allowBackPress": true
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {
+        "workflowUpdates": {
+        }
+      },
+      "ResultPath": "$.results",
+      "Next": "ConvertModelBundles"
+    },
+    "ConvertModelBundles": {
+      "Type": "Task",
+      "Comment": "This task converts and replaces flat itinerary models, e.g. substops, into hierarchal models, e.g. SubstopBundles, in the input file",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.models",
+      "Next": "SetStringResources"
+    },
+    "SetStringResources": {
+      "Type": "Pass",
+      "Comment": "this state defines string resources for this state machine since it will not be provided in the input",
+      "Result": {
+        "strings": [
+          "dispatchInstructionsTitle",
+          "dispatchInstructionsHeader",
+          "continueButton",
+          "presentDispatchInstructionsHeader",
+          "presentDispatchInstructionsBody",
+          "dispatchRoutesTitle",
+          "dispatchRoutesHeader",
+          "dispatchRoutesBody",
+          "finishRouteDispatchesButton",
+          "scanQRCodeHeader",
+          "scanQRCodeBody",
+          "gotIt",
+          "mixedDeliveryExceptionSummaryHeader",
+          "summaryReasonAnchorPoint",
+          "dispatchSummaryHeader",
+          "swipeToFinish",
+          "equipmentReminderTitle",
+          "equipmentReminderHeader",
+          "equipmentReminderBody",
+          "reportProblemSummaryHeader",
+          "summaryTitle",
+          "dispatchConfirmationHeader",
+          "dispatchConfirmationBody",
+          "confirm",
+          "returnToDispatch",
+          "forward_node_mark_as_dispatched",
+          "forward_node_mark_as_not_dispatched",
+          "dispatchRoutesBody_any_mot",
+          "scanQRCodeHeader_any_mot",
+          "scanQRCodeBody_any_mot",
+          "equipmentReminderBody_any_mot"
+        ]
+      },
+      "ResultPath": "$.resources",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.resources.strings"
+      },
+      "ResultPath": "$.resources",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "CheckAnyMOTStringOverrides"
+    },
+    "CheckAnyMOTStringOverrides": {
+      "Type": "Choice",
+      "Comment": "When isForwardNodeAnyMOTEnabled is true, override MOT-specific strings with any-MOT variants",
+      "Choices": [
+        {
+          "Variable": "$.isForwardNodeAnyMOTEnabled",
+          "BooleanEquals": true,
+          "Next": "OverrideDispatchRoutesBody"
+        }
+      ],
+      "Default": "GetItineraryRefreshOverrideGate"
+    },
+    "OverrideDispatchRoutesBody": {
+      "Type": "Pass",
+      "InputPath": "$.resources.dispatchRoutesBody_any_mot",
+      "ResultPath": "$.resources.dispatchRoutesBody",
+      "Next": "OverrideScanQRCodeHeader"
+    },
+    "OverrideScanQRCodeHeader": {
+      "Type": "Pass",
+      "InputPath": "$.resources.scanQRCodeHeader_any_mot",
+      "ResultPath": "$.resources.scanQRCodeHeader",
+      "Next": "OverrideScanQRCodeBody"
+    },
+    "OverrideScanQRCodeBody": {
+      "Type": "Pass",
+      "InputPath": "$.resources.scanQRCodeBody_any_mot",
+      "ResultPath": "$.resources.scanQRCodeBody",
+      "Next": "OverrideEquipmentReminderBody"
+    },
+    "OverrideEquipmentReminderBody": {
+      "Type": "Pass",
+      "InputPath": "$.resources.equipmentReminderBody_any_mot",
+      "ResultPath": "$.resources.equipmentReminderBody",
+      "Next": "GetItineraryRefreshOverrideGate"
+    },
+    "PresentDispatchInstructions": {
+      "Comment": "Note: This state is currently not in use. Present the driver with an overview of route dispatch instructions",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.dispatchInstructionsTitle",
+        "image": "dispatchInstructions",
+        "imagePadding": ["TOP", "START", "END"],
+        "header.$": "$.resources.collectPackagingHeader",
+        "body.$": "$.resources.presentDispatchInstructionsBody",
+        "primaryButtonTitle.$": "$.resources.continueButton",
+        "metricTag": "anchor_point_dispatch_instructions",
+        "hasBackButton": false
+      },
+      "ResultPath": "$.presentDispatchInstructions",
+      "Resource": "rabbit:common:DisplayLocalImageWithActionableTextTask",
+      "Next": "GetItineraryRefreshOverrideGate"
+    },
+    "GetItineraryRefreshOverrideGate": {
+      "Type": "Pass",
+      "Parameters": {
+        "weblab.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"OVERRIDE_ITINERARY_REFRESH_SYNC_INTERVAL\"}'))",
+        "srecon.$": "Rabbit.Task('rabbit:common:GetSReConValueAsDoubleTask', States.StringToJson('{\"srecon\":\"ITINERARY_REFRESH_RATE_OVERRIDE_ON_DISPATCH_FOR_MILK_RUN_IN_SECONDS\",\"defaultValue\": 0.0}'))"
+      },
+      "ResultPath": "$.itineraryRefreshOverrideGate",
+      "Next": "EvaluateItineraryRefreshOverrideGate"
+    },
+    "EvaluateItineraryRefreshOverrideGate": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.itineraryRefreshOverrideGate.weblab",
+              "StringEquals": "T1"
+            },
+            {
+              "And": [
+                {
+                  "Variable": "$.itineraryRefreshOverrideGate.srecon",
+                  "IsPresent": true
+                },
+                {
+                  "Variable": "$.itineraryRefreshOverrideGate.srecon",
+                  "NumericGreaterThan": 0
+                }
+              ]
+            }
+          ],
+          "Next": "OverrideItineraryRefreshRate"
+        }
+      ],
+      "Default": "DispatchRoutes"
+    },
+    "OverrideItineraryRefreshRate": {
+      "Comment": "Override the itinerary refresh rate during dispatch to allow dynamic dispatch",
+      "Type": "Task",
+      "Parameters": {
+        "refreshRateInSeconds.$": "$.itineraryRefreshOverrideGate.srecon"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:sync:OverrideItineraryRefresh",
+      "Next": "DispatchRoutes"
+    },
+    "DispatchRoutes": {
+      "Comment": "Screen where the driver is tasked with dispatching routs to other users",
+      "Type": "Task",
+      "Parameters": {
+        "dispatchRouteResources": {
+          "title.$": "$.resources.dispatchRoutesTitle",
+          "primaryButtonTitle.$": "$.resources.finishRouteDispatchesButton",
+          "scanQRCodeHeader.$": "$.resources.scanQRCodeHeader",
+          "scanQRCodeBody.$": "$.resources.scanQRCodeBody",
+          "markDispatchedTitle.$": "$.resources.forward_node_mark_as_dispatched",
+          "markNotDispatchedTitle.$": "$.resources.forward_node_mark_as_not_dispatched",
+          "scanQRCodeGotItTitle.$": "$.resources.gotIt"
+        },
+        "hasBackButton": true,
+        "dynamicDispatchData.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.FetchTransferDispatchWorkflowConstructs)",
+        "fulfillments.$": "$.models.fulfillments"
+      },
+      "ResultPath": "$.dispatchRouteResult",
+      "Resource": "rabbit:forwardNode:DispatchRoutesTask",
+      "Next": "CheckAndShowConfirmDispatch"
+    },
+    "CheckAndShowConfirmDispatch": {
+      "Type": "Choice",
+      "Comment": "This checks whether all routes have been dispatched to either show the confirm dispatch screen, or proceed to the review summary screen.",
+      "Choices": [
+        {
+          "Variable": "$.dispatchRouteResult.hasCompletedDispatch",
+          "BooleanEquals": false,
+          "Next": "ConfirmDispatchActionTask"
+        }
+      ],
+      "Default": "CheckForDispatchedFulfillments"
+    },
+    "ConfirmDispatchActionTask": {
+      "Comment": "This state presents the driver with a confirmation screen to proceed with dispatch",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.dispatchRoutesTitle",
+        "image": "alert_warning_yellow_triangle",
+        "imagePadding": [
+          "TOP",
+          "START",
+          "END"
+        ],
+        "header.$": "$.resources.dispatchConfirmationHeader",
+        "body.$": "$.resources.dispatchConfirmationBody",
+        "primaryButtonTitle.$": "$.resources.confirm",
+        "secondaryButtonTitle.$": "$.resources.returnToDispatch",
+        "metricTag": "anchor_point_dispatch_confirmation_warning",
+        "buttonLayout": "VERTICAL",
+        "hasBackButton": true,
+        "actionSource": "CONFIRM_ROUTE_DISPATCH",
+        "actionType": "BUTTON_CLICK"
+      },
+      "ResultPath": "$.confirmDispatchActionResult",
+      "Resource": "rabbit:common:DisplayLocalImageWithActionableTextTask",
+      "Next": "DecideShouldFinishWork"
+    },
+    "DecideShouldFinishWork": {
+      "Type": "Choice",
+      "Comment": "Complete workflow or returns to the entry state for scanning which also resets previous alerts",
+      "Choices": [
+        {
+          "Variable": "$.confirmDispatchActionResult",
+          "StringEquals": "PRIMARY_BUTTON",
+          "Next": "CheckForDispatchedFulfillments"
+        },
+        {
+          "Variable": "$.confirmDispatchActionResult",
+          "StringEquals": "SECONDARY_BUTTON",
+          "Next": "GetItineraryRefreshOverrideGate"
+        }
+      ]
+    },
+    "CheckForDispatchedFulfillments": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.dispatchRouteResult",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.dispatchRouteResult.dispatchedFulfillmentIds",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.dispatchRouteResult.dispatchedFulfillmentIds[0]",
+              "IsPresent": true
+            }
+          ],
+          "Next": "UpdateDispatchedFulfillments"
+        }
+      ],
+      "Default": "CheckForNotDispatchedFulfillments"
+    },
+    "UpdateDispatchedFulfillments": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.dispatchRouteResult.dispatchedFulfillmentIds",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "DISPATCHED",
+        "completionStatus": "SUCCESS"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "CheckForNotDispatchedFulfillments"
+    },
+    "CheckForNotDispatchedFulfillments": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.dispatchRouteResult",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.dispatchRouteResult.notDispatchedFulfillmentIds",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.dispatchRouteResult.notDispatchedFulfillmentIds[0]",
+              "IsPresent": true
+            }
+          ],
+          "Next": "UpdateNotDispatchedFulfillments"
+        }
+      ],
+      "Default": "GetFinalFulfillmentCount"
+    },
+    "UpdateNotDispatchedFulfillments": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIdsToUpdate.$": "$.dispatchRouteResult.notDispatchedFulfillmentIds",
+        "fulfillments.$": "$.models.fulfillments",
+        "reason": "NONE",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "GetFinalFulfillmentCount"
+    },
+    "GetFinalFulfillmentCount": {
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments",
+      "Parameters": {
+        "delivered.$": "$.[?(@.fulfillment.completionStatus=='SUCCESS')]",
+        "failedDelivery.$": "$.[?(@.fulfillment.completionStatus=='FAILED')]"
+      },
+      "ResultPath": "$.fulfillmentCount",
+      "Next": "NormalizeFulfillmentCount"
+    },
+    "NormalizeFulfillmentCount": {
+      "Type": "Pass",
+      "InputPath": "$.fulfillmentCount",
+      "Parameters": {
+        "delivered.$": "$.delivered.length()",
+        "failedDelivery.$": "$.failedDelivery.length()"
+      },
+      "ResultPath": "$.fulfillmentCount",
+      "Next": "DetermineReviewSummary"
+    },
+    "DetermineReviewSummary": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.dispatchRouteResult.hasFailedDispatch",
+          "BooleanEquals": true,
+          "Next": "SetDeliveryFailedSummary"
+        }
+      ],
+      "Default": "SetSummary"
+    },
+    "SetDeliveryFailedSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.mixedDeliveryExceptionSummaryHeader",
+        "primaryReasonTitle.$": "$.resources.summaryReasonAnchorPoint",
+        "childContract": {
+          "type": "ReviewAnchorPointSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments",
+          "dynamicDispatchData.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.FetchTransferDispatchWorkflowConstructs)",
+          "dispatchRouteTaskOutput.$": "$.dispatchRouteResult"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "SetSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.dispatchSummaryHeader",
+        "primaryReasonTitle.$": "$.resources.summaryReasonAnchorPoint",
+        "childContract": {
+          "type": "ReviewAnchorPointSummaryContract",
+          "address.$": "$.models.substops[0].addressBundle.address",
+          "fulfillments.$": "$.models.fulfillments",
+          "dynamicDispatchData.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.FetchTransferDispatchWorkflowConstructs)",
+          "dispatchRouteTaskOutput.$": "$.dispatchRouteResult"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "ReviewSummary": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.resources.summaryTitle",
+          "reasonHeader.$": "$.summary.reasonHeader",
+          "primaryReasonTitle.$": "$.summary.primaryReasonTitle",
+          "primaryButtonTitle.$": "$.resources.swipeToFinish"
+        },
+        "addAddressFeedback": false,
+        "childContract.$": "$.summary.childContract"
+      },
+      "ResultPath": "$.results.workflowSummary",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "CheckForFailedFulfillments"
+    },
+    "CheckForFailedFulfillments": {
+      "Comment": "Choice state to determine if we need to pass failed fulfillments",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.summary.failedFulfillments",
+          "IsPresent": true,
+          "Next": "PassFailedFulfillments"
+        }
+      ],
+      "Default": "RecordMetrics"
+    },
+    "PassFailedFulfillments": {
+      "Comment": "Pass failed fulfillments since we do not persist in fulfillmentBundles right away until swipe to finish",
+      "Type": "Pass",
+      "InputPath": "$.summary.failedFulfillments",
+      "ResultPath": "$.models.fulfillments",
+      "Next": "RecordMetrics"
+    },
+    "RecordMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].substop.stopId",
+        "stopType": "DELIVERY",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "workflowType": "ANCHOR_POINT_DELIVERY",
+        "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+      "Next": "GenerateOutputModel"
+    },
+    "GenerateOutputModel": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.results.workflowUpdates.updatedFulfillments",
+      "Resource": "rabbit:onroad:MapFulfillmentUpdates",
+      "Next": "DemultiplexBagLevelFulfillments"
+    },
+    "DemultiplexBagLevelFulfillments": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentsBundles.$": "$.models.fulfillments"
+      },
+      "ResultPath": "$.additionalFulfillmentUpdates",
+      "Resource": "rabbit:forwardnode:DemultiplexBagLevelFulfillments",
+      "Next": "MergeAdditionalFulfillmentUpdatesIntoOutputModel"
+    },
+    "MergeAdditionalFulfillmentUpdatesIntoOutputModel": {
+      "Type": "Pass",
+      "Parameters": {
+        "updatedFulfillments.$": "States.JsonMerge($.results.workflowUpdates.updatedFulfillments, $.additionalFulfillmentUpdates, false)"
+      },
+      "ResultPath": "$.results.workflowUpdates",
+      "Next": "PresentEquipmentCollectionReminder"
+    },
+    "PresentEquipmentCollectionReminder": {
+      "Comment": "Present the driver with a reminder to wait for walkers to return with the carts",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.equipmentReminderTitle",
+        "image": "anchor_point_equipment_reminder",
+        "imagePadding": ["TOP", "START", "END"],
+        "header.$": "$.resources.equipmentReminderHeader",
+        "body.$": "$.resources.equipmentReminderBody",
+        "primaryButtonTitle.$": "$.resources.continueButton",
+        "metricTag": "anchor_point_equipment_reminder",
+        "hasBackButton": true
+      },
+      "ResultPath": "$.presentEquipmentCollectionReminder",
+      "Resource": "rabbit:common:DisplayLocalImageWithActionableTextTask",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "OutputPath": "$.results.workflowUpdates",
+      "End": true
+    }
+  }
+}

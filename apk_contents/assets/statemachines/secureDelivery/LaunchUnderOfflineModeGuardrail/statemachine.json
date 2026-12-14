@@ -1,0 +1,322 @@
+{
+  "Comment": "This state machine launches a child state machine under Offline Mode Guardrail feature",
+  "StartAt": "GetWeblabTreatment",
+  "States": {
+    "GetWeblabTreatment": {
+      "Type": "Pass",
+      "Comment": "Get Offline Mode Guardrail Weblab treatment value",
+      "Parameters": {
+        "offlineModeGuardrail.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"RABBIT_OFFLINE_MODE_GUARDRAIL_ANDROID\"}'))"
+      },
+      "ResultPath": "$.treatments",
+      "Next": "CheckOfflineModeGuardrailFeatureEnabled"
+    },
+    "CheckOfflineModeGuardrailFeatureEnabled": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.treatments.offlineModeGuardrail",
+          "StringEquals": "T1",
+          "Next": "ShouldPerformOfflineModeGuardrailPrecheck"
+        }
+      ],
+      "Default": "LaunchChildStateMachineWithoutOfflineModeGuardrail"
+    },
+    "ShouldPerformOfflineModeGuardrailPrecheck": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.offlineModePrecheckEnabled",
+          "BooleanEquals": true,
+          "Next": "OfflineModeGuardrailPrecheck"
+        }
+      ],
+      "Default": "ShouldPerformOfflineModeGuardrailContinuousCheck"
+    },
+    "OfflineModeGuardrailPrecheck": {
+      "Comment": "Checks whether Offline Mode guardrail dialog must be displayed or not before the execution of a state machine",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "OfflineModeGuardrailPrecheckStateMachine",
+        "stateMachineInput": {
+          "workflowType.$": "$.workflowType",
+          "stopId.$": "$.stopId",
+          "trIds.$": "$.trIds",
+          "guardrailPopupTitleString.$": "$.guardrailPopupTitleString",
+          "guardrailPopupBodyString.$": "$.guardrailPopupBodyString",
+          "guardrailPopupPrimaryButtonString.$": "$.guardrailPopupPrimaryButtonString",
+          "guardrailPopupSecondaryButtonString.$": "$.guardrailPopupSecondaryButtonString"
+        }
+      },
+      "ResultPath": "$.offlineModeGuardrailPrecheckResult",
+      "Next": "CheckOfflineModeGuardrailTurnedOff"
+    },
+    "CheckOfflineModeGuardrailTurnedOff": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.offlineModeGuardrailPrecheckResult.featureTurnedOff",
+          "BooleanEquals": true,
+          "Next": "LaunchChildStateMachineWithoutOfflineModeGuardrail"
+        }
+      ],
+      "Default": "ShouldPerformOfflineModeGuardrailContinuousCheck"
+    },
+    "ShouldPerformOfflineModeGuardrailContinuousCheck": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.offlineModeContinuousCheckEnabled",
+          "BooleanEquals": true,
+          "Next": "GetDeviceConnectivityStatus"
+        }
+      ],
+      "Default": "LaunchChildStateMachineWithoutOfflineModeGuardrail"
+    },
+    "LaunchChildStateMachineWithoutOfflineModeGuardrail": {
+      "Comment": "Launch child state machine without Offline Mode Guardrail enabled.",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName.$": "$.stateMachineName",
+        "stateMachineInput.$": "$.stateMachineInput"
+      },
+      "OutputPath": "$.launchChildStateMachine",
+      "ResultPath": "$.launchChildStateMachine",
+      "End": true
+    },
+    "GetDeviceConnectivityStatus": {
+      "Type": "Pass",
+      "Comment": "Get whether device is offline or not.",
+      "Parameters": {
+        "isDeviceOffline.$": "Rabbit.Task('rabbit:securedelivery:GetCurrentDeviceConnectivityStateTask', States.StringToJson('{}'))"
+      },
+      "ResultPath": "$.guardrailStatus",
+      "Next": "SetOfflineModeGuardrailEnabled"
+    },
+    "SetOfflineModeGuardrailEnabled": {
+      "Comment": "Save Offline Mode Guardrail state to storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "offlineModeState"
+            },
+            "data": [
+              {
+                "id": "OFFLINE_MODE_STATE",
+                "enabled.$": "$.guardrailStatus.isDeviceOffline"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "ExecuteUnderOfflineModeGuardrailParallel"
+    },
+    "ExecuteUnderOfflineModeGuardrailParallel": {
+      "Type": "Parallel",
+      "ResultPath": "$.parallelStateResult",
+      "Branches": [
+        {
+          "StartAt": "EnableOfflineModeGuardrailFeature",
+          "States": {
+            "EnableOfflineModeGuardrailFeature": {
+              "Comment": "Enables continuous Offline Mode Guardrail feature if needed.",
+              "Type": "Task",
+              "Parameters": {
+                "records": [
+                  {
+                    "metadata": {
+                      "table": "offlineModeGuardrailFeatureEnabled"
+                    },
+                    "data": [
+                      {
+                        "id": "OFFLINE_MODE_GUARDRAIL_FEATURE_STATE",
+                        "enabled.$": "$.offlineModeContinuousCheckEnabled"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "Resource": "rabbit:Upsert",
+              "ResultPath": "$.garbage",
+              "Next": "LaunchChildStateMachine"
+            },
+            "LaunchChildStateMachine": {
+              "Comment": "Launch child state machine",
+              "Type": "Task",
+              "Resource": "rabbit:platform:StateMachineLaunchTask",
+              "Parameters": {
+                "stateMachineName.$": "$.stateMachineName",
+                "stateMachineInput.$": "$.stateMachineInput"
+              },
+              "ResultPath": "$.launchChildStateMachine",
+              "Catch": [
+                {
+                  "ErrorEquals": [
+                    "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+                    "States.ALL"
+                  ],
+                  "ResultPath": "$.childStateMachineErrorInfo",
+                  "Next": "DisableOfflineModeGuardrailFeature"
+                }
+              ],
+              "Next": "DisableOfflineModeGuardrailFeature"
+            },
+            "DisableOfflineModeGuardrailFeature": {
+              "Comment": "Disables Offline Mode Guardrail feature.",
+              "Type": "Task",
+              "Parameters": {
+                "records": [
+                  {
+                    "metadata": {
+                      "table": "offlineModeGuardrailFeatureEnabled"
+                    },
+                    "data": [
+                      {
+                        "id": "OFFLINE_MODE_GUARDRAIL_FEATURE_STATE",
+                        "enabled": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              "Resource": "rabbit:Upsert",
+              "ResultPath": "$.garbage",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "ObserveDeviceConnectivity",
+          "States": {
+            "ObserveDeviceConnectivity": {
+              "Comment": "It subscribes to device connectivity status changes.",
+              "Type": "Task",
+              "Parameters": {
+                "featureEnabled.$": "$$.extension.datastore.SelectOfflineModeGuardrailFeatureEnabled"
+              },
+              "Resource": "rabbit:securedelivery:ObserveDeviceConnectivityTask",
+              "ResultPath": "$.offlineModeGuardrailEnabled",
+              "Next": "SetOfflineModeGuardrailState"
+            },
+            "SetOfflineModeGuardrailState": {
+              "Comment": "Save Offline Mode Guardrail state to storage.",
+              "Type": "Task",
+              "Parameters": {
+                "records": [
+                  {
+                    "metadata": {
+                      "table": "offlineModeState"
+                    },
+                    "data": [
+                      {
+                        "id": "OFFLINE_MODE_STATE",
+                        "enabled.$": "$.offlineModeGuardrailEnabled.isGuardrailEnabled"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "Resource": "rabbit:Upsert",
+              "ResultPath": "$.garbage",
+              "Next": "CheckOfflineModeGuardrailFeatureEnabled"
+            },
+            "CheckOfflineModeGuardrailFeatureEnabled": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.offlineModeGuardrailEnabled.isFeatureEnabled",
+                  "BooleanEquals": true,
+                  "Next": "ObserveDeviceConnectivity"
+                }
+              ],
+              "Default": "EndParallelBranchPass"
+            },
+            "EndParallelBranchPass": {
+              "Comment": "Early exit state if no more work is needed.",
+              "Type": "Pass",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "OfflineModeGuardrailDialog",
+          "States": {
+            "OfflineModeGuardrailDialog": {
+              "Comment": "It reacts to updates to device connectivity status. It shows guardrail dialog when device is offline, or hide it in case it reaches connectivity or the feature gets disabled.",
+              "Type": "Task",
+              "Parameters": {
+                "content.$": "$$.extension.datastore.SelectOfflineModeGuardrailState",
+                "title.$": "$.guardrailPopupTitleString",
+                "body.$": "$.guardrailPopupBodyString",
+                "button.$": "$.guardrailPopupPrimaryButtonString",
+                "secondaryButton.$": "$.guardrailPopupSecondaryButtonString",
+                "featureEnabled.$": "$$.extension.datastore.SelectOfflineModeGuardrailFeatureEnabled",
+                "workflowType.$": "$.workflowType",
+                "stopId.$": "$.stopId",
+                "trIds.$": "$.trIds",
+                "continuousMode": true
+              },
+              "Resource": "rabbit:securedelivery:OfflineModeGuardrailDialogTask",
+              "ResultPath": "$.offlineModeGuardrailDialog",
+              "Next": "SetFeatureDisabled"
+            },
+            "SetFeatureDisabled": {
+              "Comment": "When state that displays dialog was terminated, feature must be disabled, as it means transporter has closed the popup or entire state machine must finish.",
+              "Type": "Task",
+              "Parameters": {
+                "records": [
+                  {
+                    "metadata": {
+                      "table": "offlineModeGuardrailFeatureEnabled"
+                    },
+                    "data": [
+                      {
+                        "id": "OFFLINE_MODE_GUARDRAIL_FEATURE_STATE",
+                        "enabled": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              "Resource": "rabbit:Upsert",
+              "ResultPath": "$.garbage",
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "CheckNoErrors"
+    },
+    "CheckNoErrors": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.parallelStateResult[0].childStateMachineErrorInfo",
+          "IsPresent": true,
+          "Next": "FailFinish"
+        }
+      ],
+      "Default": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "launchChildStateMachine.$": "$.parallelStateResult[0].launchChildStateMachine"
+      },
+      "OutputPath": "$.launchChildStateMachine",
+      "End": true
+    },
+    "FailFinish": {
+      "Type": "Fail",
+      "Comment": "Child state machine failed",
+      "ErrorPath": "$.childStateMachineErrorInfo.Error",
+      "CausePath": "$.childStateMachineErrorInfo.Cause"
+    }
+  }
+}

@@ -1,0 +1,265 @@
+{
+    "Comment": "This State Machine determines whether the current delivery workflow is eligible for Photo on Delivery",
+    "StartAt": "CheckForValidReasonCode",
+    "States": {
+        "CheckForValidReasonCode": {
+            "Type": "Choice",
+            "Comment": "Selected reason code must be valid code for POD flow",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedReasonConfig.photoOnDelivery",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedReasonConfig.photoOnDelivery",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "GatherValidWorkflowConstructs"
+                },
+                {
+                    "And": [
+                        {
+                            "Variable": "$.selectedReasonConfig.isPhotoOnDelivery",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.selectedReasonConfig.isPhotoOnDelivery",
+                            "BooleanEquals": true
+                        }
+                    ],
+                    "Next": "GatherValidWorkflowConstructs"
+                }
+            ],
+            "Default": "SetInvalidReasonCode"
+        },
+        "SetInvalidReasonCode": {
+            "Type": "Pass",
+            "Comment": "Mark ineligible result - due to invalid reason code",
+            "Parameters": {
+                "reason": "pod_ineligible_reason_code"
+            },
+            "ResultPath": "$.result",
+            "Next": "RecordAppDisabledPodMetric"
+        },
+        "GatherValidWorkflowConstructs": {
+            "Type": "Pass",
+            "Comment": "Initialize podWorkflowConstructs",
+            "Parameters": {
+                "constructs.$": "$.actionableFulfillmentBundles[*].workflowConstructs[?(@.type == 'PHOTO_ON_DELIVERY')]"
+            },
+            "ResultPath": "$.podWorkflowConstructs",
+            "Next": "SetParametersToCountFulfillmentsWithoutPODWorkflowConstructs"
+        },
+        "SetParametersToCountFulfillmentsWithoutPODWorkflowConstructs": {
+            "Type": "Pass",
+            "Comment": "Subtract number of POD workflow constructs from number of fulfillments. RabbitAndroidStatesLanguage doesn't support NumericEqualsPath as a ChoiceRule",
+            "Parameters": {
+                "operation": "SUBTRACT",
+                "value1.$": "$.actionableFulfillmentBundles.length()",
+                "value2.$": "$.podWorkflowConstructs.constructs.length()"
+            },
+            "ResultPath": "$.podWorkflowConstructs",
+            "Next": "CountFulfillmentsWithoutPODWorkflowConstructs"
+        },
+        "CountFulfillmentsWithoutPODWorkflowConstructs": {
+            "Type": "Pass",
+            "Comment": "Execute the subtraction operation",
+            "Parameters": {
+                "fulfillmentsWithoutPodCount.$": "Rabbit.Task('rabbit:common:ApplyIntOperatorTask', $.podWorkflowConstructs)"
+            },
+            "ResultPath": "$.workspace",
+            "Next": "CheckAllFulfillmentsHavePODWorkflowConstruct"
+        },
+        "CheckAllFulfillmentsHavePODWorkflowConstruct": {
+            "Type": "Choice",
+            "Comment": "All actionable fulfillments must contain the POD WC",
+            "Choices": [
+                {
+                    "Variable": "$.workspace.fulfillmentsWithoutPodCount",
+                    "NumericGreaterThan": 0,
+                    "Next": "SetPODWorkflowConstructDoesNotExist"
+                }
+            ],
+            "Default": "DetermineIfMultipleAddressDelivery"
+        },
+        "SetPODWorkflowConstructDoesNotExist": {
+            "Type": "Pass",
+            "Comment": "Set missing workflow construct reason for metrics",
+            "Parameters": {
+                "reason": "no_pod_instruction"
+            },
+            "ResultPath": "$.result",
+            "Next": "RecordAppDisabledPodMetric"
+        },
+        "DetermineIfMultipleAddressDelivery": {
+            "Type": "Choice",
+            "Comment": "Determine if there are multiple addresses ('Group Stop')",
+            "Choices": [
+                {
+                    "Variable": "$.isMultipleLocationDelivery",
+                    "BooleanEquals": true,
+                    "Next": "SetMultiLocationDelivery"
+                }
+            ],
+            "Default": "CheckDeviceForValidCamera"
+        },
+        "SetMultiLocationDelivery": {
+            "Type": "Pass",
+            "Comment": "Set reason code for multiple location delivery to true",
+            "Parameters": {
+                "reason": "simultaneous_delivery"
+            },
+            "ResultPath": "$.result",
+            "Next": "RecordAppDisabledPodMetric"
+        },
+        "CheckDeviceForValidCamera": {
+            "Type": "Pass",
+            "Parameters": {
+                "hasValidCamera.$": "Rabbit.Task('rabbit:common:CheckForValidCameraTask', '')"
+            },
+            "ResultPath": "$.workspace",
+            "Next": "DetermineIfValidCameraExists"
+        },
+        "DetermineIfValidCameraExists": {
+            "Type": "Choice",
+            "Comment": "Check if there is a valid rear camera on the device",
+            "Choices": [
+                {
+                    "Variable": "$.workspace.hasValidCamera",
+                    "BooleanEquals": false,
+                    "Next": "SetInvalidCameraReason"
+                }
+            ],
+            "Default": "GetAvailableStorageSpace"
+        },
+        "SetInvalidCameraReason": {
+            "Type": "Pass",
+            "Parameters": {
+                "reason": "no_valid_camera"
+            },
+            "ResultPath": "$.result",
+            "Next": "RecordAppDisabledPodMetric"
+        },
+        "GetAvailableStorageSpace": {
+            "Type": "Task",
+            "ResultPath": "$.workspace",
+            "Resource": "rabbit:common:GetAvailableStorageSpace",
+            "Next": "DetermineIfDeviceHasSufficientStorage"
+        },
+        "DetermineIfDeviceHasSufficientStorage": {
+            "Type": "Choice",
+            "Comment": "Check if there is enough storage to save a POD",
+            "Choices": [
+                {
+                    "Variable": "$.workspace.availableStorageSpaceInBytes",
+                    "NumericLessThan": 300000,
+                    "Next": "RecordDeviceFilledStorageMetric"
+                }
+            ],
+            "Default": "RecordAppTriggeredPODMetric"
+        },
+        "RecordDeviceFilledStorageMetric": {
+            "Type": "Task",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "device_filled_storage"
+                    }
+                ]
+            },
+            "ResultPath": "$.workspace",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "SetInsufficientStorageReason"
+        },
+        "SetInsufficientStorageReason": {
+            "Type": "Pass",
+            "Parameters": {
+                "reason": "out_of_disk_space"
+            },
+            "ResultPath": "$.result",
+            "Next": "RecordAppDisabledPodMetric"
+        },
+        "RecordAppDisabledPodMetric": {
+            "Type": "Task",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "user_interactedwith_feature",
+                        "attributes": {
+                            "ACTION_TYPE": "app_disabled_pod",
+                            "FAILURE_REASON.$": "$.result.reason",
+                            "REASON_CODE.$": "$.selectedReasonConfig.fulfillmentReasonCode",
+                            "ACTIVITY_TYPE.$": "$.source",
+                            "TRANSPORT_REQUEST_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.contractIds)",
+                            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                            "STOP_ID.$": "$.stopId",
+                            "SUBSTOP_KEY.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.substopIds)",
+                            "ADDRESS_ID.$": "$.addressId",
+                            "BUSINESS_TYPE.$": "$.opsType"
+                        },
+                        "metrics": {
+                            "PACKAGE_COUNT.$": "$.actionableFulfillmentBundles.length()"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.workspace",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "CompileNotEligibleResult"
+        },
+        "CompileNotEligibleResult": {
+            "Type": "Pass",
+            "Comment": "Set workflow is eligible for POD flow",
+            "Parameters": {
+                "isEligible": false
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitStateMachine"
+        },
+        "RecordAppTriggeredPODMetric": {
+            "Type": "Task",
+            "Parameters": {
+                "events": [
+                    {
+                        "eventName": "user_interactedwith_feature",
+                        "attributes": {
+                            "ACTION_TYPE": "app_triggered_pod",
+                            "REASON_CODE.$": "$.selectedReasonConfig.fulfillmentReasonCode",
+                            "ACTIVITY_TYPE.$": "$.source",
+                            "TRANSPORT_REQUEST_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.contractIds)",
+                            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                            "STOP_ID.$": "$.stopId",
+                            "ADDRESS_ID.$": "$.addressId",
+                            "BUSINESS_TYPE.$": "$.opsType",
+                            "SUBSTOP_KEY.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.substopIds)",
+                            "WORKFLOW_TYPE": "STANDARD_DELIVERY"
+                        },
+                        "metrics": {
+                            "PACKAGE_COUNT.$": "$.actionableFulfillmentBundles.length()"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.workspace",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "CompileEligibleResult"
+        },
+        "CompileEligibleResult": {
+            "Type": "Pass",
+            "Comment": "Set workflow is eligible for POD flow",
+            "Parameters": {
+                "isEligible": true
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "ExitStateMachine"
+        },
+        "ExitStateMachine": {
+            "Type": "Pass",
+            "OutputPath": "$.workflowResult",
+            "End": true
+        }
+    }
+}

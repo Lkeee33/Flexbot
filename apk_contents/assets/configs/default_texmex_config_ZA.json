@@ -1,0 +1,282 @@
+{
+  "configData": {
+    "StyleSheetConfig": {
+      "data": {},
+      "treatments": {
+        "GetStyleSheet": {
+          "name": "ZA_3.9",
+          "variables": {
+            "styleSheets": "[{\"id\":\"amazon-delivery-here-za\",\"name\":\"Amazon Delivery\",\"url\":\"https://gc-eu.amazon.com/stylesheet/amazon-delivery-here-za\",\"cdn\":\"s3://bucket/stylesheet.json\",\"provider\":\"HERE\",\"maxZoom\":24,\"version\":\"3.9\",\"status\":\"EXPERIMENTAL\",\"variant\":\"PRIMARY\",\"layers\":[]},{\"id\":\"amazon-dark-za\",\"name\":\"Amazon Dark\",\"url\":\"https://gc-eu.amazon.com/stylesheet/amazon-dark-za\",\"cdn\":\"s3://bucket/stylesheet.json\",\"provider\":\"HERE\",\"maxZoom\":24,\"version\":\"3.9\",\"status\":\"EXPERIMENTAL\",\"variant\":\"DARK\",\"layers\":[]}]"
+          }
+        }
+      }
+    },
+    "ClientConfig": {
+      "data": {
+        "ReformatStreetNameForUtterance_enable": "false",
+        "ReformatStreetNameForUtterance": "off",
+        "AddressInArrivalUtterance": "off",
+        "GroundControlServiceV3": "GCSv2CompatibleEU",
+        "AddressInArrivalUtterance_enable": "false",
+        "Location_warmupPosTracker": "true",
+        "Location_useProviderAsPrimaryNavSource": "false",
+        "Location_navRequestTraceLength": "20",
+        "Navigation_enable": "true",
+        "Mapbox_Token": "pk.eyJ1IjoiYW16bCIsImEiOiJjam1tNWhuZWowZmc5M2tvd3R0dGh0Zm1hIn0.h5xDDpnshdMq_-fbwZyDvw",
+        "GroundControlServiceV3_snapRequestTarget": "com.amazon.navigation.GroundControlServiceV3.GetNetworkLocation",
+        "GroundControlServiceV3_enabled": "true",
+        "DistinguishRoadAndPlaceNames": "disabled",
+        "DistinguishRoadAndPlaceNames_enableBanner": "false",
+        "Navigation": "on",
+        "GroundControlServiceV3_navigationRequestTarget": "com.amazon.navigation.GroundControlServiceV3.GetRouteAndGuidance",
+        "GroundControlServiceV3_endPoint": "https://gc-eu.amazon.com/tiv3",
+        "DistinguishRoadAndPlaceNames_enableOnline": "false",
+        "DistinguishRoadAndPlaceNames_enableOffline": "false",
+        "GroundControlServiceV3_etaRequestTarget": "com.amazon.navigation.GroundControlServiceV3.GetRouteCost",
+        "Location_backgroundFetchTimeoutMs": "300000",
+        "Location": "postracker"
+      },
+      "treatments": {
+        "SnapSegmentMetrics": {
+          "name": "control",
+          "variables": {}
+        },
+        "FollowMeNavigation": {
+          "name": "feature_on",
+          "variables": {
+            "migrateAPIChanges": "true",
+            "enableFollowMe": "true",
+            "distanceToUpdateFollowMeView": "0.1",
+            "postNavigationFollowMe": "false",
+            "overrideNonDrivingToFollowMe": "true",
+            "snapIncomingLocations": "false"
+          }
+        },
+        "SafetyCuesBunnyRenderingLimit": {
+          "name": "on",
+          "variables": {
+            "maxSafetyCues": "1"
+          }
+        },
+        "ReformatStreetNameForUtterance": {
+          "name": "off",
+          "variables": {
+            "enable": "false"
+          }
+        },
+        "AddressInArrivalUtterance": {
+          "name": "off",
+          "variables": {
+            "enable": "false"
+          }
+        },
+        "RoutePrefetch": {
+          "name": "enableWithRouteOriginConfig",
+          "variables": {
+            "useOnline": "true",
+            "useOffline": "true",
+            "offlineHybridTimerMs": "10000",
+            "timeToLiveSec": "900",
+            "maxRefreshes": "10",
+            "useStale": "true",
+            "courseCheck": "false",
+            "sourceTolerance": "10.0",
+            "destinationTolerance": "10.0",
+            "useRouteOriginConfig": "true"
+          }
+        },
+        "LocationEngineSystem": {
+          "name": "zeroDisplacement",
+          "variables": {
+            "useLocationManager": "false",
+            "minDistanceMeters": "0.0",
+            "minIntervalMs": "1000",
+            "maxIntervalMs": "500",
+            "maxWaitTimeMs": "750"
+          }
+        },
+        "GroundControlServiceV3": {
+          "name": "GCSv2CompatibleEU",
+          "variables": {
+            "enabled": "true",
+            "endPoint": "https://gc-eu.amazon.com/tiv3",
+            "navigationRequestTarget": "com.amazon.navigation.GroundControlServiceV3.GetRouteAndGuidance",
+            "etaRequestTarget": "com.amazon.navigation.GroundControlServiceV3.GetRouteCost",
+            "snapRequestTarget": "com.amazon.navigation.GroundControlServiceV3.GetNetworkLocation"
+          }
+        },
+        "TrackerMode": {
+          "name": "on",
+          "variables": {
+            "mode": "enabled",
+            "TIME_BETWEEN_DEAD_RECKON": "1000",
+            "TIME_ADD_FOR_DEAD_RECKON_RENDER": "500",
+            "TIME_ADD_FOR_DEAD_RECKON_REROUTE": "1000",
+            "MIN_SPEED_FOR_DEAD_RECKON": "5",
+            "LOCATION_HISTORY_MAX": "150",
+            "LOCATION_HISTORY_TRIM": "100",
+            "BACKWARD_RADIUS": "120",
+            "FORWARD_RADIUS": "1000",
+            "REROUTE_DISTANCE_MAX_THRESHOLD": "25",
+            "REROUTE_ROUTE_COMPARISON_THRESHOLD": "50",
+            "MIN_SPEED_FOR_REROUTE": "5",
+            "VALID_HEADING_THRESHOLD": "100",
+            "METRIC_COUNT_TO_EMIT": "300",
+            "ENABLE_ACCELEROMETER_DATA": "false"
+          }
+        },
+        "DestinationDetection": {
+          "name": "arrival_parity_wide_arriving_250",
+          "variables": {
+            "use_remaining_distance": "true",
+            "arriving_remaining_distance": "250",
+            "arrived_remaining_distance": "10",
+            "use_geofence": "true",
+            "geofence_radius": "250"
+          }
+        },
+        "LocSDKGeofenceMetricGate": {
+          "name": "off",
+          "variables": {
+            "enable": "false"
+          }
+        },
+        "LocationSDK_Geofences_GPSAccuracyScalingExperiment": {
+          "name": "C",
+          "variables": {
+            "locationAccuracyScaleFactor": "1.0",
+            "enableMaxOfToleranceAndAccuracy": "false"
+          }
+        },
+        "MMoT": {
+          "name": "off",
+          "variables": {
+            "isWalkerExperienceEnabled": "false",
+            "arrivalGeofenceInMeters": "250.00",
+            "arrivedThresholdInMeters": "10.00"
+          }
+        },
+        "DistinguishRoadAndPlaceNames": {
+          "name": "disabled",
+          "variables": {
+            "enableOnline": "false",
+            "enableOffline": "false",
+            "enableBanner": "false"
+          }
+        },
+        "GraduatedNavigation": {
+          "name": "onWithErrorMessaging",
+          "variables": {
+            "enableGraduatedNav": "true",
+            "graduatedNavigationPostNav": "true",
+            "useBearingTracking": "false",
+            "eligibleScopeList": "[11,12,13,14,15,16,17,18,19,20]",
+            "navigationSystemErrorHandlingEnabled": "true"
+          }
+        },
+        "SpeedLimitOverride": {
+          "name": "disabled",
+          "variables": {
+            "enable": "false",
+            "mode": "posted",
+            "fixed_two_wheeler": "0",
+            "fixed_four_wheeler": "0",
+            "adjustedSpeedLimits": "",
+            "adjustment": "0"
+          }
+        },
+        "Navigation": {
+          "name": "on",
+          "variables": {
+            "enable": "true"
+          }
+        },
+        "ULPWorkflowStateAwarenessGate": {
+          "name": "off",
+          "variables": {
+            "enable": "false"
+          }
+        },
+        "BuildingHighlight": {
+          "name": "off",
+          "variables": {
+            "enabled": "false",
+            "lowerRadiusThreshold": "50.0",
+            "upperRadiusThreshold": "200.0",
+            "tileDataPolygonLayerEnabled": "false",
+            "arrivalGeofenceTrigger": "false",
+            "highlightColor": "#348118",
+            "outlineColor": "#348118",
+            "tolerancePixels": "500",
+            "querySourceFeature": "true",
+            "buildingOutlineV2enabled": "false",
+            "lightModeFillColor": "#B9E8F7",
+            "lightModeStrokeColor": "#90C5D7",
+            "darkModeFillColor": "#077398",
+            "darkModeStrokeColor": "#90C5D7",
+            "strokeWidth": "2.0",
+            "lightModeAlpha": "0.5",
+            "darkModeAlpha": "0.4",
+            "usePolylineStroke": "false",
+            "renderOnLastHundredYardsEnabled": "false",
+            "renderOnNavBRIC": "false"
+          }
+        },
+        "EmergencyOfflineOptions": {
+          "name": "off",
+          "variables": {
+            "enableOfflineOnly": "false",
+            "enableOfflineThenOnline": "false"
+          }
+        },
+        "Location": {
+          "name": "postracker",
+          "variables": {
+            "navRequestTraceLength": "20",
+            "warmupPosTracker": "true",
+            "useProviderAsPrimaryNavSource": "false",
+            "backgroundFetchTimeoutMs": "300000"
+          }
+        },
+        "NavigationCameraValues": {
+          "name": "rabbitV2",
+          "variables": {
+            "topPaddingMultiplier": ".625",
+            "zoomOutMultiplier": "0.97",
+            "zoomInMultiplier": "1.03",
+            "defaultCameraTiltRouting": "45.0",
+            "defaultCameraZoomRouting": "16",
+            "speedToZoomMetersPerSecond": "17.5",
+            "minDistanceToZoomOutSpeed": "150.0",
+            "distanceToZoomInManeuver": "125.0",
+            "navigationZoomCap": "17.0",
+            "minZoomRouteOverview": "8.5",
+            "maxZoomRouteOverview": "16.0",
+            "minCameraTiltRouting": "30.0",
+            "maxCameraTiltRouting": "55.0",
+            "minCameraZoomRouting": "15.5",
+            "maxCameraZoomRouting": "16.48",
+            "routePaddingOverviewIgnoreBannerPadding": "false",
+            "routePaddingOverrideTopDp": "0.0",
+            "routePaddingOverrideRightDp": "75.0",
+            "routePaddingOverrideBottomDp": "0.0",
+            "routePaddingOverrideLeftDp": "75.0",
+            "routePaddingPreviewTopDp": "60.0",
+            "routePaddingPreviewRightDp": "75.0",
+            "routePaddingPreviewBottomDp": "60.0",
+            "routePaddingPreviewLeftDp": "75.0",
+            "minZoomFollowMe": "8.5",
+            "maxZoomFollowMe": "17.2",
+            "followMePaddingIgnoreBannerPadding": "false",
+            "followMeOverrideTopDp": "60.0",
+            "followMeOverrideRightDp": "75.0",
+            "followMeOverrideBottomDp": "30.0",
+            "followMeOverrideLeftDp": "75.0",
+            "trackingCenteredNorthUpGPSZoom": "16.5",
+            "trackingCenteredBearingGPSZoom": "16.5"
+          }
+        }
+      }
+    }
+  }
+}

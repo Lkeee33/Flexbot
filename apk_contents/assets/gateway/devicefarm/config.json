@@ -1,0 +1,451 @@
+[
+  {
+    "countries": [
+      "us",
+      "ca",
+      "mx",
+      "br",
+      "pr"
+    ],
+    "region": "na",
+    "endpoints": {
+      "P2P_TRANSPORT_REQUEST_SERVICE": "https://ptrs-na-master-extern.amazon.com",
+      "GEO_TRACE_SERVICE": "https://geotrace-na-master-extern.amazon.com",
+      "TRANSPORTER_ATTRIBUTES_SERVICE": "https://tas-preprod-na-extern.amazon.com",
+      "TRANS_COMMUNICATION_SERVICE": "https://transcommunication-na-master-extern.amazon.com",
+      "PROVIDER_CHAT_SERVICE": "https://gamma-na.provider-chat.last-mile.amazon.dev",
+      "OMW_DEVICE_COMMUNICATION_SERVICE": "https://odcs-na-master-extern.amazon.com",
+      "P2P_TRANSPORT_REQUEST_ASSIGNMENT_SERVICE": "https://ptras-na-master-extern.amazon.com",
+      "SECURE_PHOTO_STORAGE_SERVICE": "https://spss-na-gamma-extern.amazon.com",
+      "INVOICE_TRANSACTION_AGGREGATOR_SERVICE": "https://itas-extern-preprod-na.amazon.com",
+      "BELIZE_SERVICE": "https://belize.us-east-1.gamma.payment-experience.last-mile.amazon.dev",
+      "FRAT_SERVICE": "https://frat-na-external-gamma.amazon.com",
+      "BUSEY_SERVICE": "https://preview-flex-capacity-na.amazon.com",
+      "TRANSPORTER_ACCOUNT_MANAGEMENT_SERVICE": "https://logistics-platform-preprod.amazon.com/tams",
+      "OMW_SEQUENCE_SERVICE": "https://oss-na-master-extern.amazon.com",
+      "EXECUTION_EVENT_SERVICE": "https://omwees-na-master-extern.amazon.com",
+      "TRANSPORTER_SESSION_MANAGEMENT_SERVICE": "https://otsms-na-master-extern.amazon.com",
+      "MOBILE_APP_DISTRIBUTION_SERVICE": "https://switchyard-na-preprod.amazon.com",
+      "ACCESS_GATEWAY_SERVICE": " https://borealis-ags-preprod.amazon.com",
+      "DELIVERY_EXECUTION_GATEWAY": "https://rabbit-na-preprod.amazon.com",
+      "FLEX_TELEPHONY_AUDITING_SERVICE": "DUMMY",
+      "RABBIT_INSTRUCTION_SERVICE": "https://rabbitinstruction-na-preprod.amazon.com",
+      "RABBIT_MESSAGE_BROKER": "https://us-east-1.gamma.message-broker.last-mile.amazon.dev",
+      "SAFETY_DVIC_SERVICE": "https://gamma.na.dvds.last-mile.amazon.dev",
+      "SAFETY_ENFORCEMENT_CONFIG_SERVICE": "https://af7pm0uwe1.execute-api.us-east-1.amazonaws.com/Gamma/",
+      "CS_AUXILIUM_SERVICE": "https://auxilium-extern-preprod.amazon.com",
+      "ENFORCEMENT_AT_STOP_CONFIG_SERVICE": "https://gamma.iad.datastore.lmsafetyperpetua.last-mile.amazon.dev/",
+      "ENFORCEMENT_AT_STOP_CONFIG_SERVICE_V2": "https://gamma.na.breachdetection.lmsafetyperpetua.last-mile.amazon.dev/",
+      "PERPETUA_SAFETY_EVENTS_SERVICE":  "https://gamma.iad.ingestion.lmsafetyperpetua.last-mile.amazon.dev",
+      "FIRM_PROJECT": "https://amazon-na-test-reporting.xtract360.com",
+      "DSP_WORKFORCE_SERVICE":  "https://logistics-preprod.amazon.com",
+      "CITIBOX_SERVICE": "https://amazon.citibox.tech"
+    }
+  },
+  {
+    "countries": [
+      "us",
+      "mx"
+    ],
+    "region": "na",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-extern-preprod.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://www.amazon.com"
+    }
+  },
+  {
+    "countries": [
+      "us"
+    ],
+    "region": "na",
+    "endpoints": {
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.com",
+      "PRIVACY_NOTICE": "https://logistics.amazon.com/delivery-associates/marketing/nagroundtransportation/us/"
+    }
+  },
+  {
+    "countries": [
+      "ca"
+    ],
+    "region": "na",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-extern-preprod.amazon.ca",
+      "RETAIL_WEBSITE_SERVICE": "https://ca-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.ca",
+      "PRIVACY_NOTICE": "https://relay.amazon.ca/notice/gtpn"
+    }
+  },
+  {
+    "countries": [
+      "mx"
+    ],
+    "region": "na",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-extern-preprod.amazon.com.mx",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.com.mx",
+      "PRIVACY_NOTICE": "https://flex.amazon.com.mx/privacy-appstore"
+    }
+  },
+  {
+    "countries": [
+      "br"
+    ],
+    "region": "na",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-extern-preprod.amazon.com.br",
+      "RETAIL_WEBSITE_SERVICE": "https://br-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.com.br",
+      "PRIVACY_NOTICE": "https://logistics.amazon.com/delivery-associates/marketing/nagroundtransportation/br"
+    }
+  },
+  {
+    "countries": [
+      "pr"
+    ],
+    "region": "na",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-pr-preprod.aka.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://www.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.com",
+      "CS_AUXILIUM_SERVICE": "https://auxilium-extern-preprod-pr.amazon.com",
+      "PRIVACY_NOTICE": "https://logistics.amazon.com/delivery-associates/marketing/nagroundtransportation/pr",
+      "DSP_WORKFORCE_SERVICE": "https://logistics-pr-preprod.aka.amazon.com",
+      "LMTC_WEBVIEW_SERVICE": "https://www.amazon.com"
+    }
+  },
+  {
+    "countries": [
+      "gb",
+      "ie",
+      "in",
+      "ae",
+      "fr",
+      "it",
+      "de",
+      "at",
+      "es",
+      "sa",
+      "eg",
+      "nl",
+      "be",
+      "tr",
+      "pt",
+      "za"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "P2P_TRANSPORT_REQUEST_SERVICE": "https://ptrs-eu-master-extern.amazon.com",
+      "GEO_TRACE_SERVICE": "https://geotrace-eu-master-extern.amazon.com",
+      "TRANSPORTER_ATTRIBUTES_SERVICE": "https://tas-preprod-uk-extern.amazon.com",
+      "TRANS_COMMUNICATION_SERVICE": "https://transcommunication-eu-master-extern.amazon.com",
+      "PROVIDER_CHAT_SERVICE": "https://gamma-eu.provider-chat.last-mile.amazon.dev",
+      "OMW_DEVICE_COMMUNICATION_SERVICE": "https://odcs-eu-master-extern.amazon.com",
+      "P2P_TRANSPORT_REQUEST_ASSIGNMENT_SERVICE": "https://ptras-eu-master-extern.amazon.com",
+      "SECURE_PHOTO_STORAGE_SERVICE": "DUMMY",
+      "INVOICE_TRANSACTION_AGGREGATOR_SERVICE": "https://itas-extern-preprod-eu.amazon.com",
+      "BELIZE_SERVICE": "https://belize.eu-south-2.gamma.payment-experience.last-mile.amazon.dev",
+      "FRAT_SERVICE": "https://frat-eu-external-gamma.amazon.com",
+      "BUSEY_SERVICE": "https://preview-flex-capacity-eu.amazon.com",
+      "TRANSPORTER_ACCOUNT_MANAGEMENT_SERVICE": "https://logistics-platform-preprod-uk.amazon.com/tams",
+      "OMW_SEQUENCE_SERVICE": "https://oss-eu-master-extern.amazon.com",
+      "EXECUTION_EVENT_SERVICE": "https://omwees-eu-master-extern.amazon.com",
+      "TRANSPORTER_SESSION_MANAGEMENT_SERVICE": "https://otsms-eu-master-extern.amazon.com",
+      "MOBILE_APP_DISTRIBUTION_SERVICE": "https://switchyard-eu-preprod.amazon.com",
+      "ACCESS_GATEWAY_SERVICE": "DUMMY",
+      "KEY_GATEWAY_SERVICE": "DUMMY",
+      "DELIVERY_EXECUTION_GATEWAY": "https://rabbit-eu-preprod.amazon.com",
+      "FLEX_TELEPHONY_AUDITING_SERVICE": "DUMMY",
+      "RABBIT_INSTRUCTION_SERVICE": "https://rabbitinstruction-eu-preprod.amazon.com",
+      "RABBIT_MESSAGE_BROKER": "https://eu-west-1.gamma.message-broker.last-mile.amazon.dev",
+      "BOTTLE_REFUNDS_INITIATOR": "https://gamma.eu-west-1.refunds-initiation.last-mile.amazon.dev",
+      "SAFETY_DVIC_SERVICE": "https://gamma.eu.dvds.last-mile.amazon.dev",
+      "SAFETY_ENFORCEMENT_CONFIG_SERVICE": "https://80a77znmc8.execute-api.eu-west-1.amazonaws.com/Gamma/",
+      "CS_AUXILIUM_SERVICE": "https://auxilium-eu-preprod.dub.xcorp.amazon.com",
+      "ENFORCEMENT_AT_STOP_CONFIG_SERVICE": "DUMMY",
+      "ENFORCEMENT_AT_STOP_CONFIG_SERVICE_V2": "DUMMY",
+      "PERPETUA_SAFETY_EVENTS_SERVICE":  "DUMMY",
+      "PRIVACY_NOTICE": "https://relay.amazon.co.uk/notices/gtpn",
+      "FIRM_PROJECT": "https://amazon-eu-test-reporting.xtract360.com",
+      "DSP_WORKFORCE_SERVICE": "https://logistics-co-uk-preprod.amazon.com",
+      "CITIBOX_SERVICE": "https://amazon.citibox.tech"
+    }
+  },
+  {
+    "countries": [
+      "gb",
+      "fr",
+      "it"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-co-uk-preprod.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://uk-pre-prod.amazon.com"
+    }
+  },
+  {
+    "countries": [
+      "gb"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.co.uk",
+      "PRIVACY_NOTICE": "https://relay.amazon.co.uk/notices/gtpn"
+    }
+  },
+  {
+    "countries": [
+      "fr"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.fr",
+      "PRIVACY_NOTICE": "https://relay.amazon.fr/notices/gtpn"
+    }
+  },
+  {
+    "countries": [
+      "it"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.it",
+      "PRIVACY_NOTICE": "https://relay.amazon.it/notices/gtpn"
+    }
+  },
+  {
+    "countries": [
+      "es"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-es-preprod-dub.dub.proxy.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://es-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.es",
+      "PRIVACY_NOTICE": "https://logistics.amazon.es/marketing/ground-transportation-privacy-notice"
+    }
+  },
+  {
+    "countries": [
+      "nl"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-nl-preprod.dub.xcorp.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://nl-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.nl"
+    }
+  },
+  {
+    "countries": [
+      "de"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-preprod-de-dub.dub.proxy.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://de-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.de",
+      "PRIVACY_NOTICE": "https://relay.amazon.de/notices/gtpn"
+    }
+  },
+  {
+    "countries": [
+      "at"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://at-logistics-de-preprod.dub.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://de-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.de"
+    }
+  },
+  {
+    "countries": [
+      "in"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-extern-preprod.amazon.in",
+      "RETAIL_WEBSITE_SERVICE": "https://in-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.in",
+      "PRIVACY_NOTICE": "https://logistics.amazon.com/delivery-associates/marketing/nagroundtransportation/in/"
+    }
+  },
+  {
+    "countries": [
+      "ae"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-co-ae-preprod-dub.dub.proxy.amazon.com", /* TODO P30836353: Validate once SIM is resolved */
+      "RETAIL_WEBSITE_SERVICE": "https://ae-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.ae",
+      "PRIVACY_NOTICE": "https://logistics.amazon.com/delivery-associates/marketing/nagroundtransportation/ae"
+    }
+  },
+  {
+    "countries": [
+      "sa"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-sa-preprod.dub.xcorp.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://sa-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.sa",
+      "PRIVACY_NOTICE": "https://logistics.amazon.com/delivery-associates/marketing/nagroundtransportation/ksa"
+    }
+  },
+  {
+    "countries": [
+      "eg"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-eg-preprod.dub.xcorp.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://eg-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.eg",
+      "PRIVACY_NOTICE": "https://logistics.amazon.com/delivery-associates/marketing/nagroundtransportation/eg"
+    }
+  },
+  {
+    "countries": [
+      "ie"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://ie-logistics-co-uk-preprod.dub.xcorp.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://uk-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.co.uk"
+    }
+  },
+  {
+    "countries": [
+      "be"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://be-logistics-fr-preprod.dub.xcorp.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://fr-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.fr"
+    }
+  },
+  {
+    "countries": [
+      "tr"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-tr-preprod.dub.xcorp.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://tr-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.tr"
+    }
+  },
+  {
+    "countries": [
+      "pt"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-pt-preprod.dub.xcorp.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://pt-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.pt",
+      "CS_AUXILIUM_SERVICE": "https://auxilium-extern-preprod-pt.amazon.es",
+      "DSP_WORKFORCE_SERVICE": "https://logistics-pt-preprod.dub.xcorp.amazon.com",
+      "LMTC_WEBVIEW_SERVICE": "https://www.amazon.pt",
+      "PRIVACY_NOTICE": "https://logistics.amazon.com/delivery-associates/marketing/nagroundtransportation/pt/"
+    }
+  },
+  {
+    "countries": [
+      "za"
+    ],
+    "region": "eu",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-co-za-preprod.aka.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://za-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.co.za",
+      "CS_AUXILIUM_SERVICE": "https://auxilium-extern-preprod.amazon.co.za",
+      "DSP_WORKFORCE_SERVICE": "https://logistics-co-za-preprod.aka.amazon.com",
+      "LMTC_WEBVIEW_SERVICE": "https://www.amazon.co.za",
+      "PRIVACY_NOTICE": "https://logistics.amazon.com/delivery-associates/marketing/nagroundtransportation/za/"
+    }
+  },
+  {
+    "countries": [
+      "jp",
+      "sg",
+      "au"
+    ],
+    "region": "fe",
+    "endpoints": {
+      "P2P_TRANSPORT_REQUEST_SERVICE": "https://ptrs-jp-master-extern.amazon.com",
+      "GEO_TRACE_SERVICE": "https://geotrace-jp-master-extern.amazon.com",
+      "TRANSPORTER_ATTRIBUTES_SERVICE": "https://tas-preprod-jp-extern.amazon.com",
+      "TRANS_COMMUNICATION_SERVICE": "https://transcommunication-jp-master-extern.amazon.com",
+      "PROVIDER_CHAT_SERVICE": "https://gamma-fe.provider-chat.last-mile.amazon.dev",
+      "OMW_DEVICE_COMMUNICATION_SERVICE": "https://odcs-jp-master-extern.amazon.com",
+      "P2P_TRANSPORT_REQUEST_ASSIGNMENT_SERVICE": "https://ptras-jp-master-extern.amazon.com",
+      "SECURE_PHOTO_STORAGE_SERVICE": "DUMMY",
+      "INVOICE_TRANSACTION_AGGREGATOR_SERVICE": "https://itas-extern-jp-preprod-pdx.amazon.com",
+      "BELIZE_SERVICE": "https://belize.us-west-2.gamma.payment-experience.last-mile.amazon.dev",
+      "FRAT_SERVICE": "https://switchyard-fe-preprod.amazon.com",
+      "BUSEY_SERVICE": "https://preview-flex-capacity-jp.amazon.com",
+      "TRANSPORTER_ACCOUNT_MANAGEMENT_SERVICE": "https://logistics-platform-co-jp-preprod.pdx.xcorp.amazon.com/tams",
+      "OMW_SEQUENCE_SERVICE": "https://oss-jp-master-extern.amazon.com",
+      "EXECUTION_EVENT_SERVICE": "https://omwees-jp-master-extern.amazon.com",
+      "TRANSPORTER_SESSION_MANAGEMENT_SERVICE": "https://otsms-jp-master-extern.amazon.com",
+      "MOBILE_APP_DISTRIBUTION_SERVICE": "https://switchyard-fe-preprod.amazon.com",
+      "ACCESS_GATEWAY_SERVICE": "https://borealis-ags-rabbitqa-fe.amazon.com",
+      "KEY_GATEWAY_SERVICE": "DUMMY",
+      "DELIVERY_EXECUTION_GATEWAY": "https://rabbit-fe-preprod.amazon.com",
+      "FLEX_TELEPHONY_AUDITING_SERVICE": "DUMMY",
+      "RABBIT_INSTRUCTION_SERVICE": "https://rabbitinstruction-fe-preprod.amazon.com",
+      "RABBIT_MESSAGE_BROKER": "https://us-west-2.gamma.message-broker.last-mile.amazon.dev",
+      "SAFETY_DVIC_SERVICE": "https://gamma.fe.dvds.last-mile.amazon.dev",
+      "SAFETY_ENFORCEMENT_CONFIG_SERVICE": "https://sjwlkb03k7.execute-api.us-west-2.amazonaws.com/Gamma/",
+      "CS_AUXILIUM_SERVICE": "DUMMY",
+      "ENFORCEMENT_AT_STOP_CONFIG_SERVICE": "DUMMY",
+      "ENFORCEMENT_AT_STOP_CONFIG_SERVICE_V2": "DUMMY",
+      "PERPETUA_SAFETY_EVENTS_SERVICE":  "DUMMY",
+      "PRIVACY_NOTICE": "https://flex.amazon.com/privacy-appstore",
+      "FIRM_PROJECT": "https://amazon-fe-test-reporting.xtract360.com",
+      "DSP_WORKFORCE_SERVICE": "https://logistics-jp-preprod-pdx.pdx.proxy.amazon.com",
+      "CITIBOX_SERVICE": "https://amazon.citibox.tech"
+    }
+  },
+  {
+    "countries": [
+      "sg"
+    ],
+    "region": "fe",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-extern-preprod.amazon.com.sg",
+      "RETAIL_WEBSITE_SERVICE": "https://sg-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.sg",
+      "PRIVACY_NOTICE": "https://flex.amazon.com.sg/privacy-appstore"
+    }
+  },
+  {
+    "countries": [
+      "jp"
+    ],
+    "region": "fe",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-jp-preprod-pdx.pdx.proxy.amazon.com",
+      "RETAIL_WEBSITE_SERVICE": "https://jp-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.co.jp",
+      "PRIVACY_NOTICE": "https://flex.amazon.co.jp/privacy-appstore"
+    }
+  },
+  {
+    "countries": [
+      "au"
+    ],
+    "region": "fe",
+    "endpoints": {
+      "FLEX_PORTAL_ONBOARDING_SERVICE": "https://logistics-extern-preprod.amazon.com.au",
+      "RETAIL_WEBSITE_SERVICE": "https://au-pre-prod.amazon.com",
+      "RABBIT_HUDDLE_SERVICE": "https://www.amazon.com.au",
+      "PRIVACY_NOTICE": "https://relay.amazon.au/notices/gtpn"
+    }
+  }
+]

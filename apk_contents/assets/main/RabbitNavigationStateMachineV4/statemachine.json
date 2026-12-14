@@ -1,0 +1,302 @@
+{
+  "Comment": "State machine to navigate user to stop location. TODO: https://issues.amazon.com/issues/MILANO-249. Add wrapper state machine to handle No Navigation and follow-me modes post JEDI",
+  "Version": "1.0",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Comment": "Check if we are returning from help menu",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "QueryInProgressModels"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+              {
+                  "Variable": "$.helpMenuOutput.restartType",
+                  "StringEquals": "WRITE_FULFILLMENT_UPDATES"
+              },
+              {
+                  "Variable": "$.helpMenuOutput.restartType",
+                  "StringEquals": "PACKAGE_UPDATE"
+              }
+          ],
+          "Next": "SetExceptionFulfillments"
+        },
+        {
+          "Or": [
+              {
+                  "Variable": "$.helpMenuOutput.restartType",
+                  "StringEquals": "ADDED_ACCESS_CODES"
+              },
+              {
+                  "Variable": "$.helpMenuOutput.restartType",
+                  "StringEquals": "ADDED_BUSINESS_HOURS"
+              }
+          ],
+          "Next": "EvaluateStopExecutionStatus"
+        }
+      ],
+      "Default": "QueryInProgressModels"
+    },
+    "QueryInProgressModels": {
+      "Type": "Pass",
+      "Comment": "Pull in progress models from the database so we have the most up to date info",
+      "Parameters": {
+        "result.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)"
+      },
+      "ResultPath": "$.inProgressModels",
+      "Next": "FetchHelpOptions"
+    },
+    "FetchHelpOptions": {
+      "Type": "Task",
+      "Comment": "Run a state machine to determine which use case specific help options should be shown",
+      "Parameters": {
+        "stateMachineName": "FetchHelpOptionsStateMachine",
+        "stateMachineInput": {
+          "fulfillments.$": "$.inProgressModels.result.fulfillments",
+          "substops.$": "$.inProgressModels.result.substops",
+          "workflowConstructs.$": "$.inProgressModels.result.workflowConstructs"
+        },
+        "launchInBackground": true
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Comment": "TODO: https://issues.amazon.com/issues/RABBIT-14752. Remove this from state-machine once platform team supports resource access",
+      "Parameters": {
+        "stringResNames": [
+          "selectReasonLockerIssue",
+          "selectReasonAccessProblem",
+          "returnItemsMissingTitle",
+          "returnItemsDamagedTitle",
+          "returnItemsNotWantedTitle",
+          "selectReasonShipmentNotReady",
+          "selectReasonAddressNotFound",
+          "selectReasonAccessCodeIssue",
+          "selectReasonNoSecureLocation",
+          "selectReasonBadWeather",
+          "selectReasonTooLate",
+          "selectReasonMerchantUnavailable",
+          "helpMenuIsGpsNotWorking"
+        ]
+      },
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "ResultPath": "$.localizedStrings",
+      "Next": "DetermineDestinationType"
+    },
+    "SetExceptionFulfillments": {
+      "Type": "Pass",
+      "InputPath": "$.helpMenuOutput.updatedFulfillments",
+      "ResultPath": "$.exceptionFulfillments",
+      "Next": "ConsolidateAndSaveUpdates"
+    },
+    "ConsolidateAndSaveUpdates": {
+      "Comment": "Consolidate fulfillments statuses and save updates to db",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName.$": "$.consolidateAndSaveUpdatesStateMachine",
+        "stateMachineInput": {
+          "fulfillmentIds.$": "$.models.fulfillments[*].id",
+          "fulfillmentUpdatesMap.$": "$.exceptionFulfillments"
+        },
+        "launchInBackground": true
+      },
+      "ResultPath": "$.consolidateAndSaveUpdatesResult",
+      "Next": "UpdatedInMemoryFulfillments"
+    },
+    "UpdatedInMemoryFulfillments": {
+      "Type": "Pass",
+      "InputPath": "$.consolidateAndSaveUpdatesResult.fulfillments",
+      "ResultPath": "$.models.fulfillments",
+      "Next": "EvaluateStopExecutionStatus"
+    },
+    "EvaluateStopExecutionStatus": {
+      "Comment": "Evaluate status of the stop",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName.$": "$.stopStatusEvaluator",
+        "stateMachineInput.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.models)",
+        "launchInBackground": true
+      },
+      "ResultPath": "$.stopExecutionStatusResult",
+      "Next": "CheckStopStatus"
+    },
+    "CheckStopStatus": {
+      "Comment": "Check if stop has pending work",
+      "Type": "Choice",
+      "InputPath": "$.stopExecutionStatusResult",
+      "Choices": [
+        {
+          "Not": {
+            "Variable": "$.status",
+            "StringEquals": "EXECUTABLE"
+          },
+          "Next": "ExitWithError"
+        }
+      ],
+      "Default": "DetermineDestinationType"
+    },
+    "DetermineDestinationType": {
+      "Comment": "Determine the destination type of the stop",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionDestinationTypeStateMachine",
+        "stateMachineInput": {
+          "metadata.$": "$.metadata",
+          "models.$": "$.models"
+        },
+        "launchInBackground": true
+      },
+      "ResultPath": "$.destinationTypeResult",
+      "Next": "FetchPendingFulfillments"
+    },
+    "FetchPendingFulfillments": {
+      "Type": "Pass",
+      "Comment": "Fetch pending fulfillments from datastore",
+      "ResultPath": "$.pendingFulfillments",
+      "Parameters": {
+        "result.$": "Rabbit.Task('rabbit:onroad:ItineraryRecordSetFormatter', $$.extension.datastore.GetPendingFulfillments)"
+      },
+      "Next": "FetchStopDataForPendingFulfillments"
+    },
+    "FetchStopDataForPendingFulfillments": {
+      "Type": "Pass",
+      "Comment": "Fetch stop data for available fulfillments from datastore",
+      "ResultPath": "$.stopData",
+      "Parameters": {
+          "result.$": "Rabbit.Task('rabbit:onroad:ItineraryRecordSetFormatter', $$.extension.datastore.GetStopDataForPendingFulfillments)"
+      },
+      "Next": "FetchAddressDataForPendingFulfillments"
+    },
+    "FetchAddressDataForPendingFulfillments": {
+      "Type": "Pass",
+      "Comment": "Fetch address data for available fulfillments from datastore",
+      "ResultPath": "$.addressData",
+      "Parameters": {
+          "result.$": "Rabbit.Task('rabbit:onroad:ItineraryRecordSetFormatter', $$.extension.datastore.GetAddressDataForPendingFulfillments)"
+      },
+      "Next": "ExecutePendingWaypointMetadataTask"
+    },
+    "ExecutePendingWaypointMetadataTask": {
+        "Type": "Pass",
+        "Comment": "Execute new task to get waypoint metadata from TR datastore",
+        "Parameters": {
+            "result.$": "Rabbit.Task('rabbit:onroad:GetPendingWaypointMetadataTask', $.models.stop.id)"
+        },
+        "ResultPath": "$.waypointMetadata",
+        "Next": "CreatePendingStopMetadataContract"
+    },
+    "CreatePendingStopMetadataContract": {
+      "Type": "Pass",
+      "Comment": "Create pending stop metadata contract from provided fulfillment data",
+      "Parameters": {
+          "stops.$": "$.stopData.result.stops",
+          "addresses.$": "$.addressData.result.addresses",
+          "workflowConstructs.$": "$.stopData.result.workflowConstructs",
+          "substops.$": "$.stopData.result.substops",
+          "waypointMetadata.$": "$.waypointMetadata.result"
+      },
+      "ResultPath": "$.pendingStopMetadataInput",
+      "Next": "ExecutePendingStopMetadataTask"
+    },
+    "ExecutePendingStopMetadataTask": {
+      "Type": "Pass",
+      "Comment": "Execute the PendingStopMetadataTask using Rabbit.Task intrinsic",
+      "Parameters": {
+          "result.$": "Rabbit.Task('rabbit:onroad:PendingStopMetadataTask', $.pendingStopMetadataInput)"
+      },
+      "ResultPath": "$.pendingStopMetadata",
+      "Next": "RoutePreviewAndTurnByTurn"
+    },
+    "RoutePreviewAndTurnByTurn": {
+      "Comment": "Combined state for showing Route preview and Turn-by-turn navigation. TODO:MILANO-181. Due to MapsEngine limitation, we need to combine these two states as opposed to the way we defined in the design doc. Follow-up with Platform team and come-up with a solution",
+      "Type": "Task",
+      "Resource": "rabbit:onroad:NavigateToLocation",
+      "Parameters": {
+        "pendingStops.$": "$.stopData.result.stops",
+        "pendingAddresses.$": "$.addressData.result.addresses",
+        "stopBundle.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllDataForStop)",
+        "destinationType.$": "$.destinationTypeResult.destinationType",
+        "areStopsSkipped.$": "$.areStopsSkipped",
+        "gpsNotWorkingHelpOptionConfig": {
+          "priority": 1,
+          "title.$": "$.localizedStrings.helpMenuIsGpsNotWorking"
+        },
+        "pendingStopMetadata.$": "$.pendingStopMetadata.result"
+      },
+      "ResultPath": "$.routePreviewAndTurnByTurnResult",
+      "Next": "SendArriveAtStopEvent"
+    },
+    "SendArriveAtStopEvent": {
+      "Comment": "Send arrive at stop ees event",
+      "Type": "Task",
+      "Resource": "rabbit:onroad:SendEESeventTask",
+      "Parameters": {
+        "type": "SEQUENCING",
+        "eventName": "STOP_ARRIVE",
+        "payLoad": {
+          "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.stop.id)",
+          "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.stop.addressId)",
+          "fulfillmentIds.$": "$.models.fulfillments[*].id",
+          "dependencyMap": {},
+          "locationOverrideUsed.$": "$.routePreviewAndTurnByTurnResult.tbtSkipped",
+          "sequenceId.$": "$.metadata.sequenceId",
+          "trIds.$": "$.models.fulfillments[*].dependencies[?(@.type == 'TRANSPORT_REQUEST')].id"
+        }
+      },
+      "ResultPath": "$.sendArriveAtStopEventResult",
+      "Next": "DetermineCompletionStatus"
+    },
+    "DetermineCompletionStatus": {
+      "Comment": "Determine status based on exception fulfillments",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.exceptionFulfillments",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.exceptionFulfillments.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "ExitWithError"
+        }
+      ],
+      "Default": "ExitWithoutError"
+    },
+    "ExitWithError": {
+      "Comment": "Pass state to exit with error",
+      "Type": "Pass",
+      "Parameters": {
+        "status": "COMPLETED_WITH_EXCEPTIONS"
+      },
+      "End": true
+    },
+    "ExitWithoutError": {
+      "Comment": "Pass state to exit without error",
+      "Type": "Pass",
+      "Parameters": {
+        "status": "COMPLETED_WITHOUT_EXCEPTIONS"
+      },
+      "End": true
+    }
+  }
+}

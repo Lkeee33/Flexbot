@@ -1,0 +1,151 @@
+# Represents a specific remote configuration treatment
+Treatment = interface +o +j {
+    # The name of the treatment
+    name(): string;
+
+    # The variables associated with the treatment
+    variables(): map<string, string>;
+
+    # Gets a boolean variable's value:
+    # @note also returns the defaultValue if value is not a valid boolean
+    getValueAsBool(key: string, defaultValue: bool): bool;
+
+    # Gets an int variable's value:
+    # @note also returns the defaultValue if value is not a valid integer
+    getValueAsInt(key: string, defaultValue: i32): i32;
+
+    # Gets a long variable's value:
+    # @note also returns the defaultValue if value is not a valid long
+    getValueAsLong(key: string, defaultValue: i64): i64;
+
+    # Gets a float variable's value:
+    # @note also returns the defaultValue if value is not a valid float
+    getValueAsFloat(key: string, defaultValue: f32): f32;
+
+    # Gets a double variable's value:
+    # @note also returns the defaultValue if value is not a valid double
+    getValueAsDouble(key: string, defaultValue: f64): f64;
+
+    # Gets a string variable's value:
+    getValueAsString(key: string, defaultValue: string): string;
+}
+
+# Observer for NavConfigManager events
+NavConfigManagerObserver = interface {
+    # Called when the NavConfigManager's remote configuration has been updated
+    onConfigurationUpdated();
+}
+
+# Interface with the platform-layer ConfigManager
+NavConfigManager = interface +o +j {
+    # Obtain the given treatment from the config
+    # @param name The name of the treatment
+    getTreatment(name: string): Treatment;
+
+    # Subscribes the given observer to config manager updates
+    # @param observer The observer to subscribe
+    # @return true if the observer was added, false if a duplicate
+    addObserver(observer: NavConfigManagerObserver): bool;
+
+    # Unsubscribes the given observer from config manager updates
+    # @param observer The observer to unsubscribe
+    # @return true if the observer was removed, false if not present
+    removeObserver(observer: NavConfigManagerObserver): bool;
+
+    # Gets a string data value from the config
+    # @param key The name of the config value
+    # @param defaultValue The default value to use
+    # @return The value if found, or defaultValue if not found
+    getDataValue(key: string, defaultValue: string): string;
+
+    # Gets a boolean data value from the config
+    # @param key The name of the config value
+    # @param defaultValue The default value to use
+    # @return The value if found, or defaultValue if not found or unable to convert to the desired type
+    getDataValueAsBool(key: string, defaultValue: bool): bool;
+
+    # Gets a 32 bit integer data value from the config
+    # @param key The name of the config value
+    # @param defaultValue The default value to use
+    # @return The value if found, or defaultValue if not found or unable to convert to the desired type
+    getDataValueAsInt(key: string, defaultValue: i32): i32;
+
+    # Gets a 64 bit integer data value from the config
+    # @param key The name of the config value
+    # @param defaultValue The default value to use
+    # @return The value if found, or defaultValue if not found or unable to convert to the desired type
+    getDataValueAsLong(key: string, defaultValue: i64): i64;
+
+    # Gets a floating point data value from the config
+    # @param key The name of the config value
+    # @param defaultValue The default value to use
+    # @return The value if found, or defaultValue if not found or unable to convert to the desired type
+    getDataValueAsFloat(key: string, defaultValue: f32): f32;
+
+    # Gets a double precision data value from the config
+    # @param key The name of the config value
+    # @param defaultValue The default value to use
+    # @return The value if found, or defaultValue if not found or unable to convert to the desired type
+    getDataValueAsDouble(key: string, defaultValue: f64): f64;
+}
+
+# Interface implemented on MAJIX client package to pass in the featureTreatment value for the provided featureFlag
+FeatureTreatmentProvider = interface +o +j {
+    # Gets the treatment enabled for the given featureFlag value
+    # @param featureFlag The name of the feature flag
+    # @return The value of treatment(C,T1,T2,T3) enabled for the featureFlag
+    getFeatureTreatment(featureFlag: string): string;
+
+    # Checks if the provided featureTreatment is enabled for the featureFlag value
+    # @param featureFlag The name of the feature flag
+    # @param featureTreatment The value of treatment(C,T1,T2,T3) enabled for the featureFlag
+    # @return true if provided featureTreatment is enabled for the featureFlag value else false
+    isFeatureTreatmentEnabled(featureFlag: string, featureTreatment: string): bool;
+}
+
+# A remote configuration interface that is to be implemented by the client to provide the
+# functionality of retrieving feature flags and data values from a backend remote configuration
+# service.
+MapsRemoteConfigProvider = interface +o +j {
+    # Method to check if a feature is enabled according to the remote config
+    #
+    # @param mapsRemoteFeature the name of the configuration to search for.
+    # @return true if feature enabled, false if feature disabled or not present in remote config
+    isFeatureEnabled(mapsRemoteFeature: string): bool;
+
+    # Retrieve specific data value as a String
+    #
+    # @param mapsRemoteFeature the name of the configuration to search for.
+    # @return the value if found, or default if not
+    getDataValueString(mapsRemoteFeature: string, defaultValue: string): string;
+
+    # Retrieve specific data value as a Double
+    #
+    # @param mapsRemoteFeature the name of the configuration to search for.
+    # @return the value if found, or default if not
+    getDataValueAsDouble(mapsRemoteFeature: string, defaultValue: f64): f64;
+
+    # Retrieve specific data value as a Boolean
+    #
+    # @param mapsRemoteFeature the name of the configuration to search for.
+    # @return the value if found, or default if not
+    getDataValueAsBoolean(mapsRemoteFeature: string, defaultValue: bool): bool;
+
+    # Retrieve specific data value as an integer
+    #
+    # @param mapsRemoteFeature the name of the configuration to search for.
+    # @return the value if found, or default if not
+    getDataValueAsInt(mapsRemoteFeature: string, defaultValue: i32): i32;
+
+    # Retrieve specific data value as a long integer
+    #
+    # @param mapsRemoteFeature the name of the configuration to search for.
+    # @return the value if found, or default if not
+    getDataValueAsLong(mapsRemoteFeature: string, defaultValue: i64): i64;
+
+    # Retrieve specific data value as a floating point
+    #
+    # @param mapsRemoteFeature the name of the configuration to search for. 
+    # @return the value if found, or default if not
+    getDataValueAsFloat(mapsRemoteFeature: string, defaultValue: f32): f32;
+}

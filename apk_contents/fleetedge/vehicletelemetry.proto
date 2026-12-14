@@ -1,0 +1,151 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.fleetedge;
+
+// This file should be the same as https://tiny.amazon.com/27w8xy0m
+enum SpeedUnit {
+  MPH = 0;
+  KPH = 1;
+  MPS = 2;
+}
+
+message ClientMessage {
+  oneof message_type {
+    PairingRequest pairing = 1;
+    TimestampRequest timestamp_request = 2;
+    GNSSRequest gnss_request = 3;
+  }
+}
+
+message FleetEdgeMessage {
+  oneof message_type {
+    VehicleVIN vin = 1;
+    VehicleSpeed vehicle_speed = 2;
+    GearPosition gear_position = 3;
+    EmergencyBrake emergency_brake = 4;
+    IgnitionStatus ignition_status = 5;
+    PairingResponse pairing = 6;
+    DoorStatus door_status = 9;
+    SeatBeltStatus seat_belt_status = 10;
+    TimestampResponse timestamp_response = 11;
+    GNSSResponse gnss_response = 12;
+  }
+  int64 signal_sent_timestamp = 7;
+  int64 signal_generation_timestamp = 8;
+}
+
+message PairingRequest {
+  string secret = 1;
+}
+
+message PairingResponse {
+  enum PairingStatus {
+    SUCCESS = 0;
+    FAILURE = 1;
+    TIMEOUT = 2;
+  }
+  PairingStatus pairing_status = 1;
+}
+
+message VehicleVIN {
+  string vin = 1;
+}
+
+message VehicleSpeed {
+  double speed = 1;
+  SpeedUnit unit = 2;
+}
+
+message GearPosition {
+  enum GearState {
+    GEAR_UNKNOWN = 0;
+    PARK = 1;
+    REVERSE = 2;
+    NEUTRAL = 3;
+    DRIVE = 4;
+  }
+  GearState gear_state = 1;
+}
+
+message DoorStatus {
+  enum State {
+    STATE_UNKNOWN = 0;
+    CLOSED = 1;
+    OPEN = 2;
+    STATE_NOT_AVAILABLE = 3;
+  }
+  enum Door {
+    DOOR_UNKNOWN = 0;
+    SLIDING = 1;
+  }
+  State state = 1;
+  Door door = 2;
+}
+
+message SeatBeltStatus {
+  enum State {
+    STATE_UNKNOWN = 0;
+    CONNECTED = 1;
+    DISCONNECTED = 2;
+    STATE_NOT_AVAILABLE = 3;
+  }
+  enum Seat {
+    SEAT_UNKNOWN = 0;
+    FRONT_LEFT = 1;
+    FRONT_RIGHT = 2;
+  }
+  State state = 1;
+  Seat seat = 2;
+}
+
+message EmergencyBrake {
+  enum BrakeState {
+    BRAKE_UNKNOWN = 0;
+    BRAKE_ENGAGED = 1;
+    BRAKE_DISENGAGED = 2;
+  }
+  BrakeState engage_state = 1;
+}
+
+message IgnitionStatus {
+  enum IgnitionState {
+    IGNITION_UNKNOWN = 0;
+    IGNITION_ON = 1;
+    IGNITION_OFF = 2;
+  }
+  IgnitionState ignition_state = 1;
+}
+
+message TimestampRequest {
+  enum TimestampRequestValue {
+    TIMESTAMP_NOW = 0;
+  }
+  TimestampRequestValue timestamp_request_value = 1;
+}
+
+message TimestampResponse {
+  int64 timestamp_response = 1;
+}
+
+message GNSSRequest {
+    int64 timestamp = 1;
+}
+
+message GNSSResponse {
+    string fix_type = 1;
+    uint32 num_sv = 2;
+    float h_acc = 3;
+    float v_acc = 4;
+    double latitude = 5;
+    double longtitude = 6;
+    double height = 7;
+    double vel_n = 8;
+    double vel_e = 9;
+    double vel_d = 10;
+    double g_speed = 11;
+    string head_source = 12;
+    double head_veh = 13;
+    double roll = 14;
+    double pitch = 15;
+    double yaw = 16;
+}

@@ -1,0 +1,419 @@
+{
+  "Comment": "This state machine handles the workflow for returning Local Rush Retail packages back to the store.",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "ScanReturnedPackages"
+        }
+      ],
+      "Default": "InitializeFlags"
+    },
+    "GetSReConValue": {
+      "Type": "Pass",
+      "Comment": "Get localRushRetailRTSImprovements SReCon value. Note: this state is skipped after WebLab cleanup [DREXEX-16244]",
+      "Parameters": {
+        "value.$": "Rabbit.Task('rabbit:common:GetSReConValueTask', States.StringToJson('{\"srecon\":\"LOCAL_RUSH_RETAIL_RTS_IMPROVEMENTS\"}'))"
+      },
+      "ResultPath": "$.srecon",
+      "Next": "GetWeblabTreatment"
+    },
+    "GetWeblabTreatment": {
+      "Type": "Pass",
+      "Comment": "Get localRushRetailRTSImprovements treatment value. Note: this state is skipped after WebLab cleanup [DREXEX-16244]",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"LOCAL_RUSH_RETAIL_RTS_IMPROVEMENTS\"}'))"
+      },
+      "ResultPath": "$.weblab",
+      "Next": "InitializeFlags"
+    },
+    "InitializeFlags": {
+      "Type": "Pass",
+      "Comment": "Initialize feature flags",
+      "Parameters": {
+        "qrScan": false,
+        "returnReminder": false
+      },
+      "ResultPath": "$.flags",
+      "Next": "SetReturnReminderTrue"
+    },
+    "SetFlags": {
+      "Type": "Choice",
+      "Comment": "Note: this state is skipped after WebLab cleanup [DREXEX-16244]",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "And": [
+                {
+                  "Variable": "$.weblab.treatment",
+                  "StringEquals": "T5"
+                },
+                {
+                  "Variable": "$.srecon.value",
+                  "BooleanEquals": true
+                }
+              ]
+            },
+            {
+              "Variable": "$.weblab.treatment",
+              "StringEquals": "T6"
+            }
+          ],
+          "Next": "SetQRScanAndReturnReminderTrue"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.weblab.treatment",
+              "StringEquals": "T4"
+            },
+            {
+              "Variable": "$.weblab.treatment",
+              "StringEquals": "T5"
+            },
+            {
+              "And": [
+                {
+                  "Variable": "$.weblab.treatment",
+                  "StringEquals": "T3"
+                },
+                {
+                  "Variable": "$.srecon.value",
+                  "BooleanEquals": true
+                }
+              ]
+            }
+          ],
+          "Next": "SetReturnReminderTrue"
+        }
+      ],
+      "Default": "CheckReturnReminderEnabledForScheduling"
+    },
+    "SetQRScanAndReturnReminderTrue": {
+      "Type": "Pass",
+      "Comment": "Note: this state is skipped after WebLab cleanup [DREXEX-16244]",
+      "Parameters": {
+        "qrScan": true,
+        "returnReminder": true
+      },
+      "ResultPath": "$.flags",
+      "Next": "CheckReturnReminderEnabledForScheduling"
+    },
+    "SetReturnReminderTrue": {
+      "Type": "Pass",
+      "Parameters": {
+        "qrScan": false,
+        "returnReminder": true
+      },
+      "ResultPath": "$.flags",
+      "Next": "CheckReturnReminderEnabledForScheduling"
+    },
+    "CheckReturnReminderEnabledForScheduling": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.flags.returnReminder",
+          "BooleanEquals": true,
+          "Next": "ScheduleReturnReminder"
+        }
+      ],
+      "Default": "InitializeHelpModel"
+    },
+    "ScheduleReturnReminder": {
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.address",
+        "returnableItems.$": "$.returnableItems",
+        "geoCoordinates.$": "$.geoCoordinates",
+        "navigationViewModel.$": "$.navigationViewModel",
+        "storeQRCode.$": "$.storeQRCode",
+        "creationDate.$": "$.creationDate"
+      },
+      "Resource": "rabbit:LocalRushRetail:ScheduleReturnReminder",
+      "ResultPath": "$.garbage",
+      "Next": "InitializeHelpModel"
+    },
+    "InitializeHelpModel": {
+      "Comment": "Create empty object to hold results of help menu",
+      "Type": "Pass",
+      "Result": {
+        "manuallyEnteredID": ""
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "InitializeStrings"
+    },
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Comment": "Listing string resource keys to be localized",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "scan_instruction_title",
+          "scan_instruction_note_prefix",
+          "scan_instruction_note_unspecified",
+          "scan_instruction_header",
+          "scan_instruction_one",
+          "scan_instruction_two",
+          "scan_instruction_action",
+          "scan_qr_code_title",
+          "scan_qr_code_manual_entry_instructions",
+          "scan_qr_code_error_alert_title",
+          "scan_qr_code_error_alert_message",
+          "manually_enter_qr_code_title",
+          "manually_enter_qr_code_header",
+          "manually_enter_qr_code_description",
+          "manually_enter_qr_code_success_message",
+          "manually_enter_qr_code_failure_message",
+          "manually_enter_qr_code_supplemental_text",
+          "manually_enter_qr_code_selectable_text",
+          "manually_enter_qr_code_primary_button_text"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Comment": "Localize strings used in this state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "CheckNowOrLaterFromReturnContext"
+    },
+    "CheckNowOrLaterFromReturnContext": {
+      "Comment": "Check it is entered from home screen - LATER, or from itinerary - NOW",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.returnContext",
+          "StringEquals": "NOW",
+          "Next": "NowOrLater"
+        },
+        {
+          "Variable": "$.returnContext",
+          "StringEquals": "LATER",
+          "Next": "NavigateToStore"
+        }
+      ],
+      "Default": "NowOrLater"
+    },
+    "NowOrLater": {
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.address",
+        "returnableItems.$": "$.returnableItems"
+      },
+      "Resource": "rabbit:LocalRushRetail:NowOrLater",
+      "ResultPath": "$.nowOrLaterResults",
+      "Next": "CheckNowOrLater"
+    },
+    "CheckNowOrLater": {
+      "Comment": "Check which option is selected",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.nowOrLaterResults",
+          "StringEquals": "NOW",
+          "Next": "NavigateToStore"
+        },
+        {
+          "Variable": "$.nowOrLaterResults",
+          "StringEquals": "LATER",
+          "Next": "ReturnLater"
+        }
+      ],
+      "Default": "NavigateToStore"
+    },
+    "NavigateToStore": {
+      "Type": "Task",
+      "Parameters": {
+        "geoCoordinates.$": "$.geoCoordinates",
+        "address.$": "$.address",
+        "navigationViewModel.$": "$.navigationViewModel",
+        "returnableItems.$": "$.returnableItems"
+      },
+      "Resource": "rabbit:LocalRushRetail:ReturnToStoreNavigation",
+      "ResultPath": "$.garbage",
+      "Next": "CheckQRScanEnabled"
+    },
+    "CheckQRScanEnabled": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.flags.qrScan",
+          "BooleanEquals": true,
+          "Next": "ShowStoreInstructions"
+        }
+      ],
+      "Default": "PrepareScanData"
+    },
+    "ShowStoreInstructions": {
+      "Comment": "Renders instructions for in store returns with a QR code",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.scan_instruction_title",
+        "childContractType": "ADDRESS_INSTRUCTIONS",
+        "childContract": {
+          "image": "counter_scan_qr",
+          "locationText.$": "$.address.name",
+          "address.$": "$.address.line1",
+          "header.$": "$.strings.scan_instruction_header",
+          "locationNotes": {
+            "text.$": "$.strings.scan_instruction_note_prefix",
+            "arg.$": "$.strings.scan_instruction_note_unspecified",
+            "hasArg": true,
+            "isBolded": true
+          }
+        },
+        "instructionType": "NUMBERED",
+        "instructions": [
+          {
+            "text.$": "$.strings.scan_instruction_one"
+          },
+          {
+            "text.$": "$.strings.scan_instruction_two"
+          }
+        ],
+        "primaryButtonText.$": "$.strings.scan_instruction_action"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:PresentInstructionsTask",
+      "Next": "ScanQRCode"
+    },
+    "ScanQRCode": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.scan_qr_code_title",
+        "manualEntryInstructions.$": "$.strings.scan_qr_code_manual_entry_instructions",
+        "expectedScannedString.$": "$.storeQRCode",
+        "errorAlertTitle.$": "$.strings.scan_qr_code_error_alert_title",
+        "errorAlertMessage.$": "$.strings.scan_qr_code_error_alert_message",
+        "workflowType": "localRushRetail"
+      },
+      "ResultPath": "$.scanQRCodeResult",
+      "Resource": "rabbit:common:ScanQRCodeTask",
+      "Next": "DetermineScanResult"
+    },
+    "DetermineScanResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.scanQRCodeResult",
+          "StringEquals": "SCAN_SUCCESS",
+          "Next": "PrepareScanData"
+        },
+        {
+          "Variable": "$.scanQRCodeResult",
+          "StringEquals": "MANUAL_ENTRY",
+          "Next": "EnterCodeManually"
+        }
+      ]
+    },
+    "EnterCodeManually": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.manually_enter_qr_code_title",
+        "header.$": "$.strings.manually_enter_qr_code_header",
+        "codeDescription.$": "$.strings.manually_enter_qr_code_description",
+        "successMessage.$": "$.strings.manually_enter_qr_code_success_message",
+        "failureMessage.$": "$.strings.manually_enter_qr_code_failure_message",
+        "supplementalText.$": "$.strings.manually_enter_qr_code_supplemental_text",
+        "selectableText.$": "$.strings.manually_enter_qr_code_selectable_text",
+        "primaryButtonText.$": "$.strings.manually_enter_qr_code_primary_button_text",
+        "expectedManualEntry.$": "$.storeQRCode",
+        "expectedCodeLength": 6,
+        "workflowType": "localRushRetail"
+      },
+      "ResultPath": "$.enterQRCodeResult",
+      "Resource": "rabbit:common:ValidateManualCodeEntryTask",
+      "Next": "DetermineManualCodeEntryResult"
+    },
+    "DetermineManualCodeEntryResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.enterQRCodeResult",
+          "StringEquals": "PRIMARY_BUTTON_CLICKED",
+          "Next": "PrepareScanData"
+        },
+        {
+          "Variable": "$.enterQRCodeResult",
+          "StringEquals": "TEXT_CLICKED",
+          "Next": "ScanQRCode"
+        }
+      ]
+    },
+    "PrepareScanData": {
+      "Type": "Pass",
+      "Parameters": {
+        "returnableItems.$": "$.returnableItems",
+        "scanningComplete": false
+      },
+      "ResultPath": "$.scanResults",
+      "Next": "ScanReturnedPackages"
+    },
+    "ScanReturnedPackages": {
+      "Type": "Task",
+      "Parameters": {
+        "returnableItems.$": "$.scanResults.returnableItems",
+        "manuallyEnteredID.$": "$.helpMenu.manuallyEnteredID"
+      },
+      "Resource": "rabbit:LocalRushRetail:ReturnPackageScan",
+      "ResultPath": "$.scanResults",
+      "Next": "ShouldKeepScanning"
+    },
+    "ShouldKeepScanning": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.scanResults.scanningComplete",
+          "BooleanEquals": false,
+          "Next": "ScanReturnedPackages"
+        }
+      ],
+      "Default": "CheckReturnReminderEnabledForClearing"
+    },
+    "CheckReturnReminderEnabledForClearing": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.flags.returnReminder",
+          "BooleanEquals": true,
+          "Next": "ClearReturnReminder"
+        }
+      ],
+      "Default": "SignalReturnedToStore"
+    },
+    "ClearReturnReminder": {
+      "Type": "Task",
+      "Parameters": {
+        "addressId.$": "$.address.id"
+      },
+      "Resource": "rabbit:LocalRushRetail:ClearReturnReminder",
+      "ResultPath": "$.garbage",
+      "Next": "SignalReturnedToStore"
+    },
+    "SignalReturnedToStore": {
+      "Type": "Task",
+      "Parameters": {
+        "returnableItems.$": "$.returnableItems",
+        "nowOrLaterResults": "NOW"
+      },
+      "Resource": "rabbit:LocalRushRetail:SignalReturnedToStore",
+      "OutputPath": "$.nowOrLaterResults",
+      "End": true
+    },
+    "ReturnLater": {
+      "Type": "Pass",
+      "OutputPath": "$.nowOrLaterResults",
+      "End": true
+    }
+  }
+}

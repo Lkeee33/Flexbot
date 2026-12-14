@@ -1,0 +1,114 @@
+{
+  "StartAt": "PrepareBaseInfo",
+  "States": {
+    "PrepareBaseInfo": {
+      "Type": "Pass",
+      "Parameters": {
+        "countryCode.$": "$.countryCode",
+        "transporterId.$": "$.transporterId",
+        "domain.$": "$.domain",
+        "transporterName.$": "$.transporterName",
+        "transporterType.$": "$.transporterType",
+        "weblabs": {
+          "isPersonalizedLearningPortalFeatureEnabled": false,
+          "isAEMIntegrationFeatureEnabled": true,
+          "isPLPOnAEMFeatureEnabled.$": "$.isPLPOnAEMFeatureEnabled",
+          "isFeedbackFeatureEnabled": true,
+          "isMultiLanguageFeatureEnabled": true,
+          "isALMFeatureEnabled": true,
+          "isOnboardingUser.$": "$.isOnboardingUser"
+        }
+      },
+      "ResultPath": "$.baseInfo",
+      "Next": "PrepareLandingPageRequest"
+    },
+    "PrepareLandingPageRequest": {
+      "Type": "Pass",
+      "Parameters": {
+        "topic": "RabbitLearningPortal.LearningPortalRequested",
+        "messageContent": {
+          "countryCode.$": "$.countryCode",
+          "requestId": "LearningPortal",
+          "locale.$": "$.locale",
+          "transporterType.$": "$.transporterType",
+          "weblabs": {
+            "isPersonalizedLearningPortalFeatureEnabled": false,
+            "isAEMIntegrationFeatureEnabled": true,
+            "isPLPOnAEMFeatureEnabled.$": "$.isPLPOnAEMFeatureEnabled",
+            "isFeedbackFeatureEnabled": true,
+            "isMultiLanguageFeatureEnabled": true,
+            "isALMFeatureEnabled": true,
+            "isOnboardingUser.$": "$.isOnboardingUser"
+          }
+        }
+      },
+      "ResultPath": "$.requestInfo",
+      "Next": "DeepLinkingChoice"
+    },
+    "DeepLinkingChoice" : {
+      "Comment": "Decide to invoke PrepareDeepLink or not",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.skipLandingPage",
+          "BooleanEquals": true,
+          "Next": "PrepareDeepLink"
+        }
+      ],
+      "Default": "FetchAndShow",
+      "ResultPath": "$.garbage"
+    },
+    "PrepareDeepLink": {
+      "Comment": "Task handler to process deeplink request",
+      "Type": "Task",
+      "Resource": "rabbit:LearningPortal:PrepareDeepLink",
+      "Parameters": {
+        "deepLink.$": "$.deepLink",
+        "fetchAndShowContract": {
+          "requestInfo.$": "$.requestInfo",
+          "baseInfo.$": "$.baseInfo"
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.requestInfo",
+      "Next": "FetchAndShow"
+    },
+    "FetchAndShow": {
+      "Comment": "Task handler for fetching and showing learning object",
+      "Type": "Task",
+      "Resource": "rabbit:LearningPortal:FetchAndShow",
+      "Parameters": {
+        "requestInfo.$": "$.requestInfo",
+        "baseInfo.$": "$.baseInfo"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.requestInfo",
+      "Next": "FetchAndShow"
+    },
+    "ErrorHandler": {
+      "Comment": "Task handler for the display of an error messages",
+      "Type": "Task",
+      "Resource": "rabbit:LearningPortal:ErrorHandler",
+      "Parameters": {
+        "errorInfo.$": "$.error-info"
+      },
+      "End": true
+    },
+    "Terminate": {
+      "Type": "Succeed",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+    "Comment": "Launcher state machine to launch StopExecutionStateMachine until all wiring is done",
+    "Version": "1.0",
+    "StartAt": "SaveTempModels",
+    "States": {
+        "SaveTempModels": {
+            "Comment": "Save temp models to db",
+            "Type": "Task",
+            "Resource": "rabbit:Upsert",
+            "Parameters": {
+                "records" : [
+                    {
+                        "metadata": {
+                            "table": "address"
+                        },
+                        "data.$": "$.models.addresses"
+                    },
+                    {
+                        "metadata": {
+                            "table": "workflowConstruct"
+                        },
+                        "data.$": "$.models.workflowConstructs"
+                    },
+                    {
+                        "metadata": {
+                            "table": "fulfillment"
+                        },
+                        "data.$": "$.models.fulfillments"
+                    },
+                    {
+                        "metadata": {
+                            "table": "package"
+                        },
+                        "data.$": "$.models.packages"
+                    },
+                    {
+                        "metadata": {
+                            "table": "container"
+                        },
+                        "data.$": "$.models.containers"
+                    },
+                    {
+                        "metadata": {
+                            "table": "substop"
+                        },
+                        "data.$": "$.models.substops"
+                    },
+                    {
+                        "metadata": {
+                            "table": "stop"
+                        },
+                        "data.$": "$.models.stops"
+                    }
+                ]
+            },
+            "ResultPath": "$.saveTempModelsResult",
+            "Next": "LaunchStopExecutionStateMachine"
+        },
+        "LaunchStopExecutionStateMachine": {
+            "Comment": "Launch stop execution state machine",
+            "Type": "Task",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Parameters": {
+                "stateMachineName": "RabbitStopExecutionStateMachine",
+                "stateMachineInput": {
+                    "metadata": {
+                        "transporterInfo": {
+                            "directedId": "directed-id"
+                        },
+                        "sequenceId": "sequence-id-1"
+                    },
+                    "areStopsSkipped": false,
+                    "stopId": "stop-id-1"
+                }
+            },
+            "ResultPath": "$.result",
+            "OutputPath": "$.result",
+            "End": true
+        }
+    }
+}

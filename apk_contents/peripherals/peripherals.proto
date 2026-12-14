@@ -1,0 +1,6 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.peripherals;
+
+message Peripheral {
+  string deviceType = 1;
+}

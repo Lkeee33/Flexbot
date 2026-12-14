@@ -1,0 +1,353 @@
+{
+  "StartAt": "DetermineGuidanceSource",
+  "States": {
+    "DetermineGuidanceSource": {
+      "Comment": "Checks if guidance should be loaded from local storage or RISE service",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.isManualLaunch",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.isManualLaunch",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "SetStringResources"
+        }
+      ],
+      "Default": "RetrieveRiseGuidanceDocuments"
+    },
+    "SetStringResources": {
+      "Type": "Pass",
+      "Comment": "this state defines string resources for local guidance",
+      "Result": {
+        "strings": [
+          "amazon_lockbox_access_ftux_next",
+          "amazon_lockbox_access_ftux_how_to_title",
+          "amazon_lockbox_access_ftux_locate_lockbox",
+          "amazon_lockbox_access_ftux_hold_phone",
+          "amazon_lockbox_access_ftux_remove_key",
+          "amazon_lockbox_access_ftux_package_delivery_title",
+          "amazon_lockbox_access_ftux_unlock_entrance",
+          "amazon_lockbox_access_ftux_place_packages",
+          "amazon_lockbox_access_ftux_complete_delivery_title",
+          "amazon_lockbox_access_ftux_close_entrance",
+          "amazon_lockbox_access_ftux_return_key",
+          "amazon_lockbox_access_ftux_close_lockbox",
+          "amazon_lockbox_access_ftux_got_it"
+        ]
+      },
+      "ResultPath": "$.resources",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.resources.strings"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "RetrieveLocalGuidanceDocument"
+    },
+    "RetrieveLocalGuidanceDocument": {
+      "Comment": "Loads predefined lockbox instructions for manual launches",
+      "Type": "Pass",
+      "Parameters": {
+        "SecureAccessLockboxCarouselGuidance": {
+          "carouselGuidancePages": [
+            {
+              "hasExitButton": false,
+              "mediaContent": {
+                "mediaData": {
+                  "image": {
+                    "resourceId": "lockbox_ftux_locate_and_open_illustration",
+                    "type": "FIXED_ASSET"
+                  }
+                },
+                "type": "IMAGE"
+              },
+              "primaryButtonText.$": "$.strings.amazon_lockbox_access_ftux_next",
+              "header.$": "$.strings.amazon_lockbox_access_ftux_how_to_title",
+              "bulletListContent": {
+                "bullets.$": "States.Array($.strings.amazon_lockbox_access_ftux_locate_lockbox, $.strings.amazon_lockbox_access_ftux_hold_phone, $.strings.amazon_lockbox_access_ftux_remove_key)"
+              },
+              "textContentSections": []
+            },
+            {
+              "hasExitButton": false,
+              "mediaContent": {
+                "mediaData": {
+                  "image": {
+                    "resourceId": "lockbox_ftux_package_placement_illustration",
+                    "type": "FIXED_ASSET"
+                  }
+                },
+                "type": "IMAGE"
+              },
+              "primaryButtonText.$": "$.strings.amazon_lockbox_access_ftux_next",
+              "header.$": "$.strings.amazon_lockbox_access_ftux_package_delivery_title",
+              "bulletListContent": {
+                "bullets.$": "States.Array($.strings.amazon_lockbox_access_ftux_unlock_entrance, $.strings.amazon_lockbox_access_ftux_place_packages)"
+              },
+              "textContentSections": []
+            },
+            {
+              "hasExitButton": false,
+              "mediaContent": {
+                "mediaData": {
+                  "image": {
+                    "resourceId": "lockbox_ftux_key_return_illustration",
+                    "type": "FIXED_ASSET"
+                  }
+                },
+                "type": "IMAGE"
+              },
+              "primaryButtonText.$": "$.strings.amazon_lockbox_access_ftux_got_it",
+              "header.$": "$.strings.amazon_lockbox_access_ftux_complete_delivery_title",
+              "bulletListContent": {
+                "bullets.$": "States.Array($.strings.amazon_lockbox_access_ftux_close_entrance, $.strings.amazon_lockbox_access_ftux_return_key, $.strings.amazon_lockbox_access_ftux_close_lockbox)"
+              },
+              "textContentSections": []
+            }
+          ],
+          "carouselGuidanceType": "GENERIC",
+          "guidanceId": "SecureAccessLockboxCarouselGuidance",
+          "suggestionId": "SecureAccessLockboxSuggestionID",
+          "type": "CarouselGuidance"
+        }
+      },
+      "ResultPath": "$.eligibleGuidance",
+      "Next": "InitializeMetricsTimer"
+    },
+    "RetrieveRiseGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for secure access lockbox guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          {
+            "id": "SecureAccessLockboxCarouselGuidance",
+            "type": "CarouselGuidance"
+          }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidance",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it.",
+      "Type": "Task",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          {
+            "documentId": "SecureAccessLockboxCarouselGuidance",
+            "guidanceContent.$": "$.eligibleGuidance.SecureAccessLockboxCarouselGuidance"
+          }
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidances"
+    },
+    "ShouldProcessGuidances": {
+      "Comment": "Proceed only if there are any pending guidances from RISe that are yet to be processed",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+          "NumericGreaterThan": 0,
+          "Next": "InitializeMetricsTimer"
+        }
+      ],
+      "Default": "DefaultSuccessState"
+    },
+    "InitializeMetricsTimer": {
+      "Type": "Pass",
+      "Parameters": {
+        "value2.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+      },
+      "ResultPath": "$.metricTimer",
+      "Next": "RecordMetricsForGuidanceShown"
+    },
+    "RecordMetricsForGuidanceShown": {
+      "Comment": "Records metrics to indicate that the Guidance presented",
+      "Type": "Task",
+      "Resource": "rabbit:secureaccess:LockboxGuidanceRecordMetricsTask",
+      "Parameters": {
+        "eventType": "GUIDANCE_SHOWN",
+        "ingressPoint.$": "$.ingressPoint",
+        "stopId.$": "$.stopId",
+        "transportRequestIds.$": "$.transportRequestIds",
+        "addressId.$": "$.addressId",
+        "substopKey.$": "$.substopKey",
+        "accessPointId.$": "$.accessPointId",
+        "unitPlaceId.$": "$.unitPlaceId",
+        "buildingPlaceIds.$": "$.buildingPlaceIds"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "ShowSecureAccessLockboxGuidance"
+    },
+    "ShowSecureAccessLockboxGuidance": {
+      "Comment": "Show the Secure Access lockbox guidance to the user",
+      "Type": "Task",
+      "Parameters": {
+        "carouselGuidance.$": "$.eligibleGuidance.SecureAccessLockboxCarouselGuidance"
+      },
+      "Resource": "rabbit:guidance:ShowCarousel",
+      "ResultPath": "$.showSecureAccessLockboxGuidanceResult",
+      "Next": "PerformSecureAccessLockboxGuidanceAction"
+    },
+    "PerformSecureAccessLockboxGuidanceAction": {
+      "Comment": "Responding to the user action performed on the Secure Access Lockbox guidance. 'Or' statement introduced due to iOS/Android inconsistency in carousel implementations.",
+      "Type": "Choice",
+      "InputPath": "$.showSecureAccessLockboxGuidanceResult",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.action",
+              "StringEquals": "Completed"
+            },
+            {
+              "Variable": "$.action",
+              "StringEquals": "COMPLETE"
+            }
+          ],
+          "Next": "CalculateInteractionDuration"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.action",
+              "StringEquals": "Dismissed"
+            },
+            {
+              "Variable": "$.action",
+              "StringEquals": "DISMISS"
+            }
+          ],
+          "Next": "DefaultSuccessState"
+        }
+      ],
+      "Default": "DefaultErrorState",
+      "ResultPath": "$.garbage"
+    },
+    "CalculateInteractionDuration": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value2.$": "$.metricTimer.value2",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+      },
+      "ResultPath": "$.metricTimer",
+      "Next": "RecordMetricsForUserAcknowledgement"
+    },
+    "RecordMetricsForUserAcknowledgement": {
+      "Comment": "Records metrics to indicate that the user Acknowledgement NAVI Guidance",
+      "Type": "Task",
+      "Resource": "rabbit:secureaccess:LockboxGuidanceRecordMetricsTask",
+      "Parameters": {
+        "eventType": "USER_ACKNOWLEDGMENT",
+        "ingressPoint.$": "$.ingressPoint",
+        "stopId.$": "$.stopId",
+        "transportRequestIds.$": "$.transportRequestIds",
+        "addressId.$": "$.addressId",
+        "substopKey.$": "$.substopKey",
+        "accessPointId.$": "$.accessPointId",
+        "unitPlaceId.$": "$.unitPlaceId",
+        "buildingPlaceIds.$": "$.buildingPlaceIds",
+        "duration.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.metricTimer)"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "CheckGuidanceUpdateRequirement"
+    },
+    "CheckGuidanceUpdateRequirement": {
+      "Comment": "Determines if guidance status needs to be updated based on launch type",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.isManualLaunch",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.isManualLaunch",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "DefaultSuccessState"
+        }
+      ],
+      "Default": "UpdateGuidanceStatus"
+    },
+    "UpdateGuidanceStatus": {
+      "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+      "Type": "Task",
+      "Parameters": {
+        "guidances": [
+          {
+            "documentId": "SecureAccessLockboxCarouselGuidance",
+            "guidanceContent.$": "$.eligibleGuidance.SecureAccessLockboxCarouselGuidance",
+            "guidanceStatus.$": "$.showSecureAccessLockboxGuidanceResult.status"
+          }
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage",
+      "Next": "ShouldUpdateRiseForSecureAccessLockbox"
+    },
+    "ShouldUpdateRiseForSecureAccessLockbox": {
+      "Comment": "Decide if a RISe event is necessary for the Secure Access guidance.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.showSecureAccessLockboxGuidanceResult.status",
+              "StringEquals": "COMPLETED"
+            },
+            {
+              "Variable": "$.showSecureAccessLockboxGuidanceResult.status",
+              "StringEquals": "FAILED"
+            }
+          ],
+          "Next": "SendRiseEventForSecureAccessLockboxGuidance"
+        }
+      ],
+      "Default": "DefaultSuccessState"
+    },
+    "SendRiseEventForSecureAccessLockboxGuidance": {
+      "Comment": "Send RISe event for the Secure Access Lockbox suggestion. Navi needs the language to recompute the suggestions again in the driver's preferred language",
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId": "SecureAccessLockboxCarouselGuidance",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "guidanceId.$": "$.eligibleGuidance.SecureAccessLockboxCarouselGuidance.guidanceId",
+          "suggestionId.$": "$.eligibleGuidance.SecureAccessLockboxCarouselGuidance.suggestionId",
+          "experimentId.$": "$.eligibleGuidance.SecureAccessLockboxCarouselGuidance.experimentId",
+          "status.$": "$.showSecureAccessLockboxGuidanceResult.status"
+        },
+        "eventType": "CarouselGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.riseEventForSecureAccessLockboxResult",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    },
+    "DefaultErrorState": {
+      "Type": "Fail",
+      "Cause": "No Action Matches!"
+    }
+  }
+}

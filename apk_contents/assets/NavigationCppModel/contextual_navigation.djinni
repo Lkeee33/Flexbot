@@ -1,0 +1,43 @@
+@extern "../yaml/LocationCppModel.yaml"
+
+# Defines the types of traffic signals
+ECTrafficSignal = enum {
+    NONE;
+    UNKNOWN;
+    SIGNAL;
+    TRAFFIC_LIGHTS;
+    BLINKER;
+    CROSSING;
+    EC_NOT_FOUND;
+}
+
+# Defines the types of stop signs
+ECStopSign = enum {
+    NONE;
+    UNKNOWN;
+    ALL;
+    MINOR;
+    EC_NOT_FOUND;
+}
+
+ECNavContextType = enum {
+    STOP_SIGN;
+    TRAFFIC_SIGNAL;
+    EC_NOT_FOUND;
+}
+
+# Indicates a point for which we have contextual data
+ContextualPoint = record {
+    # The location point.
+    point: Coordinate;
+
+    # the type of nav context for this point
+    type: ECNavContextType;
+
+    # if StopSign navContextType, then type of StopSign otherwise null
+    stopSign: optional<ECStopSign>;
+
+    # if TrafficSignal navContextType, then type of TrafficSignal otherwise null
+    trafficSignal: optional<ECTrafficSignal>;
+}
+

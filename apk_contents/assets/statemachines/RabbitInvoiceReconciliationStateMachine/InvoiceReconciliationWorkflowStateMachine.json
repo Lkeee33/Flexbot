@@ -1,0 +1,246 @@
+{
+  "Comment": "This State Machine defines the Invoice Reconciliation Workflow.",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "CheckHelpMenuResult"
+        }
+      ],
+      "Default": "SpanStart_InvoiceReconciliationWorkflow"
+    },
+    "CheckHelpMenuResult": {
+      "Type": "Succeed",
+      "End": true
+    },
+    "SpanStart_InvoiceReconciliationWorkflow": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "InvoiceReconciliationWorkflow"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanStartTask",
+      "Next": "SpanTimeStart_InvoiceReconciliationWorkflow"
+    },
+    "SpanTimeStart_InvoiceReconciliationWorkflow": {
+      "Type": "Pass",
+      "Parameters": {
+        "miliseconds.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')"
+      },
+      "ResultPath": "$.spanStartTime_InvoiceReconciliationWorkflow",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Comment": "Localize strings used in this state machine",
+      "Parameters": {
+        "stringResNames": [
+          "show_invoice_reconciliation_toolbar_title",
+          "show_invoice_reconciliation_header_text",
+          "show_invoice_reconciliation_button_text",
+          "confirm_invoice_reconciliation_toolbar_title",
+          "confirm_invoice_reconciliation_header_text",
+          "confirm_invoice_reconciliation_no_items_selected_text",
+          "confirm_invoice_reconciliation_all_items_selected_footer_text",
+          "confirm_invoice_reconciliation_button_text",
+          "confirm_invoice_reconciliation_swipe_button_text",
+          "invoice_reconciliation_select_option_text",
+          "invoice_reconciliation_reason_code_no_problem",
+          "invoice_reconciliation_reason_code_item_damaged",
+          "invoice_reconciliation_reason_code_item_missing",
+          "invoice_reconciliation_reason_code_item_incorrect",
+          "invoice_reconciliation_reason_code_item_no_longer_desired"
+        ]
+      },
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "ResultPath": "$.localizedStrings",
+      "Next": "TranslateItineraryModel"
+    },
+    "TranslateItineraryModel": {
+      "Comment": "This will convert from the TR model for this stopId to the new flattened Itinerary model",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId"
+      },
+      "Resource": "rabbit:doorstepservices:TranslateFreshStopTask",
+      "ResultPath": "$.models",
+      "Next": "ConvertModelBundles"
+    },
+    "ConvertModelBundles": {
+      "Comment": "This task converts and replaces flat itinerary models into Bundles",
+      "Type": "Task",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.models",
+      "Next": "SplitFulfillments"
+    },
+    "SplitFulfillments": {
+      "Comment": "Splits fulfillments into actionable and completed fulfillments and overrides current fulfillments",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments[?(@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED' || @.fulfillment.status=='COMPLETED')]"
+      },
+      "ResultPath": "$.models.fulfillments",
+      "Resource": "rabbit:onroad:core:SplitFulfillmentsTask",
+      "Next": "CopyActionableFulfillments"
+    },
+    "CopyActionableFulfillments": {
+      "Comment": "Extract and copy actionable and completed fulfillments into models",
+      "Type": "Pass",
+      "Parameters": {
+        "substops.$": "$.models.substops",
+        "addresses.$": "$.models.addresses",
+        "packages.$": "$.models.packages",
+        "constraints.$": "$.models.constraints",
+        "completedFulfillments.$": "$.models.fulfillments.completedFulfillments",
+        "fulfillments.$": "$.models.fulfillments.actionableFulfillments"
+      },
+      "ResultPath": "$.models",
+      "Next": "SortItemList"
+    },
+    "SortItemList": {
+      "Comment": "Sort Item List for each fulfillment based on externalItemId",
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.models.fulfillments",
+        "stopId.$": "$.stopId",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "doorstepGeocode.$": "$.models.substops[0].substop.doorstepGeocode",
+        "distanceThresholdInMeters": "300"
+      },
+      "ResultPath": "$.sortResult",
+      "Resource": "rabbit:doorstepservices:SortItemListTask",
+      "Next": "ShowInvoiceReconciliation"
+    },
+    "ShowInvoiceReconciliation": {
+      "Comment": "Show Invoice Reconciliation for Fresh Grocery items",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "fulfillmentIdToSortedItemListMap.$": "$.sortResult.fulfillmentIdToSortedItemListMap",
+        "toolbarTitle.$": "$.localizedStrings.show_invoice_reconciliation_toolbar_title",
+        "headerText.$": "$.localizedStrings.show_invoice_reconciliation_header_text",
+        "buttonText.$": "$.localizedStrings.show_invoice_reconciliation_button_text",
+        "selectOptionText.$": "$.localizedStrings.invoice_reconciliation_select_option_text",
+        "reasonCodeList.$": [
+          "$.localizedStrings.invoice_reconciliation_reason_code_no_problem",
+          "$.localizedStrings.invoice_reconciliation_reason_code_item_damaged",
+          "$.localizedStrings.invoice_reconciliation_reason_code_item_missing",
+          "$.localizedStrings.invoice_reconciliation_reason_code_item_incorrect",
+          "$.localizedStrings.invoice_reconciliation_reason_code_item_no_longer_desired"
+        ]
+      },
+      "ResultPath": "$.showInvoiceReconciliationResult",
+      "Resource": "rabbit:doorstepservices:ShowInvoiceReconciliationTask",
+      "Next": "ConfirmInvoiceReconciliation"
+    },
+    "ConfirmInvoiceReconciliation": {
+      "Comment": "Confirmation Screen for Invoice Reconciliation - Fresh Grocery items",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId",
+        "addressId.$": "$.models.substops[0].addressBundle.address.id",
+        "toolbarTitle.$": "$.localizedStrings.confirm_invoice_reconciliation_toolbar_title",
+        "headerText.$": "$.localizedStrings.confirm_invoice_reconciliation_header_text",
+        "confirmButtonText.$": "$.localizedStrings.confirm_invoice_reconciliation_button_text",
+        "swipeToFinishButtonText.$": "$.localizedStrings.confirm_invoice_reconciliation_swipe_button_text",
+        "noItemsSelectedText.$": "$.localizedStrings.confirm_invoice_reconciliation_no_items_selected_text",
+        "allItemsSelectedFooterText.$": "$.localizedStrings.confirm_invoice_reconciliation_all_items_selected_footer_text",
+        "reasonCodeList.$": [
+          "$.localizedStrings.invoice_reconciliation_reason_code_no_problem",
+          "$.localizedStrings.invoice_reconciliation_reason_code_item_damaged",
+          "$.localizedStrings.invoice_reconciliation_reason_code_item_missing",
+          "$.localizedStrings.invoice_reconciliation_reason_code_item_incorrect",
+          "$.localizedStrings.invoice_reconciliation_reason_code_item_no_longer_desired"
+        ],
+        "totalNumberOfItems.$": "$.showInvoiceReconciliationResult.totalNumberOfItems",
+        "fulfillmentIdToSortedItemListMap.$": "$.sortResult.fulfillmentIdToSortedItemListMap",
+        "itemIdToReasonCodePositionMap.$": "$.showInvoiceReconciliationResult.itemIdToReasonCodePositionMap"
+      },
+      "ResultPath": "$.confirmInvoiceReconciliationResult",
+      "Resource": "rabbit:doorstepservices:ConfirmInvoiceReconciliationTask",
+      "Next": "ShouldTimeInvoiceReconciliationWorkflowSpanEnd"
+    },
+    "ShouldTimeInvoiceReconciliationWorkflowSpanEnd": {
+      "Type": "Choice",
+      "Comment": "Always end the span; SNTP duration only when the start time is set",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.spanStartTime_InvoiceReconciliationWorkflow.miliseconds",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.spanStartTime_InvoiceReconciliationWorkflow.miliseconds",
+              "IsNull": false
+            }
+          ],
+          "Next": "SpanTimeEnd_InvoiceReconciliationWorkflow"
+        }
+      ],
+      "Default": "SpanEndFallback_InvoiceReconciliationWorkflow"
+    },
+    "SpanTimeEnd_InvoiceReconciliationWorkflow": {
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSntpTimeTask', '{}')",
+        "value2.$": "$.spanStartTime_InvoiceReconciliationWorkflow.miliseconds"
+      },
+      "ResultPath": "$.spanDurationParams_InvoiceReconciliationWorkflow",
+      "Next": "SpanEnd_InvoiceReconciliationWorkflow"
+    },
+    "SpanEnd_InvoiceReconciliationWorkflow": {
+      "Type": "Task",
+      "Parameters": {
+        "spanName": "InvoiceReconciliationWorkflow",
+        "success": true,
+        "durationInMillis.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.spanDurationParams_InvoiceReconciliationWorkflow)"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "SpanEndFallback_InvoiceReconciliationWorkflow"
+        }
+      ],
+      "Next": "ExitStateMachine"
+    },
+    "SpanEndFallback_InvoiceReconciliationWorkflow": {
+      "Type": "Task",
+      "Comment": "Telemetry must never fail a finished reconciliation",
+      "Parameters": {
+        "spanName": "InvoiceReconciliationWorkflow",
+        "success": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordSpanEndTask",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "ExitStateMachine"
+        }
+      ],
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "OutputPath": "$.confirmInvoiceReconciliationResult",
+      "End": true
+    }
+  }
+}

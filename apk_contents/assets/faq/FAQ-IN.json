@@ -1,0 +1,247 @@
+{
+  "faqs": [
+    {
+      "title": "Amazon Flex Program",
+      "identifier": "amazon_flex_program",
+      "faqEntries": [
+        {
+          "question": "What will I deliver?",
+          "answer": "You'll deliver Amazon packages of different sizes and weights. Millions of items are available to shop on Amazon.in, including electronics, household essentials, groceries, and much more."
+        },
+        {
+          "question": "Can I choose specific neighborhoods or the types of products that I want to deliver?",
+          "answer": "Amazon Flex delivery partners have the flexibility to select the region in the city they would like to deliver to, but they wouldn't be able to select a specific neighborhood in particular. Delivery partners cannot make a preference related to package contents.."
+        },
+        {
+          "question": "Where will I deliver?",
+          "answer": "You will deliver to customers at their homes and businesses in the region of the city you have selected in the Amazon Flex app."
+        },
+        {
+          "question": "Will I interact with Amazon customers?",
+          "answer": "Yes, you will deliver orders directly to Amazon customers. Your interaction with customers will be limited to only the delivery of the product and, if applicable, to receive pay on delivery at the doorstep."
+        },
+        {
+          "question": "How often can I make deliveries?",
+          "answer": "You can make deliveries when it's convenient for you, depending on the availability of our blocks. You can choose any available delivery block for the same day or set availability for the future."
+        },
+        {
+          "question": "What are the requirements for delivering with Amazon Flex?",
+          "answer": "• You should be atleast 18 years old to be eligible for the program<br/>• You will need an Android phone of version 6.0 or higher with at least 2GB of RAM. Your device needs to have a camera with flash, GPS location services, active SIM with voice & data connectivity<br/>• A two-wheeler that meets all legal and safety requirements<br/>• A valid and legally compliant Driving License, Registration Certificate (RC), Insurance Certificate and Pollution (PUC) certificate<br/>• A valid PAN (Permanent Account Number) Card<br/>• A Savings/ Current Bank Account<br/><br/>You can either use an existing account that you have on Amazon.in or create a new one for Amazon Flex for registering.<br/><br/>You will also need to successfully complete a background check by our third-party background verification agency which may include a verification of your address, driving license and criminal records if any."
+        },
+        {
+          "question": "How quickly can I get started?",
+          "answer": "You can start as soon as you fill out some basic information on the Flex app and your background check is complete. This process usually takes 5-10 business days."
+        }
+      ]
+    },
+    {
+      "title": "Amazon Flex App",
+      "identifier": "amazon_flex_app",
+      "faqEntries": [
+        {
+          "question": "How do I get the latest app updates?",
+          "answer": "Any available updates will automatically apply to the app. You can check if updates are available on the Account screen. Tap <b>Menu</b> > <b>Account</b> > <b>Check for Updates</b>."
+        },
+        {
+          "question": "How can I change my account information?",
+          "answer": "In the Amazon Flex app, tap <b>Menu</b> > <b>Account</b> > <b>Basic Information</b> to update your address and driver's licence number. To update your bank account information, tap <b>Menu</b> > <b>Account</b> > <b>Bank Account Info</b> to verify or change your account name, routing number, or account number."
+        },
+        {
+          "question": "What should I do if I can't verify my phone number?",
+          "answer": "You can verify your phone number at any point by tapping <b>Menu</b> > <b>Account</b> > <b>Phone Number</b>. . You must be able to receive a text message at the phone number you are trying to verify. If verification doesn't work, wait a few minutes before trying again. We strongly recommend that you verify your phone number for a smooth delivery experience."
+        },
+
+        {
+          "question": "I don't remember my password, how do I reset it?",
+          "answer": "<br/>1. Sign out of the Amazon Flex app.<br/>2. Select <b>Sign in with Amazon</b><br/>3. Tap <b>Forgot password</b> and follow the instructions to receive assistance."
+        },
+        {
+          "question": "What should I do if my account is deactivated?",
+          "answer": "Amazon may deactivate your account if you fail to comply with program terms and conditions. If you believe we have made a mistake, please email <a href=\"mailto:amazonflex-support@amazon.in\">amazonflex-support@amazon.in</a> providing additional information within 10 days of receiving such notice."
+        },
+        {
+          "question": "What should I do if I'm experiencing technical issues in the app?",
+          "answer": "If you encounter a technical error while using the app, it helps to try signing out then back in to the app. You can call Support for immediate assistance. You can submit feedback by tapping the menu button, then tap <b>Feedback</b> or you can also e-mail the following information to <a href=\"mailto:amazonflex-support@amazon.in\">amazonflex-support@amazon.in</a> for resolution:<br/>1) Description of the issue<br/>2) Date and time at which the issue occurred<br/>3) Screen shot of the error message or issue in the app, if applicable<br/>4) Support code, if applicable."
+        },
+        {
+          "question": "How do I resolve a Technical Error (Error Code 224)?",
+          "answer": "Try one of these options:<br/>A. Confirm that your phone meets the minimum system requirements<br/><br/>B. Change your Android phone language to English:<br/>1. On your Android phone, go to Security > Settings > Language and input.<br/>2. Tap Language, and then select English(India).<br/><br/>C. Disable or uninstall any app that changes the lighting on your phone based on the time of day."
+        },
+        {
+          "question": "How do I turn on Location Settings?",
+          "answer": "1. On your Android phone, go to Security > Settings.<br/>2. Tap Location to turn it on. If Location is already on, tap to turn it off, then tap again to turn it on."
+        },
+        {
+          "question": "How do I re-download the app?",
+          "answer": "Download the Amazon Flex app by entering this URL in your mobile phone web browser: <a href=\"https://flex.amazon.in/download-app\">https://flex.amazon.in/download-app</a>.<br/>If you use an Android, update security settings for the app:<br/>1. Go to <b>Settings</b> > <b>Security</b><br/>2. Turn on <b>Unknown Sources</b><br/>3. Go to your phone's My Files or Downloads folder and tap the Amazon Flex icon to install."
+        },
+        {
+          "question": "What are some helpful app tips?",
+          "answer": "1)If you arrive late to a block by more than 5 minutes, the app will lock you out and you will not be able to make deliveries.<br/>2) When you arrive at the delivery station, you have to select I've arrived in the Amazon Flex app in order to pick up deliveries. However, you are not allowed to deliver your block if you do not scan the check-in QR code<br/>3) Carrying a fully charged phone and a power bank will be preferable to ensure that you're able to complete your delivery blocks.<br/>4) All packages have to be scanned before leaving the delivery station. To scan codes, it's best to hold your device 12-18 inches away from the package Barcode or QR code (it won't fill the whole screen). If you'd like, you can also tap on the flash light icon to turn on your device's flash light when you scan packages.<br/>5) Customer notes are available in the app on the <b>Start Travel</b> screen and can be helpful if the customer has advice about where to park.<br/>6) If your phone rings while delivering, it may be the customer. Customers expect that you'll answer the phone if you are only able to safely do so.<br/>7) If you have any questions when delivering, you can always contact the Support by tapping Help in the app."
+        },
+        {
+          "question": "What is a Tracking ID?",
+          "answer": "Tracking ID is the 12-digit tracking number, which is followed by words 'AWB', for all Amazon.in packages. The tracking number can be found underneath the bottom barcode on the package label."
+        }
+      ]
+    },
+    {
+      "title": "Scheduling and Your Calendar",
+      "identifier": "scheduling_and_calendar",
+      "faqEntries": [
+        {
+          "question": "How can I confirm blocks of work in advance?",
+          "answer": "In the Amazon Flex app, go to <b>Calendar</b> to update your availability. You'll then receive offers for delivery blocks that are only available for you based on the dates you set. You'll need to accept or decline these offers before they expire."
+        },
+        {
+          "question": "Can I make deliveries without signing up for delivery blocks in advance?",
+          "answer": "Throughout the day, tap <b>Check For Available Blocks</b> on the Amazon Flex home screen to accept offers available."
+        },
+        {
+          "question": "What do the orange dots mean on my calendar?",
+          "answer": "Orange dots indicate that you have accepted an offer for a delivery block on that day. If you can't make a delivery block or are going to be late, you should forfeit it at least 45 minutes ahead of time."
+        },
+        {
+          "question": "What if I can't make a delivery block I confirmed?",
+          "answer": "If you anticipate that you'll be late or unavailable for a delivery block, go to <b>Calendar</b> in the Amazon Flex app, tap the day of a scheduled block, and tap <b>Forfeit block</b> at least 45 minutes before the block start time."
+        }
+      ]
+    },
+    {
+      "title": "Delivery Requirements and Expectations",
+      "identifier": "delivery_requirements_expectations",
+      "faqEntries": [
+        {
+          "question": "What are some good practices I should follow as a delivery partner with Amazon Flex??",
+          "answer": "• Ensure that your vehicle is in good driving condition and you carry all the necessary vehicle related documents with you, such as a valid Driving License, Registration Certificate (RC), Insurance Certificate, and Pollution (PUC) certificate.</br>• Make sure that you always wear a helmet and follow the road rules while driving. </br>• Park your vehicle at designated parking locations only.</br>• Be courteous and polite while interacting with others.</br>• Do not indulge in any actions or behavior that makes others feel uncomfortable."
+        },
+        {
+          "question": "What is expected of me as a delivery partner?",
+          "answer": "We strive to make Amazon Flex a rewarding and flexible way to earn extra money on a part-time basis. As an independent contractor, you can run your business the way you see fit. All we expect is that Delivery Partners work the delivery blocks that they accept, deliver packages to the customers' satisfaction, and act respectfully and professionally toward customers--and anyone else they might communicate with--while delivering for Amazon Flex. By following instructions in the Amazon Flex app and applying common sense and good business judgment, you should have little trouble meeting these standards. Delivery Partners who repeatedly fall short of these standards harm customer trust, and may be barred from further participation in the Amazon Flex program.<br/><br/>As a Delivery Partner, you'll receive an email notification whenever you fail to meet these standards. Feel free to write back to us at <a href=\"mailto:amazonflex-support@amazon.in\">amazonflex-support@amazon.in</a> Always remember to contact Support when you run into difficulty. In general, a single failure to meet expectations won't lead to ineligibility for Amazon Flex--but repeated instances will. Of course, even one incident of highly unprofessional, illegal, or unsafe behavior will likely make you ineligible to participate in the Amazon Flex program.<br/><br/><b>Reliability:</b><br/><b>Route Acceptance:</b><br/> Once you swipe <b>I've Arrived</b> at the pick-up location, you are expected to accept the route that was randomly assigned to you. Failure to accept your assigned route may impact your future participation in the Amazon Flex program. If you feel the assigned packages do not safely fit in your vehicle, contact an Amazon Flex representative at the station..<br/><br/><b>Missing blocks, or canceling them too late</b>: If you're scheduled for a block, we expect you to show up on time and be ready to perform your deliveries. If you need to cancel a block, we expect that you'll do so at least 45 minutes before the start of the block. If you accept an unwanted block less than 45 minutes before it starts, you have 5 minutes to cancel it. Canceling late can cause customer orders to arrive late, and makes it more difficult to find another Delivery Partner to cover the block. If you repeatedly fail to arrive at the start of the block or forfeit blocks less than 45 minutes before block start time, your eligibility to participate in the Amazon Flex program can be impacted.<br/><br/><b>Late delivery</b>: We expect the delivery to get to the customer on time. Your app will specify the delivery window during which deliveries must be made. If you repeatedly deliver packages late, your eligibility to participate in Amazon Flex can be impacted.<br/><br/><b>Packages marked as delivered that the customer does not receive</b>: If you mark a package as delivered, we expect the customer to be able to find it. If customers repeatedly report they never received packages you marked as delivered, this can affect your eligibility for Amazon Flex.<br/><br/><b>Packages you do not attempt to deliver or do not return to Amazon</b>: We expect you to complete all of your deliveries. If you encounter difficulty or feel unsafe, contact Support. When delivery isn't possible or safe, we expect you to return the packages to the Amazon delivery station, unless you receive clarifying instructions. If you repeatedly fail to attempt all of your deliveries and/or don't bring them back to the facility, you can become ineligible for further participation in Amazon Flex.<br/><br/><b>Customer Service</b><br/><b>Rude or inappropriate behavior</b>: When delivering for Amazon Flex, we expect you to be courteous, respectful, and professional when interacting with station operators, or other vendors, other Delivery Partners, and especially our customers. On the rare occasion you encounter disrespectful behavior from anyone while participating in the Amazon Flex program, immediately attempt to remove yourself safely from the situation and contact Support.<br/><br/><b>Failure to follow delivery requirements</b>: We expect you to follow the delivery requirements shared with you in the app. For example, we expect you to follow specific customer instructions that appear in the app and collect a signature when instructed to do so. If the customer wants to pay with cash, make sure the amount they give you matches the amount shown in the app. Check to make sure the cash currency isn't fake. If it is, do not accept it. If you're not sure about instructions you're given, are unable to accept cash payment, or the customer is unable to complete payment, contact Support.<br/><br/><b>Failure to comply with health, safety, & other applicable laws</b>: We expect you to comply with traffic, health, safety, and other applicable laws. We take compliance with laws seriously and do not tolerate violations, including reckless driving, leaving the scene of an accident, theft, and other violations. A single violation can make you ineligible to participate in the Amazon Flex program.<br/><br/>We'll send you an email notifying you if there's an incident or issue with your deliveries. If you are no longer eligible to participate in the Amazon Flex program--either because of repeated instances or one significant incident, you'll also be notified by email. If you feel any decisions were made in error, please write back to us with details about your experience at <a href=\"mailto:amazonflex-support@amazon.in\">amazonflex-support@amazon.in</a> and we'll review your situation."
+        },
+        {
+          "question": "How do I know if I'm meeting customer expectations?",
+          "answer": "How well you're meeting customer expectations is summarized by two ratings: Your Successful Delivery Rating and your Reliability Rating. We'll send you an email every Wednesday with your ratings and a summary of your activity from the previous week. Knowing how many successful deliveries you've made and how many delivery blocks you've completed can help you maximize your earnings and make sure you're meeting customer expectations. Additionally, we'll also notify you about customer feedback that is occasionally provided about your service. We value your partnership and will help you stay informed about how well you're doing.</br></br>Successful Delivery Rating: Amazon customers expect that their orders will be delivered on time. We'll let you know how many packages you successfully delivered.</br></br>Reliability rating: Delivery partners are expected to provide delivery services for the delivery blocks they accept. Reliability rating is based on your timely arrival at the delivery station and the completion of your accepted delivery blocks. If you become unavailable for an accepted delivery block, ensure to cancel it on the app 45mins before the start time of the block."
+        },
+        {
+          "question": "What is Amazon’s policy on discrimination?",
+          "answer": "Amazon is focused on giving opportunities to under represented cohorts based on policy and it has zero tolerance towards discrimination of any kind."
+        }
+      ]
+    },
+    {
+      "title": "Making Deliveries",
+      "identifier": "making_deliveries",
+      "faqEntries": [
+        {
+          "question": "What if I have a question about my current delivery?",
+          "answer": "If you are currently making deliveries and need assistance, call the customer twice, then call Support using the Help menu in the upper right corner of the app."
+        },
+        {
+          "question": "How do I know where to go to start my block?",
+          "answer": "The app provides the starting address at least one hour before your block start time. You're expected to arrive on time to your scheduled block to pick up packages. Swipe up on the pick-up location address while you are in navigation mode for details about access and parking."
+        },
+        {
+          "question": "How do I know when and where to pick up Prime Now orders?",
+          "answer": "The app alerts you when you are assigned an order for pickup, it provides the pick-up location, and it tells you when to go inside to pick up your order. Packages may be found on racks, but chilled items may be located in another area, such as a refrigerator or a chiller. You may contact Amazon process associate at the store for exact location of the orders."
+        },
+        {
+          "question": "What do I do at an Amazon.in Delivery Station?",
+          "answer": "When you arrive at an Amazon Delivery Station, swipe I've Arrived in the app, and look for the posted signs and cones pointing to the Station entrance. You'll be met by the Amazon team which will check your ID and provide an Arrival code for you to scan with the app. You'll be directed where to park to find the packages for your assigned route. After you're done scanning and loading all the packages, tap Swipe to Finish."
+        },
+        {
+          "question": "What do I do at a Prime Now third party store location?",
+          "answer": "The layout of all third party stores can be different. Once at the store, ask the security guard for Amazon operations area. You will be asked to show your driver's license to verify your identity. After entering the station, tap <b>\"I've Arrived\"</b> in the app, and meet the process associate in Amazon operations area. A process associate will guide you with the pickup process. Once orders are assigned you can pick the orders from the rack. After you're done scanning and loading all the packages, tap <b>Swipe to Finish</b>, to begin delivering."
+        },
+        {
+          "question": "What do I do if the customer isn't there when I try to deliver their package?",
+          "answer": "The customer should be there to accept a delivery. If they are not there and it is a paid delivery, call the customer and follow their guidance to leave it with another as per their request (such as with a neighbor, at reception, etc.)."
+        },
+        {
+          "question": "What do I do if the customer wants to reschedule the delivery?",
+          "answer": "If a customer wants to reschedule their delivery, scan the package and note the requested delivery time in the app. At the end of your block, bring all rescheduled packages back to the station and give any rescheduled delivery notes to the station associate."
+        },
+        {
+          "question": "What do I do if the customer rejects their delivery?",
+          "answer": "If you attempt to deliver an order and the customer rejects any or all of the packages, scan the package and update the status to \"Rejected\" in the app, and note the reason based on the customer's feedback. Customers may reject an order if they've changed their mind, their packages don't match their order, or if they feel the package has been damaged. At the end of your block, please return any undelivered packages to their original pick-up location. For orders picked up from third party stores, the return area is the same as the order pickup area. Your reliability rating will not be impacted if a customer rejects packages."
+        },
+        {
+          "question": "How do I collect payment during my route?",
+          "answer": "You will be given a mobile point of sale (MPOS) device for each route. You have multiple modes of collecting the payment from the customer at the customer door step– via Card, Cash or Amazon Paylink. Please ask the customer his/her preference of payment and proceed ahead with the next steps. When accepting cash, always make sure the amount the customer gives you matches the amount shown in the app and that any cash currency being offered isn't fake. If there is a transaction failure with a customer's card, let the customer know and ask if they'd like to pay using a different card, with cash, or by using an Amazon Pay link. If you are unable to resolve the issue with the customer, call Support. At the end of your route, you must return the MPOS device to the station in working condition. Failure to do so may impact your eligibility to participate in Amazon Flex."
+        },
+        {
+          "question": "Who do I give cash to at the station after my route?",
+          "answer": "Each station has a designated cashier. Once you have completed your route, you must return to the station and give the cashier any cash payments you accepted from customers. For Prime Now orders picked up from third party stores, give the cash to the designated Amazon process associate in the store. Failure to record correct payments or bring back the correct amount of cash could impact your eligibility."
+        },
+        {
+          "question": "What is the delivery cut-off time for Amazon.in deliveries?",
+          "answer": "You should be done delivering Amazon.in packages by 9:30 p.m., but we understand that sometimes there are unexpected delays, such as a late dispatch, that may cause you to run late. When you are running late due to these delays, please continue delivering until 10 pm so that customers can still get their packages that day. Any packages delivered before 10 pm will not affect your standing. If you still have undelivered packages at 10 pm, please return them to your delivery station before the end of day."
+        },
+        {
+          "question": "How do I return a package to a station?",
+          "answer": "Please attempt to deliver all packages on your route. If you are unable to deliver a package, please return it to the original pick-up location as soon as you are finished delivering all other packages. Your eligibility for the program may be impacted if you do not return undelivered packages in a timely manner."
+        },
+        {
+          "question": "What do I do if am having trouble making a delivery?",
+          "answer": "The Amazon Flex app provides useful information like customer instructions and building access codes. And you can use the <b>Help</b> menu in the upper-right corner of the app to call the customer or Support. Since not all customers have caller ID, it can be helpful to try calling the customer a second time if they don't answer after your first call. If you're unable to reach the customer and Support doesn't have other suggestions, mark the package as <b>Unable to deliver</b> in the app and either return the package to the station or try to deliver again at the end of your route."
+        }
+      ]
+    },
+    {
+      "title": "Insurance",
+      "identifier": "insurance",
+      "faqEntries": [
+        {
+          "question": "Do I need any insurance to be eligible for the program?",
+          "answer": "You'll need to maintain a third-party liability insurance for your vehicle, or any such other insurance as may be required by the applicable law."
+        },
+        {
+          "question": "Does Amazon provide insurance for me?",
+          "answer": "Amazon will cover all the drivers under Amazon Flex under a Group Accident policy & Group Medical Coverage, provided you have accepted to the Terms and Conditions on the Insurance Page while onboarding. This is provided at no cost to you that includes Accidental Death or Disability. This policy covers you and remain valid only when you are using Amazon Flex to deliver packages and return undelivered packages back to a designated location. Here are some details:<br/>• GMC coverage up to 1L.<br/>• GPA coverage up to 10L.</br> This policy will not cover claims relating to damage to your property or other third party claims and you must ensure that you take an active third party liability insurance for your vehicle, or any such third-party insurance as may be required by the applicable law. Please note that the policy terms and coverage may change from time to time and this section will be updated accordingly.<br/><br/><a href=\"https://play.google.com/store/apps/details?id=com.religare.healthinsurance&hl=en_IN&pli=1\">Download Care Insurance Mobile App</a>"
+        },
+        {
+          "question": "Do I need to tell my personal vehicle insurer that I deliver with Amazon Flex?",
+          "answer": "As an independent contractor, it is your responsibility to understand the terms of your personal insurance coverage and to get in touch with your personal vehicle insurance company if you have any questions."
+        },
+        {
+          "question": "Who should I contact if I get into an accident?",
+          "answer": "If you are ever involved in an accident while making deliveries for Amazon, please ensure that you first receive immediate medical help and assistance. You will also need to:  <br/>(a) comply with any obligations you would customarily have (such as providing proof of vehicle insurance and reporting the incident to the police and to your auto insurance company, if required by the terms of your policy), and <br/>(b) immediately report the incident on Amazon Flex App, contact emergency helpline number.<br/> You will need to provide details about the incident, including a description of the loss, location of the incident, information about your vehicle and the third party's vehicle or property damage, and any other documents (e.g., pictures or police reports)."
+        },
+        {
+          "question": "If my vehicle is damaged in an accident, will Amazon provide any insurance?",
+          "answer": "We expect you to always have an active third party insurance for your vehicle to cover all such instances.  Amazon will not provide any coverage related to damage of your vehicle or any other third party damages"
+        }
+      ]
+    },
+    {
+      "title": "Earnings",
+      "identifier": "earnings",
+      "faqEntries": [
+        {
+          "question": "What are earnings estimates based on?",
+          "answer": "Earnings estimates are based on the blocks you have delivered. We aim to ensure that the number of packages you are assigned to deliver within your block is realistic, taking into account traffic congestion and the primary requirement to drive safely. However, the actual time taken per delivery may vary (because it could, occasionally, take less time or a little more time than expected)."
+        },
+        {
+          "question": "Do I have to pay taxes as an Amazon Flex driver?",
+          "answer": "The earnings over the week will be subject to a with-holding tax of 1% as per the Govt. regulations. The total payout will be net of taxes. For ex: If you make INR 1000 during the week, you will be receiving INR 990 into your account. <br/>Update - It is mandatory to link Permanent Account Number (PAN) with Aadhar. In case your PAN is not linked to Aadhaar by 31st March, 2021, your earnings will be subjected to 20% tax withholding, instead of the current 1%. In the above example, if you make INR 1000 during the week, if you have not linked your PAN to Aadhaar by 31st March, 2021, you will receive INR 800 in your account. Accordingly, you may want to take necessary steps to link PAN to your Aadhaar."
+        },
+        {
+          "question": "I do not have a PAN Card. Can I deliver for Flex? Do I need a PAN Card for registering for Flex?",
+          "answer": "PAN Card is mandatory for you to drive for Amazon Flex in India. You will have to provide the same in our Tax interview page. In case you do not have a PAN Card, please apply for the same by filling up the Form 49 A on the NSDL website."
+        },
+        {
+          "question": "When will I get paid?",
+          "answer": "You can track your pay on the Earnings screen of the Amazon Flex app. Amazon Flex processes payments on Wednesdays via direct deposit to the bank account you provided during sign up."
+        },
+        {
+          "question": "How can I see my past payments?",
+          "answer": "Track current and past payment details by tapping <b>Menu</b> > <b>Earnings</b> in the Amazon Flex app. You can also review the payment details included in your weekly emails."
+        },
+        {
+          "question": "How do I access end of the year tax forms?",
+          "answer": "An email will be sent to your registered Amazon Flex email ID when the forms are ready."
+        }
+      ]
+    }
+  ]
+}

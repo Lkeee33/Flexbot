@@ -1,0 +1,413 @@
+{
+    "Comment": "This is the state machine used for Start of Work Returns",
+    "Version": "0.0.1",
+    "StartAt": "GetReturnablesFromRRS",
+    "States": {
+        "GetReturnablesFromRRS": {
+            "Comment": "A headless state to call RRS to fetch returnables if input returnables is empty.",
+            "Type": "Task",
+            "Resource": "rabbit:returns:GetReturnablesFromRRS",
+            "Parameters": {
+                "executionTime.$": "$.executionTime",
+                "returnsVersion.$": "$.returnsVersion",
+                "returnableItems.$": "$.repo.returnableItems",
+                "serviceAreaId.$": "$.serviceAreaId"
+            },
+            "ResultPath": "$.getReturnablesFromRRSOutput",
+            "Next": "GetReturnablesFromRRSPass"
+        },
+        "GetReturnablesFromRRSPass": {
+            "Comment": "GetReturnablesFromRRS state ended. Copy contents and move to intended destination.",
+            "Type": "Pass",
+            "Parameters": {
+                "returnableItems.$": "$.getReturnablesFromRRSOutput.returnableItems"
+            },
+            "ResultPath": "$.repo",
+            "Next": "FilterPackageByServiceAreaInputBuilder"
+        },
+        "FilterPackageByServiceAreaInputBuilder": {
+            "Comment": "Building necessary inputs for FilterPackageByServiceArea Task.",
+            "Type": "Pass",
+            "Parameters": {
+                "executionTime.$": "$.executionTime",
+                "returnsVersion.$": "$.returnsVersion",
+                "returnableItems.$": "$.repo.returnableItems",
+                "serviceAreaId.$": "$.serviceAreaId"
+            },
+            "ResultPath": "$.filterPackageByServiceAreaInput",
+            "Next": "FilterPackageByServiceArea"
+        },
+        "FilterPackageByServiceArea": {
+            "Type": "Pass",
+            "Comment": "A headless task to filter returnable items by service area id.",
+            "Parameters": {
+                "returnableItems.$": "Rabbit.Task('rabbit:returns:FilterPackageByServiceArea', $.filterPackageByServiceAreaInput)"
+            },
+            "ResultPath": "$.repo",
+            "Next": "CheckReturnableListNotEmpty"
+        },
+        "CheckReturnableListNotEmpty": {
+            "Comment": "If $.repo.returnableItems is empty, App will terminate SM and proceed with pickup. Otherwise, continue returns flow.",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.repo.returnableItems.length()",
+                    "NumericEquals": 0,
+                    "Next": "ExitWithoutReturnables"
+                }
+            ],
+            "Default": "DetermineReturnExperienceInputBuilder"
+        },
+        "ExitWithoutReturnables": {
+            "Comment": "Exiting SM due to empty returnables.",
+            "Type": "Succeed"
+        },
+        "DetermineReturnExperienceInputBuilder": {
+            "Comment": "Build the inputs needed to resolve the return experience.",
+            "Type": "Pass",
+            "Parameters": {
+                "launchSource.$": "$.launchSource",
+                "returnsVersion.$": "$.returnsVersion"
+            },
+            "ResultPath": "$.determineReturnExperienceInput",
+            "Next": "DetermineReturnExperience"
+        },
+        "DetermineReturnExperience": {
+            "Type": "Pass",
+            "Comment": "A headless task that resolves which return-decision experience applies for this DP (e.g. ADOL_SELECTION). Onboard a new experience by adding a Choice entry below keyed on its value, with no new gate state or boolean flag.",
+            "Parameters": {
+                "returnExperience.$": "Rabbit.Task('rabbit:returns:DetermineReturnExperience', $.determineReturnExperienceInput)"
+            },
+            "ResultPath": "$.determineReturnExperienceOutput",
+            "Next": "DetermineReturnExperienceChoice"
+        },
+        "DetermineReturnExperienceChoice": {
+            "Comment": "Branch into the ADOL Selection flow only when (a) the resolved experience is ADOL_SELECTION AND (b) executionTime is MIDDLE_OF_WORK. START_OF_WORK flows bypass ADOL Selection and fall through to the legacy end-of-route summary (EndOfRouteSummary), because ADOL is only offered at middle-of-work (End Work) returns in the SoW SM.",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.determineReturnExperienceOutput.returnExperience",
+                            "StringEquals": "ADOL_SELECTION"
+                        },
+                        {
+                            "Variable": "$.executionTime",
+                            "StringEquals": "MIDDLE_OF_WORK"
+                        }
+                    ],
+                    "Next": "ADOLSelectionSubStateMachine"
+                },
+                {
+                    "Variable": "$.determineReturnExperienceOutput.returnExperience",
+                    "StringEquals": "AUTO_RETURN_NOW",
+                    "Next": "ShouldExecuteNowState"
+                },
+                {
+                    "Variable": "$.determineReturnExperienceOutput.returnExperience",
+                    "StringEquals": "AUTO_RETURN_LATER",
+                    "Next": "ShouldExecuteLaterState"
+                }
+            ],
+            "Default": "EndOfRouteSummary"
+        },
+        "ADOLSelectionSubStateMachine": {
+            "Comment": "Launch ADOLSelectionStateMachine to present the ADOL selection screen. The child SM emits one of three action values that ADOLSelectionExitRouter routes on.",
+            "Type": "Task",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Parameters": {
+                "stateMachineName": "ADOLSelectionStateMachine",
+                "stateMachineInput": {
+                    "executionTime.$": "$.executionTime",
+                    "returnsVersion.$": "$.returnsVersion",
+                    "serviceAreaId.$": "$.serviceAreaId",
+                    "routeId.$": "$.routeId",
+                    "destination.$": "$.destination",
+                    "geocodesLatitude.$": "$.geocodesLatitude",
+                    "geocodesLongitude.$": "$.geocodesLongitude",
+                    "stationName.$": "$.stationName",
+                    "stationAddress.$": "$.stationAddress",
+                    "returnableItems.$": "$.repo.returnableItems",
+                    "sessionId.$": "$.sessionId",
+                    "reservationId.$": "$.reservationId"
+                }
+            },
+            "ResultPath": "$.adolSelectionResult",
+            "Next": "ADOLSelectionExitRouter"
+        },
+        "ADOLSelectionExitRouter": {
+            "Comment": "Route based on ADOL Selection: ADOL_CONFIRMED exits the SM (itinerary updated server-side; the monolith resumes travel post-returns), FALLBACK falls back to the end-of-route summary; RETURN_NOW and RETURN_LATER route through the SoW execution-time gates.",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.adolSelectionResult.adolSelectionOutput.action",
+                    "StringEquals": "ADOL_CONFIRMED",
+                    "Next": "ADOLSelectionComplete"
+                },
+                {
+                    "Variable": "$.adolSelectionResult.adolSelectionOutput.action",
+                    "StringEquals": "FALLBACK",
+                    "Next": "EndOfRouteSummary"
+                },
+                {
+                    "Variable": "$.adolSelectionResult.adolSelectionOutput.action",
+                    "StringEquals": "RETURN_NOW",
+                    "Next": "ShouldExecuteNowState"
+                },
+                {
+                    "Variable": "$.adolSelectionResult.adolSelectionOutput.action",
+                    "StringEquals": "RETURN_LATER",
+                    "Next": "ShouldExecuteLaterState"
+                }
+            ],
+            "Default": "EndOfRouteSummary"
+        },
+        "ADOLSelectionComplete": {
+            "Comment": "User confirmed an ADOL drop-off; itinerary has been updated server-side. Exit the state machine.",
+            "Type": "Succeed"
+        },
+        "EndOfRouteSummary": {
+            "Comment": "Display returns summary and give the user the choice to return now or later.",
+            "Type": "Task",
+            "Resource": "rabbit:returns:EndOfRouteSummary",
+            "Parameters": {
+                "executionTime.$": "$.executionTime",
+                "returnsVersion.$": "$.returnsVersion",
+                "reservationId.$": "$.reservationId",
+                "returnableItems.$": "$.repo.returnableItems",
+                "sessionId.$": "$.sessionId",
+                "launchSource.$": "$.launchSource",
+                "serviceAreaId.$": "$.serviceAreaId"
+            },
+            "ResultPath": "$.nowOrLaterChoice",
+            "Next": "NowOrLater"
+        },
+        "NowOrLater": {
+            "Comment": "User will decide whether to return now or later.",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.nowOrLaterChoice",
+                    "StringEquals": "NOW",
+                    "Next": "ShouldExecuteNowState"
+                },
+                {
+                    "Variable": "$.nowOrLaterChoice",
+                    "StringEquals": "LATER",
+                    "Next": "ShouldExecuteLaterState"
+                }
+            ],
+            "Default": "InStationInstructions"
+        },
+        "ShouldExecuteLaterState": {
+            "Comment": "Decide whether to execute the Later state base on execution time. Will execute Later state when ExecutionTime = MIDDLE_OF_WORK.",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.executionTime",
+                    "StringEquals": "MIDDLE_OF_WORK",
+                    "Next": "Later"
+                }
+            ],
+            "Default": "ExitWithoutLaterInstructions"
+        },
+        "ExitWithoutLaterInstructions": {
+            "Comment": "Exiting SM without Later state's instructions.",
+            "Type": "Succeed"
+        },
+        "Later": {
+            "Comment": "User chose to perform the return later.",
+            "Type": "Task",
+            "Resource": "rabbit:returns:Later",
+            "Parameters": {
+                "geocodesLatitude.$": "$.geocodesLatitude",
+                "geocodesLongitude.$": "$.geocodesLongitude",
+                "executionTime.$": "$.executionTime",
+                "returnsVersion.$": "$.returnsVersion",
+                "returnableItems.$": "$.repo.returnableItems",
+                "formattedDeadline.$": "$.formattedDeadline",
+                "useOfflineFallback.$": "$.useOfflineFallback"
+            },
+            "ResultPath": "$.garbage",
+            "End": true
+        },
+        "ShouldExecuteNowState": {
+            "Comment": "Decide whether to execute the Now state base on execution time. Will execute Now state when ExecutionTime = MIDDLE_OF_WORK.",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.executionTime",
+                    "StringEquals": "MIDDLE_OF_WORK",
+                    "Next": "Now"
+                }
+            ],
+            "Default": "InStationInstructions"
+        },
+        "Now": {
+            "Comment": "User chose to return now. Travel back to station.",
+            "Type": "Task",
+            "Resource": "rabbit:returns:Now",
+            "Parameters": {
+                "destination.$": "$.destination",
+                "executionTime.$": "$.executionTime",
+                "launchSource.$": "$.launchSource",
+                "returnableItems.$": "$.repo.returnableItems",
+                "returnsVersion.$": "$.returnsVersion",
+                "serviceAreaId.$": "$.serviceAreaId",
+                "reservationId.$": "$.reservationId",
+                "sessionId.$": "$.sessionId"
+            },
+            "ResultPath": "$.nowOutput",
+            "Next": "InStationInstructions"
+        },
+        "InStationInstructions": {
+            "Comment": "Display initial instructions for returning packages.",
+            "Type": "Task",
+            "Resource": "rabbit:returns:InStationInstructions",
+            "Parameters": {
+                "executionTime.$": "$.executionTime",
+                "returnsVersion.$": "$.returnsVersion",
+                "returnableItems.$": "$.repo.returnableItems",
+                "sessionId.$": "$.sessionId",
+                "reservationId.$": "$.reservationId",
+                "serviceAreaId.$": "$.serviceAreaId",
+                "launchSource.$": "$.launchSource"
+            },
+            "ResultPath": "$.garbage",
+            "Next": "InStationScan"
+        },
+        "NextDestinationChoice": {
+            "Comment": "Determines where to go next after any task related to scanning is performed.",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.repo.nextDestination",
+                    "StringEquals": "IN_STATION_SCAN",
+                    "Next": "InStationScan"
+                },
+                {
+                    "Variable": "$.repo.nextDestination",
+                    "StringEquals": "BARCODE",
+                    "Next": "Barcode"
+                },
+                {
+                    "Variable": "$.repo.nextDestination",
+                    "StringEquals": "REPORT_AN_ISSUE",
+                    "Next": "ReportAnIssue"
+                },
+                {
+                    "Variable": "$.repo.nextDestination",
+                    "StringEquals": "SUCCESS",
+                    "Next": "InStationConfirmation"
+                }
+            ],
+            "Default": "InStationConfirmation"
+        },
+        "InStationScan": {
+            "Comment": "Have user scan returnable packages.",
+            "Type": "Task",
+            "Resource": "rabbit:returns:InStationScan",
+            "Parameters": {
+                "geocodesLatitude.$": "$.geocodesLatitude",
+                "geocodesLongitude.$": "$.geocodesLongitude",
+                "executionTime.$": "$.executionTime",
+                "manuallyEnteredId.$": "$.repo.manuallyEnteredId",
+                "returnsVersion.$": "$.returnsVersion",
+                "returnableItems.$": "$.repo.returnableItems",
+                "serviceAreaId.$": "$.serviceAreaId",
+                "reservationId.$": "$.reservationId",
+                "sessionId.$": "$.sessionId",
+                "launchSource.$": "$.launchSource"
+            },
+            "ResultPath": "$.inStationScanOutput",
+            "Next": "InStationScanPass"
+        },
+        "InStationScanPass": {
+            "Comment": "In-station scan state ended. Copy contents and move to intended destination.",
+            "Type": "Pass",
+            "Parameters": {
+                "returnableItems.$": "$.inStationScanOutput.returnableItems",
+                "nextDestination.$": "$.inStationScanOutput.nextDestination",
+                "enteredFromState": "IN_STATION_SCAN",
+                "validatesItineraryPresence.$": "$.inStationScanOutput.validatesItineraryPresence",
+                "shouldValidateGeofence": false
+            },
+            "ResultPath": "$.repo",
+            "Next": "NextDestinationChoice"
+        },
+        "ReportAnIssue": {
+            "Comment": "Launch ReportAnIssueStateMachine to handle reportable items.",
+            "Type": "Task",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Parameters": {
+                "stateMachineName": "ReportAnIssueStateMachine",
+                "stateMachineInput": {
+                    "geocodesLatitude.$": "$.geocodesLatitude",
+                    "geocodesLongitude.$": "$.geocodesLongitude",
+                    "enteredFromState.$": "$.repo.enteredFromState",
+                    "executionTime.$": "$.executionTime",
+                    "returnsVersion.$": "$.returnsVersion",
+                    "returnableItems.$": "$.repo.returnableItems"
+                }
+            },
+            "ResultPath": "$.reportAnIssueOutput",
+            "Next": "ReportAnIssuePass"
+        },
+        "ReportAnIssuePass": {
+            "Comment": "Report an issue state machine ended. Copy contents and move back to In-station scan.",
+            "Type": "Pass",
+            "Parameters": {
+                "returnableItems.$": "$.reportAnIssueOutput.removePackageSelectionOutput.returnableItems",
+                "manuallyEnteredId.$": "$.reportAnIssueOutput.removePackageSelectionOutput.manuallyEnteredId",
+                "nextDestination.$": "$.reportAnIssueOutput.removePackageSelectionOutput.nextDestination",
+                "enteredFromState.$": "$.reportAnIssueOutput.removePackageSelectionOutput.enteredFromState",
+                "shouldValidateGeofence": false
+            },
+            "ResultPath": "$.repo",
+            "Next": "NextDestinationChoice"
+        },
+        "Barcode": {
+            "Comment": "Launch Barcode State Machine to handle manual barcode entry.",
+            "Type": "Task",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Parameters": {
+                "stateMachineName": "BarcodeStateMachine",
+                "stateMachineInput": {
+                    "enteredFromState.$": "$.repo.enteredFromState",
+                    "executionTime.$": "$.executionTime",
+                    "returnsVersion.$": "$.returnsVersion",
+                    "returnableItems.$": "$.repo.returnableItems",
+                    "validatesItineraryPresence.$": "$.repo.validatesItineraryPresence"
+                }
+            },
+            "ResultPath": "$.barcodeOutput",
+            "Next": "BarcodePass"
+        },
+        "BarcodePass": {
+            "Comment": "Barcode state machine ended. Copy contents and move back to In-station scan.",
+            "Type": "Pass",
+            "Parameters": {
+                "returnableItems.$": "$.barcodeOutput.packageIdEntryOutput.returnableItems",
+                "manuallyEnteredId.$": "$.barcodeOutput.packageIdEntryOutput.manuallyEnteredId",
+                "barcode.$": "$.barcodeOutput.packageIdEntryOutput.manuallyEnteredId",
+                "nextDestination.$": "$.barcodeOutput.packageIdEntryOutput.nextDestination",
+                "enteredFromState.$": "$.barcodeOutput.enteredFromState"
+            },
+            "ResultPath": "$.repo",
+            "Next": "NextDestinationChoice"
+        },
+        "InStationConfirmation": {
+            "Comment": "Confirm to the user the return of their packages.",
+            "Type": "Task",
+            "Resource": "rabbit:returns:InStationConfirmation",
+            "Parameters": {
+                "executionTime.$": "$.executionTime",
+                "isPartialConfirmation.$": "$.inStationScanOutput.isPartialConfirmation",
+                "returnsVersion.$": "$.returnsVersion",
+                "returnableItems.$": "$.repo.returnableItems"
+            },
+            "ResultPath": "$.garbage",
+            "End": true
+        }
+    }
+}

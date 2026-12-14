@@ -1,0 +1,165 @@
+{
+    "Comment": "Filter Preferred Reason Code State Machine",
+    "StartAt": "GetActionableFulfillments",
+    "States": {
+        "GetActionableFulfillments": {
+            "Type": "Pass",
+            "Comment": "Retrieve fulfillments that have status of in progress or not started",
+            "InputPath": "$.substopBundles[0].fulfillmentBundles[?(@.fulfillment.status == 'IN_PROGRESS' || @.fulfillment.status == 'NOT_STARTED')]",
+            "ResultPath": "$.actionableFulfillments",
+            "Next": "InitializeFeatureFlags"
+        },
+        "InitializeFeatureFlags": {
+            "Type": "Task",
+            "Comment": "Initialize all standard delivery feature flags",
+            "Parameters": {},
+            "Resource": "rabbit:delivery:GetFeatureFlags",
+            "ResultPath": "$.featureFlags",
+            "Next": "GetMailSlotDimensions"
+        },
+        "GetMailSlotDimensions": {
+            "Type": "Task",
+            "Comment": "Filter reason codes based on region",
+            "Parameters": {
+                "isAlternateMailSlotDimensionsAvailable.$": "$.featureFlags.reasonSelectionFeatureFlags.alternateMailslotDimensionEnabled"
+            },
+            "ResultPath": "$.mailSlotDimensions",
+            "Resource": "rabbit:onroad:GetMailSlotDimensionsTask",
+            "Next": "GetOpsType"
+        },
+        "GetOpsType": {
+            "Type": "Task",
+            "Parameters": {
+                "clientMetaData.$": "$.substopBundles[0].fulfillmentBundles[0].fulfillment.clientMetaData",
+                "defaultOpsType": "AMZL"
+            },
+            "Resource": "rabbit:onroad:GetOpsType",
+            "ResultPath": "$.opsType",
+            "Next": "GetAvailableReasonCodeConfigs"
+        },
+        "GetAvailableReasonCodeConfigs": {
+            "Type": "Task",
+            "Parameters": {
+                "opsType.$": "$.opsType",
+                "eventType": "deliveryOptions",
+                "countryCode.$": "Rabbit.Task('rabbit:common:GetCountryCode', '')"
+            },
+            "Resource": "rabbit:onroad:GetAvailableReasonCodeConfigs",
+            "ResultPath": "$.reasonCodeConfig",
+            "Next": "GenerateSubstopOptions"
+        },
+        "GenerateSubstopOptions": {
+            "Type": "Task",
+            "Comment": "Get Substop options",
+            "Parameters": {
+                "substopBundles.$": "$.substopBundles"
+            },
+            "ResultPath": "$.substopOptions",
+            "Resource": "rabbit:delivery:GetSubstopOptions",
+            "Next": "GetValidShipperIds"
+        },
+        "GetValidShipperIds": {
+            "Type": "Pass",
+            "Comment": "Filter valid shipper Ids",
+            "InputPath": "$.actionableFulfillments[*].fulfillment.clientMetaData[?(@.shipperId != null && @.shipperId != '')]",
+            "ResultPath": "$.validShipperIds",
+            "Next": "DetermineIfSWAOrder"
+        },
+        "DetermineIfSWAOrder": {
+            "Type": "Choice",
+            "Comment": "Determines if this qualifies as an SWA order",
+            "Choices": [
+                {
+                    "Variable": "$.validShipperIds.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "SetSWAOrder"
+                }
+            ],
+            "Default": "SetNotSWAOrder"
+        },
+        "SetNotSWAOrder": {
+            "Type": "Pass",
+            "Comment": "Set is SWA order to false",
+            "Parameters": {
+                "isSWAOrder": false
+            },
+            "ResultPath": "$.swaResult",
+            "Next": "FilterFulfillmentReasonCodes"
+        },
+        "SetSWAOrder": {
+            "Type": "Pass",
+            "Comment": "Set is SWA order to true",
+            "Parameters": {
+                "isSWAOrder": true
+            },
+            "ResultPath": "$.swaResult",
+            "Next": "FilterFulfillmentReasonCodes"
+        },
+        "FilterFulfillmentReasonCodes": {
+            "Type": "Task",
+            "Comment": "Filter reason codes based on region with autoReasonSelectionMap",
+            "Parameters": {
+                "primaryStopId.$": "$.substopBundles[0].substop.stopId",
+                "successOptions.$": "$.substopOptions.successOptions",
+                "preferredSuccessOptions.$": "$.substopOptions.preferredOptions",
+                "reasonCodeConfigs.$": "$.reasonCodeConfig.reasonCodeConfigs",
+                "packagesDimensions.$": "$.actionableFulfillments[*].packageBundle.package.dimensions",
+                "mailSlotDimensions.$": "$.mailSlotDimensions",
+                "reasonSelectionFeatureFlags.$": "$.featureFlags.reasonSelectionFeatureFlags",
+                "workflowConstructs.$": "$.actionableFulfillments[*].workflowConstructs[*]",
+                "countryCode.$": "Rabbit.Task('rabbit:common:GetCountryCode', '')",
+                "accessCodesLists.$": "$.substopBundles[*].addressBundle[*].address.accessCodes",
+                "isSWAOrder.$": "$.swaResult.isSWAOrder"
+            },
+            "ResultPath": "$.filterReasonCodeResult",
+            "Resource": "rabbit:delivery:FilterFulfillmentReasonCodes",
+            "Next": "CompileAutoReasonSelectionMap"
+        },
+        "CompileAutoReasonSelectionMap": {
+            "Type": "Task",
+            "Comment": "Compile preferred reason code each substop ",
+            "Parameters": {
+                "filterReasonCodeResult.$": "$.filterReasonCodeResult"
+            },
+            "ResultPath": "$.autoReasonCodeDataList",
+            "Resource": "rabbit:delivery:FilterAutoSelectedReasonMap",
+            "Next": "CheckPODGuidanceImageFeatureFlag"
+        },
+        "CheckPODGuidanceImageFeatureFlag": {
+            "Type": "Choice",
+            "Comment": "Determines if pod guidance images is enabled",
+            "Choices": [
+                {
+                    "Variable": "$.featureFlags.standardDeliveryFeatureFlags.isPODGuidanceImagesEnabled",
+                    "BooleanEquals": true,
+                    "Next": "LaunchFetchGuidancePhotoAttributesStateMachine"
+                }
+            ],
+            "Default": "GatherResult"
+        },
+        "LaunchFetchGuidancePhotoAttributesStateMachine": {
+            "Type": "Task",
+            "Comment": "Gather photo attributes for auto reason selection",
+            "Parameters": {
+                "stateMachineName": "FetchGuidancePhotoAttributesStateMachine",
+                "stateMachineInput": {
+                    "substops.$": "$.substopBundles[?(@.substop.id in $.actionableFulfillments[*].fulfillment.substopId)]"
+                },
+                "launchInBackground": true
+            },
+            "ResultPath": "$.guidancePhotoAttributesResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "GatherResult"
+        },
+        "GatherResult" : {
+            "Type": "Pass",
+            "Parameters" : {
+                "autoReasonCodeDataList.$" : "$.autoReasonCodeDataList",
+                "guidancePhotoAttributes.$" : "$.guidancePhotoAttributesResult"
+            },
+            "ResultPath" : "$.autoReasonSelectionResult",
+            "OutputPath": "$.autoReasonSelectionResult",
+            "End": true
+        }
+    }
+}

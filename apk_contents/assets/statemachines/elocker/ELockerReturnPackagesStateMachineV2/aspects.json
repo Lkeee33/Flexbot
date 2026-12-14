@@ -1,0 +1,37 @@
+{
+  "Aspects": [
+    {
+      "Type": "HelpMenu",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.addressBundle",
+                "orderIds.$": "$.orderIds",
+                "packages.$": "$.packages"
+              }
+            }
+          ],
+          "RestartOnResume": false
+        },
+        {
+          "TitleKey": "helpMenuExitLockerSessionTitle",
+          "CaptionKey": "helpMenuExitLockerSessionCaption",
+          "Priority": 0.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerManuallyExitSessionStateMachine"
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    }
+  ]
+}

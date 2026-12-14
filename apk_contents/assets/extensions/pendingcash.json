@@ -1,0 +1,30 @@
+{
+  "module": "pendingcash",
+  "extensions": [
+    {
+      "id" : "com.amazon.rabbit.android.payments.sdk.PendingCashDataSynchronizer",
+      "extensionPointId" : "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config" : {
+        "dataType" : "StateMachine",
+        "arn": "rabbit:pendingcash:PendingCashStateMachineDataSynchronizer",
+        "source" : "com.amazon.rabbit.android.payments.sdk.data.PendingCashStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.payments.sdk.presentation.pendingcash",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pendingcash:PendingCash",
+        "builder": "com.amazon.rabbit.android.payments.sdk.presentation.pendingcash.PendingCashTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.payments.sdk.presentation.pendingcash.PendingCashRecordSetFormatter",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:pendingcash:RecordSetFormatter",
+        "class" : "com.amazon.rabbit.android.payments.sdk.intrinsics.PendingCashRecordSetFormatter"
+      }
+    }
+  ]
+}

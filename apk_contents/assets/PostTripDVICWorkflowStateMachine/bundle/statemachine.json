@@ -1,0 +1,399 @@
+{
+  "StartAt": "CheckNetworkConnectivityAndGetSessionId",
+  "States": {
+    "CheckNetworkConnectivityAndGetSessionId": {
+      "Comment": "This is an empty screen to present spinning UX and check network connectivity",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:loading",
+      "Parameters": {
+        "blocking": true
+      },
+      "Next": "NextStepOnNetworkConnectivityStatus",
+      "ResultPath": "$.NetworkStatusCheck"
+    },
+    "NextStepOnNetworkConnectivityStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.NetworkStatusCheck.taskStatus.networkStatus",
+          "StringEquals": "NETWORK_OUTAGE",
+          "Next": "RecordNetworkOutageAtTheBeginning"
+        }
+      ],
+      "Default": "FetchPostTripInspectionChecklist"
+    },
+    "RecordNetworkOutageAtTheBeginning": {
+      "Type": "Pass",
+      "Result": {
+        "error": "NetworkOutageDetected",
+        "state": "CheckNetworkConnectivityAndGetSessionId"
+      },
+      "ResultPath": "$.FallbackReasonOtherThanRequestFailure",
+      "Next": "CheckIfPaperInspectionRequired"
+    },
+    "FetchPostTripInspectionChecklist": {
+      "Comment": "Fetch post-trip vehicle checklist from backend",
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs": 15000,
+        "maxRetries": 1,
+        "message": {
+          "topic.$": "$.FetchPostTripInspectionChecklistRequestTopic",
+          "messageContent": {
+            "sessionId.$": "$.sessionId",
+            "vin.$": "$.vin",
+            "locale.$": "$.locale",
+            "scanTimestamp.$": "$.scanTimestamp",
+            "driverToVehicleLinkId.$": "$.driverToVehicleLinkId"
+          }
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:TimeoutException",
+            "rabbit:MessageBusRequestResponse:MaxRetriesExceededException",
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "ResultPath": "$.FetchPostTripInspectionChecklist",
+          "Next": "CheckIfPaperInspectionRequired"
+        }
+      ],
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "MaxAttempts": 3,
+          "IntervalSeconds": 3,
+          "BackOffRate": 1.0
+        }
+      ],
+      "ResultPath": "$.FetchPostTripInspectionChecklist",
+      "Next": "NextStepOnFetchResult"
+    },
+    "CheckIfPaperInspectionRequired": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Not": {
+            "Variable": "$.stationLaunchOption",
+            "StringEquals": "C"
+          },
+          "Next": "PassPostTripDVICSkipFlagToResult"
+        }
+      ],
+      "Default": "PaperInspection"
+    },
+    "NextStepOnFetchResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.FetchPostTripInspectionChecklist.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Not": {
+                "Variable": "$.FetchPostTripInspectionChecklist.response.postTripDVICStatus",
+                "StringEquals": "REQUIRED"
+              }
+            }
+          ],
+          "Next": "PassPostTripDVICNotNeededFlagToResult"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.FetchPostTripInspectionChecklist.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.FetchPostTripInspectionChecklist.response.postTripDVICStatus",
+              "StringEquals": "REQUIRED"
+            }
+          ],
+          "Next": "PrepareForPostTripVehicleInspection"
+        },
+        {
+          "Variable": "$.FetchPostTripInspectionChecklist.status",
+          "StringEquals": "UNRETRYABLE_ERROR",
+          "Next": "UnwrapErrorInfoFromFetchPostTripInspectionChecklistResponse"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "UnwrapErrorInfoFromFetchPostTripInspectionChecklistResponse": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "errorType.$": "$.FetchPostTripInspectionChecklist.response.error.type"
+      },
+      "ResultPath": "$.unretryableError",
+      "Next": "HandleUnretryableError"
+    },
+    "HandleUnretryableError": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.unretryableError.errorType",
+          "StringEquals": "VehicleNotFoundException",
+          "Next": "PaperInspection"
+        },
+        {
+          "Variable": "$.unretryableError.errorType",
+          "StringEquals": "TemplateNotFoundException",
+          "Next": "PaperInspection"
+        }
+      ],
+      "Default": "PaperInspection"
+    },
+    "PrepareForPostTripVehicleInspection": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "vehicleData.$": "$.vehicleData",
+        "inspectionTemplate.$": "$.FetchPostTripInspectionChecklist.response.inspectionTemplate",
+        "reinspectError.$": "$.reinspectError",
+        "workflowType": "PostTripVehicleInspection"
+      },
+      "ResultPath": "$.PrepareForPostTripVehicleInspection",
+      "Next": "PostTripVehicleInspection"
+    },
+    "PostTripVehicleInspection": {
+      "Comment": "Launch child state machine to ask the drivers to do vehicle inspection on the app",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "VehicleInspectionWorkflowStateMachine",
+        "stateMachineInput": {
+          "transporterId.$": "$.PrepareForPostTripVehicleInspection.transporterId",
+          "vehicleData.$": "$.PrepareForPostTripVehicleInspection.vehicleData",
+          "inspectionTemplate.$": "$.PrepareForPostTripVehicleInspection.inspectionTemplate",
+          "reinspectError.$": "$.PrepareForPostTripVehicleInspection.reinspectError",
+          "workflowType.$": "$.PrepareForPostTripVehicleInspection.workflowType",
+          "isPreTrip": false
+        }
+      },
+      "ResultPath": "$.PostTripVehicleInspection",
+      "Next": "NextStepAfterPostTripVehicleInspection"
+    },
+    "NextStepAfterPostTripVehicleInspection": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.PostTripVehicleInspection.vehicleInspectionResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "SubmitPostTripVehicleInspection"
+        },
+        {
+          "Variable": "$.PostTripVehicleInspection.vehicleInspectionResult.taskStatus",
+          "StringEquals": "NETWORK_OUTAGE",
+          "Next": "RecordNetworkOutageDuringInspection"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "RecordNetworkOutageDuringInspection": {
+      "Type": "Pass",
+      "Result": {
+        "error": "NetworkOutageDetected",
+        "state": "PostTripVehicleInspection"
+      },
+      "ResultPath": "$.FallbackReasonOtherThanRequestFailure",
+      "Next": "PaperInspection"
+    },
+    "SubmitPostTripVehicleInspection": {
+      "Comment": "Submit vehicle inspection results to backend and retrieve current vehicle status",
+      "Type": "Task",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Parameters": {
+        "timeoutMs": 15000,
+        "maxRetries": 1,
+        "message": {
+          "topic.$": "$.SubmitPostTripVehicleInspectionRequestTopic",
+          "messageContent": {
+            "sessionId.$": "$.sessionId",
+            "vin.$": "$.vin",
+            "scanTimestamp.$": "$.scanTimestamp",
+            "inspectionResponses.$": "$.PostTripVehicleInspection.vehicleInspectionResult.inspectionReport",
+            "inspectionStartTimestamp.$": "$.PostTripVehicleInspection.vehicleInspectionResult.inspectionStartTimestamp",
+            "inspectionEndTimestamp.$": "$.PostTripVehicleInspection.vehicleInspectionResult.inspectionEndTimestamp",
+            "idempotenceId.$": "$.FetchPostTripInspectionChecklist.response.idempotenceId",
+            "driverToVehicleLinkId.$": "$.driverToVehicleLinkId"
+          }
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:TimeoutException",
+            "rabbit:MessageBusRequestResponse:MaxRetriesExceededException",
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "ResultPath": "$.SubmitPostTripVehicleInspection",
+          "Next": "PaperInspection"
+        }
+      ],
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "MaxAttempts": 3,
+          "IntervalSeconds": 3,
+          "BackOffRate": 1.0
+        }
+      ],
+      "ResultPath": "$.SubmitPostTripVehicleInspection",
+      "Next": "NextStepOnPostTripVehicleInspectionResult"
+    },
+    "NextStepOnPostTripVehicleInspectionResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.SubmitPostTripVehicleInspection.status",
+          "StringEquals": "NO_INTERNET_CONNECTION",
+          "Next": "ReinspectAfterSubmitPostTripVehicleInspection_Offline"
+        },
+        {
+          "Variable": "$.SubmitPostTripVehicleInspection.status",
+          "StringEquals": "SUCCESS",
+          "Next": "PresentInspectedVehicleStatus"
+        },
+        {
+          "Variable": "$.SubmitPostTripVehicleInspection.status",
+          "StringEquals": "UNRETRYABLE_ERROR",
+          "Next": "UnwrapErrorInfoFromSubmitPostTripVehicleInspectionResponse"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "UnwrapErrorInfoFromSubmitPostTripVehicleInspectionResponse": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "errorType.$": "$.SubmitPostTripVehicleInspection.response.error.type"
+      },
+      "ResultPath": "$.unretryableError",
+      "Next": "HandleUnretryableError"
+    },
+    "ReinspectAfterSubmitPostTripVehicleInspection_Offline": {
+      "Comment": "This state is used to unwrap the error message from nested response field so that the next state can utilize it",
+      "Type": "Pass",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "vehicleData.$": "$.PrepareForPostTripVehicleInspection.vehicleData",
+        "inspectionTemplate.$": "$.PrepareForPostTripVehicleInspection.inspectionTemplate",
+        "reinspectError.$": "$.SubmitPostTripVehicleInspection.status",
+        "workflowType.$": "$.PrepareForPostTripVehicleInspection.workflowType"
+      },
+      "ResultPath": "$.PrepareForPostTripVehicleInspection",
+      "Next": "PostTripVehicleInspection"
+    },
+    "PresentInspectedVehicleStatus": {
+      "Comment": "Present a screen with the vehicle status. This is a UX requirement for post-trip only",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:PresentInspectedVehicleStatus",
+      "Parameters": {
+        "vehicleOperationalStatus.$": "$.SubmitPostTripVehicleInspection.response.vehicleOperationalStatus",
+        "vehicleData.$": "$.vehicleData"
+      },
+      "ResultPath": "$.PresentInspectedVehicleStatus",
+      "Next": "NextStepAfterPresentVehicleStatus"
+    },
+    "NextStepAfterPresentVehicleStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.PresentInspectedVehicleStatus.presentVehicleStatusResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "PassSuccessFlagToResult"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "PaperInspection": {
+      "Comment": "Fallback case when backend is down: Present a screen in the app to let drivers do paper inspection",
+      "Type": "Task",
+      "Parameters": {
+        "isPreTrip": false
+      },
+      "Resource": "rabbit:vehicleinspection:PaperInspection",
+      "ResultPath": "$.PaperInspection",
+      "Next": "NextStepAfterPaperInspection"
+    },
+    "NextStepAfterPaperInspection": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.PaperInspection.paperInspectionResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "PassPaperInspectionFlagToResult"
+        }
+      ],
+      "Default": "PassFailureFlagToResult"
+    },
+    "PassPaperInspectionFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInPaperInspection"
+      },
+      "ResultPath": "$.EndState",
+      "Next": "EndInPaperInspection"
+    },
+    "EndInPaperInspection": {
+      "Type": "Fail",
+      "Error": "PostTripDVICFallbackToPaperInspection"
+    },
+    "PassFailureFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndWithInternalFailure"
+      },
+      "ResultPath": "$.EndState",
+      "Next": "EndWithInternalFailure"
+    },
+    "EndWithInternalFailure": {
+      "Type": "Fail",
+      "Error": "PostTripDVICFailedForInternalError"
+    },
+    "PassSuccessFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInSuccess"
+      },
+      "ResultPath": "$.EndState",
+      "Next": "EndInSuccess"
+    },
+    "EndInSuccess": {
+      "Type": "Succeed"
+    },
+    "PassPostTripDVICNotNeededFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndForPostTripDVICNotNeeded"
+      },
+      "ResultPath": "$.EndState",
+      "Next": "EndForPostTripDVICNotNeeded"
+    },
+    "EndForPostTripDVICNotNeeded": {
+      "Type": "Succeed"
+    },
+    "PassPostTripDVICSkipFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInRequestFailureWithoutPaperInspection"
+      },
+      "ResultPath": "$.EndState",
+      "Next": "EndInRequestFailureWithoutPaperInspection"
+    },
+    "EndInRequestFailureWithoutPaperInspection": {
+      "Type": "Fail",
+      "Error": "PostTripDVICEndInRequestFailureWithoutPaperInspection"
+    }
+  }
+}

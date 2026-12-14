@@ -1,0 +1,3307 @@
+{
+  "Comment": "This State Machine defines the In-Garage Secure Delivery Workflow.",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "CheckHelpMenuResult"
+        }
+      ],
+      "Default": "GetSecureDeliveryGarageHelpMenuOptions"
+    },
+    "CheckHelpMenuResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.action",
+              "StringEquals": "UNLOCK"
+            },
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.status",
+              "StringEquals": "SUCCESS"
+            }
+          ],
+          "Next": "CleanupFallbackReasonUnlockSucceed"
+        },
+        {
+          "And": [
+            {
+              "Or": [
+                {
+                  "Variable": "$.helpMenu.secureDeliveryLock.action",
+                  "StringEquals": "LOCK"
+                },
+                {
+                  "Variable": "$.helpMenu.secureDeliveryLock.action",
+                  "StringEquals": "END_ACCESS"
+                }
+              ]
+            },
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.status",
+              "StringEquals": "SUCCESS"
+            }
+          ],
+          "Next": "ShouldConfirmLock"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.action",
+              "StringEquals": "LOCK"
+            },
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.action",
+              "StringEquals": "END_ACCESS"
+            }
+          ],
+          "Next": "SetLockFailedExceptionContent"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": "CUSTOMER_ANSWERED"
+            },
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": "CUSTOMER_ANSWERED_AFTER_VALIDATION"
+            }
+          ],
+          "Next": "UpdateFulfillmentDeliveredToCustomer"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_PICKUP"
+            },
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": "PICKED_UP_FROM_CUSTOMER"
+            }
+          ],
+          "Next": "RetrieveCheckpointsForPickedUpFromCustomer"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_PICKUP"
+            },
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "IsNull": false
+            }
+          ],
+          "Next": "MarkPickupAsFailed"
+        }
+      ],
+      "Default": "FinishOfflineModeGuardrail"
+    },
+    "GetSecureDeliveryGarageHelpMenuOptions": {
+      "Type": "Pass",
+      "Parameters": {
+        "secureDeliveryCarouselGuidance": true
+      },
+      "ResultPath": "$.secureDeliveryGuidanceOptions",
+      "Next": "InitializeHelpModel"
+    },
+    "GetShouldShowPickedUpFromCustomer": {
+      "Comment": "Read the federated Picked Up From Customer weblab",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:ShouldShowPickedUpFromCustomerTask",
+      "ResultPath": "$.pickedUpFromCustomer",
+      "Next": "InitCheckpointPredicateData"
+    },
+    "SetPickedUpFromCustomerDisabled": {
+      "Comment": "Seed a safe default: LaunchProximityCheck and LaunchSecureDeliveryLock unconditionally thread $.pickedUpFromCustomer into the sub-SMs, so every flow (including SECURE_DELIVERY) must populate it",
+      "Type": "Pass",
+      "Result": {
+        "shouldShowPickedUpFromCustomer": false
+      },
+      "ResultPath": "$.pickedUpFromCustomer",
+      "Next": "GetShouldUseRevampedGarageFlow"
+    },
+    "InitializeHelpModel": {
+      "Comment": "Create empty object to hold results of help menu",
+      "Type": "Pass",
+      "Result": {
+        "fallbackReason": {
+          "code": "",
+          "failureReason": ""
+        },
+        "secureDeliveryLock": {
+          "action": "",
+          "status": ""
+        }
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "InitializeStates"
+    },
+    "InitializeStates": {
+      "Comment": "Create initial states object",
+      "Type": "Pass",
+      "Result": {
+        "accessPointFoundUnlocked": false,
+        "preSelectedFallbackReason": null
+      },
+      "ResultPath": "$.states",
+      "Next": "InitializeStrings"
+    },
+    "InitializeStrings": {
+      "Type": "Pass",
+      "Comment": "Listing string resource keys to be localized",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "deliverySummaryHeader",
+          "securePickupTitle",
+          "handedToCustomerReasonTitle",
+          "secureDeliveryAlarmIsTriggeredTitle",
+          "secureDeliveryContinueTitle",
+          "secureDeliveryDeliveredTo",
+          "secureDeliveryDeliverTitle",
+          "secureDeliveryDoorDidNotClose",
+          "secureDeliveryDoorIsClosed",
+          "secureDeliveryGarage",
+          "secureDeliveryGarageConfirmLockMessage",
+          "secureDeliveryGarageDoorNotClose",
+          "secureDeliveryGarageDoorNotCloseExceptionInstruction",
+          "secureDeliveryGarageDoorNotCloseInstruction",
+          "secureDeliveryGarageDoorNotOpenTitle",
+          "secureDeliveryGarageLeaveUnlockedStepInstructions",
+          "secureDeliveryGarageLeaveUnlockedStepMessage",
+          "secureDeliveryGarageLeaveUnlockedStepPrimaryAction",
+          "secureDeliveryGarageLockStepInstructions",
+          "secureDeliveryGarageDeliverStep1Message",
+          "securePickupGaragePickupStep1Message",
+          "secureDeliveryGarageDeliverStep1SubMessage1",
+          "secureDeliveryGarageDeliverStep1SubMessage2",
+          "securePickupGaragePickupStep1SubMessage2",
+          "secureDeliveryGarageDeliverStep2MessageForAccessPointFoundUnlocked",
+          "secureDeliveryGarageDeliverStep2SubMessage1ForAccessPointFoundUnlocked",
+          "secureDeliveryGarageDeliverStep2MessageForAccessPointFoundLocked",
+          "secureDeliveryGarageDeliverStep2SubMessage2ForAccessPointFoundLocked",
+          "secureDeliveryGarageSwipeToClose",
+          "secureDeliveryGarageLockStepMessage",
+          "secureDeliveryGarageSwipeToOpen",
+          "secureDeliveryGarageUnlockStepInstructions",
+          "secureDeliveryGarageUnlockStepMessage",
+          "secureDeliveryGarageUnlockStepPrimaryAction",
+          "secureDeliveryHelpMenuCallSupportButtonTitle",
+          "secureDeliveryItemsInGarage",
+          "secureDeliveryProblemTitle",
+          "secureDeliverySwipeToClose",
+          "secureDeliverySwipeToFinish",
+          "secureDeliveryVideoRecordingWarning",
+          "securePickupVideoRecordingWarning",
+          "secureDeliveryHelpMenuHandedToCustomer",
+          "secureDeliveryWorriedAboutPetsTitle",
+          "garageDidntCloseTitle",
+          "garageDidntCloseCustomerPresentHeader",
+          "garageDidntCloseCustomerPresentInstructions",
+          "garageDidntCloseCustomerNotPresentHeader",
+          "garageDidntCloseCustomerNotPresentInstructions",
+          "garageDidntCloseCustomerPresentButtonTitle",
+          "secureDeliveryGarageDeliverStep1MessageWithCustomerInstructions",
+          "secureDeliveryGarageDeliverStep1SubMessage1V2",
+          "secureDeliveryGarageDeliverStep1SubMessage1V3"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Comment": "Localize strings used in this state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "ConvertModelBundles"
+    },
+    "ConvertModelBundles": {
+      "Comment": "This task converts and replaces flat itinerary models into Bundles",
+      "Type": "Task",
+      "InputPath": "$.models",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.itineraryModels",
+      "Next": "SplitSecureDeliveryFulfillments"
+    },
+    "SplitSecureDeliveryFulfillments": {
+      "Comment": "Split fulfillments into actionable and non actionable fulfillments and overrides the itinerary model",
+      "Type": "Task",
+      "InputPath": "$.itineraryModels",
+      "Resource": "rabbit:securedelivery:SplitSecureDeliveryFulfillmentsTask",
+      "ResultPath": "$.itineraryModels",
+      "Next": "DetermineResourcesForWorkflow"
+    },
+    "DetermineResourcesForWorkflow": {
+      "Comment": "Set resources for specific workflow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.workflowType",
+          "StringEquals": "SECURE_PICKUP",
+          "Next": "DeterminePickupResources"
+        }
+      ],
+      "Default": "SetPickedUpFromCustomerDisabled"
+    },
+    "DetermineDeliveryResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "step1Message.$": "$.strings.secureDeliveryGarageDeliverStep1Message",
+        "step1MessageWithCustomerInstructions.$": "$.strings.secureDeliveryGarageDeliverStep1MessageWithCustomerInstructions",
+        "step1SubMessage1.$": "$.strings.secureDeliveryGarageDeliverStep1SubMessage1",
+        "step1SubMessage1V2.$": "$.strings.secureDeliveryGarageDeliverStep1SubMessage1V2",
+        "step1SubMessage2.$": "$.strings.secureDeliveryGarageDeliverStep1SubMessage2",
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "garageOpenMedia": "secure_delivery_garage_prepare_open",
+        "hideCustomerDeliveryInstruction": false,
+        "isRevampedGarageDeliveryFlow": false,
+        "videoRecordingWarning.$": "$.strings.secureDeliveryVideoRecordingWarning"
+      },
+      "ResultPath": "$.workflowResources",
+      "Next": "InitCheckpointPredicateData"
+    },
+    "GetShouldUseRevampedGarageFlow": {
+      "Comment": "Revamped garage flow section: revamp-only states are grouped in this labelled section. Read the federated Revamped Garage Delivery Flow weblab into $.revampedGarageFlow.",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:ShouldUseRevampedGarageFlowTask",
+      "ResultPath": "$.revampedGarageFlow",
+      "Next": "CheckRevampedGarageFlow"
+    },
+    "CheckRevampedGarageFlow": {
+      "Comment": "Route SECURE_DELIVERY to the revamped delivery resources variant when the revamped garage flow weblab is enabled.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.revampedGarageFlow.shouldUseRevampedGarageFlow",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_DELIVERY"
+            }
+          ],
+          "Next": "DetermineDeliveryResourcesRevamped"
+        }
+      ],
+      "Default": "DetermineDeliveryResources"
+    },
+    "DetermineDeliveryResourcesRevamped": {
+      "Comment": "Revamp delivery resources variant: 5 foot placement bullet (SubMessage1V3) and hidden customer instruction.",
+      "Type": "Pass",
+      "Parameters": {
+        "step1Message.$": "$.strings.secureDeliveryGarageDeliverStep1Message",
+        "step1MessageWithCustomerInstructions.$": "$.strings.secureDeliveryGarageDeliverStep1MessageWithCustomerInstructions",
+        "step1SubMessage1.$": "$.strings.secureDeliveryGarageDeliverStep1SubMessage1V3",
+        "step1SubMessage1V2.$": "$.strings.secureDeliveryGarageDeliverStep1SubMessage1V3",
+        "step1SubMessage2.$": "$.strings.secureDeliveryGarageDeliverStep1SubMessage2",
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "garageOpenMedia": "secure_delivery_garage_prepare_open",
+        "hideCustomerDeliveryInstruction": true,
+        "isRevampedGarageDeliveryFlow": true,
+        "videoRecordingWarning.$": "$.strings.secureDeliveryVideoRecordingWarning"
+      },
+      "ResultPath": "$.workflowResources",
+      "Next": "InitCheckpointPredicateData"
+    },
+    "ShouldSkipPrepareAction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.workflowResources.isRevampedGarageDeliveryFlow",
+          "BooleanEquals": true,
+          "Next": "RecordMetricsForManualOpen"
+        }
+      ],
+      "Default": "PrepareAction"
+    },
+    "RecordMetricsForManualOpen": {
+      "Comment": "Records metrics to indicate that the garage door open step was completed on the revamped manual flow.",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_completed_secure_delivery_step",
+        "attributes": {
+          "secure_delivery_step": "1",
+          "code.$": "$.lockActionResources.prepareAction.code",
+          "ui_element": "PRIMARY"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "ShouldSetUnlockRequestedCheckpoint"
+    },
+    "DeterminePickupResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "step1Message.$": "$.strings.securePickupGaragePickupStep1Message",
+        "step1SubMessage1.$": "$.strings.secureDeliveryGarageDeliverStep1SubMessage1",
+        "step1SubMessage2.$": "$.strings.securePickupGaragePickupStep1SubMessage2",
+        "title.$": "$.strings.securePickupTitle",
+        "garageOpenMedia": "secure_pickup_garage_prepare_open",
+        "hideCustomerDeliveryInstruction": false,
+        "isRevampedGarageDeliveryFlow": false,
+        "videoRecordingWarning.$": "$.strings.securePickupVideoRecordingWarning"
+      },
+      "ResultPath": "$.workflowResources",
+      "Next": "GetShouldShowPickedUpFromCustomer"
+    },
+    "InitCheckpointPredicateData": {
+      "Comment": "Initialize checkpoint unique id and operands",
+      "Type": "Pass",
+      "Parameters": {
+        "id.$": "$.itineraryModels.substops[0].substop.stopId",
+        "operands.$": "States.Array('id', $.itineraryModels.substops[0].substop.stopId)",
+        "ids.$": "States.Array($.itineraryModels.substops[0].substop.stopId)"
+      },
+      "ResultPath": "$.checkpointPredicateData",
+      "Next": "InitAccessPointData"
+    },
+    "InitAccessPointData": {
+      "Comment": "Load access point data",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "programType.$": "$.programType",
+        "workflowType.$": "$.workflowType",
+        "addressBundle.$": "$.itineraryModels.substops[0].addressBundle",
+        "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+        "doorstepGeocode.$": "$.itineraryModels.substops[0].substop.doorstepGeocode",
+        "isRevampedGarageDeliveryFlow.$": "$.workflowResources.isRevampedGarageDeliveryFlow"
+      },
+      "Resource": "rabbit:securedelivery:InitAccessPointDataTask",
+      "ResultPath": "$.secureDeliveryModels",
+      "Next": "RecordStartSecureDeliveryWorkflowMetric"
+    },
+    "DetermineMetricForWorkflowType": {
+      "Comment": "Branch on workflowType to set the correct metric attribute",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.workflowType",
+          "StringEquals": "SECURE_PICKUP",
+          "Next": "RecordStartSecurePickupWorkflowMetric"
+        }
+      ],
+      "Default": "RecordStartSecureDeliveryWorkflowMetric"
+    },
+    "RecordStartSecurePickupWorkflowMetric": {
+      "Comment": "Send event metric to indicate start of secure pickup",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_started_workflow",
+        "attributes": {
+          "workflow_type": "secure_pickup_fulfillment"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "RetrieveRequestsFeasibility"
+    },
+    "RecordStartSecureDeliveryWorkflowMetric": {
+      "Comment": "Send event metric to indicate start of secure delivery",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_started_workflow",
+        "attributes": {
+          "workflow_type": "secure_delivery_fulfillment"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "RetrieveRequestsFeasibility"
+    },
+    "RetrieveRequestsFeasibility": {
+      "Comment": "Fetch feasibility from enhanced precheck.",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "fulfillmentSpecificData",
+            "predicates": [
+              {
+                "operands": [
+                  "id",
+                  "SECURE_DELIVERY"
+                ],
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ],
+        "id": "SECURE_DELIVERY"
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.feasibilityResult",
+      "Next": "CheckFeasibilityResult",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "IsAccessPointDataPresent"
+        }
+      ]
+    },
+    "CheckFeasibilityResult": {
+      "Type": "Choice",
+      "Comment": "Check if the feasibility result allow to proceed",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.feasibilityResult.records",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.feasibilityResult.records[0].data",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.feasibilityResult.records[0].data[0].accessFeasibility",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.feasibilityResult.records[0].data[0].accessFeasibility",
+              "StringEquals": "NOT_FEASIBLE"
+            }
+          ],
+          "Next": "SetUnfeasibleFallback"
+        }
+      ],
+      "Default": "IsAccessPointDataPresent"
+    },
+    "SetUnfeasibleFallback": {
+      "Type": "Pass",
+      "Comment": "Set the fallback type to ACCESS_NOT_FEASIBLE",
+      "Parameters": {
+        "fallbackType": "ACCESS_NOT_FEASIBLE"
+      },
+      "ResultPath": "$.fallback",
+      "Next": "LaunchSwitchToFallback"
+    },
+    "IsAccessPointDataPresent": {
+      "Type": "Choice",
+      "Comment": "Check if there are device attributes",
+      "Choices": [
+        {
+          "Variable": "$.secureDeliveryModels.accessPointData",
+          "IsPresent": true,
+          "Next": "GetGarageOpenMode"
+        }
+      ],
+      "Default": "GetFallbackReasonWithoutDeviceAttributes"
+    },
+    "GetGarageOpenMode": {
+      "Comment": "Compute the auto-vs-manual open mode once for CheckAutoOpenEligibility",
+      "Type": "Task",
+      "Parameters": {
+        "accessPointData.$": "$.secureDeliveryModels.accessPointData",
+        "address.$": "$.itineraryModels.substops[0].addressBundle.address"
+      },
+      "Resource": "rabbit:securedelivery:GetGarageOpenModeTask",
+      "ResultPath": "$.garageOpenMode",
+      "Next": "LaunchProximityCheck"
+    },
+    "GetFallbackReasonWithoutDeviceAttributes": {
+      "Comment": "Retrieve fallback reason when there are no device attributes",
+      "Type": "Task",
+      "Parameters": {
+        "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId"
+      },
+      "Resource": "rabbit:securedelivery:GetFallbackReasonWithoutDeviceAttributesTask",
+      "ResultPath": "$.helpMenu.fallbackReason",
+      "Next": "FinishOfflineModeGuardrail"
+    },
+    "LaunchProximityCheck": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "ProximityCheckStateMachine",
+        "stateMachineInput": {
+          "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+          "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+          "accessPointData.$": "$.secureDeliveryModels.accessPointData",
+          "itineraryModels.$": "$.itineraryModels",
+          "secureDeliveryType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+          "workflowType.$": "$.workflowType",
+          "secureDeliveryModels.$": "$.secureDeliveryModels",
+          "pickedUpFromCustomer.$": "$.pickedUpFromCustomer",
+          "isRevampedGarageDeliveryFlow.$": "$.workflowResources.isRevampedGarageDeliveryFlow",
+          "isAutoOpen.$": "$.garageOpenMode.isAutoOpen",
+          "secureDeliveryGuidanceOptions.$": "$.secureDeliveryGuidanceOptions"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.proximityCheck",
+      "Next": "CheckProximityCheckResult"
+    },
+    "CheckProximityCheckResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.proximityCheck.fallbackReason.code",
+          "StringEquals": "MOVE_CLOSER",
+          "Next": "PassFallbackReason"
+        },
+        {
+          "Variable": "$.proximityCheck.fallbackReason.code",
+          "StringEquals": "PICKED_UP_FROM_CUSTOMER",
+          "Next": "PassProximityPickedUpFromCustomerResult"
+        },
+        {
+          "Variable": "$.proximityCheck.fallbackReason.code",
+          "StringEquals": "",
+          "Next": "SendPrecheckEvent"
+        }
+      ],
+      "Default": "PassProximityHelpMenuResult"
+    },
+    "PassProximityHelpMenuResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason.$": "$.proximityCheck.fallbackReason",
+        "secureDeliveryLock": {
+          "action": "",
+          "status": ""
+        }
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "CheckHelpMenuResult"
+    },
+    "PassProximityPickedUpFromCustomerResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason.$": "$.proximityCheck.fallbackReason",
+        "secureDeliveryLock": {
+          "action": "",
+          "status": ""
+        }
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "GetOptimizedGarageClosureFlowTreatment"
+    },
+    "PassFallbackReason": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason.$": "$.proximityCheck.fallbackReason",
+        "secureDeliveryLock": {
+          "action": "",
+          "status": ""
+        }
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "FinishOfflineModeGuardrail"
+    },
+
+    "CreateDeliveryStepWithCustomPhotoOnJoinedScreensForAccessPointFoundUnlocked": {
+      "Comment": "Set up step details for second delivery step that has a customer photo on joined screens for access point found unlocked",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-flow",
+        "hideInstructionBackground": false,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.workflowResources.step1Message",
+            "subMessages": [
+              {
+                "message.$": "$.workflowResources.step1SubMessage1",
+                "hasBulletPoint": true
+              },
+              {
+                "message.$": "$.workflowResources.step1SubMessage2",
+                "hasBulletPoint": true
+              }
+            ]
+          },
+          {
+            "message.$": "$.strings.secureDeliveryGarageDeliverStep2MessageForAccessPointFoundUnlocked",
+            "subMessages": [
+              {
+                "message.$": "$.strings.secureDeliveryGarageDeliverStep2SubMessage1ForAccessPointFoundUnlocked",
+                "hasBulletPoint": false
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.secureDeliveryGarageLeaveUnlockedStepPrimaryAction"
+        },
+        "disableBackAction": false
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "CreateDeliveryStepWithCustomPhotoOnJoinedScreensForAccessPointFoundLocked": {
+      "Comment": "Set up step details for second delivery step that has a customer photo on joined screens for access point found locked",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-flow",
+        "hideInstructionBackground": false,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.workflowResources.step1Message",
+            "subMessages": [
+              {
+                "message.$": "$.workflowResources.step1SubMessage1",
+                "hasBulletPoint": true
+              },
+              {
+                "message.$": "$.workflowResources.step1SubMessage2",
+                "hasBulletPoint": true
+              }
+            ]
+          },
+          {
+            "message.$": "$.strings.secureDeliveryGarageDeliverStep2MessageForAccessPointFoundLocked",
+            "subMessages": [
+              {
+                "message.$": "$.strings.secureDeliveryGarageDeliverStep2SubMessage2ForAccessPointFoundLocked",
+                "hasBulletPoint": false
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "SWIPE",
+          "message.$": "$.strings.secureDeliverySwipeToClose"
+        },
+        "disableBackAction": true
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "CreateDeliveryStepWithDefaultPhotoOnJoinedScreensForAccessPointFoundUnlocked": {
+      "Comment": "Set up step details for second delivery step that does not have a customer photo on joined screens for access point found unlocked",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-flow",
+        "hideInstructionBackground": false,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.workflowResources.step1Message",
+            "subMessages": [
+              {
+                "message.$": "$.workflowResources.step1SubMessage1",
+                "hasBulletPoint": true
+              },
+              {
+                "message.$": "$.workflowResources.step1SubMessage2",
+                "hasBulletPoint": true
+              }
+            ]
+          },
+          {
+            "message.$": "$.strings.secureDeliveryGarageDeliverStep2MessageForAccessPointFoundUnlocked",
+            "subMessages": [
+              {
+                "message.$": "$.strings.secureDeliveryGarageDeliverStep2SubMessage1ForAccessPointFoundUnlocked",
+                "hasBulletPoint": false
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.secureDeliveryGarageLeaveUnlockedStepPrimaryAction"
+        },
+        "disableBackAction": false
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "CreateDeliveryStepWithDefaultPhotoOnJoinedScreensForAccessPointFoundLocked": {
+      "Comment": "Set up step details for second delivery step that does not have a customer photo on joined screens for access point found locked",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-flow",
+        "hideInstructionBackground": false,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.workflowResources.step1Message",
+            "subMessages": [
+              {
+                "message.$": "$.workflowResources.step1SubMessage1",
+                "hasBulletPoint": true
+              },
+              {
+                "message.$": "$.workflowResources.step1SubMessage2",
+                "hasBulletPoint": true
+              }
+            ]
+          },
+          {
+            "message.$": "$.strings.secureDeliveryGarageDeliverStep2MessageForAccessPointFoundLocked",
+            "subMessages": [
+              {
+                "message.$": "$.strings.secureDeliveryGarageDeliverStep2SubMessage2ForAccessPointFoundLocked",
+                "hasBulletPoint": false
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "SWIPE",
+          "message.$": "$.strings.secureDeliverySwipeToClose"
+        },
+        "disableBackAction": true
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "CreatePickupStepForAccessPointFoundUnlocked": {
+      "Comment": "Set up step details for pickup when access point was found unlocked",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-flow",
+        "hideInstructionBackground": false,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.strings.secureDeliveryGarageDeliverStep2MessageForAccessPointFoundUnlocked",
+            "hideOrderedListNumber": true,
+            "subMessages": [
+              {
+                "message.$": "$.strings.secureDeliveryGarageDeliverStep2SubMessage1ForAccessPointFoundUnlocked",
+                "hasBulletPoint": false
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.secureDeliveryGarageLeaveUnlockedStepPrimaryAction"
+        },
+        "disableBackAction": true
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "CreatePickupStepForAccessPointFoundLocked": {
+      "Comment": "Set up step details for pickup when access point was found locked",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-flow",
+        "hideInstructionBackground": false,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.strings.secureDeliveryGarageDeliverStep2MessageForAccessPointFoundLocked",
+            "hideOrderedListNumber": true,
+            "subMessages": [
+              {
+                "message.$": "$.strings.secureDeliveryGarageDeliverStep2SubMessage2ForAccessPointFoundLocked",
+                "hasBulletPoint": false
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "SWIPE",
+          "message.$": "$.strings.secureDeliverySwipeToClose"
+        },
+        "disableBackAction": true
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "RetrieveCheckpoints": {
+      "Comment": "Fetch checkpoints from storage.",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "secureDeliveryCheckpoints",
+            "predicates": [
+              {
+                "operands.$": "$.checkpointPredicateData.operands",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ],
+        "id.$": "$.checkpointPredicateData.id"
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.checkpoints",
+      "Next": "HasCheckpoints",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "no such table: secureDeliveryCheckpoints (code: 1)"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "SetupCheckpoints"
+        }
+      ]
+    },
+    "SetupCheckpoints": {
+      "Comment": "Save empty checkpoint object to storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "secureDeliveryCheckpoints"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "unlockRequested": false,
+                "unlockConfirmed": false,
+                "packagePlaced": false,
+                "lockConfirmed": false
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "RetrieveCheckpoints"
+    },
+    "HasCheckpoints": {
+      "Comment": "Check if there is checkpoint in storage.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.checkpoints.records.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "HasInitialAccessPointState"
+        }
+      ],
+      "Default": "SetupCheckpoints"
+    },
+    "HasInitialAccessPointState": {
+      "Comment": "if AP is found open initially, then reset accessPointFoundUnlocked value after retrieving checkpoints",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.checkpoints.records[0].data[0].accessPointFoundUnlocked",
+          "IsPresent": true,
+          "Next": "RestoreInitialAPState"
+        }
+      ],
+      "Default": "HasPickupResult"
+    },
+    "RestoreInitialAPState": {
+      "Comment": "Restores the AP's initial state after resuming from a checkpoint",
+      "Type": "Pass",
+      "Parameters": {
+        "accessPointFoundUnlocked.$": "$.checkpoints.records[0].data[0].accessPointFoundUnlocked",
+        "preSelectedFallbackReason.$": "$.states.preSelectedFallbackReason"
+      },
+      "ResultPath": "$.states",
+      "Next": "HasPickupResult"
+    },
+    "HasPickupResult": {
+      "Comment": "Check if we have pickup result data to restore from checkpoint",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.checkpoints.records[0].data[0].pickupResult",
+          "IsPresent": true,
+          "Next": "RestorePickupData"
+        }
+      ],
+      "Default": "ResumeFromCheckpoint"
+    },
+    "RestorePickupData": {
+      "Comment": "Restore pickup result data",
+      "Type": "Pass",
+      "InputPath": "$.checkpoints.records[0].data[0].pickupResult",
+      "ResultPath": "$.pickupResult",
+      "Next": "ResumeFromCheckpoint"
+    },
+    "ResumeFromCheckpoint": {
+      "Comment": "Skip workflow based on checkpoint present.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.checkpoints.records[0].data[0].helpMenuFallbackReasonCode",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].helpMenuFallbackReasonCode",
+              "StringEquals": "PICKED_UP_FROM_CUSTOMER"
+            }
+          ],
+          "Next": "RestorePickedUpFromCustomerMarker"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": "PICKED_UP_FROM_CUSTOMER"
+            }
+          ],
+          "Next": "HasPickupResultFromCustomer"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.checkpoints.records[0].data[0].lockConfirmed",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].packagePlaced",
+              "BooleanEquals": false
+            }
+          ],
+          "Next": "RestoreAPUnlockedState"
+        },
+        {
+          "Variable": "$.checkpoints.records[0].data[0].lockConfirmed",
+          "BooleanEquals": true,
+          "Next": "ShouldConfirmLock"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.pickupResult",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.pickupResult",
+              "IsNull": false
+            }
+          ],
+          "Next": "IsRevampedGaragePlacement"
+        },
+        {
+          "Variable": "$.checkpoints.records[0].data[0].packagePlaced",
+          "BooleanEquals": true,
+          "Next": "RestoreAPUnlockedState"
+        },
+        {
+          "Variable": "$.checkpoints.records[0].data[0].unlockConfirmed",
+          "BooleanEquals": true,
+          "Next": "RestoreAPUnlockedState"
+        },
+        {
+          "Variable": "$.checkpoints.records[0].data[0].unlockRequested",
+          "BooleanEquals": true,
+          "Next": "ResumePrepareToUnlock"
+        }
+      ],
+      "Default": "PrepareToUnlock"
+    },
+    "SetUnlockRequestedCheckpoint": {
+      "Comment": "Store unlockRequested checkpoint in storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "secureDeliveryCheckpoints"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "unlockRequested": true
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "LaunchSecureDeliveryLock"
+    },
+    "SetUnlockConfirmedCheckpoint": {
+      "Comment": "Store unlockConfirmed checkpoint in storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "secureDeliveryCheckpoints"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "unlockConfirmed": true,
+                "accessPointFoundUnlocked.$": "$.states.accessPointFoundUnlocked"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "IsRevampedGaragePlacement"
+    },
+    "SetPackagePlacedCheckpoint": {
+      "Comment": "Store packagePlaced checkpoint in storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "secureDeliveryCheckpoints"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "packagePlaced": true
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "DetermineEndDeliveryActionAndStepMessage"
+    },
+    "SetLockConfirmedCheckpoint": {
+      "Comment": "Store lockConfirmed checkpoint in storage.",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "secureDeliveryCheckpoints"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "lockConfirmed": true
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "ShouldConfirmLock"
+    },
+    "SendPrecheckEvent": {
+      "Comment": "Call AGS pre-check API",
+      "Type": "Task",
+      "Parameters": {
+        "proximityType.$": "$.proximityCheck.proximityType",
+        "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+        "accessPointId.$": "$.secureDeliveryModels.accessPointData.accessPointId",
+        "supportsOfflineMode.$": "$.secureDeliveryModels.accessPointData.supportsOfflineMode",
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+        "secureDeliveryType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+        "secretKey.$": "$.secureDeliveryModels.accessPointData.secretKey",
+        "deviceMediaKey.$": "$.secureDeliveryModels.accessPointData.deviceMediaKey"
+      },
+      "Resource": "rabbit:securedelivery:SendPrecheckEventTask",
+      "ResultPath": "$.sendPrecheckEvent",
+      "Next": "GetOptimizedGarageClosureFlowTreatment"
+    },
+    "GetOptimizedGarageClosureFlowTreatment": {
+      "Comment": "Get weblab treatment for optimized garage door closure workflow",
+      "Type": "Pass",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"SECURE_DELIVERY_OPTIMIZED_GARAGE_CLOSURE_WORKFLOW\"}'))"
+      },
+      "ResultPath": "$.optimizedGarageClosureFlow",
+      "Next": "CheckOptimizedGarageClosureFlow"
+    },
+    "CheckOptimizedGarageClosureFlow": {
+      "Comment": "Store optimized workflow eligibility. Pawprint properties fall back to legacy.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "T1 + no pawprint → mark as optimized",
+          "And": [
+            {
+              "Variable": "$.optimizedGarageClosureFlow.treatment",
+              "StringEquals": "T1"
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.itineraryModels.substops[0].addressBundle.address.safetyAttributeRiskLevelMap['DOG_RISK_LEVEL']",
+                  "IsPresent": false
+                },
+                {
+                  "Variable": "$.itineraryModels.substops[0].addressBundle.address.safetyAttributeRiskLevelMap['DOG_RISK_LEVEL']",
+                  "StringEquals": "NONE"
+                }
+              ]
+            }
+          ],
+          "Next": "SetOptimizedGarageClosureEnabled"
+        }
+      ],
+      "Default": "SetOptimizedGarageClosureDisabled"
+    },
+    "SetOptimizedGarageClosureEnabled": {
+      "Type": "Pass",
+      "Result": { "enabled": true, "allowBackPress": false },
+      "ResultPath": "$.optimizedGarageClosureFlow",
+      "Next": "OrganizePrepareResources"
+    },
+    "SetOptimizedGarageClosureDisabled": {
+      "Type": "Pass",
+      "Result": { "enabled": false, "allowBackPress": true },
+      "ResultPath": "$.optimizedGarageClosureFlow",
+      "Next": "OrganizePrepareResources"
+    },
+    "OrganizePrepareResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "garage": {
+          "unlock": {
+            "prepareAction": {
+              "media": {
+                "type": "STATIC_IMAGE",
+                "location": "LOCAL",
+                "resourceIdentifier.$": "$.workflowResources.garageOpenMedia"
+              },
+              "currentStep": 1,
+              "stepMessage.$": "$.strings.secureDeliveryGarageUnlockStepMessage",
+              "stepDetails": [
+                {
+                  "stepDetail.$": "$.strings.secureDeliveryGarageUnlockStepInstructions"
+                }
+              ],
+              "primaryAction": {
+                "type": "SWIPE",
+                "message.$": "$.strings.secureDeliveryGarageUnlockStepPrimaryAction"
+              },
+              "disableBackAction": false
+            }
+          },
+          "lock": {
+            "prepareAction": {
+              "media": {
+                "type": "STATIC_IMAGE",
+                "location": "LOCAL",
+                "resourceIdentifier": "secure_delivery_garage_prepare_close"
+              },
+              "currentStep": 3,
+              "stepMessage.$": "$.strings.secureDeliveryGarageLockStepMessage",
+              "stepDetails": [
+                {
+                  "stepDetail.$": "$.strings.secureDeliveryGarageLockStepInstructions"
+                }
+              ],
+              "primaryAction": {
+                "type": "SWIPE",
+                "message.$": "$.strings.secureDeliverySwipeToClose"
+              },
+              "disableBackAction": true
+            }
+          },
+          "leaveUnlocked": {
+            "prepareAction": {
+              "media": {
+                "type": "STATIC_IMAGE",
+                "location": "LOCAL",
+                "resourceIdentifier": "secure_delivery_garage_prepare_leave_open"
+              },
+              "currentStep": 3,
+              "stepMessage.$": "$.strings.secureDeliveryGarageLeaveUnlockedStepMessage",
+              "stepDetails": [
+                {
+                  "stepDetail.$": "$.strings.secureDeliveryGarageLeaveUnlockedStepInstructions"
+                }
+              ],
+              "primaryAction": {
+                "type": "TAP",
+                "message.$": "$.strings.secureDeliveryGarageLeaveUnlockedStepPrimaryAction"
+              },
+              "disableBackAction": false
+            }
+          },
+          "lockAfterUnpackImage": {
+            "prepareAction": {
+              "media": {
+                "type": "STATIC_IMAGE",
+                "location": "LOCAL",
+                "resourceIdentifier": "secure_delivery_garage_prepare_to_close_after_unpack"
+              }
+            }
+          }
+        }
+      },
+      "ResultPath": "$.resources",
+      "Next": "WhichAccessType"
+    },
+    "WhichAccessType": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+          "StringEquals": "GARAGE",
+          "Next": "PullGarageResources"
+        }
+      ],
+      "Default": "WhichAccessTypeFailed"
+    },
+    "PullGarageResources": {
+      "Type": "Pass",
+      "InputPath": "$.resources.garage",
+      "ResultPath": "$.resources",
+      "Next": "RetrieveCheckpoints"
+    },
+    "PrepareToUnlock": {
+      "Type": "Pass",
+      "Parameters": {
+        "resourceType": "UNLOCK",
+        "action": "UNLOCK",
+        "prepareAction.$": "$.resources.unlock.prepareAction"
+      },
+      "ResultPath": "$.lockActionResources",
+      "Next": "CheckAutoOpenEligibility"
+    },
+    "CheckAutoOpenEligibility": {
+      "Comment": "Branch on the open mode computed once in GetGarageOpenMode",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.garageOpenMode.openMode",
+          "StringEquals": "MANUAL_UNSUPPORTED",
+          "Next": "PrepareActionWithoutAutoOpenSupport"
+        },
+        {
+          "Variable": "$.garageOpenMode.openMode",
+          "StringEquals": "MANUAL_PETS",
+          "Next": "PrepareActionWithPetsFallback"
+        }
+      ],
+      "Default": "RecordMetricsForAutoOpen"
+    },
+    "PrepareActionWithPetsFallback": {
+      "Type": "Pass",
+      "Result": "paw-print",
+      "ResultPath": "$.lockActionResources.prepareAction.code",
+      "Next": "ShouldSkipPrepareAction"
+    },
+    "PrepareActionWithoutAutoOpenSupport": {
+      "Type": "Pass",
+      "Result": "access-point-does-not-support-auto-open",
+      "ResultPath": "$.lockActionResources.prepareAction.code",
+      "Next": "ShouldSkipPrepareAction"
+    },
+    "RecordMetricsForAutoOpen": {
+      "Comment": "records metrics to indicate that the garage door unlock action was initiated by auto-open",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_completed_secure_delivery_step",
+        "attributes": {
+          "secure_delivery_step": "1",
+          "code": "auto-open"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "ShouldSetUnlockRequestedCheckpoint"
+    },
+    "ResumePrepareToUnlock": {
+      "Type": "Pass",
+      "Parameters": {
+        "resourceType": "UNLOCK",
+        "action": "UNLOCK",
+        "prepareAction.$": "$.resources.unlock.prepareAction"
+      },
+      "ResultPath": "$.lockActionResources",
+      "Next": "LaunchSecureDeliveryLock"
+    },
+    "PrepareAction": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.workflowResources.title",
+        "banner": {
+          "icon": "secure_delivery_recording_icon",
+          "message.$": "$.workflowResources.videoRecordingWarning"
+        },
+        "media.$": "$.lockActionResources.prepareAction.media",
+        "currentStep.$": "$.lockActionResources.prepareAction.currentStep",
+        "stepMessage.$": "$.lockActionResources.prepareAction.stepMessage",
+        "stepDetails.$": "$.lockActionResources.prepareAction.stepDetails",
+        "primaryAction.$": "$.lockActionResources.prepareAction.primaryAction",
+        "disableBackAction.$": "$.lockActionResources.prepareAction.disableBackAction",
+        "code.$": "$.lockActionResources.prepareAction.code",
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "Resource": "rabbit:securedelivery:PerformDeliveryStepTask",
+      "ResultPath": "$.prepareAction",
+      "Next": "ShouldSetUnlockRequestedCheckpoint"
+    },
+    "ShouldSetUnlockRequestedCheckpoint": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.lockActionResources.action",
+          "StringEquals": "UNLOCK",
+          "Next": "SetUnlockRequestedCheckpoint"
+        }
+      ],
+      "Default": "LaunchSecureDeliveryLock"
+    },
+    "LaunchSecureDeliveryLock": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "SecureDeliveryLockStateMachine",
+        "stateMachineInput": {
+          "accessType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+          "resourceType.$": "$.lockActionResources.resourceType",
+          "action.$": "$.lockActionResources.action",
+          "models.$": "$.secureDeliveryModels",
+          "itineraryModels.$": "$.itineraryModels",
+          "workflowType.$": "$.workflowType",
+          "isRevampedGarageDeliveryFlow.$": "$.workflowResources.isRevampedGarageDeliveryFlow",
+          "isAutoOpen.$": "$.garageOpenMode.isAutoOpen",
+          "placementPreview": {
+            "step1Message.$": "$.workflowResources.step1Message",
+            "step1SubMessage1.$": "$.workflowResources.step1SubMessage1",
+            "step1SubMessage2.$": "$.workflowResources.step1SubMessage2",
+            "step2Message.$": "$.strings.secureDeliveryGarageDeliverStep2MessageForAccessPointFoundLocked",
+            "swipeLabel.$": "$.strings.secureDeliveryGarageSwipeToClose"
+          },
+          "optimizedGarageClosureFlowEnabled.$": "$.optimizedGarageClosureFlow.enabled",
+          "pickedUpFromCustomer.$": "$.pickedUpFromCustomer"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.helpMenu.secureDeliveryLock",
+      "Next": "WhichLockAction"
+    },
+    "WhichLockAction": {
+      "Comment": "All help-menu fallback reasons pass through; the revamp help menu adds PROBLEM_WITH_DELIVER/HANDED_TO_CUSTOMER, control only ever produces PICKED_UP_FROM_CUSTOMER, so the Fail default stays a cannot-happen guard",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.fallbackReason.code",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.fallbackReason.code",
+              "IsNull": false
+            }
+          ],
+          "Next": "PassLockHelpMenuResult"
+        },
+        {
+          "Variable": "$.helpMenu.secureDeliveryLock.action",
+          "StringEquals": "UNLOCK",
+          "Next": "DidUnlockFail"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.action",
+              "StringEquals": "LOCK"
+            },
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.action",
+              "StringEquals": "END_ACCESS"
+            }
+          ],
+          "Next": "DidLockFail"
+        }
+      ],
+      "Default": "WhichLockActionFailed"
+    },
+    "PassLockHelpMenuResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason.$": "$.helpMenu.secureDeliveryLock.fallbackReason",
+        "secureDeliveryLock": {
+          "action": "",
+          "status": ""
+        }
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "ShouldDeferredCloseGarage"
+    },
+    "ShouldDeferredCloseGarage": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.workflowResources.isRevampedGarageDeliveryFlow",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.workflowResources.isRevampedGarageDeliveryFlow",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.garageOpenMode.isAutoOpen",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.garageOpenMode.isAutoOpen",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "RecordMetricsForDeferredFallbackClosure"
+        }
+      ],
+      "Default": "CheckHelpMenuResult"
+    },
+    "RecordMetricsForDeferredFallbackClosure": {
+      "Comment": "records that a fallback taken from the unlock screen requested a garage close, before the lock state machine runs it",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_completed_secure_delivery_step",
+        "attributes": {
+          "secure_delivery_step": "3",
+          "code": "fallback-closure"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DeferredCloseGarage"
+    },
+    "DeferredCloseGarage": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "SecureDeliveryLockStateMachine",
+        "stateMachineInput": {
+          "accessType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+          "resourceType": "LOCK",
+          "action": "END_ACCESS",
+          "models.$": "$.secureDeliveryModels",
+          "itineraryModels.$": "$.itineraryModels",
+          "workflowType.$": "$.workflowType",
+          "isRevampedGarageDeliveryFlow.$": "$.workflowResources.isRevampedGarageDeliveryFlow",
+          "isAutoOpen.$": "$.garageOpenMode.isAutoOpen",
+          "placementPreview": {
+            "step1Message.$": "$.workflowResources.step1Message",
+            "step1SubMessage1.$": "$.workflowResources.step1SubMessage1",
+            "step1SubMessage2.$": "$.workflowResources.step1SubMessage2",
+            "step2Message.$": "$.strings.secureDeliveryGarageDeliverStep2MessageForAccessPointFoundLocked",
+            "swipeLabel.$": "$.strings.secureDeliveryGarageSwipeToClose"
+          },
+          "optimizedGarageClosureFlowEnabled.$": "$.optimizedGarageClosureFlow.enabled",
+          "doorstepFallbackReasonCode.$": "$.helpMenu.fallbackReason.code",
+          "pickedUpFromCustomer.$": "$.pickedUpFromCustomer"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.garbage",
+      "Next": "CheckHelpMenuResult"
+    },
+    "DidUnlockFail": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.secureDeliveryLock.status",
+          "StringEquals": "SUCCESS",
+          "Next": "WasAccessPointUnlocked"
+        }
+      ],
+      "Default": "FinishOfflineModeGuardrail"
+    },
+    "DidLockFail": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.secureDeliveryLock.status",
+          "StringEquals": "SUCCESS",
+          "Next": "SetLockConfirmedCheckpoint"
+        },
+        {
+          "Comment": "T1 optimized flow: lock failed, route to optimized failure screen",
+          "Variable": "$.optimizedGarageClosureFlow.enabled",
+          "BooleanEquals": true,
+          "Next": "SetLockFailedContentForOptimizedFlow"
+        }
+      ],
+      "Default": "SetLockFailedExceptionContent"
+    },
+    "SetLockFailedContentForOptimizedFlow": {
+      "Comment": "Set text and disable back action of lock failed screen for optimized Garage closure flow",
+      "Type": "Pass",
+      "Parameters": {
+        "disableBackAction": true,
+        "instruction.$": "$.strings.secureDeliveryGarageDoorNotCloseExceptionInstruction"
+      },
+      "ResultPath": "$.lockFailedContent",
+      "Next": "GetSkipLockingWithCustomerVerificationTreatment"
+    },
+    "WasAccessPointUnlocked": {
+      "Type": "Choice",
+      "Comment": "Store the initial state from ExecuteAction",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.secureDeliveryLock.initialAccessPointState",
+          "StringEquals": "UNLOCKED",
+          "Next": "SetAPFoundUnlocked"
+        }
+      ],
+      "Default": "SetAPFoundLocked"
+    },
+    "SetAPFoundUnlocked": {
+      "Type": "Pass",
+      "Comment": "Set accessPointFoundUnlocked to true",
+      "Result": {
+        "accessPointFoundUnlocked": true,
+        "preSelectedFallbackReason.$": "$.states.preSelectedFallbackReason"
+      },
+      "ResultPath": "$.states",
+      "Next": "SetUnlockConfirmedCheckpoint"
+    },
+    "SetAPFoundLocked": {
+      "Type": "Pass",
+      "Comment": "Set accessPointFoundUnlocked to false",
+      "Result": {
+        "accessPointFoundUnlocked": false,
+        "preSelectedFallbackReason.$": "$.states.preSelectedFallbackReason"
+      },
+      "ResultPath": "$.states",
+      "Next": "SetUnlockConfirmedCheckpoint"
+    },
+    "RestoreAPUnlockedState": {
+      "Comment": "Restores the AP's unlock state after resuming from a checkpoint",
+      "Type": "Pass",
+      "Result": {
+        "action": "UNLOCK",
+        "status": "SUCCESS"
+      },
+      "ResultPath": "$.helpMenu.secureDeliveryLock",
+      "Next": "ContinueAfterRestoredAPUnlockedState"
+    },
+    "ContinueAfterRestoredAPUnlockedState": {
+      "Comment": "Rechecks checkpoint resumption logic for correct entry point",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.checkpoints.records[0].data[0].packagePlaced",
+          "BooleanEquals": true,
+          "Next": "DetermineEndDeliveryActionAndStepMessage"
+        }
+      ],
+      "Default": "IsRevampedGaragePlacement"
+    },
+    "CleanupFallbackReasonUnlockSucceed": {
+      "Comment": "If unlock succeeds from help menu, before continuing garage delivery, need to clean up fallback reason selected from help menu",
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason": {
+          "code": "",
+          "failureReason": ""
+        },
+        "secureDeliveryLock": {
+          "action": "UNLOCK",
+          "status": "SUCCESS"
+        }
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "SetUnlockConfirmedCheckpoint"
+    },
+    "LaunchSwitchToFallback": {
+      "Comment": "Launch the Switch to Fallback State Machine when access is not feasible",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "SwitchToFallbackStateMachine",
+        "stateMachineInput": {
+          "accessType.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+          "action.$": "$.helpMenu.secureDeliveryLock.action",
+          "status.$": "$.helpMenu.secureDeliveryLock.status",
+          "fallBackType.$": "$.fallback.fallbackType",
+          "accessPointFoundUnlocked.$": "$.states.accessPointFoundUnlocked",
+          "models.$": "$.secureDeliveryModels",
+          "itineraryModels.$": "$.itineraryModels",
+          "deliveryFlow": "SECURE_DELIVERY_FULFILLMENT",
+          "workflowType.$": "$.workflowType",
+          "isRevampedGarageDeliveryFlow.$": "$.workflowResources.isRevampedGarageDeliveryFlow",
+          "preSelectedFallbackReasonCode.$": "$.states.preSelectedFallbackReason"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.helpMenu",
+      "Next": "CheckHelpMenuResult"
+    },
+    "IsRevampedGaragePlacement": {
+      "Comment": "Route revamped garage sessions before the placement weblab is read, so they do not trigger an experiment they ignore",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.workflowResources.isRevampedGarageDeliveryFlow",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.workflowResources.isRevampedGarageDeliveryFlow",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_DELIVERY"
+            }
+          ],
+          "Next": "DetermineRevampedDeliveryStep"
+        }
+      ],
+      "Default": "GetPackagePlacementUxRevampTreatment"
+    },
+    "GetPackagePlacementUxRevampTreatment": {
+      "Comment": "Get weblab treatment for package placement UX revamp",
+      "Type": "Pass",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"SECURE_DELIVERY_PACKAGE_PLACEMENT_UX_REVAMP\"}'))"
+      },
+      "ResultPath": "$.packagePlacementUxRevamp",
+      "Next": "CheckPackagePlacementVersion"
+    },
+    "CheckPackagePlacementVersion": {
+      "Comment": "Branch to treatment for SECURE_DELIVERY workflow when weblab is T1",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.packagePlacementUxRevamp.treatment",
+              "StringEquals": "T1"
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_DELIVERY"
+            }
+          ],
+          "Next": "DeterminePackagePlacementVariant"
+        }
+      ],
+      "Default": "DeterminePlacePackageAndExitActionAndStepMessage"
+    },
+    "DetermineRevampedDeliveryStep": {
+      "Comment": "Revamp: determine placement step content based on AP lock status",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.states.accessPointFoundUnlocked",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.states.accessPointFoundUnlocked",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "CreateRevampedDeliveryStepUnlocked"
+        }
+      ],
+      "Default": "CreateRevampedDeliveryStepLocked"
+    },
+    "CreateRevampedDeliveryStepLocked": {
+      "Comment": "Revamp: locked - numbered steps like control, with an explicit close-the-door step 2",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-found-locked",
+        "hideInstructionBackground": true,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.workflowResources.step1Message",
+            "subMessages": [
+              {
+                "message.$": "$.workflowResources.step1SubMessage1V2",
+                "hasBulletPoint": true
+              },
+              {
+                "message.$": "$.workflowResources.step1SubMessage2",
+                "hasBulletPoint": true
+              }
+            ]
+          },
+          {
+            "message.$": "$.strings.secureDeliveryGarageDeliverStep2MessageForAccessPointFoundLocked"
+          }
+        ],
+        "primaryAction": {
+          "type": "SWIPE",
+          "message.$": "$.strings.secureDeliveryGarageSwipeToClose"
+        },
+        "disableBackAction": true
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "CreateRevampedDeliveryStepUnlocked": {
+      "Comment": "Revamp: found unlocked - numbered steps like control, with an exit-the-garage step 2",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-found-unlocked",
+        "hideInstructionBackground": true,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.workflowResources.step1Message",
+            "subMessages": [
+              {
+                "message.$": "$.workflowResources.step1SubMessage1V2",
+                "hasBulletPoint": true
+              },
+              {
+                "message.$": "$.workflowResources.step1SubMessage2",
+                "hasBulletPoint": true
+              }
+            ]
+          },
+          {
+            "message.$": "$.strings.secureDeliveryGarageDeliverStep2MessageForAccessPointFoundUnlocked",
+            "subMessages": [
+              {
+                "message.$": "$.strings.secureDeliveryGarageDeliverStep2SubMessage1ForAccessPointFoundUnlocked",
+                "hasBulletPoint": false
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.secureDeliveryGarageLeaveUnlockedStepPrimaryAction"
+        },
+        "disableBackAction": false
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "DeterminePackagePlacementVariant": {
+      "Comment": "Determine the package placement screen variant for metrics tracking",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.secureDeliveryModels.accessPointData.packagePlacementMedia.location",
+              "StringEquals": "CACHED"
+            },
+            {
+              "Variable": "$.secureDeliveryModels.deliveryData.deliveryInstruction",
+              "StringEquals": ""
+            }
+          ],
+          "Next": "RecordPackagePlacementVariantImageNoInstructions"
+        },
+        {
+          "Variable": "$.secureDeliveryModels.accessPointData.packagePlacementMedia.location",
+          "StringEquals": "CACHED",
+          "Next": "RecordPackagePlacementVariantImageWithInstructions"
+        },
+        {
+          "Variable": "$.secureDeliveryModels.deliveryData.deliveryInstruction",
+          "StringEquals": "",
+          "Next": "RecordPackagePlacementVariantNoImageNoInstructions"
+        }
+      ],
+      "Default": "RecordPackagePlacementVariantNoImageWithInstructions"
+    },
+    "RecordPackagePlacementVariantImageNoInstructions": {
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_interactedwith_feature",
+        "attributes": {
+          "description": "package_placement_ux_revamp",
+          "status": "image-no-instructions"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DetermineTreatmentDeliveryStep"
+    },
+    "RecordPackagePlacementVariantImageWithInstructions": {
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_interactedwith_feature",
+        "attributes": {
+          "description": "package_placement_ux_revamp",
+          "status": "image-with-instructions"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DetermineTreatmentDeliveryStep"
+    },
+    "RecordPackagePlacementVariantNoImageNoInstructions": {
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_interactedwith_feature",
+        "attributes": {
+          "description": "package_placement_ux_revamp",
+          "status": "no-image-no-instructions"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DetermineTreatmentDeliveryStep"
+    },
+    "RecordPackagePlacementVariantNoImageWithInstructions": {
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_interactedwith_feature",
+        "attributes": {
+          "description": "package_placement_ux_revamp",
+          "status": "no-image-with-instructions"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DetermineTreatmentDeliveryStep"
+    },
+    "DetermineTreatmentDeliveryStep": {
+      "Comment": "Determine treatment step content based on delivery instructions and AP lock status",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.secureDeliveryModels.deliveryData.deliveryInstruction",
+              "StringEquals": ""
+            },
+            {
+              "Variable": "$.states.accessPointFoundUnlocked",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "CreateTreatmentDeliveryStepUnlockedNoInstructions"
+        },
+        {
+          "Variable": "$.states.accessPointFoundUnlocked",
+          "BooleanEquals": true,
+          "Next": "CreateTreatmentDeliveryStepUnlockedWithInstructions"
+        },
+        {
+          "Variable": "$.secureDeliveryModels.deliveryData.deliveryInstruction",
+          "StringEquals": "",
+          "Next": "CreateTreatmentDeliveryStepLockedNoInstructions"
+        }
+      ],
+      "Default": "CreateTreatmentDeliveryStepLockedWithInstructions"
+    },
+    "CreateTreatmentDeliveryStepUnlockedNoInstructions": {
+      "Comment": "Treatment: unlocked, no instructions - both sub-bullets with V2 3ft text",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-flow",
+        "hideInstructionBackground": true,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.workflowResources.step1Message",
+            "hideOrderedListNumber": true,
+            "subMessages": [
+              {
+                "message.$": "$.workflowResources.step1SubMessage1V2",
+                "hasBulletPoint": true
+              },
+              {
+                "message.$": "$.workflowResources.step1SubMessage2",
+                "hasBulletPoint": true
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.secureDeliveryGarageLeaveUnlockedStepPrimaryAction"
+        },
+        "disableBackAction": false
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "CreateTreatmentDeliveryStepUnlockedWithInstructions": {
+      "Comment": "Treatment: unlocked, has instructions - only keep package clear bullet, 3ft removed",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-flow",
+        "hideInstructionBackground": true,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.workflowResources.step1MessageWithCustomerInstructions",
+            "hideOrderedListNumber": true,
+            "subMessages": [
+              {
+                "message.$": "$.workflowResources.step1SubMessage2",
+                "hasBulletPoint": true
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.secureDeliveryGarageLeaveUnlockedStepPrimaryAction"
+        },
+        "disableBackAction": false
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "CreateTreatmentDeliveryStepLockedNoInstructions": {
+      "Comment": "Treatment: locked, no instructions - both sub-bullets with V2 3ft text",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-flow",
+        "hideInstructionBackground": true,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.workflowResources.step1Message",
+            "hideOrderedListNumber": true,
+            "subMessages": [
+              {
+                "message.$": "$.workflowResources.step1SubMessage1V2",
+                "hasBulletPoint": true
+              },
+              {
+                "message.$": "$.workflowResources.step1SubMessage2",
+                "hasBulletPoint": true
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "SWIPE",
+          "message.$": "$.strings.secureDeliverySwipeToClose"
+        },
+        "disableBackAction": true
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "CreateTreatmentDeliveryStepLockedWithInstructions": {
+      "Comment": "Treatment: locked, has instructions - only keep package clear bullet, 3ft removed",
+      "Type": "Pass",
+      "Parameters": {
+        "code": "joined-screens-flow",
+        "hideInstructionBackground": true,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.workflowResources.step1MessageWithCustomerInstructions",
+            "hideOrderedListNumber": true,
+            "subMessages": [
+              {
+                "message.$": "$.workflowResources.step1SubMessage2",
+                "hasBulletPoint": true
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "SWIPE",
+          "message.$": "$.strings.secureDeliverySwipeToClose"
+        },
+        "disableBackAction": true
+      },
+      "ResultPath": "$.secureDeliveryModels.deliverPackages",
+      "Next": "CheckWorkflowType"
+    },
+    "DeterminePlacePackageAndExitActionAndStepMessage": {
+      "Comment": "Determine next screen content based on workflow type, AP initial status, and package placement photo presence",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_PICKUP"
+            },
+            {
+              "Variable": "$.states.accessPointFoundUnlocked",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "CreatePickupStepForAccessPointFoundUnlocked"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_PICKUP"
+            },
+            {
+              "Variable": "$.states.accessPointFoundUnlocked",
+              "BooleanEquals": false
+            }
+          ],
+          "Next": "CreatePickupStepForAccessPointFoundLocked"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.secureDeliveryModels.accessPointData.packagePlacementMedia.location",
+              "StringEquals": "LOCAL"
+            },
+            {
+              "Variable": "$.states.accessPointFoundUnlocked",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "CreateDeliveryStepWithDefaultPhotoOnJoinedScreensForAccessPointFoundUnlocked"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.secureDeliveryModels.accessPointData.packagePlacementMedia.location",
+              "StringEquals": "LOCAL"
+            },
+            {
+              "Variable": "$.states.accessPointFoundUnlocked",
+              "BooleanEquals": false
+            }
+          ],
+          "Next": "CreateDeliveryStepWithDefaultPhotoOnJoinedScreensForAccessPointFoundLocked"
+        },
+        {
+          "Variable": "$.states.accessPointFoundUnlocked",
+          "BooleanEquals": true,
+          "Next": "CreateDeliveryStepWithCustomPhotoOnJoinedScreensForAccessPointFoundUnlocked"
+        }
+      ],
+      "Default": "CreateDeliveryStepWithCustomPhotoOnJoinedScreensForAccessPointFoundLocked"
+    },
+    "CheckWorkflowType": {
+      "Type": "Choice",
+      "Comment": "Determine workflow type. If we already have pickup result from checkpoint, skip returns workflow",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.pickupResult",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.pickupResult",
+              "IsNull": false
+            }
+          ],
+          "Next": "DeliverPackages"
+        },
+        {
+          "Variable": "$.workflowType",
+          "StringEquals": "SECURE_PICKUP",
+          "Next": "LaunchPickup"
+        }
+      ],
+      "Default": "DeliverPackages"
+    },
+    "DeliverPackages": {
+      "Comment": "Second delivery step",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.workflowResources.title",
+        "banner": {
+          "icon": "secure_delivery_recording_icon",
+          "message.$": "$.workflowResources.videoRecordingWarning"
+        },
+        "media.$": "$.secureDeliveryModels.accessPointData.packagePlacementMedia",
+        "currentStep": 2,
+        "stepMessage.$": "$.secureDeliveryModels.deliverPackages.stepMessage",
+        "stepDetails.$": "$.secureDeliveryModels.deliverPackages.stepDetails",
+        "deliveryInstruction.$": "$.secureDeliveryModels.deliveryData.deliveryInstruction",
+        "stepsDetailsInOrderedList.$": "$.secureDeliveryModels.deliverPackages.stepsDetailsInOrderedList",
+        "primaryAction.$": "$.secureDeliveryModels.deliverPackages.primaryAction",
+        "disableBackAction": true,
+        "code.$": "$.secureDeliveryModels.deliverPackages.code",
+        "hideInstructionBackground.$": "$.secureDeliveryModels.deliverPackages.hideInstructionBackground",
+        "hideCustomerDeliveryInstruction.$": "$.workflowResources.hideCustomerDeliveryInstruction",
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "Resource": "rabbit:securedelivery:PerformDeliveryStepTask",
+      "ResultPath": "$.deliverPackages",
+      "Next": "SetPackagePlacedCheckpoint"
+    },
+    "LaunchPickup": {
+      "Comment": "Scan generic labels",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "UnifiedPickupCustomerReturnStateMachineV2",
+        "stateMachineInput": {
+          "models.$": "$.models",
+          "workflowKey": {
+            "key": "GENERIC_LABEL_GARAGE_RETURN"
+          }
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.pickupResult",
+      "Next": "StorePickupData"
+    },
+    "StorePickupData" : {
+      "Comment": "Store pickup result data in datastore",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "secureDeliveryCheckpoints"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "pickupResult.$": "$.pickupResult"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "DeliverPackages"
+    },
+    "RetrieveCheckpointsForPickedUpFromCustomer": {
+      "Comment": "Fetch fresh checkpoints: the in-context snapshot predates the unlock and cannot gate the close. A missing table means no prior attempt, so the Catch goes straight to the scan",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "secureDeliveryCheckpoints",
+            "predicates": [
+              {
+                "operands.$": "$.checkpointPredicateData.operands",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ],
+        "id.$": "$.checkpointPredicateData.id"
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.checkpoints",
+      "Next": "HasPickupResultFromCustomer",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "no such table: secureDeliveryCheckpoints (code: 1)"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "LaunchPickupFromCustomer"
+        }
+      ]
+    },
+    "HasPickupResultFromCustomer": {
+      "Comment": "Skip the scan only when the marker proves a completed doorstep-scan result was already persisted",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.checkpoints.records[0].data[0].helpMenuFallbackReasonCode",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].helpMenuFallbackReasonCode",
+              "StringEquals": "PICKED_UP_FROM_CUSTOMER"
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].pickupResult",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].pickupResult",
+              "IsNull": false
+            }
+          ],
+          "Next": "RestorePickupDataFromCustomer"
+        }
+      ],
+      "Default": "LaunchPickupFromCustomer"
+    },
+    "RestorePickupDataFromCustomer": {
+      "Comment": "Restore the persisted pickup result",
+      "Type": "Pass",
+      "InputPath": "$.checkpoints.records[0].data[0].pickupResult",
+      "ResultPath": "$.pickupResult",
+      "Next": "ShouldCloseGarageAfterPickedUpFromCustomer"
+    },
+    "LaunchPickupFromCustomer": {
+      "Comment": "Scan generic labels at the doorstep. isPickedUpFromCustomer is consumed by UnifiedPickupCustomerReturnStateMachineV2 (presence-guarded, default false): attended-handoff copy, no unattended/photo evaluation, and successful scans come back with reason PICKED_UP_FROM_CUSTOMER in both the updates map and the bundles",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "UnifiedPickupCustomerReturnStateMachineV2",
+        "stateMachineInput": {
+          "models.$": "$.models",
+          "workflowKey": {
+            "key": "GENERIC_LABEL_GARAGE_RETURN"
+          },
+          "isPickedUpFromCustomer": true
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.pickupResult",
+      "Next": "StorePickupDataFromCustomer"
+    },
+    "StorePickupDataFromCustomer": {
+      "Comment": "Persist the pickup result with the cold-resume marker so an abandoned attempt leaves no stale marker",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "secureDeliveryCheckpoints"
+            },
+            "data": [
+              {
+                "id.$": "$.checkpointPredicateData.id",
+                "pickupResult.$": "$.pickupResult",
+                "helpMenuFallbackReasonCode": "PICKED_UP_FROM_CUSTOMER"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "ShouldCloseGarageAfterPickedUpFromCustomer"
+    },
+    "RestorePickedUpFromCustomerMarker": {
+      "Comment": "Cold resume: restore the fallback reason, then rejoin at the double-scan guard",
+      "Type": "Pass",
+      "Result": {
+        "code": "PICKED_UP_FROM_CUSTOMER",
+        "failureReason": "HELP_MENU"
+      },
+      "ResultPath": "$.helpMenu.fallbackReason",
+      "Next": "HasPickupResultFromCustomer"
+    },
+    "ShouldCloseGarageAfterPickedUpFromCustomer": {
+      "Comment": "Close the garage only if it may have been opened and is not already closed",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.checkpoints.records[0].data[0].lockConfirmed",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].lockConfirmed",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "ShouldConfirmLock"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.checkpoints.records[0].data[0].unlockConfirmed",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].unlockConfirmed",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "DetermineEndDeliveryActionAndStepMessage"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.checkpoints.records[0].data[0].unlockRequested",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].unlockRequested",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "DetermineEndDeliveryActionAndStepMessage"
+        }
+      ],
+      "Default": "RecordPickupSwitchedToDoorstep"
+    },
+    "RecordPickupSwitchedToDoorstep": {
+      "Comment": "Send event metric for the switch to doorstep pickup",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "user_interactedwith_feature",
+        "attributes": {
+          "description": "picked_up_from_customer",
+          "status": "switched-to-doorstep",
+          "secure_delivery_fallback_type": "DOORSTEP_PICKUP",
+          "secure_delivery_fallback_reason.$": "$.helpMenu.fallbackReason.code",
+          "failure_reason.$": "$.helpMenu.fallbackReason.failureReason"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "ReviewPickupSummary"
+    },
+    "DetermineEndDeliveryActionAndStepMessage": {
+      "Type": "Choice",
+      "Comment": "Check if AP is found open initially, if so just leave the door open",
+      "Choices": [
+        {
+          "Variable": "$.states.accessPointFoundUnlocked",
+          "BooleanEquals": true,
+          "Next": "PrepareToLeaveUnlocked"
+        }
+      ],
+      "Default": "PrepareToEndAccess"
+    },
+    "PrepareToEndAccess": {
+      "Type": "Pass",
+      "Parameters": {
+        "resourceType": "LOCK",
+        "action": "END_ACCESS",
+        "prepareAction.$": "$.resources.lock.prepareAction"
+      },
+      "ResultPath": "$.lockActionResources",
+      "Next": "RecordDeliveryMetricsForJoinedScreensStep3"
+    },
+    "PrepareToLeaveUnlocked": {
+      "Type": "Pass",
+      "Parameters": {
+        "resourceType": "ACCESS_POINT_FOUND_OPEN",
+        "action": "END_ACCESS",
+        "prepareAction.$": "$.resources.leaveUnlocked.prepareAction"
+      },
+      "ResultPath": "$.lockActionResources",
+      "Next": "RecordDeliveryMetricsForJoinedScreensStep3"
+    },
+    "RecordDeliveryMetricsForJoinedScreensStep3": {
+      "Comment": "Record completed delivery metrics for joined screens",
+      "Type": "Task",
+      "Parameters": {
+        "eventName": "user_completed_secure_delivery_step",
+        "attributes": {
+          "secure_delivery_step": "3",
+          "code": "joined-screens-flow"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "ResultPath": "$.garbage",
+      "Next": "ShouldSetUnlockRequestedCheckpoint"
+    },
+    "SetLockFailedExceptionContent": {
+      "Comment": "Set text and disable back action of lock failed screen",
+      "Type": "Pass",
+      "Parameters": {
+        "disableBackAction": true,
+        "instruction.$": "$.strings.secureDeliveryGarageDoorNotCloseExceptionInstruction"
+      },
+      "ResultPath": "$.lockFailedContent",
+      "Next": "GetSkipLockingWithCustomerVerificationTreatment"
+    },
+    "GetSkipLockingWithCustomerVerificationTreatment": {
+      "Type": "Pass",
+      "Parameters": {
+        "treatment.$": "Rabbit.Task('rabbit:common:GetWeblabTreatmentTask', States.StringToJson('{\"weblab\":\"SECURE_DELIVERY_SKIP_LOCKING_WITH_CUSTOMER_VERIFICATION\"}'))"
+      },
+      "ResultPath": "$.weblab",
+      "Next": "CheckSkipLockingWithCustomerVerificationTreatment"
+    },
+    "CheckSkipLockingWithCustomerVerificationTreatment": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.weblab.treatment",
+          "StringEquals": "T1",
+          "Next": "HasPhoneNumberVerificationCheckpoint"
+        }
+      ],
+      "Default": "LockFailedScreenWithoutOptionToSkipLockingWithCustomerPNV"
+    },
+    "HasPhoneNumberVerificationCheckpoint": {
+      "Comment": "Check if there is a phone number verification checkpoint in storage.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.checkpoints.records.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+              "IsNull": false
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+                  "StringEquals": "FAIL"
+                },
+                {
+                  "Variable": "$.checkpoints.records[0].data[0].PINValidationResult",
+                  "StringEquals": "DISABLED"
+                }
+              ]
+            }
+          ],
+          "Next": "LockFailedScreenWithoutOptionToSkipLockingWithCustomerPNV"
+        }
+      ],
+      "Default": "LockFailedScreenWithOptionToSkipLockingWithCustomerPNV"
+    },
+    "LockFailedScreenWithoutOptionToSkipLockingWithCustomerPNV": {
+      "Comment": "If unable to lock the garage, let driver call support",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryProblemTitle",
+        "media": {
+          "type": "STATIC_IMAGE",
+          "location": "LOCAL",
+          "resourceIdentifier": "secure_delivery_garage_cant_close"
+        },
+        "header.$": "$.strings.secureDeliveryGarageDoorNotClose",
+        "body.$": "$.lockFailedContent.instruction",
+        "primaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.secureDeliveryHelpMenuCallSupportButtonTitle"
+        },
+        "disableBackAction.$": "$.lockFailedContent.disableBackAction"
+      },
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "ResultPath": "$.lockFailed",
+      "Next": "CallSupport"
+    },
+    "CallSupport": {
+      "Comment": "Call driver support",
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.itineraryModels.substops[0].addressBundle",
+        "orderIds": [],
+        "packages.$": "$.itineraryModels.fulfillments[*].packageBundle.package",
+        "isSecureDelivery": true
+      },
+      "Resource": "rabbit:onroad:CallSupportTask",
+      "ResultPath": "$.callSupport",
+      "Next": "LockFailedScreenWithoutOptionToSkipLockingWithCustomerPNV"
+    },
+    "LockFailedScreenWithOptionToSkipLockingWithCustomerPNV": {
+      "Comment": "If unable to lock the garage, let driver call support",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.garageDidntCloseTitle",
+        "media": {
+          "type": "STATIC_IMAGE",
+          "location": "LOCAL",
+          "resourceIdentifier": "secure_delivery_garage_cant_close_wide"
+        },
+        "currentStep": 5,
+        "stepsDetailsInOrderedList": [
+          {
+            "message.$": "$.strings.garageDidntCloseCustomerPresentHeader",
+            "hideOrderedListNumber": true,
+            "subMessages": [
+              {
+                "message.$": "$.strings.garageDidntCloseCustomerPresentInstructions",
+                "hasBulletPoint": true
+              }
+            ]
+          },
+          {
+            "message.$": "$.strings.garageDidntCloseCustomerNotPresentHeader",
+            "hideOrderedListNumber": true,
+            "subMessages": [
+              {
+                "message.$": "$.strings.garageDidntCloseCustomerNotPresentInstructions",
+                "hasBulletPoint": true
+              }
+            ]
+          }
+        ],
+        "primaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.garageDidntCloseCustomerPresentButtonTitle"
+        },
+        "secondaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.secureDeliveryHelpMenuCallSupportButtonTitle"
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes",
+        "disableBackAction.$": "$.lockFailedContent.disableBackAction"
+      },
+      "Resource": "rabbit:securedelivery:PerformDeliveryStepTask",
+      "ResultPath": "$.lockFailedAction",
+      "Next": "CheckLockFailedAction"
+    },
+    "CheckLockFailedAction": {
+      "Comment": "Choice state for driver marking garage door as not closed",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.lockFailedAction",
+          "StringEquals": "SECONDARY",
+          "Next": "CallSupportFromLockFailedWithPNVOption"
+        }
+      ],
+      "Default": "LaunchPhoneNumberVerification"
+    },
+    "CallSupportFromLockFailedWithPNVOption": {
+      "Comment": "Call driver support",
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.itineraryModels.substops[0].addressBundle",
+        "orderIds": [],
+        "packages.$": "$.itineraryModels.fulfillments[*].packageBundle.package",
+        "isSecureDelivery": true
+      },
+      "Resource": "rabbit:onroad:CallSupportTask",
+      "ResultPath": "$.callSupport",
+      "Next": "LockFailedScreenWithOptionToSkipLockingWithCustomerPNV"
+    },
+    "LaunchPhoneNumberVerification": {
+      "Type": "Task",
+      "Comment": "Opens screen to have customer verify their identity using the last 2 digits of their phone number",
+      "Parameters": {
+        "stateMachineName": "RequirePINValidationStateMachine",
+        "stateMachineInput": {
+          "workflowTitle.$": "$.workflowResources.title",
+          "modelBundles.$": "$.itineraryModels",
+          "maskedPIN.$": "$.itineraryModels.substops[0].addressBundle.address.phoneNumber",
+          "PINType": "PHONE_NUMBER",
+          "PINAttributes": {
+            "country.$": "$.itineraryModels.substops[0].addressBundle.address.country",
+            "requester": "SECURE_DELIVERY_SKIP_LOCKING_WITH_CUSTOMER_VERIFICATION",
+            "hintPosition": "67"
+          },
+          "maxAttemptCount": 3,
+          "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes",
+          "checkPointsTable": "secureDeliveryCheckpoints"
+        }
+      },
+      "ResultPath": "$.phoneNumberVerificationResult",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "CheckPhoneNumberVerificationResult"
+    },
+    "CheckPhoneNumberVerificationResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.phoneNumberVerificationResult.result",
+          "StringEquals": "PIN_VALIDATION_SUCCEEDED",
+          "Next": "DetermineWorkflowAfterPhoneNumberVerification"
+        }
+      ],
+      "Default": "LockFailedScreenWithoutOptionToSkipLockingWithCustomerPNV"
+    },
+    "DetermineWorkflowAfterPhoneNumberVerification": {
+      "Comment": "Determine next step after successful phone number verification",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.workflowType",
+          "StringEquals": "SECURE_PICKUP",
+          "Next": "ReviewPickupSummary"
+        }
+      ],
+      "Default": "MarkFulfillmentSuccess"
+    },
+    "ShouldConfirmLock": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Comment": "T1 optimized flow: skip ConfirmLock only on direct path (not help menu fallback)",
+          "And": [
+            {
+              "Variable": "$.optimizedGarageClosureFlow.enabled",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": ""
+            }
+          ],
+          "Next": "LockSuccessChoice"
+        },
+        {
+          "Variable": "$.states.accessPointFoundUnlocked",
+          "BooleanEquals": false,
+          "Next": "ConfirmLock"
+        }
+      ],
+      "Default": "LockSuccessChoice"
+    },
+    "ConfirmLock": {
+      "Comment": "Fourth delivery step",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.workflowResources.title",
+        "banner": {
+          "icon": "secure_delivery_recording_icon",
+          "message.$": "$.workflowResources.videoRecordingWarning"
+        },
+        "media": {
+          "type": "STATIC_IMAGE",
+          "location": "LOCAL",
+          "resourceIdentifier": "secure_delivery_garage_confirm_lock"
+        },
+        "currentStep": 4,
+        "stepMessage.$": "$.strings.secureDeliveryGarageConfirmLockMessage",
+        "stepDetails": [],
+        "primaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.secureDeliveryDoorIsClosed"
+        },
+        "secondaryAction": {
+          "type": "TAP",
+          "message.$": "$.strings.secureDeliveryDoorDidNotClose"
+        },
+        "disableBackAction": true,
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "Resource": "rabbit:securedelivery:PerformDeliveryStepTask",
+      "ResultPath": "$.confirmLock",
+      "Next": "ConfirmLockChoice"
+    },
+    "ConfirmLockChoice": {
+      "Comment": "Choice state for driver marking garage door as not closed",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.confirmLock",
+          "StringEquals": "SECONDARY",
+          "Next": "SetLockFailedContent"
+        }
+      ],
+      "Default": "LockSuccessChoice"
+    },
+    "SetLockFailedContent": {
+      "Comment": "Set text and enable back action of lock failed screen",
+      "Type": "Pass",
+      "Parameters": {
+        "disableBackAction": true,
+        "instruction.$": "$.strings.secureDeliveryGarageDoorNotCloseInstruction"
+      },
+      "ResultPath": "$.lockFailedContent",
+      "Next": "GetSkipLockingWithCustomerVerificationTreatment"
+    },
+    "LockSuccessChoice": {
+      "Comment": "If the door has been locked successfuly, complete or attempt fallback",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": ""
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_PICKUP"
+            }
+          ],
+          "Next": "ReviewPickupSummary"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": "PICKED_UP_FROM_CUSTOMER"
+            },
+            {
+              "Variable": "$.workflowType",
+              "StringEquals": "SECURE_PICKUP"
+            }
+          ],
+          "Next": "RecordPickupSwitchedToDoorstep"
+        },
+        {
+          "Variable": "$.workflowType",
+          "StringEquals": "SECURE_PICKUP",
+          "Next": "MarkPickupAsFailed"
+        },
+        {
+          "Variable": "$.helpMenu.fallbackReason.code",
+          "StringEquals": "",
+          "Next": "MarkFulfillmentSuccess"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": "CUSTOMER_ANSWERED"
+            },
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": "CUSTOMER_ANSWERED_AFTER_VALIDATION"
+            }
+          ],
+          "Next": "UpdateFulfillmentDeliveredToCustomer"
+        }
+      ],
+      "Default": "FinishOfflineModeGuardrail"
+    },
+    "MarkFulfillmentSuccess": {
+      "Comment": "Mark fulfillment as delivered in garage successfully",
+      "Type": "Task",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.itineraryModels.actionableFulfillments[*].packageBundle.package.id",
+        "fulfillments.$": "$.itineraryModels.actionableFulfillments",
+        "reason": "SECURE_GARAGE",
+        "completionStatus": "SUCCESS"
+      },
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "ResultPath": "$.itineraryModels.fulfillments",
+      "Next": "ReviewSummary"
+    },
+    "MarkPickupAsFailed": {
+      "Type": "Task",
+      "Comment": "Update pickups as failed after exception",
+      "Parameters": {
+        "fulfillments.$": "$.itineraryModels.actionableFulfillments[*]",
+        "reason.$": "$.helpMenu.fallbackReason.code",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.fulfillmentBundles",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "CreateFulfillmentUpdatesAfterException"
+    },
+    "CreateFulfillmentUpdatesAfterException": {
+      "Type": "Task",
+      "Comment": "Vend CASU-Ready fulfillment updates.",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.fulfillmentBundles",
+        "status": "COMPLETED",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.updatedFulfillments",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "CreateFailedPickupData"
+    },
+    "CreateFailedPickupData" : {
+      "Type": "Pass",
+      "Comment": "Create pickup data for failed pickups",
+      "Parameters": {
+        "updatedFulfillments.$": "$.updatedFulfillments",
+        "updatedFulfillmentBundles.$": "$.fulfillmentBundles"
+      },
+      "ResultPath": "$.pickupResult",
+      "Next": "ReviewPickupSummary"
+    },
+    "ReviewPickupSummary": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.workflowResources.title",
+          "reasonHeader.$": "$.itineraryModels.substops[0].addressBundle.address.name",
+          "primaryReasonTitle.$": "$.itineraryModels.substops[0].addressBundle.address.line1",
+          "primaryButtonTitle.$": "$.strings.secureDeliverySwipeToFinish"
+        },
+        "addAddressFeedback": false,
+        "childContract": {
+          "type": "ReviewCustomerPickupSummaryContract",
+          "allowBackPress": false,
+          "fulfillments.$": "$.pickupResult.updatedFulfillmentBundles"
+        }
+      },
+      "ResultPath": "$.reviewSummary",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "RecordPickupMetrics"
+    },
+    "ReviewSummary": {
+      "Comment": "After completing the delivery, show the delivery summary",
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.workflowResources.title",
+          "reasonHeader.$": "$.strings.secureDeliveryDeliveredTo",
+          "primaryReasonTitle.$": "$.strings.secureDeliveryGarage",
+          "primaryButtonTitle.$": "$.strings.secureDeliverySwipeToFinish"
+        },
+        "addAddressFeedback": false,
+        "childContract": {
+          "type": "ReviewSecureDeliverySummaryContract",
+          "allowBackPress.$": "$.optimizedGarageClosureFlow.allowBackPress",
+          "address.$": "$.itineraryModels.substops[0].addressBundle.address",
+          "fulfillments.$": "$.itineraryModels.fulfillments"
+        }
+      },
+      "ResultPath": "$.reviewSummary",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "RecordDeliveryMetrics"
+    },
+    "RecordDeliveryMetrics": {
+      "Comment": "Record delivery completion metrics",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "stopType": "DELIVERY",
+        "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+        "workflowType": "SECURE_DELIVERY_GARAGE",
+        "addressCountry.$": "$.itineraryModels.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.itineraryModels.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.recordDeliveryMetrics",
+      "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+      "Next": "CreateFulfillmentUpdates"
+    },
+    "RecordPickupMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "stopType": "PICKUP",
+        "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+        "workflowType": "SECURE_PICKUP",
+        "addressCountry.$": "$.itineraryModels.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.itineraryModels.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+      "Next": "PrepareStateMachineResult"
+    },
+    "CreateFulfillmentUpdates": {
+      "Type": "Task",
+      "Comment": "Create fulfillment updates to send to stop execution state machine",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.itineraryModels.fulfillments",
+        "status": "COMPLETED",
+        "reason.$": "$.itineraryModels.fulfillments[0].fulfillment.reason",
+        "completionStatus.$": "$.itineraryModels.fulfillments[0].fulfillment.completionStatus",
+        "computeTypeDataForFulfillment": true
+      },
+      "ResultPath": "$.stateMachineResult",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "PrepareStateMachineResult"
+    },
+    "PrepareStateMachineResult": {
+      "Comment": "Create a map of fulfillments updatedFulfillments: Map<String, FulfillmentUpdate> to output the result for the caller",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.pickupResult.updatedFulfillments",
+          "IsPresent": true,
+          "Next": "PreparePickupResult"
+        }
+      ],
+      "Default": "PrepareDeliveryResult"
+    },
+    "PreparePickupResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "updatedFulfillments.$": "$.pickupResult.updatedFulfillments"
+      },
+      "ResultPath": "$.stateMachineResult",
+      "Next": "AddFallbackToTheResult"
+    },
+    "PrepareDeliveryResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "updatedFulfillments.$": "$.stateMachineResult"
+      },
+      "ResultPath": "$.stateMachineResult",
+      "Next": "CheckIfDeliveredToCustomer"
+    },
+    "CheckIfDeliveredToCustomer": {
+      "Comment": "This state is used to check if a fallback was selected and was handled by this machine. If yes, an EES events need to be triggered and fulfillment reason needs to be updated",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": "CUSTOMER_ANSWERED"
+            },
+            {
+              "Variable": "$.helpMenu.fallbackReason.code",
+              "StringEquals": "CUSTOMER_ANSWERED_AFTER_VALIDATION"
+            }
+          ],
+          "Next": "DetermineReportedFallbackReason"
+        }
+      ],
+      "Default": "AddFallbackToTheResult"
+    },
+    "UpdateFulfillmentDeliveredToCustomer": {
+      "Comment": "Mark fulfillment as handed to customer",
+      "Type": "Task",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.itineraryModels.actionableFulfillments[*].packageBundle.package.id",
+        "fulfillments.$": "$.itineraryModels.actionableFulfillments",
+        "reason": "HOUSEHOLD_MEMBER",
+        "completionStatus": "SUCCESS"
+      },
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "ResultPath": "$.itineraryModels.fulfillments",
+      "Next": "UpdateSubstopsDeliveredToCustomer"
+    },
+    "UpdateSubstopsDeliveredToCustomer": {
+      "Type": "Pass",
+      "Comment": "Standard delivery review summary renders UI based on SubstopBundles list, not FulfillmentBundles list",
+      "Parameters": {
+        "substops.$": "Rabbit.Task('rabbit:onroad:UpdateSubstopFulfillmentsTask', $.itineraryModels)",
+        "fulfillments.$": "$.itineraryModels.fulfillments",
+        "actionableFulfillments.$": "$.itineraryModels.actionableFulfillments",
+        "nonActionableFulfillments.$": "$.itineraryModels.nonActionableFulfillments"
+      },
+      "ResultPath": "$.itineraryModels",
+      "Next": "ShouldDisableBackPressAfterHandedToCustomer"
+    },
+    "ShouldDisableBackPressAfterHandedToCustomer": {
+      "Comment": "If the reason code is CUSTOMER_ANSWERED_AFTER_VALIDATION we shouldn't allow back navigation",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.fallbackReason.code",
+          "StringEquals": "CUSTOMER_ANSWERED_AFTER_VALIDATION",
+          "Next": "DisableBackPressAfterHandedToCustomer"
+        }
+      ],
+      "Default": "EnableBackPressAfterHandedToCustomer"
+    },
+    "EnableBackPressAfterHandedToCustomer": {
+      "Type": "Pass",
+      "Parameters": {
+        "allowBackPress": true
+      },
+      "ResultPath": "$.handToCustomer",
+      "Next": "StandardDeliveryReviewSummaryForHandedToCustomer"
+    },
+    "DisableBackPressAfterHandedToCustomer": {
+      "Type": "Pass",
+      "Parameters": {
+        "allowBackPress": false
+      },
+      "ResultPath": "$.handToCustomer",
+      "Next": "StandardDeliveryReviewSummaryForHandedToCustomer"
+    },
+    "StandardDeliveryReviewSummaryForHandedToCustomer": {
+      "Comment": "This task will display important information for reviewing the delivery details",
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.workflowResources.title",
+          "reasonHeader.$": "$.strings.deliverySummaryHeader",
+          "primaryReasonTitle.$": "$.strings.handedToCustomerReasonTitle",
+          "primaryButtonTitle.$": "$.strings.secureDeliverySwipeToFinish"
+        },
+        "addAddressFeedback": false,
+        "childContract": {
+          "type": "ReviewDeliverySummaryContract",
+          "address.$": "$.itineraryModels.substops[0].addressBundle.address",
+          "substops.$": "$.itineraryModels.substops",
+          "fulfillments.$": "$.itineraryModels.fulfillments",
+          "podId": null,
+          "allowBackPress.$": "$.handToCustomer.allowBackPress"
+        }
+      },
+      "ResultPath": "$.reviewSummaryAction",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "RecordDeliveryMetricsForStandardDelivery"
+    },
+    "RecordDeliveryMetricsForStandardDelivery": {
+      "Comment": "Record delivery completion metrics",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.itineraryModels.substops[0].substop.stopId",
+        "stopType": "DELIVERY",
+        "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+        "workflowType": "STANDARD_DELIVERY",
+        "addressCountry.$": "$.itineraryModels.substops[0].addressBundle.address.country",
+        "fulfillments.$": "$.itineraryModels.fulfillments[*].fulfillment"
+      },
+      "ResultPath": "$.recordDeliveryMetrics",
+      "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+      "Next": "CreateFulfillmentUpdates"
+    },
+    "FinishOfflineModeGuardrail": {
+      "Comment": "Finishes Offline Mode Guardrail",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "FinishOfflineModeGuardrailStateMachine",
+        "stateMachineInput.$": "$"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.stateMachineResult",
+      "Next": "DetermineNextActionAfterOfflineGuardrail"
+    },
+    "DetermineNextActionAfterOfflineGuardrail": {
+      "Comment": "If workflow is secure pickup, mark pickup as failed. Otherwise fallback to standard delivery.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.workflowType",
+          "StringEquals": "SECURE_PICKUP",
+          "Next": "MarkPickupAsFailedUnableToUnlock"
+        }
+      ],
+      "Default": "AttemptFallbackDelivery"
+    },
+    "MarkPickupAsFailedUnableToUnlock": {
+      "Type": "Task",
+      "Comment": "Update pickup as failed with UNABLE_TO_UNLOCK reason",
+      "Parameters": {
+        "fulfillments.$": "$.itineraryModels.actionableFulfillments[*]",
+        "reason": "UNABLE_TO_UNLOCK",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.fulfillmentBundles",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "CreateFulfillmentUpdatesAfterException"
+    },
+    "AttemptFallbackDelivery": {
+      "Comment": "Let driver switch to standard delivery, and launch the standard delivery state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "StandardDeliveryStateMachine",
+        "stateMachineInput": {
+          "metadata.$": "$.metadata",
+          "models.$": "$.models"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.stateMachineResult",
+      "Next": "CheckFallbackReason"
+    },
+    "CheckFallbackReason": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Not": {
+            "Variable": "$.helpMenu.fallbackReason.code",
+            "StringEquals": ""
+          },
+          "Next": "DetermineReportedFallbackReason"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.error",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.error",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.helpMenu.secureDeliveryLock.error.fallbackReason",
+              "IsNull": false
+            },
+            {
+              "Not": {
+                "Variable": "$.helpMenu.secureDeliveryLock.error.fallbackReason.code",
+                "StringEquals": ""
+              }
+            }
+          ],
+          "Next": "OverrideFallbackReasonCodeWithLockError"
+        }
+      ],
+      "Default": "OverrideFallbackReasonCodeWithClientError"
+    },
+    "OverrideFallbackReasonCodeWithLockError": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason": {
+          "code.$": "$.helpMenu.secureDeliveryLock.error.fallbackReason.code",
+          "failureReason.$": "$.helpMenu.secureDeliveryLock.error.fallbackReason.failureReason"
+        }
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "DetermineReportedFallbackReason"
+    },
+    "OverrideFallbackReasonCodeWithClientError": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason": {
+          "code": "CLIENT_ERROR",
+          "failureReason": "STATE_MACHINE_ERROR"
+        }
+      },
+      "ResultPath": "$.helpMenu",
+      "Next": "DetermineReportedFallbackReason"
+    },
+    "DetermineReportedFallbackReason": {
+      "Comment": "Report the driver-selected can't-access-garage reason (USER_CANT_ACCESS_AP) as UNABLE_TO_UNLOCK on the metric + EES event; the routing code in $.helpMenu.fallbackReason.code is left unchanged",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.fallbackReason.code",
+          "StringEquals": "USER_CANT_ACCESS_AP",
+          "Next": "SetReportedReasonUnableToUnlock"
+        }
+      ],
+      "Default": "SetReportedReasonFromCode"
+    },
+    "SetReportedReasonUnableToUnlock": {
+      "Type": "Pass",
+      "Result": "UNABLE_TO_UNLOCK",
+      "ResultPath": "$.helpMenu.fallbackReason.reportedCode",
+      "Next": "SendAlternateDeliveryEESEvent"
+    },
+    "SetReportedReasonFromCode": {
+      "Type": "Pass",
+      "InputPath": "$.helpMenu.fallbackReason.code",
+      "ResultPath": "$.helpMenu.fallbackReason.reportedCode",
+      "Next": "SendAlternateDeliveryEESEvent"
+    },
+    "SendAlternateDeliveryEESEvent": {
+      "Comment": "Send Alternate delivery EES event",
+      "Type": "Task",
+      "Parameters": {
+        "type": "ALTERNATE_DELIVERY",
+        "eventName": "SWITCH_TO_FALLBACK",
+        "payLoad": {
+          "eventName": "SWITCH_TO_FALLBACK",
+          "addressId.$": "$.itineraryModels.substops[0].addressBundle.address.id",
+          "trIds.$": "$.itineraryModels.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+          "reason.$": "$.helpMenu.fallbackReason.reportedCode",
+          "deliveryMethod.$": "$.secureDeliveryModels.deliveryData.secureDeliveryType",
+          "fallbackDeliveryType": "STANDARD"
+        }
+      },
+      "Resource": "rabbit:onroad:SendEESeventTask",
+      "ResultPath": "$.sendAlternateDeliveryEESEvent",
+      "Next": "RecordFallbackReason"
+    },
+    "RecordFallbackReason": {
+      "Comment": "Send event metric with fallback reason",
+      "Type": "Task",
+      "Resource": "rabbit:securedelivery:RecordSecureDeliveryMetricsTask",
+      "Parameters": {
+        "eventName": "delivery_switched_to_standard",
+        "attributes": {
+          "secure_delivery_fallback_type": "STANDARD",
+          "secure_delivery_fallback_reason.$": "$.helpMenu.fallbackReason.reportedCode",
+          "failure_reason.$": "$.helpMenu.fallbackReason.failureReason"
+        },
+        "metrics": {
+          "event_count": 1
+        },
+        "commonAttributes.$": "$.secureDeliveryModels.metricValues.commonAttributes"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "AddFallbackToTheResult"
+    },
+    "AddFallbackToTheResult": {
+      "Comment": "The state is needed on iOS which will be handling the output based on the fallback reason",
+      "Type": "Pass",
+      "Parameters": {
+        "updatedFulfillments.$": "$.stateMachineResult.updatedFulfillments",
+        "fallbackReason.$": "$.helpMenu.fallbackReason.code"
+      },
+      "ResultPath": "$.stateMachineResult",
+      "Next": "ShouldCleanupCheckpoints"
+    },
+    "WhichAccessTypeFailed": {
+      "Comment": "WhichAccessType State did not receive a valid choice for $.secureDeliveryModels.deliveryData.secureDeliveryType",
+      "Type": "Fail",
+      "Error": "WhichAccessTypeInvalidChoice",
+      "Cause": "WhichAccessType State did not receive a valid choice for $.secureDeliveryModels.deliveryData.secureDeliveryType"
+    },
+    "WhichLockActionFailed": {
+      "Comment": "WhichLockAction State did not receive a valid choice for $.helpMenu.secureDeliveryLock.action",
+      "Type": "Fail",
+      "Error": "WhichLockActionInvalidChoice",
+      "Cause": "WhichLockAction State did not receive a valid choice for $.helpMenu.secureDeliveryLock.action"
+    },
+    "ShouldCleanupCheckpoints": {
+      "Comment": "If switch to fallback delivery before check points created, then no need to clean up check points",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.fallbackReason.code",
+          "StringEquals": "MOVE_CLOSER",
+          "Next": "SkipCleanupCheckpoints"
+        },
+        {
+          "Variable": "$.helpMenu.fallbackReason.code",
+          "StringEquals": "ACCESS_NOT_FEASIBLE",
+          "Next": "SkipCleanupCheckpoints"
+        },
+        {
+          "Variable": "$.secureDeliveryModels.accessPointData",
+          "IsPresent": false,
+          "Next": "SkipCleanupCheckpoints"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.checkpoints",
+              "IsPresent": false
+            },
+            {
+              "Not": {
+                "Variable": "$.helpMenu.fallbackReason.code",
+                "StringEquals": "PICKED_UP_FROM_CUSTOMER"
+              }
+            }
+          ],
+          "Next": "SkipCleanupCheckpoints"
+        }
+      ],
+      "Default": "CleanupCheckpoints"
+    },
+    "SkipCleanupCheckpoints": {
+      "Type": "Pass",
+      "InputPath": "$.stateMachineResult",
+      "ResultPath": "$.stateMachineResult",
+      "OutputPath": "$.stateMachineResult",
+      "End": true
+    },
+    "CleanupCheckpoints": {
+      "Comment": "Remove checkpoint from storage.",
+      "Type": "Task",
+      "Resource": "rabbit:Delete",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "secureDeliveryCheckpoints"
+            },
+            "ids.$": "$.checkpointPredicateData.ids"
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "OutputPath": "$.stateMachineResult",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "no such table: secureDeliveryCheckpoints (code: 1)"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "SkipCleanupCheckpoints"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+syntax = "proto3";
+option java_multiple_files = true;
+package com.amazon.jackjack.datamodels.stop;
+
+message SafetyAlert {
+    string alert_type = 1;
+    string risk_level = 2;
+}

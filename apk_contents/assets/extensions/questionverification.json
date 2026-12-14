@@ -1,0 +1,149 @@
+{
+  "module": "questionverification",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.determine",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:questionverification:DetermineNextQuestionTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.DetermineNextQuestionTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.fetch",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:questionverification:FetchVerificationQuestionsTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.FetchVerificationQuestionsTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.createQuestionVerificationTypeDataTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:questionverification:CreateQuestionVerificationTypeDataTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.CreateQuestionVerificationTypeDataTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.presentation.photoverification.reviewallphotos",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:questionverification:ReviewAllPhotosTask",
+        "builder": "com.amazon.rabbit.android.questionverification.presentation.photoverification.reviewallphotos.ReviewAllPhotosTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.presentation.textquestions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:questionverification:TextQuestionTask",
+        "builder": "com.amazon.rabbit.android.questionverification.presentation.textquestions.TextQuestionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.presentation.optionalquestions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:questionverification:MultiOptionQuestionTask",
+        "builder": "com.amazon.rabbit.android.questionverification.presentation.optionalquestions.OptionalQuestionTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.updatePrevQuestionMapTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:questionverification:UpdatePrevQuestionMapTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.UpdatePrevQuestionMapTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.determinePrevQuestionTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:questionverification:DeterminePrevQuestionTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.DeterminePrevQuestionTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.getRPCWorkflowTypeTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:questionverification:GetRPCWorkflowTypeTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.GetRPCWorkflowTypeTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.getImageTypeTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:questionverification:GetImageTypeTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.GetImageTypeTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.getValueAddedServicesTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:questionverification:GetValueAddedServicesTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.GetValueAddedServicesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.shouldLaunchItemVerificationStateMachineTask",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:questionverification:ShouldLaunchItemVerificationStateMachineTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.ShouldLaunchItemVerificationStateMachineTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.saveverificationresults",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:questionverification:SaveQuestionVerificationResultTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.SaveQuestionVerificationResultTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.retrieveverificationresult",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:questionverification:RetrieveQuestionVerificationResultTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.RetrieveQuestionVerificationResultTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.shim.translator.translateitemverificationstop",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn" : "rabbit:questionverification:TranslateItemVerificationStopTask",
+        "builder": "com.amazon.rabbit.android.questionverification.tasks.shim.translator.TranslateItemVerificationStopTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.shim.processupdates",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:questionverification:ProcessUpdatesTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.shim.ProcessUpdatesTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.shim.verificationstatusmapper",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:questionverification:VerificationStatusMapperTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.shim.VerificationStatusMapperTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.questionverification.tasks.shim.processpinverificationfailure",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:questionverification:ProcessPINVerificationFailureTask",
+        "class": "com.amazon.rabbit.android.questionverification.tasks.shim.ProcessPINVerificationFailureTask"
+      }
+    }
+  ]
+}

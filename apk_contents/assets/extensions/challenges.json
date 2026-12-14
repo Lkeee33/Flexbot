@@ -1,0 +1,14 @@
+{
+  "module": "challenges",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.activityhub.statemachine.challenges.ChallengesStateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:Challenges:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.activityhub.statemachine.challenges.ChallengesStateMachineSynchronizer"
+      }
+    }
+  ]
+}

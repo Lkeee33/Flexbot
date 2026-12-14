@@ -1,0 +1,67 @@
+{
+  "Aspects": [
+    {
+      "Comment": "Call support, available on all screens",
+      "Type": "HelpMenu",
+      "States": [
+        "PromptCheckIn",
+        "ScanRouteQRCode",
+        "EnterQRCodeManually",
+        "PickUpSummaryPreview",
+        "FinishWork",
+        "FinishWorkConfirmation"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 10,
+          "RestartOnResume": false,
+          "UseOwnNavigationStack": true,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "orderIds": [],
+                "packages": [],
+                "isSecureDelivery": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "ScanRouteQRCode",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "EnterQRCodeManually",
+      "Style": "PopWhenRevisiting"
+    },
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "States": [
+          "PromptCheckIn",
+          "ScanRouteQRCode",
+          "EnterQRCodeManually",
+          "FetchRouteAssignment",
+          "RecordFailedToReceiveItinerary",
+          "GetPickUpSummaryFromItinerary",
+          "PopulateNetworkErrorAlert",
+          "PopulateAssignmentErrorAlert",
+          "GetRouteAlreadyAssignedAlertWeblabTreatment",
+          "PopulateRouteAlreadyAssignedAlert",
+          "PopulateInvalidRouteIdAlert",
+          "RecordDidReceiveItinerary",
+          "PickUpSummaryPreview",
+          "FinishWorkConfirmation"
+        ]
+      }
+    }
+  ]
+}

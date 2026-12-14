@@ -1,0 +1,50 @@
+{
+  "StartAt": "InitializeResultModel",
+  "States": {
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {},
+      "ResultPath": "$.result",
+      "Next": "LaunchInternalStateMachine"
+    },
+    "LaunchInternalStateMachine": {
+      "Type": "Task",
+      "Comment": "Launch Internal State Machine",
+      "Parameters": {
+        "stateMachineName": "SecureAccessLockboxSelectExceptionOptionInternalStateMachine",
+        "stateMachineInput.$": "$"
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "ExitStateMachine",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+            "States.ALL"
+          ],
+          "ResultPath": "$.childStateMachineErrorInfo",
+          "Next": "RecordStateMachineFailure"
+        }
+      ]
+    },
+    "RecordStateMachineFailure": {
+      "Comment": "Record metrics for state machine failure",
+      "Type": "Task",
+      "Parameters": {
+        "error.$": "$.childStateMachineErrorInfo",
+        "stateMachineName": "SelectExceptionOption",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.nothing",
+      "Resource": "rabbit:secureaccess:RecordStateMachineFailureTask",
+      "Next": "ExitStateMachineAbnormally"
+    },
+    "ExitStateMachineAbnormally": {
+      "Type": "Fail"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

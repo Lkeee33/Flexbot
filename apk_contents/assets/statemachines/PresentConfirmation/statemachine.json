@@ -1,0 +1,18 @@
+{
+  "StartAt": "PresentToast",
+  "States": {
+    "PresentToast": {
+      "Comment": "Once the 'PublishFeedback' has finished successfully, this will present a toast notification to the user",
+      "Type": "Task",
+      "Resource": "rabbit:feedback:alert",
+      "Parameters": {
+        "title.$": "$.confirmationTitle",
+        "message.$": "$.confirmationMessage",
+        "duration": 3000,
+        "type": "Success",
+        "isCloseButtonVisible": true
+      },
+      "End": true
+    }
+  }
+}

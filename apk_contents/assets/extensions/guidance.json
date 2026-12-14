@@ -1,0 +1,38 @@
+{
+  "module": "app",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.retrievependingguidances",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:RetrievePendingGuidances",
+        "builder": "com.amazon.rabbit.android.guidance.retrievependingguidances.RetrievePendingGuidancesTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.updateguidancestatus",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:UpdateGuidanceStatus",
+        "builder": "com.amazon.rabbit.android.guidance.updateguidancestatus.UpdateGuidanceStatusTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.guidance.driverguidancedatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:guidance:DriverGuidanceStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.guidance.data.DriverGuidanceStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.guidance.taskhandlers.evaluatelanguage.EvaluateNaviGuidanceLanguageTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:guidance:EvaluateLanguage",
+        "builder": "com.amazon.rabbit.android.guidance.taskhandlers.evaluatelanguage.EvaluateNaviGuidanceLanguageTaskHandlerBuilder"
+      }
+    }
+  ]
+}

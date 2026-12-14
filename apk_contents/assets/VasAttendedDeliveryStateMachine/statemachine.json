@@ -1,0 +1,1433 @@
+{
+    "Comment": "This State Machine defines the Attended Delivery Workflow.",
+    "StartAt": "CheckForHelpMenuRestart",
+    "States": {
+        "CheckForHelpMenuRestart": {
+            "Type": "Choice",
+            "Comment": "This could be the first state because the help menu is restarted when all the initialization has happened",
+            "Choices": [{
+                "Variable": "$.Lifecycle",
+                "StringEquals": "Restart",
+                "Next": "HandleHelpMenuRestart"
+            }],
+            "Default": "InitializeResultModel"
+        },
+        "HandleHelpMenuRestart": {
+            "Comment": "If help menu restarted by return/UTD, finish SM with special output",
+            "Type": "Choice",
+            "Choices": [{
+                "Or": [{
+                    "Variable": "$.helpMenu.restartType",
+                    "StringEquals": "WRITE_FULFILLMENT_UPDATES"
+                }, {
+                    "Variable": "$.helpMenu.restartType",
+                    "StringEquals": "PACKAGE_UPDATE"
+                }],
+                "Next": "FilterUpdateData"
+            }],
+            "Default": "UnrecognizedHelpMenuRestart"
+        },
+        "UnrecognizedHelpMenuRestart": {
+            "Type": "Fail",
+            "Error": "UNRECOGNIZED_HELP_MENU_RESTART",
+            "Cause": "Received an unknown help menu restart type."
+        },
+        "FilterUpdateData": {
+            "Comment": "Pass state to filter reason and status from the helpMenu output",
+            "Type": "Pass",
+            "Parameters": {
+                "restartType.$": "$.helpMenu.restartType",
+                "ids.$": "$.helpMenu.updatedFulfillments.keys()",
+                "reasons.$": "$.helpMenu.updatedFulfillments[*].reason",
+                "completionStatuses.$": "$.helpMenu.updatedFulfillments[*].completionStatus"
+            },
+            "ResultPath": "$.filteredData",
+            "Next": "UpdateFulfillmentStatusAfterHelpMenuException"
+        },
+        "UpdateFulfillmentStatusAfterHelpMenuException": {
+            "Comment": "Task to update fulfillment bundles using fulfillment updates from help menu output in this state machine context",
+            "Type": "Task",
+            "Parameters": {
+                "fulfillmentIdsToUpdate.$": "$.helpMenu.updatedFulfillments[*].referenceId",
+                "fulfillments.$": "$.models.fulfillments",
+                "reason.$": "$.filteredData.reasons[0]",
+                "completionStatus.$": "$.filteredData.completionStatuses[0]"
+            },
+            "ResultPath": "$.models.fulfillments",
+            "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+            "Next": "FilterFulfillments"
+        },
+        "FilterFulfillments": {
+            "Type": "Task",
+            "Comment": "Filter the fulfillments updated from help menu",
+            "Parameters": {
+              "idType": "FULFILLMENT_ID",
+              "ids.$": "$.helpMenu.updatedFulfillments[*].referenceId",
+              "fulfillments.$": "$.models.fulfillments"
+            },
+            "Resource": "rabbit:onroad:FilterFulfillmentsTask",
+            "ResultPath": "$.models.fulfillmentFromHelpMenuException",
+            "Next": "CreateFulfillmentUpdatesAfterHelpMenuException"
+        },
+        "InitializeResultModel": {
+            "Type": "Pass",
+            "Comment": "Initialize the result object that will be the output of this FSM.",
+            "Result": {
+                "workflowUpdates": {
+                    "updatedFulfillments": {}
+                },
+                "fulfillmentWithHelpMenuExceptionUpdates": {}, 
+                "fulfillmentWithFailedVerificationUpdates": {},
+                "fulfillmentWithFailedOTPUpdates": {},
+                "successFulfillmentUpdates": {}
+            },
+            "ResultPath": "$.workflowResult",
+            "Next": "InitializeStrings"
+        },
+        "InitializeStrings": {
+            "Type": "Pass",
+            "Comment": "Listing string resource keys to be localized",
+            "Parameters": {
+                "contentToBeLocalized": [
+                    "deliveryTitle",
+                    "summaryTitle",
+                    "delivery_recipient_attended_subheader_text",
+                    "deliverySummaryHeader",
+                    "mixedDeliveryExceptionSummaryHeader",
+                    "swipeToFinish",
+                    "householdMember",
+                    "delivery_recipient_confirmation_subheader_text",
+                    "delivery_recipient_receptionist",
+                    "delivery_recipient_mailroom_attendant",
+                    "delivery_recipient_another_person",
+                    "frontDoor",
+                    "rearDoor",
+                    "mailroom",
+                    "safeLocation",
+                    "tr_object_reason_code_customer_or_household_member",
+                    "tr_object_reason_code_neighbor",
+                    "tr_object_reason_code_security_guard",
+                    "tr_object_reason_code_mail_slot",
+                    "tr_object_reason_code_garage",
+                    "tr_object_reason_code_greenhouse",
+                    "tr_object_reason_code_garden",
+                    "tr_object_reason_code_shed",
+                    "tr_object_reason_code_behind_wheelie_bin",
+                    "tr_object_reason_code_terrace",
+                    "tr_object_reason_code_security_desk",
+                    "tr_object_reason_code_gas_meter",
+                    "tr_object_reason_code_delivered_to_delivery_box",
+                    "tr_object_reason_code_bicycle_basket",
+                    "tr_object_reason_code_side_porch",
+                    "tr_object_reason_code_porch",
+                    "tr_object_reason_code_store",
+                    "reason_missing",
+                    "reason_damaged",
+                    "reason_not_wanted",
+                    "reason_incorrect_items",
+                    "reason_product_damage",
+                    "reason_address_not_found",
+                    "reason_too_late",
+                    "reason_failed_to_contact",
+                    "reason_customer_unavailable",
+                    "reason_business_closed",
+                    "continueButton",
+                    "accessCodeTitle",
+                    "accessCodeSubtitle",
+                    "accessCodeHint",
+                    "save",
+                    "businessHoursTitle",
+                    "businessHoursSubtitle",
+                    "saveAndFinish",
+                    "selectReasonDialogTitle",
+                    "selectReasonDialogSubtitle",
+                    "selectReasonDialogPrimaryButtonTitle",
+                    "selectReasonDialogSecondaryButtonTitle",
+                    "delivery_recipient_group_delivery_customer_name",
+                    "returnItemsMissingTitle",
+                    "returnItemsDamagedTitle",
+                    "returnItemsNotWantedTitle",
+                    "selectReasonAccessProblem",
+                    "selectReasonBusinessClosed",
+                    "selectReasonAddressNotFound",
+                    "selectReasonAccessCodeIssue",
+                    "selectReasonNoSecureLocation",
+                    "selectReasonBadWeather",
+                    "selectReasonTooLate"
+                ]
+            },
+            "ResultPath": "$.strings",
+            "Next": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+            "Type": "Task",
+            "Comment": "Get translated strings from the resource keys",
+            "Parameters": {
+                "stringResNames.$": "$.strings.contentToBeLocalized"
+            },
+            "ResultPath": "$.strings",
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "Next": "GetOpsType"
+        },
+        "GetOpsType": {
+            "Type": "Task",
+            "Parameters": {
+                "clientMetaData.$": "$.models.fulfillments[0].clientMetaData",
+                "defaultOpsType": "AMZL"
+            },
+            "Resource": "rabbit:onroad:GetOpsType",
+            "ResultPath": "$.opsType",
+            "Next": "InitializeFeatureFlags"
+        },
+        "InitializeFeatureFlags": {
+            "Type": "Task",
+            "Comment": "Initialize all attended delivery feature flags",
+            "Resource": "rabbit:attended:delivery:GetFeatureFlags",
+            "ResultPath": "$.featureFlags",
+            "Next": "InitializePrimaryStopBundleInput"
+        },
+        "InitializePrimaryStopBundleInput": {
+            "Comment": "This pass state sets up input needed to create primary stop bundle from itinerary models",
+            "Type": "Pass",
+            "Parameters": {
+                "stop.$": "$.models.stop",
+                "substops.$": "$.models.substops",
+                "addresses.$": "$.models.addresses",
+                "fulfillments.$": "$.models.fulfillments",
+                "packages.$": "$.models.packages",
+                "workflowConstructs.$": "$.models.workflowConstructs",
+                "containers.$": "$.models.containers",
+                "dependencyStatusReasonMap": {}
+            },
+            "ResultPath": "$.primaryStopBundle",
+            "Next": "CreatePrimaryStopBundle"
+        },
+        "CreatePrimaryStopBundle": {
+            "Comment": "This pass state sets up primary stop bundle from itinerary models",
+            "Type": "Pass",
+            "Parameters": {
+                "primaryStop.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.primaryStopBundle)"
+            },
+            "ResultPath": "$.primaryStopBundle",
+            "Next": "LoadItemDataFromDatabase"
+        },
+        "LoadItemDataFromDatabase": {
+            "Comment": "Load stop models from database",
+            "Type": "Pass",
+            "Parameters": {
+              "data.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.FetchAllItems)"
+            },
+            "ResultPath": "$.loadItemDataFromDatabaseResult",
+            "Next": "ConvertModelBundles"
+        },
+        "ConvertModelBundles": {
+            "Comment": "This task converts and replaces flat itinerary models into Bundles",
+            "Type": "Task",
+            "InputPath": "$.models",
+            "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+            "ResultPath": "$.models",
+            "Next": "UpdateItemModels"
+        },
+        "UpdateItemModels": {
+            "Type": "Task",
+            "Comment": "Update fulfillment bundles with associated items",
+            "Parameters": {
+                "fulfillments.$": "$.models.fulfillments",
+                "items.$": "$.loadItemDataFromDatabaseResult.data.items"
+            },
+            "ResultPath": "$.models.fulfillments",
+            "Resource": "rabbit:attended:delivery:UpdateFulfillmentBundlesWithItems",
+            "Next": "GetActionableFulfillments"
+        },
+        "GetActionableFulfillments": {
+            "Type": "Pass",
+            "Comment": "Retrieve fulfillments that have status of in progress or not started",
+            "InputPath": "$.models.fulfillments[?(@.fulfillment.status == 'IN_PROGRESS' || @.fulfillment.status == 'NOT_STARTED')]",
+            "ResultPath": "$.models.actionableFulfillments",
+            "Next": "AreThereAnyMoreDeliveries"
+        },
+        "AreThereAnyMoreDeliveries": {
+            "Type": "Choice",
+            "Choices": [{
+                "Variable": "$.models.actionableFulfillments.length()",
+                "NumericGreaterThan": 0,
+                "Next": "SetProgramType"
+            }],
+            "Default": "PassIntrinsicInput"
+        },
+        "ShouldGoToReviewSummary": {
+            "Comment": "Check if there is more actionable fulfillments to continue, otherwise merge update and display summary",
+            "Type": "Choice",
+            "Choices": [{
+                "Variable": "$.models.actionableFulfillments.length()",
+                "NumericGreaterThan": 0,
+                "Next": "DecideWorkflowToContinueAfterHelpMenu"
+            }],
+            "Default": "PassIntrinsicInput"
+        },
+        "DecideWorkflowToContinueAfterHelpMenu": {
+            "Type": "Choice",
+            "Comment": "Continue to a specific workflow after restart of help menu",
+            "Choices": [
+                {
+                    "Variable": "$.subworkflowResult.subWorkflowType",
+                    "StringEquals": "TAMPER_PROOF",
+                    "Next": "MayLaunchTamperProofWorkflow"
+                }
+            ],
+            "Default": "GetAvailableReasonCodeConfigs"
+        },
+        "SetProgramType": {
+            "Type": "Pass",
+            "Comment": "Determine program type",
+            "Parameters": {
+                "programType.$": "$.models.actionableFulfillments[0].fulfillment.clientMetaData.externalAccountId"
+            },
+            "ResultPath": "$.programTypeResult",
+            "Next": "GetActionableSubstops"
+        },
+        "GetActionableSubstops": {
+            "Type": "Pass",
+            "Comment": "Gathers list of substops referenced by the actionable fulfillments",
+            "Parameters": {
+                "substops.$": "$.models.substops[?(@.substop.id in $.models.actionableFulfillments[*].fulfillment.substopId)]"
+            },
+            "ResultPath": "$.actionableSubstopsResult",
+            "Next": "InitializeQuestionVerificationResult"
+        },
+        "InitializeQuestionVerificationResult": {
+            "Comment": "Initialize question verification result",
+            "Type": "Pass",
+            "Parameters": {
+              "questionVerificationWorkflowData": [],
+              "targetVerificationStatusData": []
+            },
+            "ResultPath": "$.questionVerificationResult",
+            "Next": "MayLaunchTamperProofWorkflow"
+        },
+        "MayLaunchTamperProofWorkflow": {
+            "Type": "Task",
+            "Comment": "This state machine may launch tamper proofing workflow depending on the feature gate and WC presence",
+            "Parameters": {
+                "stateMachineName": "TamperProofWorkflowStateMachine",
+                "stateMachineInput": {
+                    "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                    "transporterId.$": "$.transporterId",
+                    "programType.$": "$.programTypeResult.programType",
+                    "fulfillments.$": "$.models.actionableFulfillments",
+                    "featureFlags.$": "$.featureFlags.attendedDeliveryFeatureFlags",
+                    "consolidateAndSaveUpdatesStateMachineName.$": "$.consolidateAndSaveUpdatesStateMachineName",
+                    "addressBundle.$": "$.models.substops[0].addressBundle",
+                    "workflowType": "OPEN_BOX_DELIVERY"
+                }
+            },
+            "ResultPath": "$.subworkflowResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "EvaluateSubWorkflowResult"
+        },
+        "EvaluateSubWorkflowResult": {
+            "Type": "Choice",
+            "Comment": "Check what's the result from sub workflow",
+            "Choices": [
+                {
+                    "Variable": "$.subworkflowResult.action",
+                    "StringEquals": "HELP_MENU_RESTART",
+                    "Next": "HandleHelpMenuRestartAfterSubWorkflow"
+                }
+            ],
+            "Default": "UpdateActionableFulfillmentsAfterSubWorkflow"
+        },
+        "HandleHelpMenuRestartAfterSubWorkflow": {
+            "Type": "Pass",
+            "Comment": "Copy sub workflow help menu restart object to attended delivery's help menu restart object",
+            "InputPath": "$.subworkflowResult.helpMenuResult",
+            "ResultPath": "$.helpMenu",
+            "Next": "FilterUpdateData"
+        },
+        "UpdateActionableFulfillmentsAfterSubWorkflow": {
+            "Type": "Pass",
+            "Comment": "Update actionable fulfillments with the result from sub workflow",
+            "InputPath": "$.subworkflowResult.actionableFulfillments",
+            "ResultPath": "$.models.actionableFulfillments",
+            "Next": "CheckRemainingActionableFulfillments"
+        },
+        "CheckRemainingActionableFulfillments": {
+            "Type": "Choice",
+            "Comment": "Check if there are any remaining actionable fulfillments after sub workflow",
+            "Choices": [
+                {
+                    "Variable": "$.models.actionableFulfillments.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "EvaluateStartPINVerificationIsEnabled"
+                }
+            ],
+            "Default": "PassIntrinsicInput"
+        },
+        "GetQuestionVerificationWorkflowConstruct": {
+            "Type": "Pass",
+            "Comment": "Try to find question verification workflow construct",
+            "InputPath": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type=='QUESTION_VERIFICATION')]",
+            "ResultPath": "$.itemVerificationWorkflowConstructs",
+            "Next": "DetermineQuestionVerificationWorkflow"
+        },
+        "DetermineQuestionVerificationWorkflow" : {
+            "Type": "Choice",
+            "Comment": "Determine if this has item verification workflow",
+            "Choices": [{
+                "And": [{
+                    "Variable": "$.itemVerificationWorkflowConstructs.length()",
+                    "NumericGreaterThan": 0
+                }, {
+                    "Variable": "$.itemVerificationWorkflowConstructs[0].data.length()",
+                    "NumericGreaterThan": 0
+                }],
+                "Next": "RetrieveQuestionVerificationResults"
+            }],
+            "Default": "SetSingleLocationCustomerName"
+        },
+        "RetrieveQuestionVerificationResults": {
+            "Type": "Task",
+            "Comment": "Retrieve saved verification results",
+            "Parameters": {
+                "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                "fulfillments.$": "$.models.actionableFulfillments"
+            },
+            "Resource": "rabbit:questionverification:RetrieveQuestionVerificationResultTask",
+            "ResultPath": "$.questionVerificationResult",
+            "Next": "DetermineQuestionVerificationFinished"
+        },
+        "DetermineQuestionVerificationFinished" : {
+            "Type": "Choice",
+            "Comment": "Determine if this has verification workflow has done",
+            "Choices": [{
+                "And": [{
+                    "Variable": "$.questionVerificationResult",
+                    "IsNull": false
+                }, {
+                    "Variable": "$.questionVerificationResult.questionVerificationWorkflowData.length()",
+                    "NumericGreaterThan": 0
+                }, {
+                    "Variable": "$.questionVerificationResult.targetVerificationStatusData.length()",
+                    "NumericGreaterThan": 0
+                }],
+                "Next": "SegregatingFulfillmentsWithVerificationResult"
+            }],
+            "Default": "LaunchOBDGuidanceStateMachine"
+        },
+        "EvaluateStartPINVerificationIsEnabled": {
+            "Type": "Choice",
+            "Comment": "If PNV is enabled, it moves ahead with verification, otherwise it exits",
+            "Choices": [{
+                "Variable": "$.featureFlags.pinVerificationFeatureFlags.isPINVerificationEnabled",
+                "BooleanEquals": true,
+                "Next": "CheckPhoneNumberExists"
+            }],
+            "Default": "GetQuestionVerificationWorkflowConstruct"
+        },
+        "CheckPhoneNumberExists":{
+            "Type":"Choice",
+            "Comment": "Check if the PhoneNumber in the AddressBundle exists, is not null, not empty. If valid, proceed with PIN verification, otherwise skip PNV.",
+            "Choices": [{
+                "And": [{
+                    "Variable": "$.models.substops[0].addressBundle.address.phoneNumber",
+                    "IsPresent": true
+                }, {
+                    "Variable": "$.models.substops[0].addressBundle.address.phoneNumber",
+                    "IsNull": false
+                }, {
+                    "Not": {
+                        "Variable": "$.models.substops[0].addressBundle.address.phoneNumber",
+                        "StringEquals": ""
+                    }
+                }],
+                "Next": "LaunchStartPINVerificationStateMachine"
+            }],
+            "Default": "CreatePNVSkippedSubWorkflowResult"
+        },
+        "CreatePNVSkippedSubWorkflowResult": {
+          "Type": "Pass",
+          "Comment":"Creating this result to emmit metric",
+          "Parameters": {
+            "result": "PIN_VALIDATION_SKIPPED"
+          },
+          "ResultPath": "$.subworkflowResult",
+          "Next": "EvaluateStartPINVerificationResult"
+        },
+        "LaunchStartPINVerificationStateMachine": {
+            "Type": "Task",
+            "Comment": "Launch StartPINVerification state machine for phone number verification",
+            "Parameters": {
+                "stateMachineName": "StartPINVerificationStateMachine",
+                "stateMachineInput": {
+                    "geocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                    "substopBundles.$": "$.models.substops",
+                    "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                    "transporterId.$": "$.transporterId",
+                    "fulfillments.$": "$.models.actionableFulfillments",
+                    "addressBundle.$": "$.models.substops[0].addressBundle",
+                    "featureFlags.$": "$.featureFlags.pinVerificationFeatureFlags",
+                    "workflowType": "OPEN_BOX_DELIVERY",
+                    "lastKDigitsToVerify": "4",
+                    "hintPosition": "01"
+                }
+            },
+            "ResultPath": "$.subworkflowResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "EvaluateStartPINVerificationResult"
+        },
+        "EvaluateStartPINVerificationResult": {
+            "Type": "Choice",
+            "Comment": "Evaluate StartPINVerification result and decide next action",
+            "Choices": [{
+                "Variable": "$.subworkflowResult.result",
+                "StringEquals": "PIN_VALIDATION_SUCCEEDED",
+                "Next": "GetQuestionVerificationWorkflowConstruct"
+            }, {
+                "Variable": "$.subworkflowResult.result",
+                "StringEquals": "PIN_VALIDATION_FAILED",
+                "Next": "UpdateFulfillmentStatusAfterFailedPINVerification"
+            }, {
+                "Variable": "$.subworkflowResult.result",
+                "StringEquals": "PIN_VALIDATION_SKIPPED",
+                "Next": "GetQuestionVerificationWorkflowConstruct"
+            }, {
+                "Variable": "$.subworkflowResult.action",
+                "StringEquals": "HELP_MENU_RESTART",
+                "Next": "HandleHelpMenuRestartAfterSubWorkflow"
+            }],
+            "Default": "GetQuestionVerificationWorkflowConstruct"
+        },
+        "UpdateFulfillmentStatusAfterFailedPINVerification": {
+            "Comment": "Update fulfillment status when PIN verification fails",
+            "Type": "Task",
+            "Parameters": {
+                "fulfillmentIdsToUpdate.$": "$.models.actionableFulfillments[*].fulfillment.id",
+                "fulfillments.$": "$.models.fulfillments",
+                "reason": "OTP_NOT_AVAILABLE",
+                "completionStatus": "FAILED"
+            },
+            "ResultPath": "$.models.fulfillments",
+            "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+            "Next": "CreateFulfillmentUpdatesForFailedPINVerification"
+        },
+        "CreateFulfillmentUpdatesForFailedPINVerification": {
+            "Type": "Task",
+            "Comment": "Create fulfillment updates for PIN verification failures",
+            "Parameters": {
+                "fulfillmentBundles.$": "$.models.actionableFulfillments",
+                "status": "COMPLETED",
+                "reason": "OTP_NOT_AVAILABLE",
+                "completionStatus": "FAILED",
+                "computeTypeDataForFulfillment": true,
+                "workflowDataMap": {},
+                "fulfillmentDataMap": {}
+            },
+            "ResultPath": "$.workflowResult.fulfillmentWithFailedPINVerificationUpdates",
+            "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+            "Next": "MergeFailedPINVerificationFulfillmentUpdates"
+        },
+        "MergeFailedPINVerificationFulfillmentUpdates": {
+            "Type": "Pass",
+            "Comment": "Merge failed PIN verification fulfillment updates",
+            "Parameters": {
+                "updatedFulfillments.$": "States.JsonMerge($.workflowResult.workflowUpdates.updatedFulfillments, $.workflowResult.fulfillmentWithFailedPINVerificationUpdates, false)"
+            },
+            "ResultPath": "$.workflowResult.workflowUpdates",
+            "Next": "PassIntrinsicInput"
+        },
+        "LaunchOBDGuidanceStateMachine": {
+            "Type": "Task",
+            "Comment": "This state machine will present OBD guidance to Rabbit",
+            "Parameters": {
+                "stateMachineName": "OpenBoxDeliveryGuidance",
+                "stateMachineInput": {
+                    "maxOBDNaviDisplayCount.$": "$.featureFlags.attendedDeliveryFeatureFlags.maxOBDNaviDisplayCount"
+                }
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "LaunchQuestionVerificationStateMachine"
+        },
+        "LaunchQuestionVerificationStateMachine": {
+            "Type": "Task",
+            "Comment": "This state machine will present question verification workflow to Rabbit. Pass constant value for workflowType for now, will revisit the logic in DREXEX-14921.",
+            "Parameters": {
+                "stateMachineName": "RabbitItemVerificationStateMachine",
+                "stateMachineInput": {
+                    "placeId.$": "$.actionableSubstopsResult.substops[*].addressBundle.address.unitPlaceId",
+                    "addressId.$": "$.actionableSubstopsResult.substops[*].substop.addressId",
+                    "doorstepGeocode.$": "$.models.substops[0].substop.doorstepGeocode",
+                    "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                    "transporterId.$": "$.transporterId",
+                    "programType.$": "$.programTypeResult.programType",
+                    "fulfillments.$": "$.models.actionableFulfillments",
+                    "questionWorkflowConstructs.$": "$.itemVerificationWorkflowConstructs",
+                    "workflowType": "OPEN_BOX_DELIVERY"
+                }
+            },
+            "ResultPath": "$.questionVerificationResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "SaveQuestionVerificationResults"
+        },
+        "SaveQuestionVerificationResults": {
+            "Type": "Task",
+            "Comment": "Save verification results",
+            "Parameters": {
+                "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                "questionVerificationWorkflowData.$": "$.questionVerificationResult.questionVerificationWorkflowData",
+                "targetVerificationStatusData.$": "$.questionVerificationResult.targetVerificationStatusData"
+            },
+            "Resource": "rabbit:questionverification:SaveQuestionVerificationResultTask",
+            "ResultPath": "$.garbage",
+            "Next": "SegregatingFulfillmentsWithVerificationResult"
+        },
+        "SegregatingFulfillmentsWithVerificationResult": {
+            "Type": "Task",
+            "Comment": "Split fulfillment bundles with associated items according to their verification status",
+            "Parameters": {
+                "splittingMode": "ALL_OR_NONE_DELIVERY",
+                "fulfillments.$": "$.models.actionableFulfillments",
+                "verifiedTargetResults.$": "$.questionVerificationResult.targetVerificationStatusData",
+                "questionVerificationResults.$": "$.questionVerificationResult.questionVerificationWorkflowData"
+            },
+            "ResultPath": "$.segregatingResult",
+            "Resource": "rabbit:attended:delivery:SplitFulfillmentsByIncorrectItems",
+            "Next": "HasFailedVerifiedFulfillments"
+        },
+        "HasFailedVerifiedFulfillments" : {
+            "Type": "Choice",
+            "Comment": "If there are fulfillments failed verification, then update them",
+            "Choices": [
+                {
+                    "Variable": "$.segregatingResult.failedFulfillments.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "UpdateFulfillmentStatusAfterFailedVerification"
+                }
+            ],
+            "Default": "SetSingleLocationCustomerName"
+        },
+        "UpdateFulfillmentStatusAfterFailedVerification": {
+            "Comment": "Task to update fulfillment bundles using fulfillment updates from question verification output in this state machine context",
+            "Type": "Task",
+            "Parameters": {
+                "fulfillmentIdsToUpdate.$": "$.segregatingResult.failedFulfillments[*].fulfillment.id",
+                "fulfillments.$": "$.models.fulfillments",
+                "reason": "INCORRECT_ITEMS",
+                "completionStatus": "FAILED"
+            },
+            "ResultPath": "$.models.fulfillments",
+            "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+            "Next": "CreateFulfillmentUpdatesForUnsuccessfulVerifiedPackages"
+        },
+        "CreateFulfillmentUpdatesForUnsuccessfulVerifiedPackages": {
+            "Type": "Task",
+            "Comment": "Create fulfillment updates for fulfillments which failed the verification",
+            "Parameters": {
+                "fulfillmentBundles.$": "$.segregatingResult.failedFulfillments",
+                "status": "COMPLETED",
+                "reason": "INCORRECT_ITEMS",
+                "completionStatus": "FAILED",
+                "computeTypeDataForFulfillment": true,
+                "workflowDataMap": {
+                    "QUESTION_VERIFICATION_WORKFLOW_KEY.$": "$.segregatingResult.failedQuestionVerificationResults",
+                    "ITEM_UPDATE_WORKFLOW_KEY.$": "$.segregatingResult.failedVerifiedTargetResults"
+                },
+                "fulfillmentDataMap": {}
+            },
+            "ResultPath": "$.workflowResult.fulfillmentWithFailedVerificationUpdates",
+            "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+            "Next": "MergeFailedVerificationFulfillmentUpdates"
+        },
+        "MergeFailedVerificationFulfillmentUpdates": {
+            "Type": "Pass",
+            "Comment": "Merges all unsuccessful (failed verification) fulfillment updates json objects",
+            "Parameters": {
+                "updatedFulfillments.$": "States.JsonMerge($.workflowResult.workflowUpdates.updatedFulfillments, $.workflowResult.fulfillmentWithFailedVerificationUpdates, false)"
+            },
+            "ResultPath": "$.workflowResult.workflowUpdates",
+            "Next": "ShouldContinueAfterVerification"
+        },
+        "ShouldContinueAfterVerification" : {
+            "Type": "Choice",
+            "Comment": "Determine if we should continue the rest of workflows after verification",
+            "Choices": [
+                {
+                    "Variable": "$.segregatingResult.successFulfillments.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "SetSingleLocationCustomerName"
+                }
+            ],
+            "Default": "PassIntrinsicInput"
+        },
+        "SetSingleLocationCustomerName": {
+            "Type": "Pass",
+            "Comment": "Sets customerName for a single location delivery",
+            "Parameters": {
+                "customerName.$": "$.models.substops[0].addressBundle.address.name"
+
+            },
+            "ResultPath": "$.customerNameResult",
+            "Next": "LaunchOTPStateMachine"
+        },
+        "LaunchOTPStateMachine": {
+            "Type": "Task",
+            "Comment": "Launches OTP shim SM where either fulfillment based OTP SM or TR based OTP SM would be invoked",
+            "Parameters": {
+                "stateMachineName": "OTPShimStateMachine",
+                "stateMachineInput": {
+                    "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                    "customerName.$": "$.customerNameResult.customerName",
+                    "directedIds.$": "$.actionableSubstopsResult.substops[*].addressBundle.workflowConstructs[?(@.type == 'CUSTOMER_DIRECTED_ID')].data.directedId",
+                    "actionableSubstops.$": "$.actionableSubstopsResult.substops[*]",
+                    "actionableFulfillments.$": "$.models.actionableFulfillments[*]",
+                    "disableBackPress": true,
+                    "featureFlags.$": "$.featureFlags.attendedDeliveryFeatureFlags"
+                }
+            },
+            "ResultPath": "$.otpShimResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "EvaluateOTPResult"
+        },
+        "EvaluateOTPResult": {
+            "Type": "Choice",
+            "Comment": "Check the result from OTP shim state machine. TODO: [DREXEX-15047] Change EvaluateOTPResult when OTP is migrated to Tbar with FulfillmentBasedOTPStateMachine",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.otpShimResult.result",
+                            "StringEquals": "PASSWORD_VALIDATION_SUCCEEDED"
+                        },
+                        {
+                            "Variable": "$.otpShimResult.result",
+                            "StringEquals": "PIN_VALIDATION_SUCCEEDED"
+                        },
+                        {
+                            "Variable": "$.otpShimResult.result",
+                            "StringEquals": "PASSWORD_VALIDATION_DISABLED"
+                        }
+                    ],
+                    "Next": "UpdateActionableFulfillments"
+                },
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.otpShimResult.helpMenuResult",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.otpShimResult.action",
+                            "StringEquals": "HELP_MENU_RESTART"
+                        }
+                    ],
+                    "Next": "HandleHelpMenuRestartAfterOTP"
+                }
+            ],
+            "Default": "UpdateFulfillmentStatusAfterFailedOTP"
+        },
+        "HandleHelpMenuRestartAfterOTP": {
+            "Type": "Pass",
+            "Comment": "Copy OTP help menu restart object to vas attended delivery's help menu restart object",
+            "InputPath": "$.otpShimResult.helpMenuResult",
+            "ResultPath": "$.helpMenu",
+            "Next": "FilterUpdateData"
+        },
+        "UpdateFulfillmentStatusAfterFailedOTP": {
+            "Comment": "Task to update fulfillment bundles using fulfillment updates from question verification with failed OTP output in this state machine context",
+            "Type": "Task",
+            "Parameters": {
+                "fulfillmentIdsToUpdate.$": "$.models.actionableFulfillments[*].fulfillment.id",
+                "fulfillments.$": "$.models.fulfillments",
+                "reason": "OTP_NOT_AVAILABLE",
+                "completionStatus": "FAILED"
+            },
+            "ResultPath": "$.models.fulfillments",
+            "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+            "Next": "CreateFulfillmentUpdatesForFailedOTPPackages"
+        },
+        "CreateFulfillmentUpdatesForFailedOTPPackages": {
+            "Type": "Task",
+            "Comment": "Create fulfillment updates for fulfillments which failed the OTP workflow, item states will not be updated according to verification",
+            "Parameters": {
+                "fulfillmentBundles.$": "$.models.actionableFulfillments",
+                "status": "COMPLETED",
+                "reason": "OTP_NOT_AVAILABLE",
+                "completionStatus": "FAILED",
+                "computeTypeDataForFulfillment": true,
+                "workflowDataMap": {
+                    "QUESTION_VERIFICATION_WORKFLOW_KEY.$": "$.questionVerificationResult.questionVerificationWorkflowData",
+                    "ITEM_UPDATE_WORKFLOW_KEY.$": "$.questionVerificationResult.targetVerificationStatusData"
+                },
+                "fulfillmentDataMap": {}
+            },
+            "ResultPath": "$.workflowResult.fulfillmentWithFailedOTPUpdates",
+            "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+            "Next": "MergeFailedOTPFulfillmentUpdates"
+        },
+        "UpdateActionableFulfillments": {
+            "Type": "Pass",
+            "Comment": "Update fulfillments that have status of in progress or not started, some of fulfillments' status are decided during verification process",
+            "InputPath": "$.models.fulfillments[?(@.fulfillment.status == 'IN_PROGRESS' || @.fulfillment.status == 'NOT_STARTED')]",
+            "ResultPath": "$.models.actionableFulfillments",
+            "Next": "ShouldGoToReviewSummary"
+        },
+        "GetAvailableReasonCodeConfigs": {
+            "Type": "Task",
+            "Parameters": {
+                "opsType.$": "$.opsType",
+                "eventType": "deliveryOptions",
+                "countryCode.$": "Rabbit.Task('rabbit:common:GetCountryCode', '')"
+            },
+            "Resource": "rabbit:onroad:GetAvailableReasonCodeConfigs",
+            "ResultPath": "$.reasonCodeConfigResult",
+            "Next": "LaunchReasonSelectionStateMachine"
+        },
+        "LaunchReasonSelectionStateMachine": {
+            "Type": "Task",
+            "Comment": "Reason Selection branch",
+            "Parameters": {
+                "stateMachineName": "VasAttendedDeliveryReasonSelectionStateMachine",
+                "stateMachineInput": {
+                    "stopId.$": "$.models.substops[0].substop.stopId",
+                    "stopBundle.$": "$.primaryStopBundle.primaryStop",
+                    "title.$": "$.strings.deliveryTitle",
+                    "subtitle.$": "$.strings.delivery_recipient_attended_subheader_text",
+                    "customerName.$": "$.customerNameResult.customerName",
+                    "successOptions.$": "States.ArrayUnique($.models.actionableFulfillments[*].fulfillment.successOptions[*])",
+                    "reasonConfigs.$": "$.reasonCodeConfigResult.reasonCodeConfigs",
+                    "substopBundles.$": "$.models.substops",
+                    "packagesDimensions.$": "$.models.actionableFulfillments[*].packageBundle.package.dimensions",
+                    "workflowConstructs.$": "$.models.actionableFulfillments[*].workflowConstructs[*]",
+                    "reasonSelectionFeatureFlags.$": "$.featureFlags.reasonSelectionFeatureFlags",
+                    "useInAppChat.$": "$.featureFlags.attendedDeliveryFeatureFlags.useInAppChat",
+                    "isDogHazardEnabled.$": "$.featureFlags.attendedDeliveryFeatureFlags.isDogHazardEnabled",
+                    "sequenceNumber.$": "$.models.substops[0].substop.sequenceNumber",
+                    "callSupport": {
+                        "address.$": "$.actionableSubstopsResult.substops[0].addressBundle",
+                        "orderIds.$": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                        "packages.$": "$.models.actionableFulfillments[*].packageBundle.package"
+                    },
+                    "reasonToDisplayStringMap": {
+                        "DELIVERED_TO_HOUSEHOLD_MEMBER.$": "$.strings.tr_object_reason_code_customer_or_household_member",
+                        "DELIVERED_TO_RECEPTIONIST.$": "$.strings.delivery_recipient_receptionist",
+                        "DELIVERED_TO_MAIL_ROOM_CLERK.$": "$.strings.delivery_recipient_mailroom_attendant",
+                        "DELIVERED_TO_OTHER_AS_INSTRUCTED.$": "$.strings.delivery_recipient_another_person",
+                        "DELIVERED_TO_FRONT_DOOR.$": "$.strings.frontdoor",
+                        "DELIVERED_TO_REAR_DOOR.$": "$.strings.reardoor",
+                        "DELIVERED_TO_MAIL_ROOM.$": "$.strings.mailroom",
+                        "DELIVERED_TO_SAFE_LOCATION.$": "$.strings.safeLocation",
+                        "DELIVERED_TO_NEIGHBOR.$": "$.strings.tr_object_reason_code_neighbor",
+                        "DELIVERED_TO_SECURITY_GUARD.$": "$.strings.tr_object_reason_code_security_guard",
+                        "DELIVERED_TO_MAIL_SLOT.$": "$.strings.tr_object_reason_code_mail_slot",
+                        "DELIVERED_TO_GARAGE.$": "$.strings.tr_object_reason_code_garage",
+                        "DELIVERED_TO_GREENHOUSE.$": "$.strings.tr_object_reason_code_greenhouse",
+                        "DELIVERED_TO_GARDEN.$": "$.strings.tr_object_reason_code_garden",
+                        "DELIVERED_TO_SHED.$": "$.strings.tr_object_reason_code_shed",
+                        "DELIVERED_TO_BEHIND_WHEELIE_BIN.$": "$.strings.tr_object_reason_code_behind_wheelie_bin",
+                        "DELIVERED_TO_TERRACE.$": "$.strings.tr_object_reason_code_terrace",
+                        "DELIVERED_TO_SECURITY_DESK.$": "$.strings.tr_object_reason_code_security_desk",
+                        "DELIVERED_TO_GAS_METER.$": "$.strings.tr_object_reason_code_gas_meter",
+                        "DELIVERED_TO_DELIVERY_BOX.$": "$.strings.tr_object_reason_code_delivered_to_delivery_box",
+                        "DELIVERED_TO_BICYCLE_BASKET.$": "$.strings.tr_object_reason_code_bicycle_basket",
+                        "DELIVERED_TO_SIDE_PORCH.$": "$.strings.tr_object_reason_code_side_porch",
+                        "DELIVERED_TO_PORCH.$": "$.strings.tr_object_reason_code_porch",
+                        "DELIVERED_TO_STORE.$": "$.strings.tr_object_reason_code_store"
+                    },
+                    "workflowType": "OPEN_BOX_DELIVERY"
+                }
+            },
+            "ResultPath": "$.reasonSelectionResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "EvaluateReasonSelectionResult"
+        },
+        "EvaluateReasonSelectionResult": {
+            "Type": "Choice",
+            "Comment": "Check what's the result from Reason Selection SM",
+            "Choices": [{
+                "Variable": "$.reasonSelectionResult.action",
+                "StringEquals": "HELP_MENU_RESTART",
+                "Next": "HandleHelpMenuRestartAfterReasonSelection"
+            }],
+            "Default": "GetSelectedReasonCodeConfig"
+        },
+        "HandleHelpMenuRestartAfterReasonSelection": {
+            "Type": "Pass",
+            "Comment": "Setup Help menu restart result",
+            "InputPath": "$.reasonSelectionResult.helpMenuResult",
+            "ResultPath": "$.helpMenu",
+            "Next": "FilterUpdateData"
+        },
+        "GetSelectedReasonCodeConfig": {
+            "Type": "Pass",
+            "Comment": "Get the reason code configuration for the selected reason code",
+            "Parameters": {
+                "configs.$": "$.reasonCodeConfigResult.reasonCodeConfigs[?(@.fulfillmentReasonCode == $.reasonSelectionResult.selectedFulfillmentReasonCodeKey)]"
+            },
+            "ResultPath": "$.selectedReasonCodeConfigResult",
+            "Next": "GatherGeofenceWorkflowConstruct"
+        },
+        "GatherGeofenceWorkflowConstruct": {
+            "Type": "Pass",
+            "Comment": "Initialize Geofence Workflow Construct",
+            "Parameters": {
+                "constructs.$": "$.models.substops[*].workflowConstructs[?(@.type == 'GEOFENCE_ENABLED')]"
+            },
+            "ResultPath": "$.geofenceWorkflowConstructs",
+            "Next": "GatherGeofenceOverrides"
+        },
+        "GatherGeofenceOverrides": {
+            "Type": "Pass",
+            "Comment": "Initialize Geofence Override list",
+            "Parameters": {
+                "overrides.$": "$.geofenceWorkflowConstructs.constructs[*].data.override"
+            },
+            "ResultPath": "$.geofenceOverrides",
+            "Next": "GetGeofenceOverrideRequired"
+        },
+        "GetGeofenceOverrideRequired": {
+            "Type": "Pass",
+            "Comment": "Check if there is Geofence Override requirement from list",
+            "Parameters": {
+                "override.$": "States.ArrayContains($.geofenceOverrides.overrides, true)"
+            },
+            "ResultPath": "$.geofenceOverrideRequired",
+            "Next": "EvaluateGeofenceEnabledOnReasonSelection"
+        },
+        "EvaluateGeofenceEnabledOnReasonSelection": {
+            "Type": "Choice",
+            "Comment": "Check whether Geofence check required after Reason Selection",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Or": [
+                                {
+                                    "Variable": "$.featureFlags.geofenceFeatureFlags.isGeofenceEnabledOnReasonSelection",
+                                    "BooleanEquals": true
+                                },
+                                {
+                                    "Variable": "$.featureFlags.geofenceFeatureFlags.geofenceHardBlockEnabled",
+                                    "BooleanEquals": true
+                                }
+                            ]
+                        },
+                        {
+                            "Variable": "$.geofenceOverrideRequired.override",
+                            "BooleanEquals": false
+                        }
+                    ],
+                    "Next": "SetReasonSelectionGeofenceContext"
+                }
+            ],
+            "Default": "InitializePostReasonSelectionInput"
+        },
+        "SetReasonSelectionGeofenceContext": {
+            "Type": "Pass",
+            "Comment": "Set geofenceContext to ReasonSelection",
+            "Parameters": {
+                "context": "DELIVERY_ON_REASON_SELECTION"
+            },
+            "ResultPath": "$.geofenceContext",
+            "Next": "InitializeGeofenceInput"
+        },
+        "InitializeGeofenceInput": {
+            "Type": "Pass",
+            "Comment": "Initialize Geofence SM input, the workflowType has to be DELIVERY due to geofence provider",
+            "Parameters": {
+                "stopBundle.$": "$.primaryStopBundle.primaryStop",
+                "workflowConstructs.$": "$.models.actionableFulfillments[*].workflowConstructs[*]",
+                "title.$": "$.strings.deliveryTitle",
+                "stopId.$": "$.models.substops[0].substop.stopId",
+                "sequenceNumber.$": "$.models.substops[0].substop.sequenceNumber",
+                "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].substop.addressId)",
+                "actionSource.$": "$.geofenceContext.context",
+                "selectedReasonCode.$": "$.reasonSelectionResult.selectedReasonCodeKey",
+                "workflowType": "DELIVERY",
+                "geofenceFeatureFlags.$": "$.featureFlags.geofenceFeatureFlags",
+                "staticSoftblockNeighborRadius.$": "Rabbit.Task('rabbit:common:GetSReConValueAsDoubleTask', States.StringToJson('{\"srecon\":\"DELIVERY_NEIGHBOR_GEOFENCE_RADIUS\",\"defaultValue\":0.0}'))",
+                "staticSoftblockRadius.$": "Rabbit.Task('rabbit:common:GetSReConValueAsDoubleTask', States.StringToJson('{\"srecon\":\"DELIVERY_GEOFENCE_RADIUS\",\"defaultValue\":500.0}'))",
+                "orderIds.$": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                "packages.$": "$.models.actionableFulfillments[*].packageBundle.package",
+                "isDomainDebuggable.$": "Rabbit.Task('rabbit:common:GetBooleanAppPropertiesTask', States.StringToJson('{\"propertyName\":\"SUPPORTS_DEBUG_OPTIONS\"}'))"
+            },
+            "ResultPath": "$.geofenceInput",
+            "Next": "LaunchGeofenceStateMachine"
+        },
+        "LaunchGeofenceStateMachine": {
+            "Type": "Task",
+            "Comment": "Geofence branch",
+            "Parameters": {
+                "stateMachineName": "GeofenceStateMachine",
+                "stateMachineInput.$": "$.geofenceInput"
+            },
+            "ResultPath": "$.geofenceResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "EvaluateGeofenceResult"
+        },
+        "EvaluateGeofenceResult": {
+            "Type": "Choice",
+            "Comment": "Check what's the result from Geofence SM",
+            "Choices": [{
+                "Variable": "$.geofenceResult.action",
+                "StringEquals": "HELP_MENU_RESTART",
+                "Next": "HandleHelpMenuRestartAfterGeofence"
+            }, {
+                "Or": [{
+                    "Variable": "$.geofenceResult.result",
+                    "StringEquals": "SUCCESS"
+                }, {
+                    "Variable": "$.geofenceResult.result",
+                    "StringEquals": "SUCCESS_GEOFENCE_ALREADY_BYPASSED"
+                }],
+                "Next": "EvaluateGeofenceNextStep"
+            }],
+            "Default": "LaunchGeofenceStateMachine"
+        },
+        "HandleHelpMenuRestartAfterGeofence": {
+            "Type": "Pass",
+            "Comment": "Copy geofence help menu restart object to standard delivery's help menu restart object",
+            "InputPath": "$.geofenceResult.helpMenuResult",
+            "ResultPath": "$.helpMenu",
+            "Next": "FilterUpdateData"
+        },
+        "EvaluateGeofenceNextStep": {
+            "Type": "Choice",
+            "Comment": "Check what's the next step after Geofence pass",
+            "Choices": [{
+                "Variable": "$.geofenceContext.context",
+                "StringEquals": "DELIVERY_ON_REASON_SELECTION",
+                "Next": "InitializePostReasonSelectionInput"
+            }, {
+                "Variable": "$.geofenceContext.context",
+                "StringEquals": "DELIVERY_ON_SWIPE_TO_FINISH",
+                "Next": "RecordMetrics"
+            }],
+            "Default": "PassIntrinsicInput"
+        },
+        "InitializePostReasonSelectionInput": {
+            "Type": "Pass",
+            "Comment": "Initialize Post Reason Selection SM input. Contract ID here is the same as TR (transport request) ID. It's named as Contract ID because Contracts team was calling it as part of TBAR",
+            "Parameters": {
+                "selectedReasonCode.$": "$.reasonSelectionResult.selectedReasonCodeKey",
+                "selectedReasonConfig.$": "$.selectedReasonCodeConfigResult.configs[0]",
+                "fulfillmentExternalRefIds.$": "$.models.actionableFulfillments[*].fulfillment.externalRefId",
+                "directedIds.$": "$.actionableSubstopsResult.substops[*].addressBundle.workflowConstructs[?(@.type == 'CUSTOMER_DIRECTED_ID')].data.directedId",
+                "address.$": "$.actionableSubstopsResult.substops[0].addressBundle.address",
+                "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                "substopIds.$": "$.actionableSubstopsResult.substops[*].substop.id",
+                "addressId.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.id",
+                "placeId.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.unitPlaceId",
+                "stopType": "DELIVERY",
+                "customerName.$": "$.customerNameResult.customerName",
+                "contractIds.$": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+                "workflowType": "OPEN_BOX_DELIVERY",
+                "featureFlags.$": "$.featureFlags.attendedDeliveryFeatureFlags",
+                "scannableIds.$": "$.models.actionableFulfillments[*].packageBundle.package.scannableId",
+                "orderId.$": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data"
+            },
+            "ResultPath": "$.postReasonSelectionInput",
+            "Next": "LaunchPostReasonSelectionStateMachine"
+        },
+        "LaunchPostReasonSelectionStateMachine": {
+            "Type": "Task",
+            "Comment": "Attended Delivery Post Reason Selection branch",
+            "Parameters": {
+                "stateMachineName": "VasAttendedDeliveryPostReasonSelectionStateMachine",
+                "stateMachineInput.$": "$.postReasonSelectionInput"
+            },
+            "ResultPath": "$.postReasonSelectionResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "InitializeFulfillmentDataMap"
+        },
+        "InitializeFulfillmentDataMap": {
+            "Type": "Pass",
+            "Comment": "Initializes fulfillment data map",
+            "Parameters": {
+                "VAS_ATTENDED_DELIVERY_FULFILLMENT_KEY": {}
+            },
+            "ResultPath": "$.fulfillmentDataMap",
+            "Next": "CheckForRecipientName"
+        },
+        "CheckForRecipientName": {
+            "Type": "Choice",
+            "Comment": "Check if recipient name is present",
+            "Choices": [{
+                "Variable": "$.postReasonSelectionResult.recipientName",
+                "IsPresent": true,
+                "Next": "AddRecipientNameToUpdate"
+            }],
+            "Default": "CheckForDoorNumber"
+        },
+        "AddRecipientNameToUpdate": {
+            "Type": "Pass",
+            "Comment": "Add recipient name to fulfillment update",
+            "InputPath": "$.postReasonSelectionResult.recipientName",
+            "ResultPath": "$.fulfillmentDataMap.VAS_ATTENDED_DELIVERY_FULFILLMENT_KEY.recipientName",
+            "Next": "CheckForDoorNumber"
+        },
+        "CheckForDoorNumber": {
+            "Type": "Choice",
+            "Comment": "Check if door number is present",
+            "Choices": [{
+                "Variable": "$.postReasonSelectionResult.doorNumber",
+                "IsPresent": true,
+                "Next": "AddDoorNumberToUpdate"
+            }],
+            "Default": "UpdateFulfillmentsStatusInMemory"
+        },
+        "AddDoorNumberToUpdate": {
+            "Type": "Pass",
+            "Comment": "Add door number to fulfillment update",
+            "InputPath": "$.postReasonSelectionResult.doorNumber",
+            "ResultPath": "$.fulfillmentDataMap.VAS_ATTENDED_DELIVERY_FULFILLMENT_KEY.recipientDoorNumber",
+            "Next": "UpdateFulfillmentsStatusInMemory"
+        },
+        "UpdateFulfillmentsStatusInMemory": {
+            "Comment": "Task to update fulfillment bundles in memory",
+            "Type": "Task",
+            "Parameters": {
+                "fulfillmentIdsToUpdate.$": "$.models.actionableFulfillments[*].fulfillment.id",
+                "fulfillments.$": "$.models.fulfillments",
+                "reason.$": "$.reasonSelectionResult.selectedFulfillmentReasonCodeKey",
+                "completionStatus": "SUCCESS"
+            },
+            "ResultPath": "$.models.fulfillments",
+            "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+            "Next": "CreateFulfillmentUpdates"
+        },
+        "CreateFulfillmentUpdates": {
+            "Type": "Task",
+            "Comment": "Create fulfillment updates to send to stop execution state machine",
+            "Parameters": {
+                "fulfillmentBundles.$": "$.models.actionableFulfillments",
+                "status": "COMPLETED",
+                "reason.$": "$.reasonSelectionResult.selectedFulfillmentReasonCodeKey",
+                "completionStatus": "SUCCESS",
+                "computeTypeDataForFulfillment": true,
+                "workflowDataMap": {
+                    "QUESTION_VERIFICATION_WORKFLOW_KEY.$": "$.questionVerificationResult.questionVerificationWorkflowData",
+                    "ITEM_UPDATE_WORKFLOW_KEY.$": "$.questionVerificationResult.targetVerificationStatusData"
+                },
+                "fulfillmentDataMap.$": "$.fulfillmentDataMap"
+            },
+            "ResultPath": "$.workflowResult.successFulfillmentUpdates",
+            "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+            "Next": "MergeFulfillmentUpdates"
+        },
+        "RecordSuccessMetric": {
+            "Type": "Task",
+            "Comment": "Record user_completed_workflow success completion metric",
+            "Parameters": {
+              "events": [
+                {
+                  "eventName": "user_completed_workflow",
+                  "attributes": {
+                    "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.models.actionableFulfillments[*].packageBundle.package.scannableId)",
+                    "STOP_ID.$": "$.primaryStopBundle.primaryStop.stop.id",
+                    "WORKFLOW_TYPE": "OPEN_BOX_DELIVERY",
+                    "TRANSPORTER_ID.$": "$.transporterId"
+                  },
+                  "metrics": {
+                    "SUCCESS": 1.0
+                  }
+                }
+              ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "PassIntrinsicInput"
+        },
+        "MergeFailedOTPFulfillmentUpdates": {
+            "Type": "Pass",
+            "Comment": "Merges all unsuccessful (failed OTP) fulfillment updates json objects",
+            "Parameters": {
+                "updatedFulfillments.$": "States.JsonMerge($.workflowResult.workflowUpdates.updatedFulfillments, $.workflowResult.fulfillmentWithFailedOTPUpdates, false)"
+            },
+            "ResultPath": "$.workflowResult.workflowUpdates",
+            "Next": "PassIntrinsicInput"
+        },
+        "EmitOBDRejectMetric": {
+            "Type": "Choice",
+            "Comment": "Record success or reject metric based on failed fulfilments, only when segregatingResult exists",
+            "Choices": [
+              {
+                "And": [
+                  {
+                    "Variable": "$.segregatingResult",
+                    "IsPresent": true
+                  },
+                  {
+                    "Variable": "$.segregatingResult.failedFulfillments.length()",
+                    "NumericGreaterThan": 0
+                  }
+                ],
+                "Next": "RecordRejectMetric"
+              }
+            ],
+            "Default": "RecordMetrics"
+        },
+        "RecordRejectMetric": {
+            "Type": "Task",
+            "Comment": "Record user_completed_workflow OBD reject metric",
+            "Parameters": {
+              "events": [
+                {
+                  "eventName": "user_completed_workflow",
+                  "attributes": {
+                    "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.segregatingResult.failedFulfillments[*].containers[*].scannableId)",
+                    "STOP_ID.$": "$.primaryStopBundle.primaryStop.stop.id",
+                    "WORKFLOW_TYPE": "OPEN_BOX_DELIVERY",
+                    "TRANSPORTER_ID.$": "$.transporterId"
+                  },
+                  "metrics": {
+                    "SUCCESS": 0.0
+                  }
+                }
+              ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordMetricsTask",
+            "Next": "RecordMetrics"
+        },
+        "PassIntrinsicInput": {
+            "Comment": "Pass state to model input for intrinstic function",
+            "Type": "Pass",
+            "Parameters": {
+                "substops.$": "$.models.substops",
+                "fulfillments.$": "$.models.fulfillments"
+            },
+            "ResultPath": "$.intrinsticInput",
+            "Next": "UpdateSubstopBundles"
+        },
+        "UpdateSubstopBundles": {
+            "Comment": "Intrinstic task to update substopBundles with updatedFulfillments in memory",
+            "Type": "Pass",
+            "Parameters": {
+                "bundles.$": "Rabbit.Task('rabbit:onroad:UpdateSubstopFulfillmentsTask', $.intrinsticInput)"
+            },
+            "ResultPath": "$.updatedSubstopBundles",
+            "Next": "GetFinalFulfillmentCount"
+        },
+        "GetFinalFulfillmentCount": {
+            "Type": "Pass",
+            "InputPath": "$.models.fulfillments",
+            "Parameters": {
+                "failedDelivery.$": "$.[?(@.fulfillment.completionStatus == 'FAILED')]"
+            },
+            "ResultPath": "$.fulfillmentCount",
+            "Next": "DetermineSummaryResources"
+        },
+        "DetermineSummaryResources": {
+            "Type": "Choice",
+            "Choices": [{
+                "Variable": "$.fulfillmentCount.failedDelivery.length()",
+                "NumericGreaterThan": 0,
+                "Next": "SetDeliveryFailureSummary"
+            }],
+            "Default": "SetDeliverySuccessSummary"
+        },
+        "SetDeliveryFailureSummary": {
+            "Type": "Pass",
+            "Parameters": {
+                "reasonHeader.$": "$.strings.mixedDeliveryExceptionSummaryHeader"
+            },
+            "ResultPath": "$.summary",
+            "Next": "DisplayDeliverySummary"
+        },
+        "SetDeliverySuccessSummary": {
+            "Type": "Pass",
+            "Parameters": {
+                "reasonHeader.$": "$.strings.delivery_recipient_confirmation_subheader_text"
+            },
+            "ResultPath": "$.summary",
+            "Next": "DisplayDeliverySummary"
+        },
+        "DisplayDeliverySummary": {
+            "Comment": "Present delivery summary screen",
+            "Type": "Task",
+            "Parameters": {
+                "resources": {
+                    "title.$": "$.strings.summaryTitle",
+                    "reasonHeader.$": "$.summary.reasonHeader",
+                    "primaryReasonTitle.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.name",
+                    "primaryButtonTitle.$": "$.strings.swipeToFinish"
+                },
+                "addAddressFeedback": false,
+                "childContract": {
+                    "type": "ReviewDeliverySummaryContract",
+                    "allowBackPress": false,
+                    "substops.$": "$.updatedSubstopBundles.bundles"
+                }
+            },
+            "ResultPath": "$.deliverySummaryResult",
+            "Resource": "rabbit:onroad:ReviewSummaryTask",
+            "Next": "EvaluateDeliverySummaryClickResult"
+        },
+        "EvaluateDeliverySummaryClickResult": {
+            "Type": "Choice",
+            "Comment": "Check whether POD is required after Reason Selection",
+            "Choices": [{
+                "Variable": "$.deliverySummaryResult",
+                "StringEquals": "ACCESS_CODES",
+                "Next": "AddAccessCodes"
+            }],
+            "Default": "EvaluateGeofenceEnabledOnSwipeToFinish"
+        },
+        "AddAccessCodes": {
+            "Type": "Task",
+            "Parameters": {
+                "resources": {
+                    "title.$": "$.strings.accessCodeTitle",
+                    "headerTitle.$": "$.strings.accessCodeSubtitle",
+                    "textEntryHint.$": "$.strings.accessCodeHint",
+                    "minCharEntry": 3,
+                    "primaryButtonText.$": "$.strings.save"
+                },
+                "addressId.$": "$.models.substops[0].addressBundle.address.id",
+                "addressIdType": "AAS_ADDRESS_ID"
+            },
+            "Resource": "rabbit:onroad:AddAccessCodeTask",
+            "ResultPath": "$.addAccessCodes",
+            "Next": "PersistAccessCodes"
+        },
+        "PersistAccessCodes": {
+            "Type": "Task",
+            "Parameters": {
+                "addressId.$": "$.models.substops[0].addressBundle.address.id",
+                "stopId.$": "$.models.substops[0].substop.stopId",
+                "accessCode.$": "$.addAccessCodes.accessCode"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:StoreStopTask",
+            "Next": "DisplayDeliverySummary"
+        },
+        "EvaluateGeofenceEnabledOnSwipeToFinish": {
+            "Type": "Choice",
+            "Comment": "Checks whether Geofence check is required before delivery completion",
+            "Choices": [{
+                "Variable": "$.featureFlags.geofenceFeatureFlags.isGeofenceEnabledOnSwipeToFinish",
+                "BooleanEquals": true,
+                "Next": "SetSwipeToFinishGeofenceContext"
+            }, {
+                "Variable": "$.featureFlags.geofenceFeatureFlags.isGeofenceEnabledOnSwipeToFinish",
+                "BooleanEquals": false,
+                "Next": "EmitOBDRejectMetric"
+            }]
+        },
+        "SetSwipeToFinishGeofenceContext": {
+            "Type": "Pass",
+            "Comment": "Set geofenceContext to Swipe To Finish",
+            "Parameters": {
+                "context": "DELIVERY_ON_SWIPE_TO_FINISH"
+            },
+            "ResultPath": "$.geofenceContext",
+            "Next": "InitializeGeofenceInput"
+        },
+        "RecordMetrics": {
+            "Comment": "Record delivery metrics",
+            "Type": "Task",
+            "Parameters": {
+                "stopId.$": "$.models.substops[0].substop.stopId",
+                "stopType": "DELIVERY",
+                "addressId.$": "$.models.substops[0].addressBundle.address.id",
+                "workflowType": "OPEN_BOX_DELIVERY",
+                "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+                "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+            "Next": "IsOTPEnabledWorkflow"
+        },
+        "CreateFulfillmentUpdatesAfterHelpMenuException": {
+            "Type": "Task",
+            "Comment": "Create fulfillment updates from help menu to send to stop execution state machine",
+            "Parameters": {
+                "fulfillmentBundles.$": "$.models.fulfillmentFromHelpMenuException",
+                "status": "COMPLETED",
+                "reason.$": "$.filteredData.reasons[0]",
+                "completionStatus.$": "$.filteredData.completionStatuses[0]",
+                "computeTypeDataForFulfillment": true,
+                "workflowDataMap": {
+                    "QUESTION_VERIFICATION_WORKFLOW_KEY.$": "$.questionVerificationResult.questionVerificationWorkflowData",
+                    "ITEM_UPDATE_WORKFLOW_KEY.$": "$.questionVerificationResult.targetVerificationStatusData"
+                },
+                "fulfillmentDataMap": {}
+            },
+            "ResultPath": "$.workflowResult.fulfillmentWithHelpMenuExceptionUpdates",
+            "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+            "Next": "MergeHelpMenuExceptionFulfillmentUpdates"
+        },
+        "MergeHelpMenuExceptionFulfillmentUpdates": {
+            "Type": "Pass",
+            "Comment": "Merges all unsuccessful (exceptioin from help menu) fulfillment updates json objects",
+            "Parameters": {
+                "updatedFulfillments.$": "States.JsonMerge($.workflowResult.workflowUpdates.updatedFulfillments, $.workflowResult.fulfillmentWithHelpMenuExceptionUpdates, false)"
+            },
+            "ResultPath": "$.workflowResult.workflowUpdates",
+            "Next": "ShouldExitAfterHelpMenu"
+        },
+        "ShouldExitAfterHelpMenu": {
+            "Type": "Choice",
+            "Comment": "Check whether we should exit the flow after help menu",
+            "Choices": [{
+                "Variable": "$.filteredData.restartType",
+                "StringEquals": "WRITE_FULFILLMENT_UPDATES",
+                "Next": "EmitOBDRejectMetric"
+            }],
+            "Default": "UpdateActionableFulfillments"
+        },
+        "MergeFulfillmentUpdates": {
+            "Type": "Pass",
+            "Comment": "Merges existing fulfillment updates json objects",
+            "Parameters": {
+                "updatedFulfillments.$": "States.JsonMerge($.workflowResult.workflowUpdates.updatedFulfillments, $.workflowResult.successFulfillmentUpdates, false)"
+            },
+            "ResultPath": "$.workflowResult.workflowUpdates",
+            "Next": "RecordSuccessMetric"
+        },
+        "IsOTPEnabledWorkflow": {
+            "Type": "Choice",
+            "Comment": "Check if OTP Info is available for creating PVD update action",
+            "InputPath": "$.otpShimResult",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.otpInfo",
+                            "IsPresent": false
+                        },
+                        {
+                            "Variable": "$.otpInfo.hashedVerificationCode",
+                            "IsPresent": false
+                        },
+                        {
+                            "Variable": "$.otpInfo.hashedVerificationCode",
+                            "StringEquals": ""
+                        }
+                    ],
+                    "Next": "ExitStateMachine"
+                }
+            ],
+            "Default": "CreatePVDUpdateAction"
+        },
+        "CreatePVDUpdateAction": {
+            "Comment": "Create PVD update action and save to local database for next sync",
+            "Type": "Task",
+            "Parameters": {
+              "addressId.$": "$.otpShimResult.otpInfo.addressId",
+              "useCase.$": "$.otpShimResult.otpInfo.useCase",
+              "directedCustomerId.$": "$.otpShimResult.otpInfo.directedCustomerId",
+              "trIdToFulfillmentIdsMap.$": "$.otpShimResult.otpInfo.trIdToFulfillmentIdsMap",
+              "fulfillmentUpdatesMap.$": "$.workflowResult.workflowUpdates.updatedFulfillments"
+            },
+            "Resource": "rabbit:doorstepservices:CreatePVDUpdateActionTask",
+            "ResultPath": "$.dummy",
+            "Next": "ExitStateMachine"
+        },
+        "ExitStateMachine": {
+            "Type": "Succeed",
+            "InputPath": "$.workflowResult.workflowUpdates",
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,62 @@
+{
+  "StartAt": "ValidateCollectedFeedback",
+  "States": {
+    "ValidateCollectedFeedback": {
+      "Comment": "Checks if collected feedback is valid.",
+      "Type": "Task",
+      "Resource": "rabbit:iris:util:ValidateCollectedFeedback",
+      "Parameters": {
+        "collectedFeedback.$": "$.collectedFeedback"
+      },
+      "ResultPath": "$.isFeedbackValid",
+      "Next": "IsFeedbackValid"
+    },
+    "IsFeedbackValid": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isFeedbackValid",
+          "BooleanEquals": true,
+          "Next": "MessageBusPrepare"
+        }
+      ],
+      "Default": "MarkUnableToSubmitMessage"
+    },
+    "MessageBusPrepare": {
+      "Comment": "Prepare the message for the broker.",
+      "Type": "Pass",
+      "Parameters": {
+        "input": {
+          "category.$": "$.category",
+          "appVersion.$": "$$.extension.application.appVersion",
+          "deviceType.$": "$$.extension.application.deviceType",
+          "locale.$": "$$.extension.location.locale",
+          "companyType.$": "$$.extension.application.companyType",
+          "countryCode.$": "$$.extension.location.countryCode",
+          "submittedFeedback.$": "$.collectedFeedback",
+          "featureSpecificData.$": "$.featureSpecificData",
+          "mediaReferenceId.$": "$.mediaReferenceId",
+          "mediaIds.$": "$.mediaIds"
+        }
+      },
+      "ResultPath": "$.message",
+      "Next": "Finish"
+    },
+    "MarkUnableToSubmitMessage": {
+      "Comment": "Creates a dummy message response that specifies that there was an error.",
+      "Type": "Pass",
+      "Parameters": {
+        "input": {
+          "unableToSubmit": true,
+          "submittedFeedback": []
+        }
+      },
+      "ResultPath": "$.message",
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

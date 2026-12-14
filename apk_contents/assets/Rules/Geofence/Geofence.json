@@ -1,0 +1,227 @@
+[
+    {
+        "name": "GEOFENCE_CHECK",
+        "version": "1.0",
+        "conditions": {
+            "operator": "AND",
+            "conditions": [
+                {
+                    "valuePath": "{$.locationAccuracy}",
+                    "operand": "LESS_THAN",
+                    "thresholdPath": "60"
+                },
+                {
+                    "operator": "OR",
+                    "conditions": [
+                        {
+                            "valuePath": "$.addressInputs.{$.addressId}.restricted_delivery_mode.value",
+                            "defaultValue": "0",
+                            "operand": "GREATER_THAN",
+                            "thresholdPath": "$.addressInputs.{$.addressId}.restricted_delivery_mode.thresholds.geofence_check",
+                            "defaultThreshold": "0"
+                        }
+                    ]
+                }
+            ]
+        },
+        "action": {
+            "type": "HARDBLOCK"
+        },
+        "ruleMetadata": {
+            "countries": [
+                "ALL"
+            ],
+            "businessTypes": [
+                "MCF"
+            ],
+            "transporterTypes": [
+                "ALL"
+            ]
+        }
+    },
+    {
+        "name": "GEOFENCE_CHECK",
+        "version": "1.0",
+        "priority": 1,
+        "conditions": {
+            "operator": "AND",
+            "conditions": [
+                {
+                    "valuePath": "{$.locationAccuracy}",
+                    "operand": "LESS_THAN",
+                    "thresholdPath": "200"
+                },
+                {
+                    "valuePath": "{$.distanceToCenter}",
+                    "operand": "GREATER_THAN",
+                    "thresholdPath": "100"
+                }
+            ]
+        },
+        "action": {
+            "type": "HARDBLOCK"
+        },
+        "ruleMetadata": {
+            "countries": [
+                "IN", "AE", "EG", "SA", "AU", "SG", "MX", "BR", "TR", "ZA"
+            ],
+            "businessTypes": [
+                "ALL"
+            ],
+            "transporterTypes": [
+                "ALL"
+            ]
+        }
+    },
+    {
+        "name": "GEOFENCE_CHECK",
+        "version": "1.0",
+        "conditions": {
+            "operator": "OR",
+            "conditions": [
+                {
+                    "operator": "AND",
+                    "conditions": [
+                        {
+                            "valuePath": "{$.enabledFeatureGates}",
+                            "operand": "CONTAINS_ANY",
+                            "thresholdPath": "[\"GEOFENCE_DISTANCE_TO_CENTER_CHECK\"]"
+                        },
+                        {
+                            "valuePath": "{$.distanceToCenter}",
+                            "operand": "GREATER_THAN",
+                            "thresholdPath": "500"
+                        }
+                    ]
+                },
+                {
+                    "operator": "AND",
+                    "conditions": [
+                        {
+                            "operator": "OR",
+                            "conditions": [
+                                {
+                                    "operator": "AND",
+                                    "conditions": [
+                                        {
+                                            "valuePath": "{$.isDivergentEnabled}",
+                                            "operand": "EQUALS",
+                                            "thresholdPath": "false"
+                                        },
+                                        {
+                                            "valuePath": "{$.locationAccuracy}",
+                                            "operand": "LESS_THAN",
+                                            "thresholdPath": "60"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "operator": "AND",
+                                    "conditions": [
+                                        {
+                                            "valuePath": "{$.isDivergentEnabled}",
+                                            "operand": "EQUALS",
+                                            "thresholdPath": "true"
+                                        },
+                                        {
+                                            "valuePath": "{$.locationAccuracy}",
+                                            "operand": "LESS_THAN",
+                                            "thresholdPath": "$.transporterInputs.location_accuracy.thresholds.geofence_check",
+                                            "defaultThreshold": "60"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "operator": "OR",
+                            "conditions": [
+                                {
+                                    "valuePath": "$.addressInputs.{$.addressId}.dnr_180_days.value",
+                                    "defaultValue": "0",
+                                    "operand": "GREATER_THAN",
+                                    "thresholdPath": "$.addressInputs.{$.addressId}.dnr_180_days.thresholds.geofence_check",
+                                    "defaultThreshold": "1"
+                                },
+                                {
+                                    "valuePath": "$.addressInputs.{$.addressId}.cdf_not_delivered_to_preferred_location_60_days.value",
+                                    "defaultValue": "0",
+                                    "operand": "GREATER_THAN",
+                                    "thresholdPath": "$.addressInputs.{$.addressId}.cdf_not_delivered_to_preferred_location_60_days.thresholds.geofence_check",
+                                    "defaultThreshold": "1"
+                                },
+                                {
+                                    "valuePath": "$.addressInputs.{$.addressId}.cdf_delivered_to_wrong_address_60_days.value",
+                                    "defaultValue": "0",
+                                    "operand": "GREATER_THAN",
+                                    "thresholdPath": "$.addressInputs.{$.addressId}.cdf_delivered_to_wrong_address_60_days.thresholds.geofence_check",
+                                    "defaultThreshold": "1"
+                                },
+                                {
+                                    "operator": "AND",
+                                    "conditions": [
+                                        {
+                                            "valuePath": "{$.isDivergentEnabled}",
+                                            "operand": "EQUALS",
+                                            "thresholdPath": "true"
+                                        },
+                                        {
+                                            "valuePath": "$.addressInputs.{$.addressId}.total_num_deliveries.value",
+                                            "defaultValue": "0",
+                                            "operand": "GREATER_THAN_OR_EQUALS",
+                                            "thresholdPath": "5"
+                                        },
+                                        {
+                                            "valuePath": "$.addressInputs.{$.addressId}.dnr_180_days.value",
+                                            "defaultValue": "1",
+                                            "operand": "LESS_THAN",
+                                            "thresholdPath": "1"
+                                        },
+                                        {
+                                            "valuePath": "$.addressInputs.{$.addressId}.cdf_delivered_to_wrong_address_60_days.value",
+                                            "defaultValue": "1",
+                                            "operand": "LESS_THAN",
+                                            "thresholdPath": "1"
+                                        },
+                                        {
+                                            "valuePath": "$.addressInputs.{$.addressId}.cdf_not_delivered_to_preferred_location_60_days.value",
+                                            "defaultValue": "1",
+                                            "operand": "LESS_THAN",
+                                            "thresholdPath": "1"
+                                        },
+                                        {
+                                            "valuePath": "$.addressInputs.{$.addressId}.deliver_geofence_hb_180_days.value",
+                                            "defaultValue": "1",
+                                            "operand": "LESS_THAN",
+                                            "thresholdPath": "1"
+                                        },
+                                        {
+                                            "valuePath": "$.addressInputs.{$.addressId}.deliver_geofence_sb_180_days.value",
+                                            "defaultValue": "1",
+                                            "operand": "LESS_THAN",
+                                            "thresholdPath": "1"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        "action": {
+            "type": "HARDBLOCK"
+        },
+        "ruleMetadata": {
+            "countries": [
+                "ALL"
+            ],
+            "businessTypes": [
+                "ALL"
+            ],
+            "transporterTypes": [
+                "ALL"
+            ]
+        }
+    }
+]

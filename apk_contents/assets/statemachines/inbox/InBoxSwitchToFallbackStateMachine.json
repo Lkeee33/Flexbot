@@ -1,0 +1,248 @@
+{
+  "Comment": "This State Machine defines the In-Box Secure Delivery Workflow.",
+  "StartAt": "CheckMenuSelection",
+  "States": {
+    "CheckMenuSelection": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.restartType",
+          "StringEquals": "SELECTED_FALLBACK_REASON",
+          "Next": "SelectFallbackReason"
+        },
+        {
+          "Variable": "$.restartType",
+          "StringEquals": "HANDED_TO_CUSTOMER",
+          "Next": "AddHandedToCustomerFallbackReason"
+        },
+        {
+          "Variable": "$.restartType",
+          "StringEquals": "PROXIMITY_CHECK_FAILED",
+          "Next": "AddProximityCheckFallbackReason"
+        }
+      ],
+      "Default": "CheckMenuSelectionFailed"
+    },
+    "AddProximityCheckFallbackReason": {
+      "Type": "Pass",
+      "Result": {
+        "fallbackReason": {
+          "code": "MOVE_CLOSER",
+          "title": "",
+          "fallbackTitle": "",
+          "fallbackUnlockContent": "",
+          "fallbackLockContent": "",
+          "image": ""
+        }
+      },
+      "ResultPath": "$.SelectFallbackReason",
+      "End": true
+    },
+    "SelectFallbackReason": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.title",
+        "message.$": "$.message",
+        "reasons.$": "$.reasons",
+        "primaryButtonTitle.$": "$.primaryButtonTitle"
+      },
+      "ResultPath": "$.SelectFallbackReason",
+      "Resource": "rabbit:securedelivery:SelectFallbackReason",
+      "Next": "SwitchToFallbackChoice"
+    },
+    "AddHandedToCustomerFallbackReason": {
+      "Type": "Pass",
+      "Result": {
+        "fallbackReason": {
+          "code": "CUSTOMER_ANSWERED",
+          "title": "",
+          "fallbackTitle": "",
+          "fallbackUnlockContent": "",
+          "fallbackLockContent": "",
+          "image": ""
+        }
+      },
+      "ResultPath": "$.SelectFallbackReason",
+      "Next": "HandedToCustomer"
+    },
+    "HandedToCustomer": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverIssueTitle",
+        "iconResourceUrl": "secure_box_customer_answered",
+        "body.$": "$.strings.secureDeliveryCustomerAnsweredFallbackTitle",
+        "caption.$": "$.strings.secureDeliveryCustomerAnsweredFallbackLockContent",
+        "primaryButtonTitle.$": "$.strings.secureDeliveryAttemptStandardDeliveryAction"
+      },
+      "Resource": "rabbit:securedelivery:PresentGenericSecureDeliveryTask",
+      "ResultPath": "$.SwitchToFallbackLocked",
+      "Next": "AttemptFallbackDelivery"
+    },
+    "SwitchToFallbackChoice": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.Unlock.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Not": {
+                "Variable": "$.Lock.status",
+                "StringEquals": "SUCCESS"
+              }
+            }
+          ],
+          "Next": "SwitchToFallbackUnlocked"
+        }
+      ],
+      "Default": "SwitchToFallbackLocked"
+    },
+    "SwitchToFallbackUnlocked": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverIssueTitle",
+        "iconResourceUrl.$": "$.SelectFallbackReason.fallbackReason.image",
+        "body.$": "$.SelectFallbackReason.fallbackReason.fallbackTitle",
+        "caption.$": "$.SelectFallbackReason.fallbackReason.fallbackUnlockContent",
+        "primaryButtonTitle.$": "$.strings.secureDeliverySwipeToLockBoxAction",
+        "showPrimarySwipeButton": true
+      },
+      "Resource": "rabbit:securedelivery:PresentGenericSecureDeliveryTask",
+      "ResultPath": "$.SwitchToFallbackUnlocked",
+      "Next": "Lock"
+    },
+    "Lock": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.models.fulfillments",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "stopId.$": "$.models.substops[0].stopId",
+        "addressId.$": "$.models.addresses[0].id",
+        "action": "LOCK",
+        "title.$": "$.strings.secureDeliveryLockAction",
+        "initialImage": "lock_unlocked",
+        "successImage": "lock_locked",
+        "actionDescription.$": "$.strings.secureDeliveryLockingBoxMessage",
+        "actionSuccessDescription.$": "$.strings.secureDeliveryBoxLockedMessage"
+      },
+      "Resource": "rabbit:securedelivery:LockingTask",
+      "ResultPath": "$.Lock",
+      "Next": "DidLock"
+    },
+    "DidLock": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lock.status",
+          "StringEquals": "SUCCESS",
+          "Next": "ConfirmLock"
+        }
+      ],
+      "Default": "LockFailed"
+    },
+    "LockFailed": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverIssueTitle",
+        "iconResourceUrl": "secure_box_lock_failed",
+        "body.$": "$.strings.secureDeliveryBoxNotLockedMessage",
+        "caption.$": "$.strings.secureDeliveryEnsureClosedBoxRetryLockMessage",
+        "primaryButtonTitle.$": "$.strings.secureDeliveryRetryLockAction",
+        "secondaryButtonTitle.$": "$.strings.secureDeliveryCallSupportAction",
+        "disableBackAction": true
+      },
+      "Resource": "rabbit:securedelivery:PresentGenericSecureDeliveryTask",
+      "ResultPath": "$.LockFailed",
+      "Next": "ShouldRetryLock"
+    },
+    "ShouldRetryLock": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.LockFailed",
+          "StringEquals": "PRIMARY_BUTTON_CLICKED",
+          "Next": "Lock"
+        }
+      ],
+      "Default": "CallSupport"
+    },
+    "ConfirmLock": {
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.models.addresses[0]",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "stopId.$": "$.models.substops[0].stopId",
+        "title.$": "$.strings.secureDeliveryDeliverTitle",
+        "steps": [
+          { "step.$": "$.strings.secureDeliveryUnlockBoxMessage" },
+          { "step.$": "$.strings.secureDeliveryOpenBoxDeliverPackageMessage" },
+          { "step.$": "$.strings.secureDeliveryCloseLockBoxMessage" },
+          { "step.$": "$.strings.secureDeliveryEnsureClosedBoxMessage" }
+        ],
+        "selectedStep": 3,
+        "secureDeliveryType.$": "$.strings.secureDeliveryBoxDeliveryTypeMessage",
+        "primaryButtonTitle.$": "$.strings.secureDeliveryBoxIsLockedConfirmation",
+        "secondaryButtonTitle.$": "$.strings.secureDeliveryRetryLockBoxAction"
+      },
+      "Resource": "rabbit:securedelivery:OperateSecureDeliveryStepsTask",
+      "ResultPath": "$.ConfirmLock",
+      "Next": "DidCompleteConfirmLock"
+    },
+    "DidCompleteConfirmLock": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.ConfirmLock.selectedAction",
+          "StringEquals": "PRIMARY",
+          "Next": "AttemptFallbackDelivery"
+        }
+      ],
+      "Default": "Lock"
+    },
+    "CallSupport": {
+      "Type": "Task",
+      "Parameters": {
+        "address.$": "$.models.addressBundles[0]",
+        "orderIds": [],
+        "packages.$": "$.models.packages",
+        "isSecureDelivery": true
+      },
+      "Resource": "rabbit:onroad:CallSupportTask",
+      "ResultPath": "$.CallSupport",
+      "Next": "LockFailed"
+    },
+    "SwitchToFallbackLocked": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.strings.secureDeliveryDeliverIssueTitle",
+        "iconResourceUrl.$": "$.SelectFallbackReason.fallbackReason.image",
+        "body.$": "$.SelectFallbackReason.fallbackReason.fallbackTitle",
+        "caption.$": "$.SelectFallbackReason.fallbackReason.fallbackLockContent",
+        "primaryButtonTitle.$": "$.strings.secureDeliveryAttemptStandardDeliveryAction"
+      },
+      "Resource": "rabbit:securedelivery:PresentGenericSecureDeliveryTask",
+      "ResultPath": "$.SwitchToFallbackLocked",
+      "Next": "AttemptFallbackDelivery"
+    },
+    "AttemptFallbackDelivery": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.models.substops[0].stopId",
+        "addressId.$": "$.models.addresses[0].id",
+        "workflowConstructs.$": "$.models.workflowConstructs",
+        "unlockError.$": "$.Unlock.error",
+        "fallbackReasonResult.$": "$.SelectFallbackReason"
+      },
+      "Resource": "rabbit:securedelivery:AttemptFallbackDeliveryTask",
+      "ResultPath": "$.StateMachineResult",
+      "End": true
+    },
+    "CheckMenuSelectionFailed": {
+      "Type": "Fail",
+      "Error": "CheckMenuSelectionInvalidChoice",
+      "Cause": "CheckMenuSelectionState did not receive a valid choice for $.restartType"
+    }
+  }
+}

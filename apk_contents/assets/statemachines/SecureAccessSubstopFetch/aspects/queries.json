@@ -1,0 +1,185 @@
+{
+  "queries": [
+    {
+      "name": "ReadAllFulfillmentSubstops",
+      "query": {
+        "queries": [
+          {
+            "table": "fulfillment",
+            "predicates": [
+              {
+                "operands.$": [
+                  "substopId",
+                  "$.substopIds[*]"
+                ],
+                "type": "in"
+              }
+            ],
+            "type": ""
+          },
+          {
+            "table": "substop",
+            "predicates": [
+              {
+                "operands.$": [
+                  "id",
+                  "$.substopIds[*]"
+                ],
+                "type": "in"
+              }
+            ],
+            "type": ""
+          },
+          {
+            "table": "package",
+            "modifiers": [
+              "DISTINCT"
+            ],
+            "fields": [
+              "package.*"
+            ],
+            "joinClauses": [
+              {
+                "joinOperator": "in",
+                "table": "fulfillment",
+                "joinConstraint": [
+                  {
+                    "complexExpression.$": "States.Format('externalRefId = package.id AND fulfillment.substopId in ({})', $.substopIdsCommaSeparated)"
+                  }
+                ]
+              }
+            ],
+            "type": ""
+          },
+          {
+            "table": "container",
+            "modifiers": [
+              "DISTINCT"
+            ],
+            "fields": [
+              "container.*"
+            ],
+            "joinClauses": [
+              {
+                "joinOperator": "in",
+                "table": "fulfillment",
+                "joinConstraint": [
+                  {
+                    "complexExpression.$": "States.Format('externalRefId = container.id AND fulfillment.substopId in ({})', $.substopIdsCommaSeparated)"
+                  }
+                ]
+              }
+            ],
+            "type": ""
+          },
+          {
+            "table": "address",
+            "modifiers": [
+              "DISTINCT"
+            ],
+            "fields": [
+              "address.*"
+            ],
+            "joinClauses": [
+              {
+                "joinOperator": "lo",
+                "table": "substop",
+                "joinConstraint": [
+                  {
+                    "complexExpression.$": "States.Format('address.id = substop.addressId AND substop.id in ({})', $.substopIdsCommaSeparated)"
+                  }
+                ]
+              }
+            ],
+            "predicates": [
+              {
+                "operands": [
+                  "substop.id"
+                ],
+                "type": "is_not_null"
+              }
+            ],
+            "type": "or"
+          },
+          {
+            "table": "workflowConstruct",
+            "modifiers": [
+              "DISTINCT"
+            ],
+            "fields": [
+              "workflowConstruct.*"
+            ],
+            "joinClauses": [
+              {
+                "joinOperator": "lo",
+                "table": "fulfillment",
+                "joinConstraint": [
+                  {
+                    "complexExpression.$": "States.Format('workflowConstruct.targetId = fulfillment.id AND workflowConstruct.targetType = \\'FULFILLMENT\\' AND fulfillment.substopId in ({})', $.substopIdsCommaSeparated)"
+                  }
+                ]
+              },
+              {
+                "joinOperator": "lo",
+                "table": "substop",
+                "joinConstraint": [
+                  {
+                    "complexExpression.$": "States.Format('workflowConstruct.targetId = substop.id AND workflowConstruct.targetType = \\'SUBSTOP\\' AND substop.id in ({})', $.substopIdsCommaSeparated)"
+                  }
+                ]
+              },
+              {
+                "joinOperator": "lo",
+                "table": "address",
+                "joinConstraint": [
+                  {
+                    "complexExpression.$": "States.Format('workflowConstruct.targetId = address.id AND workflowConstruct.targetType = \\'ADDRESS\\' AND address.id IN ( SELECT substop.addressId FROM substop WHERE substop.id in ({}))', $.substopIdsCommaSeparated)"
+                  }
+                ]
+              },
+              {
+                "joinOperator": "lo",
+                "table": "package",
+                "joinConstraint": [
+                  {
+                    "complexExpression.$": "States.Format('workflowConstruct.targetId = package.id AND workflowConstruct.targetType = \\'PACKAGE\\' AND package.id IN ( SELECT fulfillment.externalRefId FROM fulfillment WHERE fulfillment.substopId in ({}))', $.substopIdsCommaSeparated)"
+                  }
+                ]
+              }
+            ],
+            "predicates": [
+              {
+                "operands": [
+                  "fulfillment.id"
+                ],
+                "type": "is_not_null"
+              },
+              {
+                "operands": [
+                  "substop.id"
+                ],
+                "type": "is_not_null"
+              },
+              {
+                "operands": [
+                  "address.id"
+                ],
+                "type": "is_not_null"
+              },
+              {
+                "operands": [
+                  "package.id"
+                ],
+                "type": "is_not_null"
+              }
+            ],
+            "type": "or"
+          },
+          {
+            "table": "dependencyStatusReasonMap"
+          }
+        ]
+      }
+    }
+  ]
+}

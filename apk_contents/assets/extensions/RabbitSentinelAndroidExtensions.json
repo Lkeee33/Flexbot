@@ -1,0 +1,102 @@
+{
+  "module" : "com.amazon.flex.rabbit.sentinel",
+  "extensions" : [
+    {
+      "id" : "com.amazon.flex.rabbit.sentinel.statemachine.states.introInstructions",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:sentinel:IntroInstructionsTask",
+        "builder" : "com.amazon.flex.rabbit.sentinel.statemachine.states.introInstructions.IntroInstructionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.flex.rabbit.sentinel.statemachine.states.takeManualSelfieTask",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:sentinel:TakeManualSelfieTask",
+        "builder" : "com.amazon.flex.rabbit.sentinel.statemachine.states.takeSelfieManual.TakeSelfieSMTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.flex.rabbit.sentinel.statemachine.states.reviewSelfieTask",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:sentinel:SelfieReviewTask",
+        "builder" : "com.amazon.flex.rabbit.sentinel.statemachine.states.selfieReview.SelfieReviewTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.flex.rabbit.sentinel.statemachine.states.pendingScreenTask",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:sentinel:PendingTask",
+        "builder" : "com.amazon.flex.rabbit.sentinel.statemachine.states.pendingScreen.PendingScreenTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.flex.rabbit.sentinel.statemachine.states.successScreenTask",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:sentinel:SuccessTask",
+        "builder" : "com.amazon.flex.rabbit.sentinel.statemachine.states.successScreen.SuccessScreenTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.flex.rabbit.sentinel.statemachine.states.blockedScreenTask",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:sentinel:BlockedTask",
+        "builder" : "com.amazon.flex.rabbit.sentinel.statemachine.states.blockedScreen.BlockedScreenTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.flex.rabbit.sentinel.statemachine.states.sanityFailure",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:sentinel:SanityFailureTask",
+        "builder" : "com.amazon.flex.rabbit.sentinel.statemachine.states.santiyCheckFailure.SanityCheckFailureTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.flex.rabbit.sentinel.statemachine.tools.SentinelStateMachineDataSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:sentinel:SentinelStateMachineDataSynchronizer",
+        "source": "com.amazon.flex.rabbit.sentinel.statemachine.tools.SentinelStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.flex.rabbit.sentinel.statemachine.states.instructionLoader.InstructionLoaderTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:sentinel:InstructionLoaderTask",
+        "builder": "com.amazon.flex.rabbit.sentinel.statemachine.states.instructionLoader.InstructionLoaderTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.flex.rabbit.sentinel.statemachine.states.imageUploader.ImageUploaderTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:sentinel:ImageUploaderTask",
+        "builder": "com.amazon.flex.rabbit.sentinel.statemachine.states.imageUploader.ImageUploaderTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.flex.rabbit.sentinel.statemachine.states.selfieResultsReceiver.SelfieResultsReceiverTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:sentinel:SelfieResultReceiverTask",
+        "builder": "com.amazon.flex.rabbit.sentinel.statemachine.states.selfieResultsReceiver.SelfieResultsReceiverTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.flex.rabbit.sentinel.statemachine.states.outputDataStore.OutputDataStoreTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:sentinel:OutputDataStoreTask",
+        "builder": "com.amazon.flex.rabbit.sentinel.statemachine.states.outputDataStore.OutputDataStoreTaskHandlerBuilder"
+      }
+    }
+  ]
+}

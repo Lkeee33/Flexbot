@@ -1,0 +1,52 @@
+{
+  "StartAt": "CertifyRepairs",
+  "States": {
+    "CertifyRepairs": {
+      "Comment": "Let the driver confirms the issues have been fixed on this vehicle",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:CertifyRepairs",
+      "Parameters": {
+        "transporterId.$": "$.transporterId",
+        "vehicleData.$": "$.vehicleData",
+        "issues.$": "$.issues",
+        "recertifyError.$": "$.recertifyError"
+      },
+      "ResultPath": "$.CertifyRepairs",
+      "Next": "TerminateOnResult"
+    },
+    "TerminateOnResult": {
+      "Comment": "Check the result of DOT certification",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.CertifyRepairs.certifyResult.taskStatus",
+          "StringEquals": "SUCCEEDED",
+          "Next": "RepairConfirmSucceed"
+        },
+        {
+          "Variable": "$.CertifyRepairs.certifyResult.taskStatus",
+          "StringEquals": "FAILED",
+          "Next": "RepairConfirmFailed"
+        },
+        {
+          "Variable": "$.CertifyRepairs.certifyResult.taskStatus",
+          "StringEquals": "NETWORK_OUTAGE",
+          "Next": "EndForNetworkOutage"
+        }
+      ]
+    },
+    "RepairConfirmFailed": {
+      "Type": "Fail",
+      "Error": "RepairConfirmFailedWithInernalError"
+    },
+    "RepairConfirmSucceed": {
+      "Type": "Succeed",
+      "OutputPath": "$.CertifyRepairs"
+    },
+    "EndForNetworkOutage": {
+      "Type": "Pass",
+      "End": true,
+      "OutputPath": "$.CertifyRepairs"
+    }
+  }
+}

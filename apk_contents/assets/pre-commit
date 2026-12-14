@@ -1,0 +1,31 @@
+#!/bin/sh
+
+# This script runs clang format for nav-intel folks on files that are staged.
+# Run this from your terminal and from ElCamino root before publishing a cr
+# Ideally, this should be added to .git/hooks/pre-commit
+# usage:
+# $ scripts/pre-commit
+
+# Get list of files changed in last commit
+files=$(git diff --cached --name-only; git diff --name-only HEAD~1)
+
+if [ -z "$files" ]; then
+  echo "No formatting changes needed"
+  exit 0
+fi
+
+echo "Running clang-format..."
+# run formatter on staged changes
+git clang-format --style=file:.clang-format
+# run formatter on committed changes. Can be commented since we do not need it if hook is integrated properly
+git clang-format HEAD~1 --style=file:.clang-format
+
+# Amend commit if changes were made
+if ! git diff --quiet; then
+  # Stage the formatted files
+  git add $(echo "$files" | grep -E '\.(cpp|hpp|h)$')
+  git commit --amend --no-edit
+  echo "Commit amended with formatted c++ files"
+fi
+
+echo "Formatting complete."

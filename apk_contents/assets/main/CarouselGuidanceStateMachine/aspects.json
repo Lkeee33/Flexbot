@@ -1,0 +1,9 @@
+{
+  "Aspects": [
+      {
+        "Type": "PresentationStyle",
+        "State": "ShowCarouselGuidance",
+        "Style": "Modal"
+      }
+  ]
+}

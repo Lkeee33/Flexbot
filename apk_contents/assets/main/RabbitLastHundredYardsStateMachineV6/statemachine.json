@@ -1,0 +1,1269 @@
+{
+  "Comment": "State machine for last hundred yards",
+  "Version": "2.0",
+  "StartAt": "LoadStopDataFromDatabase",
+  "States": {
+    "LoadStopDataFromDatabase": {
+      "Comment": "Load stop models from database",
+      "Type": "Pass",
+      "Parameters": {
+        "data.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.ReadAllDataForStop)"
+      },
+      "ResultPath": "$.loadStopDataFromDatabaseResult",
+      "Next": "UpdateModels"
+    },
+    "UpdateModels": {
+      "Type": "Pass",
+      "Comment": "Fetch the updated stop models",
+      "InputPath": "$.loadStopDataFromDatabaseResult.data",
+      "ResultPath": "$.models",
+      "Next": "CheckForHelpMenuRestart"
+    },
+    "CheckForHelpMenuRestart": {
+      "Comment": "Check if we are returning from help menu",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "ClearPersistedData"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+              {
+                  "Variable": "$.helpMenuOutput.restartType",
+                  "StringEquals": "WRITE_FULFILLMENT_UPDATES"
+              },
+              {
+                  "Variable": "$.helpMenuOutput.restartType",
+                  "StringEquals": "PACKAGE_UPDATE"
+              }
+          ],
+          "Next": "CheckNotesAcknowledgementShownFromHelpMenu"
+        },
+        {
+          "Or": [
+              {
+                  "Variable": "$.helpMenuOutput.restartType",
+                  "StringEquals": "ADDED_ACCESS_CODES"
+              },
+              {
+                  "Variable": "$.helpMenuOutput.restartType",
+                  "StringEquals": "ADDED_BUSINESS_HOURS"
+              },
+              {
+                  "Variable": "$.helpMenuOutput.restartType",
+                  "StringEquals": "UNSCAN_COMPLETED"
+              },
+              {
+                  "Variable": "$.helpMenuOutput.restartType",
+                  "StringEquals": "MANUAL_ENTRY_COMPLETED"
+              }
+          ],
+          "Next": "EvaluateStopExecutionStatus"
+        }
+      ],
+      "Default": "QueryInProgressModels"
+    },
+    "ClearPersistedData": {
+      "Comment": "Clear any persisted data from previous executions to prevent stale data from affecting new execution",
+      "Type": "Task",
+      "Parameters": {
+        "keys": ["notesAcknowledgementShown"]
+      },
+      "Resource": "rabbit:RemoveData",
+      "ResultPath": null,
+      "Next": "QueryInProgressModels"
+    },
+    "QueryInProgressModels": {
+      "Type": "Pass",
+      "Comment": "Pull in progress models from the database so we have the most up to date info",
+      "Parameters": {
+        "result.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)"
+      },
+      "ResultPath": "$.inProgressModels",
+      "Next": "FetchHelpOptions"
+    },
+    "FetchHelpOptions": {
+      "Type": "Task",
+      "Comment": "Run a state machine to determine which use case specific help options should be shown",
+      "Parameters": {
+        "stateMachineName": "FetchHelpOptionsStateMachine",
+        "stateMachineInput": {
+          "fulfillments.$": "$.inProgressModels.result.fulfillments",
+          "substops.$": "$.inProgressModels.result.substops",
+          "workflowConstructs.$": "$.inProgressModels.result.workflowConstructs"
+        },
+        "launchInBackground": true
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Comment": "TODO https://issues.amazon.com/issues/RABBIT-14752. Remove this from state-machine once platform team supports resource access",
+      "Parameters": {
+        "stringResNames": [
+          "scanPackages",
+          "continueButton",
+          "selectReasonLockerIssue",
+          "selectReasonAccessProblem",
+          "returnItemsMissingTitle",
+          "returnItemsDamagedTitle",
+          "returnItemsNotWantedTitle",
+          "selectReasonShipmentNotReady",
+          "selectReasonBusinessClosed",
+          "selectReasonAddressNotFound",
+          "selectReasonAccessCodeIssue",
+          "selectReasonNoSecureLocation",
+          "selectReasonBadWeather",
+          "selectReasonTooLate",
+          "selectReasonMerchantUnavailable"
+        ]
+      },
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "ResultPath": "$.localizedStrings",
+      "Next": "InitializeFeatureFlags"
+    },
+    "InitializeFeatureFlags": {
+      "Type": "Task",
+      "Comment": "Initialize all LHY feature flags",
+      "Resource": "rabbit:onroad:GetLastHundredYardsFeatureFlags",
+      "ResultPath": "$.featureFlags",
+      "Next": "InitializeSelectedFulfillmentIds"
+    },
+    "InitializeSelectedFulfillmentIds": {
+      "Type": "Pass",
+      "Comment": "Initialize selected fulfillment ids",
+      "InputPath": "$.models.fulfillments[*].id",
+      "ResultPath": "$.selectedFulfillmentIds",
+      "Next": "FetchGroupableStopIds"
+    },
+    "CheckNotesAcknowledgementShownFromHelpMenu": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenuOutput.notesAcknowledgementShown",
+          "IsPresent": true,
+          "Next": "UpdateNotesAcknowledgementShownFromHelpMenu"
+        }
+      ],
+      "Default": "SetExceptionFulfillments"
+    },
+    "UpdateNotesAcknowledgementShownFromHelpMenu": {
+      "Type": "Pass",
+      "InputPath": "$.helpMenuOutput.notesAcknowledgementShown",
+      "ResultPath": "$.notesAcknowledgementShown",
+      "Next": "SetExceptionFulfillments"
+    },
+    "SetExceptionFulfillments": {
+      "Type": "Pass",
+      "InputPath": "$.helpMenuOutput.updatedFulfillments",
+      "ResultPath": "$.exceptionFulfillments",
+      "Next": "GetFulfillmentIdsFromModels"
+    },
+    "GetFulfillmentIdsFromModels": {
+      "Type": "Pass",
+      "Comment": "Get fulfillment ids from models",
+      "Parameters": {
+        "fulfillmentIds.$": "$.models.fulfillments[*].id"
+      },
+      "ResultPath": "$.modelsFulfillmentIds",
+      "Next": "GetFulfillmentIdsFromExceptions"
+    },
+    "GetFulfillmentIdsFromExceptions": {
+      "Type": "Pass",
+      "Comment": "Get fulfillment ids from exceptions",
+      "Parameters": {
+        "fulfillmentIds.$": "$.exceptionFulfillments[*].referenceId"
+      },
+      "ResultPath": "$.exceptionFulfillmentIds",
+      "Next": "MergeFulfillmentIds"
+    },
+    "MergeFulfillmentIds": {
+      "Type": "Pass",
+      "Comment": "Deep merge fulfillment ids. Exceptions may contain manually grouped fulfillment ids not in models",
+      "Parameters": {
+        "ids.$": "States.JsonDeepMergeWithArrayConcatenate($.modelsFulfillmentIds, $.exceptionFulfillmentIds)"
+      },
+      "ResultPath": "$.mergedFulfillmentIds",
+      "Next": "ConsolidateAndSaveUpdates"
+    },
+    "ConsolidateAndSaveUpdates": {
+      "Comment": "Consolidate fulfillments statuses and save updates to db",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName.$": "$.consolidateAndSaveUpdatesStateMachine",
+        "launchInBackground": true,
+        "stateMachineInput": {
+          "fulfillmentIds.$": "States.ArrayUnique($.mergedFulfillmentIds.ids.fulfillmentIds[*])",
+          "fulfillmentUpdatesMap.$": "$.exceptionFulfillments"
+        }
+      },
+      "ResultPath": "$.consolidateAndSaveUpdatesResult",
+      "Next": "UpdateModelsAfterException"
+    },
+    "UpdateModelsAfterException": {
+      "Type": "Pass",
+      "InputPath": "$.consolidateAndSaveUpdatesResult.fulfillments",
+      "ResultPath": "$.models.fulfillments",
+      "Next": "UpdateFullItineraryAfterException"
+    },
+    "UpdateFullItineraryAfterException": {
+      "Type": "Task",
+      "Comment": "Update cached Fulfillment Itinerary with new Fulfillment updates after Exception flow",
+      "Parameters": {
+        "objectKey": "id",
+        "objectListCurrent.$": "$.fullItinerary.fulfillments",
+        "objectListUpdated.$": "$.models.fulfillments"
+      },
+      "ResultPath": "$.fullItinerary.fulfillments",
+      "Resource": "rabbit:itinerary:UpdateObjectList",
+      "Next": "EvaluateStopExecutionStatus"
+    },
+    "EvaluateStopExecutionStatus": {
+      "Comment": "Evaluate status of the stop",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName.$": "$.stopStatusEvaluator",
+        "launchInBackground": true,
+        "stateMachineInput.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.models)"
+      },
+      "ResultPath": "$.stopExecutionStatusResult",
+      "Next": "CheckStopStatus"
+    },
+    "CheckStopStatus": {
+      "Comment": "Check if stop has pending work",
+      "Type": "Choice",
+      "InputPath": "$.stopExecutionStatusResult",
+      "Choices": [
+        {
+          "Not": {
+            "Variable": "$.status",
+            "StringEquals": "EXECUTABLE"
+          },
+          "Next": "ExitWithErrorWithoutSelection"
+        }
+      ],
+      "Default": "CheckPreviousState"
+    },
+    "CheckPreviousState": {
+      "Comment": "Check if we are restarting after an exception that was triggered from scanning or staging state",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.PreviousState",
+          "StringEquals": "LastHundredYardsScan",
+          "Next": "LastHundredYardsScan"
+        },
+        {
+          "Variable": "$.PreviousState",
+          "StringEquals": "LastHundredYardsStaging",
+          "Next": "AreThereExceptionFulfillments"
+        }
+      ],
+      "Default": "FetchGroupableStopIds"
+    },
+    "AreThereExceptionFulfillments": {
+      "Comment": "Determine status based on exception fulfillments",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.exceptionFulfillments",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.exceptionFulfillments.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "SetParametersToCountActionableScannedFulfillments"
+        }
+      ],
+      "Default": "PrepareLastHundredYardsStagingInput"
+    },
+    "SetParametersToCountActionableScannedFulfillments": {
+        "Type": "Pass",
+        "Parameters": {
+            "operation": "SUBTRACT",
+            "value1.$": "$.exceptionFulfillments.length()",
+            "value2.$": "$.lastHundredYardsScan.selectedFulfillmentIds.length()"
+        },
+        "ResultPath": "$.actionableScannedFulfillmentsInputCount",
+        "Next": "CountActionableScannedFulfillments"
+    },
+    "CountActionableScannedFulfillments": {
+        "Type": "Pass",
+        "Comment": "Execute the subtraction operation",
+        "Parameters": {
+            "actionableScannedFulfillmentsCount.$": "Rabbit.Task('rabbit:common:ApplyIntOperatorTask', $.actionableScannedFulfillmentsInputCount)"
+        },
+        "ResultPath": "$.subOperation",
+        "Next": "ShouldGoToOverview"
+    },
+    "ShouldGoToOverview": {
+        "Comment": "If the user marked all scanned packages as an exception, then redirect to overview. Otherwise resume staging",
+        "Type": "Choice",
+        "Choices": [
+            {
+                "Variable": "$.subOperation.actionableScannedFulfillmentsCount",
+                "NumericEquals": 0,
+                "Next": "FetchGroupableStopIds"
+            }
+        ],
+        "Default": "PrepareLastHundredYardsStagingInput"
+    },
+    "FetchGroupableStopIds": {
+      "Comment": "Fetch stopIdToGroupableStopIdsMap models from database",
+      "Type": "Pass",
+      "Parameters": {
+        "data.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.GroupableStopsMapByStopId)"
+      },
+      "ResultPath": "$.groupableStopIdsResult",
+      "Next": "FormatGroupableStopIds"
+    },
+    "FormatGroupableStopIds": {
+      "Comment": "Fetch stopIdToGroupableStopIdsMap models from database",
+      "Type": "Pass",
+      "Parameters": {
+        "groupableStopIds.$": "$.groupableStopIdsResult.data.stopIdToGroupableStopIdsMaps[0].groupableStopIds"
+      },
+      "ResultPath": "$.groupableStopIds",
+      "Next": "FetchGroupablePendingFulfillments"
+    },
+    "FetchGroupablePendingFulfillments": {
+      "Type": "Pass",
+      "Comment": "Fetch pending fulfillments for all groupable stops from datastore",
+      "ResultPath": "$.fullItinerary",
+      "Parameters": {
+        "fulfillments.$": "Rabbit.Task('rabbit:onroad:ItineraryRecordSetFormatter', $$.extension.datastore.GetGroupablePendingFulfillments)"
+      },
+      "Next": "FormatPendingFulfillments"
+    },
+    "FormatPendingFulfillments": {
+      "Type": "Pass",
+      "ResultPath": "$.fullItinerary",
+      "Parameters": {
+        "fulfillments.$": "$.fullItinerary.fulfillments.fulfillments"
+      },
+      "Next": "FetchStopDataForPendingFulfillments"
+    },
+    "FetchStopDataForPendingFulfillments": {
+      "Type": "Pass",
+      "Comment": "Fetch substops, stops, packages, containers related to available fulfillments from datastore",
+      "ResultPath": "$.fullItinerary.data",
+      "Parameters": {
+        "data.$": "Rabbit.Task('rabbit:onroad:ItineraryRecordSetFormatter', $$.extension.datastore.GetStopDataForPendingFulfillments)"
+      },
+      "Next": "FormatStopDataForPendingFulfillments"
+    },
+    "FormatStopDataForPendingFulfillments": {
+      "Type": "Pass",
+      "ResultPath": "$.fullItinerary",
+      "Parameters": {
+        "fulfillments.$" : "$.fullItinerary.fulfillments",
+        "stops.$": "$.fullItinerary.data.data.stops",
+        "substops.$": "$.fullItinerary.data.data.substops",
+        "packages.$": "$.fullItinerary.data.data.packages",
+        "containers.$": "$.fullItinerary.data.data.containers",
+        "dependencyStatusReasonMap.$": "$.fullItinerary.data.data.dependencyStatusReasonMap"
+      },
+      "Next": "FetchAddressesForPendingFulfillments"
+    },
+    "FetchAddressesForPendingFulfillments": {
+      "Type": "Pass",
+      "Comment": "Fetch available fulfillments from datastore",
+      "ResultPath": "$.fullItinerary.data",
+      "Parameters": {
+        "addresses.$": "Rabbit.Task('rabbit:onroad:ItineraryRecordSetFormatter', $$.extension.datastore.GetAddressesByIds)"
+      },
+      "Next": "FormatAddressesForPendingFulfillments"
+    },
+    "FormatAddressesForPendingFulfillments": {
+      "Type": "Pass",
+      "ResultPath": "$.fullItinerary",
+      "Parameters": {
+        "fulfillments.$" : "$.fullItinerary.fulfillments",
+        "stops.$": "$.fullItinerary.stops",
+        "substops.$": "$.fullItinerary.substops",
+        "packages.$": "$.fullItinerary.packages",
+        "containers.$": "$.fullItinerary.containers",
+        "dependencyStatusReasonMap.$": "$.fullItinerary.dependencyStatusReasonMap",
+        "addresses.$": "$.fullItinerary.data.addresses.addresses"
+      },
+      "Next": "FetchWorklfowConstructForPendingFulfillments"
+    },
+    "FetchWorklfowConstructForPendingFulfillments": {
+      "Type": "Pass",
+      "Comment": "Fetch available fulfillments from datastore",
+      "ResultPath": "$.fullItinerary.data",
+      "Parameters": {
+        "workflowConstructs.$": "Rabbit.Task('rabbit:onroad:ItineraryRecordSetFormatter', $$.extension.datastore.GetWorkflowConstructsByTargetIds)"
+      },
+      "Next": "FormatWorkflowConstructForPendingFulfillments"
+    },
+    "FormatWorkflowConstructForPendingFulfillments": {
+      "Type": "Pass",
+      "Comment": "Fetch available fulfillments from datastore",
+      "ResultPath": "$.fullItinerary",
+      "Parameters": {
+        "fulfillments.$" : "$.fullItinerary.fulfillments",
+        "stops.$": "$.fullItinerary.stops",
+        "substops.$": "$.fullItinerary.substops",
+        "packages.$": "$.fullItinerary.packages",
+        "containers.$": "$.fullItinerary.containers",
+        "dependencyStatusReasonMap.$": "$.fullItinerary.dependencyStatusReasonMap",
+        "addresses.$": "$.fullItinerary.addresses",
+        "workflowConstructs.$": "$.fullItinerary.data.workflowConstructs.workflowConstructs"
+      },
+      "Next": "CheckADOLReturnWindow"
+    },
+    "CheckADOLReturnWindow": {
+      "Comment": "Reports whether an ADOL stop's return-by window closed before the driver arrived. Headless and immediate for every other stop, and for an ADOL stop whose window is still open",
+      "Type": "Task",
+      "Resource": "rabbit:accesspoints:ADOLReturnWindowGateTask",
+      "Parameters": {
+        "stop.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.models)"
+      },
+      "ResultPath": "$.adolReturnWindow",
+      "Next": "ShouldBlockForExpiredReturnWindow"
+    },
+    "ShouldBlockForExpiredReturnWindow": {
+      "Comment": "An expired window is failed to station here, so the stop never reaches the fulfillment state machine",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.adolReturnWindow.blocked",
+          "BooleanEquals": true,
+          "Next": "SetReturnWindowExpiredFulfillments"
+        }
+      ],
+      "Default": "StartLastHundredYards"
+    },
+    "SetReturnWindowExpiredFulfillments": {
+      "Comment": "Move the gate's RETURNING_TO_STATION updates onto the shared exception path",
+      "Type": "Pass",
+      "InputPath": "$.adolReturnWindow.updatedFulfillments",
+      "ResultPath": "$.exceptionFulfillments",
+      "Next": "SaveReturnWindowExpiredUpdates"
+    },
+    "SaveReturnWindowExpiredUpdates": {
+      "Comment": "Persist the failed fulfillments, then exit straight away. Deliberately does not re-evaluate stop status like the help-menu path does: that path's EXECUTABLE branch loops back into this gate, and it would fire again because a stop bundle reads as an ADOL drop-off regardless of fulfillment status",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName.$": "$.consolidateAndSaveUpdatesStateMachine",
+        "stateMachineInput": {
+          "fulfillmentIds.$": "$.models.fulfillments[*].id",
+          "fulfillmentUpdatesMap.$": "$.exceptionFulfillments"
+        }
+      },
+      "ResultPath": "$.consolidateAndSaveUpdatesResult",
+      "Next": "ExitWithErrorWithoutSelection"
+    },
+    "StartLastHundredYards": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "LastHundredYardsOverview",
+          "States": {
+            "LastHundredYardsOverview": {
+              "Type": "Task",
+              "Comment": "Show Last Hundred Yards Overview",
+              "Parameters": {
+                "primaryStop.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllDataForStop)",
+                "selectedFulfillmentIds.$": "$.lastHundredYardsManuallyGroupedFulfillmentIds",
+                "itineraryStops.$": "Rabbit.Task('rabbit:onroad:StopBundleListCreator', $.fullItinerary)",
+                "completedFulfillments.$": "Rabbit.Task('rabbit:onroad:ItineraryRecordSetFormatter', $$.extension.datastore.GetGroupableCompletedFulfillments)"
+              },
+              "ResultPath": "$.lastHundredYardsOverview",
+              "Resource": "rabbit:lasthundredyards:OverviewTaskV2",
+              "Next": "FormatLastHundredYardsStopBundles"
+            },
+            "FormatLastHundredYardsStopBundles": {
+              "Type": "Pass",
+              "InputPath": "$.lastHundredYardsOverview.overviewStopBundles",
+              "ResultPath": "$.lastHundredYardsOverviewModels",
+              "Next": "ShouldLaunchGallery"
+            },
+            "ShouldLaunchGallery": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.lastHundredYardsOverview.photoGalleryStateMachineAttributes",
+                  "IsPresent": true,
+                  "Next": "LaunchGalleryStateMachine"
+                }
+              ],
+              "Default": "ShouldLaunchManualGrouping"
+            },
+            "LaunchGalleryStateMachine": {
+              "Type": "Task",
+              "Parameters": {
+                "stateMachineName": "GalleryStateMachine",
+                "stateMachineInput": {
+                  "addressId.$": "$.lastHundredYardsOverview.photoGalleryStateMachineAttributes.addressId",
+                  "stopId.$": "$.lastHundredYardsOverview.photoGalleryStateMachineAttributes.stopId",
+                  "galleryLoadedFrom.$": "$.lastHundredYardsOverview.photoGalleryStateMachineAttributes.galleryLoadedFrom",
+                  "photoAttributeType.$": "$.lastHundredYardsOverview.photoGalleryStateMachineAttributes.photoAttributeType",
+                  "galleryMode.$": "$.lastHundredYardsOverview.photoGalleryStateMachineAttributes.galleryMode",
+                  "galleryModels.$": "$.lastHundredYardsOverview.photoGalleryStateMachineAttributes.galleryModelList"
+                }
+              },
+              "ResultPath": "$.galleryResult",
+              "Resource": "rabbit:platform:StateMachineLaunchTask",
+              "Next": "LastHundredYardsOverview"
+            },
+            "ShouldLaunchManualGrouping": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.lastHundredYardsOverview.shouldLaunchManualGrouping",
+                  "BooleanEquals": true,
+                  "Next": "LastHundredYardsManualGrouping"
+                }
+              ],
+              "Default": "DefaultEndState"
+            },
+            "LastHundredYardsManualGrouping": {
+              "Type": "Task",
+              "Comment": "Launches manual grouping statemachine",
+              "Parameters": {
+                "stateMachineName": "RabbitManualGroupingStateMachine",
+                "stateMachineInput": {
+                  "stop.$": "$.lastHundredYardsOverviewModels.stop",
+                  "groupableStops.$": "$.lastHundredYardsOverviewModels.groupableStops",
+                  "ungroupableStopsWithReason.$": "$.lastHundredYardsOverviewModels.ungroupableStopsWithReason",
+                  "startIndexOfNextGroupableStops.$": "$.lastHundredYardsOverviewModels.startIndexOfNextGroupableStops",
+                  "stops.$": "$.fullItinerary.stops",
+                  "substops.$": "$.fullItinerary.substops",
+                  "fulfillments.$": "$.fullItinerary.fulfillments"
+                }
+              },
+              "ResultPath": "$.manualGroupingResult",
+              "Resource": "rabbit:platform:StateMachineLaunchTask",
+              "Next": "DefaultEndState"
+            },
+            "DefaultEndState": {
+              "Type": "Pass",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "CheckIfNotesScreenToSkip",
+          "States": {
+            "CheckIfNotesScreenToSkip": {
+              "Type": "Task",
+              "Parameters": {
+                "stop.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.models)"
+              },
+              "Comment": "Check if notes screen can be skipped",
+              "Resource": "rabbit:lasthundredyards:CheckIfNotesScreenToSkip",
+              "ResultPath": "$.shouldSkipNotesScreen",
+              "Next": "GetNotesAcknowledgementShownData"
+            },
+            "GetNotesAcknowledgementShownData": {
+              "Type": "Task",
+              "Resource": "rabbit:GetData",
+              "Parameters": {
+                "keys": ["notesAcknowledgementShown"]
+              },
+              "ResultPath": "$.notesAcknowledgementShownData",
+              "Next": "ShouldShowNotesAcknowledgement"
+            },
+            "ShouldShowNotesAcknowledgement": {
+              "Type": "Choice",
+              "Choices": [
+              {
+                "Or": [
+                  {
+                    "Variable": "$.notesAcknowledgementShownData.notesAcknowledgementShown",
+                    "BooleanEquals": true
+                  },
+                  {
+                    "Variable": "$.shouldSkipNotesScreen",
+                    "BooleanEquals": true
+                  }
+                ],
+                "Next": "ShouldShowGuidances"
+              }
+              ],
+              "Default": "PresentNotesAcknowledgment"
+            },
+            "PresentNotesAcknowledgment": {
+              "Comment": "Present Notes Acknowledgment Modal",
+              "Type": "Task",
+              "Parameters": {
+                "stop.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.models)"
+              },
+              "ResultPath": "$.notesAcknowledgementShown",
+              "Resource": "rabbit:onroad:NotesAcknowledgmentTask",
+              "Next": "UpdateNotesAcknowledgementShown"
+            },
+            "UpdateNotesAcknowledgementShown": {
+              "Type": "Task",
+              "Resource": "rabbit:PutData",
+              "Parameters": {
+                "data": {
+                  "notesAcknowledgementShown.$": "$.notesAcknowledgementShown"
+                }
+              },
+              "ResultPath": null,
+              "Next": "ShouldShowGuidances"
+            },
+            "ShouldShowGuidances": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.fulfillmentStateMachineResult",
+                  "IsPresent": false,
+                  "Next": "GetStopArrivalGuidanceInput"
+                }
+              ],
+              "Default": "DefaultEndState"
+            },
+            "GetStopArrivalGuidanceInput": {
+              "Type": "Task",
+              "Parameters": {
+                  "stop.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllDataForStopWithSelectedFulfillmentIds)"
+              },
+              "ResultPath": "$.stopArrivalGuidanceInput",
+              "Resource": "rabbit:guidance:GetStopArrivalGuidanceInput",
+              "Next": "LaunchStopArrivalGuidanceStateMachine"
+            },
+            "LaunchStopArrivalGuidanceStateMachine": {
+              "Type": "Task",
+              "Comment": "Launches SM for StopArrivalGuidance which presents any necessary guidances",
+              "Parameters": {
+                "stateMachineName": "NaviGuidanceIngress",
+                "stateMachineInput": {
+                  "launchNaviGuidanceRequest": {
+                      "isColoredSortAssistEnabled.$": "$.stopArrivalGuidanceInput.isColoredSortAssistEnabled",
+                      "doesStopHaveSALId.$": "$.stopArrivalGuidanceInput.doesStopHaveSALId",
+                      "isGroupedStopsGuidanceEnabled.$": "$.stopArrivalGuidanceInput.isGroupedStopsGuidanceEnabled",
+                      "isStopGroupedStopsEligible.$": "$.stopArrivalGuidanceInput.isStopGroupedStopsEligible",
+                      "substopCount.$": "$.stopArrivalGuidanceInput.substopCount",
+                      "packageCount.$": "$.stopArrivalGuidanceInput.packageCount",
+                      "doesStopHaveColoredSortAssistLabel.$": "$.stopArrivalGuidanceInput.doesStopHaveColoredSortAssistLabel",
+                      "isSsdSalNaviSuppressionEnabled.$": "$.stopArrivalGuidanceInput.isSsdSalNaviSuppressionEnabled",
+                      "isSSDColorAidedSearchEnabled.$": "$.stopArrivalGuidanceInput.isSSDColorAidedSearchEnabled",
+                      "isSSDRoute.$": "$.stopArrivalGuidanceInput.isSSDRoute",
+                      "isTrainingEnabled.$": "$.stopArrivalGuidanceInput.isTrainingEnabled",
+                      "guidanceWorkflowType": "StopArrivalWrapper"
+                  }
+                }
+              },
+              "ResultPath": "$.launchStopArrivalGuidanceStateMachineResult",
+              "Resource": "rabbit:platform:StateMachineLaunchTask",
+              "Next": "LaunchLastHundredYardsGuidanceStateMachine"
+            },
+            "LaunchLastHundredYardsGuidanceStateMachine": {
+              "Type": "Task",
+              "Comment": "Launches the RabbitLastHundredYardsGuidanceStateMachine which presents any necessary guidances",
+              "Parameters": {
+                "stateMachineName": "RabbitLastHundredYardsGuidanceStateMachine",
+                "stateMachineInput": {
+                  "models.$": "$.models",
+                  "metadata.$": "$.metadata"
+                }
+              },
+              "ResultPath": "$.lastHundredYardsGuidanceResult",
+              "Resource": "rabbit:platform:StateMachineLaunchTask",
+              "End": true
+            }
+          }
+        }
+      ],
+      "ResultPath": "$.lastHundredYardsOverviewResult",
+      "Next": "ShouldPassToScan"
+    },
+    "ShouldPassToScan": {
+      "Type": "Choice",
+      "Comment": "Check if manual grouping is launched to update selected fulfillments",
+      "Choices": [
+        {
+          "Variable": "$.lastHundredYardsOverviewResult[0].lastHundredYardsOverview.shouldLaunchManualGrouping",
+          "BooleanEquals": true,
+          "Next": "UpdateLastHundredYardsManuallyGroupedFulfillmentIds"
+        }
+      ],
+      "Default": "DetermineIfScanIsNeeded"
+    },
+    "UpdateLastHundredYardsManuallyGroupedFulfillmentIds": {
+      "Comment": "Update manually grouped fulfillments based on the output of ManualGroupingResult",
+      "Type": "Pass",
+      "InputPath": "$.lastHundredYardsOverviewResult[0].manualGroupingResult.lastHundredYardsManuallyGroupedFulfillmentIds",
+      "ResultPath": "$.lastHundredYardsManuallyGroupedFulfillmentIds",
+      "Next": "UpdateSelectedFulfillmentIdsAfterManualGrouping"
+    },
+    "UpdateSelectedFulfillmentIdsAfterManualGrouping": {
+      "Comment": "Update selected fulfillment ids with manually grouped fulfillment ids",
+      "Type": "Pass",
+      "InputPath": "$.lastHundredYardsManuallyGroupedFulfillmentIds",
+      "ResultPath": "$.selectedFulfillmentIds",
+      "Next": "FetchGroupableStopIds"
+    },
+    "DetermineIfScanIsNeeded": {
+      "Comment": "Get fulfillment types to determine if staging scan will be needed TODO https://issues.amazon.com/issues/MILANO-248",
+      "Type": "Pass",
+      "Parameters": {
+        "scanNotNeeded.$": "$.models.fulfillments[?(@.type == 'COUNTER_DELIVERY' || @.type == 'COUNTER_PICKUP' || @.type == 'COUNTER_RETURN' || @.type == 'LOCKER_DELIVERY' || @.type == 'LOCKER_PICKUP' || @.type == 'LOCKER_REDIRECT' || @.type == 'LOCKER_RETURN' || @.type == 'ELOCKER_DELIVERY' || @.type == 'ELOCKER_PICKUP' || @.type == 'ANCHOR_POINT_DELIVERY' || @.type == 'HUB_DELIVERY' || @.type == 'CUSTOMER_PICKUP' || @.type == 'INVENTORY_REPLENISHMENT_SERVICE' || @.type == 'ADOL_DROPOFF')]"
+      },
+      "ResultPath": "$.scanNeededResult",
+      "Next": "CheckIfScanIsNeeded"
+    },
+    "CheckIfScanIsNeeded": {
+      "Comment": "Route to appropriate state based on staging scan status",
+      "Type": "Choice",
+      "InputPath": "$.scanNeededResult",
+      "Choices": [
+        {
+          "Variable": "$.scanNotNeeded.length()",
+          "NumericGreaterThan": 0,
+          "Next": "StageAllFulfillments"
+        }
+      ],
+      "Default": "QueryCompletedFulfillmentsAfterOverview"
+    },
+    "QueryCompletedFulfillmentsAfterOverview": {
+      "Type": "Pass",
+      "Comment": "Get all relevant completed fulfillments",
+      "Parameters": {
+        "results.$": "Rabbit.Task('rabbit:onroad:ItineraryRecordSetFormatter', $$.extension.datastore.GetGroupableCompletedFulfillments)"
+      },
+      "ResultPath": "$.completedFulfillments",
+      "Next": "UpdateFullItineraryAfterOverview"
+    },
+    "UpdateFullItineraryAfterOverview": {
+      "Type": "Task",
+      "Comment": "Update cached Fulfillment Itinerary with new Fulfillment updates after overview",
+      "Parameters": {
+        "objectKey": "id",
+        "objectListCurrent.$": "$.fullItinerary.fulfillments",
+        "objectListUpdated.$": "$.completedFulfillments.results.fulfillments"
+      },
+      "ResultPath": "$.fullItinerary.fulfillments",
+      "Resource": "rabbit:itinerary:UpdateObjectList",
+      "Next": "LastHundredYardsScan"
+    },
+    "LastHundredYardsScan": {
+      "Type": "Task",
+      "Comment": "Show Last Hundred Yards Scan. Note: itineraryStops and selectedFulfillmentIds will not be re-queried, which means it could possibly be stale on re-entry.",
+      "Parameters": {
+        "stop.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllDataForStop)",
+        "selectedFulfillmentIds.$": "$.lastHundredYardsOverviewResult[0].lastHundredYardsOverview.selectedFulfillmentIds",
+        "itineraryStops.$": "Rabbit.Task('rabbit:onroad:StopBundleListCreator', $.fullItinerary)",
+        "workflowType": "LHY_FULFILLMENT_SCAN"
+      },
+      "ResultPath": "$.lastHundredYardsScan",
+      "Resource": "rabbit:lasthundredyards:ScanTask",
+      "Next": "UpdateSelectedFulfillmentsAfterScan"
+    },
+    "UpdateSelectedFulfillmentsAfterScan": {
+      "Comment": "Update selected fulfillment ids after scan",
+      "Type": "Pass",
+      "InputPath": "$.lastHundredYardsScan.selectedFulfillmentIds",
+      "ResultPath": "$.selectedFulfillmentIds",
+      "Next": "QueryCompletedFulfillmentsAfterScan"
+    },
+    "StageAllFulfillments": {
+      "Comment": "Show substop selection. Select all fulfillments for testing purpose before replacing with actual state. TODO https://issues.amazon.com/issues/MILANO-248",
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments[*]",
+      "ResultPath": "$.selectedFulfillments",
+      "Next": "DetermineFulfillmentStateMachineToExecute"
+    },
+    "QueryCompletedFulfillmentsAfterScan": {
+      "Type": "Pass",
+      "Comment": "Get all relevant completed fulfillments",
+      "Parameters": {
+        "results.$": "Rabbit.Task('rabbit:onroad:ItineraryRecordSetFormatter', $$.extension.datastore.GetGroupableCompletedFulfillments)"
+      },
+      "ResultPath": "$.completedFulfillments",
+      "Next": "UpdateFullItineraryAfterScan"
+    },
+    "UpdateFullItineraryAfterScan": {
+      "Type": "Task",
+      "Comment": "Update cached Fulfillment Itinerary with new Fulfillment updates after overview",
+      "Parameters": {
+        "objectKey": "id",
+        "objectListCurrent.$": "$.fullItinerary.fulfillments",
+        "objectListUpdated.$": "$.completedFulfillments.results.fulfillments"
+      },
+      "ResultPath": "$.fullItinerary.fulfillments",
+      "Resource": "rabbit:itinerary:UpdateObjectList",
+      "Next": "PrepareLastHundredYardsStagingInput"
+    },
+    "PrepareLastHundredYardsStagingInput": {
+      "Type": "Task",
+      "Comment": "Prepare input for showing Last Hundred Yards Staging",
+      "Parameters": {
+        "selectedFulfillmentIds.$": "$.lastHundredYardsScan.selectedFulfillmentIds",
+        "stopBundles.$": "Rabbit.Task('rabbit:onroad:StopBundleListCreator', $.fullItinerary)",
+        "primaryStop.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllDataForStopWithSelectedFulfillmentIds)",
+        "filterCompletedFulfillments": false
+      },
+      "ResultPath": "$.stagingStopBundle",
+      "Resource": "rabbit:onroad:SelectedIdStopBundleCreator",
+      "Next": "ShouldLaunchFilterPreferredReasonSM"
+    },
+    "ShouldLaunchFilterPreferredReasonSM": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.featureFlags.reasonSelectionFeatureFlags.isAutoReasonSelectionEnabled",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.stagingStopBundle.substopBundles.length()",
+              "NumericEquals": 1
+            }
+          ],
+          "Next": "LaunchFilterPreferredReasonCodeStateMachine"
+        }
+      ],
+      "Default": "CheckIfStagingScreenToSkip"
+    },
+    "LaunchFilterPreferredReasonCodeStateMachine": {
+      "Type": "Task",
+      "Comment": "Gather auto selected reason code data which is sent into LHY staging below",
+      "Parameters": {
+          "stateMachineName": "FilterPreferredReasonCodeStateMachine",
+          "stateMachineInput": {
+              "substopBundles.$": "$.stagingStopBundle.substopBundles"
+          },
+          "launchInBackground": true
+      },
+      "ResultPath": "$.filterPreferredReasonCodeResult",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "CheckIfStagingScreenToSkip"
+    },
+    "CheckIfStagingScreenToSkip": {
+      "Type": "Task",
+      "Parameters": {
+        "primaryStop.$": "$.stagingStopBundle",
+        "selectedFulfillmentIds.$": "$.lastHundredYardsScan.selectedFulfillmentIds",
+        "autoReasonCodeDataInput.$": "$.filterPreferredReasonCodeResult"
+      },
+      "Comment": "Check if staging screen can be skipped",
+      "Resource": "rabbit:lasthundredyards:CheckIfStagingScreenToSkip",
+      "ResultPath": "$.skipStagingScreenResult",
+      "Next": "GetOpsType"
+    },
+    "GetOpsType": {
+      "Type": "Task",
+      "Parameters": {
+        "clientMetaData.$": "$.models.fulfillments[0].clientMetaData",
+        "defaultOpsType": "AMZL"
+      },
+      "Resource": "rabbit:onroad:GetOpsType",
+      "ResultPath": "$.opsType",
+      "Next": "ShouldShowStagingScreen"
+    },
+    "ShouldShowStagingScreen": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.skipStagingScreenResult.shouldSkip",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.opsType",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.skipStagingScreenResult.shouldSkip",
+              "BooleanEquals": true
+            },
+            {
+              "Variable": "$.opsType",
+              "StringEquals": "AMZL"
+            }
+          ],
+          "Next": "StagingScreenSkipped"
+        }
+      ],
+      "Default": "StartLastHundredYardsStaging"
+    },
+    "StagingScreenSkipped": {
+      "Comment": "This state move all result of skipStagingScreenResult result to stagingScreenResult for next state",
+      "Type": "Pass",
+      "InputPath": "$.skipStagingScreenResult",
+      "ResultPath": "$.stagingScreenResult",
+      "Next": "DetermineFulfillmentStateMachineToExecute"
+    },
+    "StartLastHundredYardsStaging": {
+        "Type": "Parallel",
+        "Branches": [
+            {
+                "StartAt": "LastHundredYardsStaging",
+                "States": {
+                    "LastHundredYardsStaging": {
+                        "Type": "Task",
+                        "Comment": "Show Last Hundred Yards Staging",
+                        "Parameters": {
+                            "stop.$": "$.stagingStopBundle",
+                            "autoReasonCodeDataInput.$": "$.filterPreferredReasonCodeResult"
+                        },
+                        "ResultPath": "$.lastHundredYardsStaging",
+                        "Resource": "rabbit:lasthundredyards:StagingTask",
+                        "End": true
+                    }
+                }
+            },
+            {
+                "StartAt": "ShouldShowAutoReasonSelectionGuidance",
+                "States": {
+                    "ShouldShowAutoReasonSelectionGuidance": {
+                        "Type": "Choice",
+                        "Choices": [
+                          {
+                            "And": [
+                              {
+                                "Variable": "$.featureFlags.reasonSelectionFeatureFlags.isAutoReasonSelectionEnabled",
+                                "BooleanEquals": true
+                              },
+                              {
+                                "Variable": "$.filterPreferredReasonCodeResult",
+                                "IsPresent": true
+                              },
+                              {
+                                "Variable": "$.filterPreferredReasonCodeResult.autoReasonCodeDataList.length()",
+                                "NumericGreaterThan": 0
+                              },
+                              {
+                                "Variable": "$.fulfillmentStateMachineResult",
+                                "IsPresent": false
+                              }
+                            ],
+                            "Next": "LaunchAutoReasonSelectionGuidanceStateMachine"
+                          }
+                        ],
+                        "Default": "EndParallelBranch"
+                    },
+                    "LaunchAutoReasonSelectionGuidanceStateMachine": {
+                        "Type": "Task",
+                        "Comment": "Spotlights auto selected reason code",
+                        "Parameters": {
+                            "stateMachineName": "AutoReasonSelectionGuidanceStateMachine",
+                            "stateMachineInput": {
+                                "metadata.$": "$.metadata"
+                            }
+                        },
+                        "ResultPath": "$.launchAutoReasonSelectionGuidanceStateMachineResult",
+                        "Resource": "rabbit:platform:StateMachineLaunchTask",
+                        "Next": "EndParallelBranch"
+                    },
+                    "EndParallelBranch": {
+                        "Type": "Pass",
+                        "End": true
+                    }
+                }
+            }
+        ],
+        "ResultPath": "$.lastHundredYardsStagingResult",
+        "Next": "StagingScreenResultUpdate"
+    },
+    "StagingScreenResultUpdate": {
+      "Comment": "This state move all result of previous staging parallel branch to stagingScreenResult",
+      "Type": "Pass",
+      "InputPath": "$.lastHundredYardsStagingResult[0].lastHundredYardsStaging",
+      "ResultPath": "$.stagingScreenResult",
+      "Next": "UpdateSelectedFulfillmentIdsAfterStaging"
+    },
+    "UpdateSelectedFulfillmentIdsAfterStaging": {
+      "Comment": "Update selected fulfillment ids after staging",
+      "Type": "Pass",
+      "InputPath": "$.stagingScreenResult.selectedFulfillmentIds",
+      "ResultPath": "$.selectedFulfillmentIds",
+      "Next": "DetermineFulfillmentStateMachineToExecute"
+    },
+    "DetermineFulfillmentStateMachineToExecute": {
+      "Type": "Task",
+      "Comment": "Determine FSM to execute for selected substop bundles",
+      "Parameters": {
+        "selectedSubstops.$": "Rabbit.Task('rabbit:onroad:SubstopBundleCreator', $.models)"
+      },
+      "ResultPath": "$.determineFulfillmentStateMachineResult",
+      "Resource": "rabbit:onroad:GetNextFulfillmentStateMachineTask",
+      "Next": "PrepareSelectedFulfillmentData"
+    },
+    "PrepareSelectedFulfillmentData": {
+      "Type": "Pass",
+      "Comment": "Prepare selected fulfillment data for filtering",
+      "Parameters": {
+        "fulfillments.$": "$.fullItinerary.fulfillments",
+        "substops.$": "$.fullItinerary.substops",
+        "stops.$": "$.fullItinerary.stops",
+        "packages.$": "$.fullItinerary.packages",
+        "addresses.$": "$.fullItinerary.addresses",
+        "containers.$": "$.fullItinerary.containers",
+        "workflowConstructs.$": "$.fullItinerary.workflowConstructs",
+        "stop.$": "$.models.stop"
+      },
+      "ResultPath": "$.preparedSelectedFulfillmentData",
+      "Next": "FilterSelectedFulfillmentData"
+    },
+    "FilterSelectedFulfillmentData": {
+      "Comment": "Launch FilterSelectedFulfillmentData state machine",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionFilterSelectedFulfillmentDataStateMachineV3",
+        "stateMachineInput": {
+          "selectedFulfillmentIds.$": "$.stagingScreenResult.selectedFulfillmentIds",
+          "models.$": "$.preparedSelectedFulfillmentData"
+        },
+        "launchInBackground": true
+      },
+      "ResultPath": "$.filteredSelectedFulfillmentData",
+      "Next": "PrepareToSetReAttemptableFulfillmentsToInProgress"
+    },
+    "PrepareToSetReAttemptableFulfillmentsToInProgress": {
+      "Comment": "Update re-attemtable fulfillment status to IN_PROGRESS",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillments.$": "$.filteredSelectedFulfillmentData.fulfillments[?(@.status == 'IN_PROGRESS' || (@.completionStatus == 'FAILED' && @.reason in @.reattemptableOptions))]",
+        "packages": [],
+        "workflowConstructs": [],
+        "dependencyStatusReasonMap": {},
+        "containers": []
+      },
+      "ResultPath": "$.inProgressFulfillments",
+      "Next": "CreateInProgressUpdates"
+    },
+    "CreateInProgressUpdates": {
+      "Comment": "Create IN_PROGRESS updates",
+      "Type": "Task",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Parameters": {
+        "fulfillmentBundles.$": "Rabbit.Task('rabbit:onroad:FulfillmentBundlesCreator', $.inProgressFulfillments)",
+        "status": "IN_PROGRESS"
+      },
+      "ResultPath": "$.fulfillmentUpdatesMap",
+      "Next": "ConsolidateInProgressUpdates"
+    },
+    "ConsolidateInProgressUpdates": {
+      "Comment": "Consolidate IN_PROGRESS updates",
+      "Type": "Task",
+      "Resource": "rabbit:onroad:ConsolidateFulfillmentUpdatesTask",
+      "Parameters": {
+        "fulfillments.$": "$.inProgressFulfillments.fulfillments",
+        "fulfillmentUpdatesMap.$": "$.fulfillmentUpdatesMap"
+      },
+      "ResultPath": "$.consolidateFulfillmentsResult",
+      "Next": "UpdateInMemoryFulfillmentsAfterInProgressUpdate"
+    },
+    "UpdateInMemoryFulfillmentsAfterInProgressUpdate": {
+      "Type": "Pass",
+      "InputPath": "$.consolidateFulfillmentsResult",
+      "ResultPath": "$.filteredSelectedFulfillmentData.fulfillments",
+      "Next": "LaunchFulfillmentStateMachine"
+    },
+    "LaunchFulfillmentStateMachine": {
+      "Comment": "Launch fulfillment state machine",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName.$": "$.determineFulfillmentStateMachineResult",
+        "stateMachineInput": {
+          "models.$": "$.filteredSelectedFulfillmentData",
+          "metadata.$": "$.metadata",
+          "autoSelectedReasonCode.$": "$.stagingScreenResult.autoSelectedReasonCode",
+          "isAutoReasonSelectionEdit.$": "$.stagingScreenResult.isAutoReasonSelectionEdit",
+          "autoSelectedReasonLocalizedString.$": "$.stagingScreenResult.autoSelectedReasonLocalizedString",
+          "consolidateAndSaveUpdatesStateMachineName": "RabbitStopExecutionConsolidateAndSaveUpdatesStateMachineV5"
+        }
+      },
+      "ResultPath": "$.fulfillmentStateMachineResult",
+      "Next": "ConsolidateFulfillmentsAfterFulfillmentStateMachine"
+    },
+    "ConsolidateFulfillmentsAfterFulfillmentStateMachine": {
+      "Comment": "Consolidate fulfillments statuses and save updates to db",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "RabbitStopExecutionConsolidateAndSaveUpdatesStateMachineV5",
+        "stateMachineInput": {
+          "fulfillmentIds.$": "$.filteredSelectedFulfillmentData.fulfillments[*].id",
+          "fulfillmentUpdatesMap.$": "$.fulfillmentStateMachineResult.updatedFulfillments"
+        },
+        "launchInBackground": true
+      },
+      "ResultPath": "$.consolidateAndSaveUpdatesResult",
+      "Next": "ReloadStopDataFromDatabase"
+    },
+    "ReloadStopDataFromDatabase": {
+      "Comment": "Reload stop models from database",
+      "Type": "Pass",
+      "Parameters": {
+        "data.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.ReadAllDataForStopWithSelectedFulfillmentIds)"
+      },
+      "ResultPath": "$.loadStopDataFromDatabaseResult",
+      "Next": "UpdateModelsAfterCompletion"
+    },
+    "UpdateModelsAfterCompletion": {
+      "Type": "Pass",
+      "Comment": "Updates may have been made, so need to fetch those",
+      "InputPath": "$.loadStopDataFromDatabaseResult.data",
+      "ResultPath": "$.models",
+      "Next": "CheckManuallyGroupedFulfillmentIdsPresent"
+    },
+    "CheckManuallyGroupedFulfillmentIdsPresent": {
+      "Type": "Choice",
+      "Comment": "Decision state that checks if ManuallyGroupedFulfillmentIds exists. Routes to appropriate state based on presence of IDs.",
+      "Choices": [
+        {
+          "Variable": "$.lastHundredYardsManuallyGroupedFulfillmentIds",
+          "IsPresent": true,
+          "Next": "UpdateSelectedFulfillmentIdsFromManuallyGroupedFulfillments"
+        }
+      ],
+      "Default": "UpdateSelectedFulfillmentIdsFromModelFulfillments"
+    },
+    "UpdateSelectedFulfillmentIdsFromManuallyGroupedFulfillments": {
+      "Type": "Pass",
+      "Comment": "Assigns manually grouped fulfillment IDs to selectedFulfillmentIds.",
+      "InputPath": "$.lastHundredYardsManuallyGroupedFulfillmentIds",
+      "ResultPath": "$.selectedFulfillmentIds",
+      "Next": "UpdateFullItineraryAfterCompletion"
+    },
+    "UpdateSelectedFulfillmentIdsFromModelFulfillments": {
+      "Type": "Pass",
+      "Comment": "Assign models fulfillments to selectedFulfillmentIds.",
+      "InputPath": "$.models.fulfillments[*].id",
+      "ResultPath": "$.selectedFulfillmentIds",
+      "Next": "UpdateFullItineraryAfterCompletion"
+    },
+    "UpdateFullItineraryAfterCompletion": {
+      "Type": "Task",
+      "Comment": "Update cached Fulfillment Itinerary with new Fulfillment updates after FSM completion",
+      "Parameters": {
+        "objectKey": "id",
+        "objectListCurrent.$": "$.fullItinerary.fulfillments",
+        "objectListUpdated.$": "$.models.fulfillments"
+      },
+      "ResultPath": "$.fullItinerary.fulfillments",
+      "Resource": "rabbit:itinerary:UpdateObjectList",
+      "Next": "UpdateScanStopBundleAfterCompletion"
+    },
+    "UpdateScanStopBundleAfterCompletion": {
+      "Type": "Task",
+      "Comment": "Update cached Scan Stop Bundle after FSM completion",
+      "Parameters": {
+        "selectedFulfillmentIds.$": "$.lastHundredYardsOverviewResult[0].lastHundredYardsOverview.selectedFulfillmentIds",
+        "stopBundles.$": "Rabbit.Task('rabbit:onroad:StopBundleListCreator', $.fullItinerary)",
+        "primaryStop.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.models)",
+        "filterCompletedFulfillments": true
+      },
+      "ResultPath": "$.scanStopBundle",
+      "Resource": "rabbit:onroad:SelectedIdStopBundleCreator",
+      "Next": "UpdateStagingStopBundleAfterCompletion"
+    },
+    "UpdateStagingStopBundleAfterCompletion": {
+      "Type": "Task",
+      "Comment": "Update cached Staging Stop Bundle after FSM completion",
+      "Parameters": {
+        "selectedFulfillmentIds.$": "$.lastHundredYardsScan.selectedFulfillmentIds",
+        "stopBundles.$": "Rabbit.Task('rabbit:onroad:StopBundleListCreator', $.fullItinerary)",
+        "primaryStop.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.models)",
+        "filterCompletedFulfillments": false
+      },
+      "ResultPath": "$.stagingStopBundle",
+      "Resource": "rabbit:onroad:SelectedIdStopBundleCreator",
+      "Next": "DetermineFulfillmentStateMachineOutcome"
+    },
+    "DetermineFulfillmentStateMachineOutcome": {
+      "Comment": "Determine next state after FSM execution",
+      "Resource": "rabbit:lasthundredyards:DetermineFulfillmentStateMachineOutcomeTask",
+      "Type": "Task",
+      "Parameters": {
+        "stagingStopBundle.$": "$.stagingStopBundle",
+        "scanStopBundle.$": "$.scanStopBundle"
+      },
+      "ResultPath": "$.nextStateAfterFulfillmentStateMachineExecution",
+      "Next": "DetermineIfRelaunchIsNeeded"
+    },
+    "DetermineIfRelaunchIsNeeded": {
+      "Comment": "Determine next step based on DetermineFulfillmentStateMachineOutcome",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.nextStateAfterFulfillmentStateMachineExecution",
+          "StringEquals": "Staging",
+          "Next": "PrepareLastHundredYardsStagingInput"
+        },
+        {
+          "Variable": "$.nextStateAfterFulfillmentStateMachineExecution",
+          "StringEquals": "Overview",
+          "Next": "FetchGroupableStopIds"
+        }
+      ],
+      "Default": "DetermineCompletionStatus"
+    },
+    "DetermineCompletionStatus": {
+      "Comment": "Determine status based on exception fulfillments",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.exceptionFulfillments",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.exceptionFulfillments.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "ExitWithError"
+        }
+      ],
+      "Default": "ExitWithoutError"
+    },
+    "ExitWithErrorWithoutSelection": {
+      "Comment": "Pass state to exit with error and without selection",
+      "Type": "Pass",
+      "Parameters": {
+        "status": "COMPLETED_WITH_EXCEPTIONS"
+      },
+      "End": true
+    },
+    "ExitWithError": {
+      "Comment": "Pass state to exit with error",
+      "Type": "Pass",
+      "Parameters": {
+        "status": "COMPLETED_WITH_EXCEPTIONS",
+        "selectedFulfillmentIds.$": "$.stagingScreenResult.selectedFulfillmentIds",
+        "stateMachineName.$": "$.determineFulfillmentStateMachineResult"
+      },
+      "End": true
+    },
+    "ExitWithoutError": {
+      "Comment": "Pass state to exit without error",
+      "Type": "Pass",
+      "Parameters": {
+        "status": "COMPLETED_WITHOUT_EXCEPTIONS",
+        "selectedFulfillmentIds.$": "$.stagingScreenResult.selectedFulfillmentIds",
+        "stateMachineName.$": "$.determineFulfillmentStateMachineResult"
+      },
+      "End": true
+    }
+  }
+}

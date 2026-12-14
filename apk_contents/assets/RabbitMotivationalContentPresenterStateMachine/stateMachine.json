@@ -1,0 +1,148 @@
+{
+  "StartAt": "RetrieveDataModelForCurrentSession",
+  "States": {
+    "RetrieveDataModelForCurrentSession": {
+      "Comment": "Fetches data model for current session.",
+      "Type": "Task",
+      "Parameters": {
+        "queries": [
+          {
+            "table": "StartOfSessionDataModel",
+            "predicates": [
+              {
+                "operands.$": "States.Array('id', $.currentSessionId)",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ],
+        "type": ""
+      },
+      "Resource": "rabbit:Select",
+      "ResultPath": "$.storedSessionDataModel",
+      "Next": "DoesDataModelExistForCurrentSession",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "no such table: StartOfSessionDataModel (code: 1)"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "ExitWithoutPresenting"
+        }
+      ]
+    },
+    "DoesDataModelExistForCurrentSession": {
+      "Comment": "Checks if the data fetched for the currentSessionId isn't empty. If it is empty, we exit the state machine.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.storedSessionDataModel.records",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data.length()",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+              "IsNull": false
+            },
+            {
+              "Variable": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "PresentStartOfSessionScreen"
+        }
+      ],
+      "Default": "ExitWithoutPresenting"
+    },
+    "PresentStartOfSessionScreen": {
+      "Comment": "Screen where the transporter is shown highlights for the session.",
+      "Type": "Task",
+      "Parameters": {
+        "version.$": "$.storedSessionDataModel.records[0].data[0].dataModel.version",
+        "screenElements.$": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements",
+        "transporterFirstName.$": "$.transporterFirstName"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:transporterMotivation:DynamicContent",
+      "Next": "CleanUpCachedImagesTask"
+    },
+    "CleanUpCachedImagesTask": {
+      "Comment": "Deletes cached images.",
+      "Type": "Task",
+      "Parameters": {
+        "screenElements.$": "$.storedSessionDataModel.records[0].data[0].dataModel.screenElements"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:transporterMotivation:ImageCacheCleanupTask",
+      "Next": "CreateEmptyDataModel"
+    },
+    "CreateEmptyDataModel": {
+      "Comment": "Empties the screen elements array.",
+      "Type": "Pass",
+      "Parameters": {
+        "version": "1.2",
+        "screenElements": []
+      },
+      "ResultPath": "$.emptyDataModel",
+      "Next": "AssignEmptyDataModelForCurrentSession"
+    },
+    "AssignEmptyDataModelForCurrentSession": {
+      "Comment": "Assign the empty data model for the current session so that we can make sure that the screen isn't presented again for the same session ID",
+      "Type": "Task",
+      "Parameters": {
+        "records": [
+          {
+            "metadata": {
+              "table": "StartOfSessionDataModel"
+            },
+            "data": [
+              {
+                "id.$": "$.currentSessionId",
+                "dataModel.$": "$.emptyDataModel"
+              }
+            ]
+          }
+        ]
+      },
+      "Resource": "rabbit:Upsert",
+      "ResultPath": "$.garbage",
+      "Next": "ExitAfterPresenting"
+    },
+    "ExitWithoutPresenting": {
+      "Type": "Pass",
+      "Output": "DID_NOT_PRESENT",
+      "End": true
+    },
+    "ExitAfterPresenting": {
+      "Type": "Pass",
+      "Output": "DID_PRESENT_START_OF_SESSION_SCREEN",
+      "End": true
+    }
+  }
+}

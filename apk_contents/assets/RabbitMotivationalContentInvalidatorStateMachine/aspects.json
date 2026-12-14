@@ -1,0 +1,18 @@
+{
+  "Aspects": [
+    {
+      "Type": "Extension",
+      "Resource": "rabbit:platform:EnableMetrics",
+      "Extension": {
+        "States": [
+          "LaunchContentRetrieverStateMachine",
+          "DoesDataModelExistForCurrentSession",
+          "CleanUpCachedImagesTask",
+          "CreateEmptyDataModel",
+          "AssignEmptyDataModelForCurrentSession",
+          "ExitWithInvalidation"
+        ]
+      }
+    }
+  ]
+}

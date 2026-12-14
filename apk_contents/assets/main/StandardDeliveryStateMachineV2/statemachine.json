@@ -1,0 +1,1578 @@
+{
+    "Comment": "This State Machine defines the Standard Delivery Workflow.",
+    "StartAt": "CheckForHelpMenuRestart",
+    "States": {
+        "CheckForHelpMenuRestart": {
+            "Type": "Choice",
+            "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+            "Choices": [
+                {
+                    "Variable": "$.Lifecycle",
+                    "StringEquals": "Restart",
+                    "Next": "HandleHelpMenuRestart"
+                }
+            ],
+            "Default": "SetLaunchSpeedTrackerMarker"
+        },
+        "HandleHelpMenuRestart": {
+            "Comment": "If help menu restarted by return/UTD, finish SM with special output",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.helpMenu.restartType",
+                            "StringEquals": "WRITE_FULFILLMENT_UPDATES"
+                        },
+                        {
+                            "Variable": "$.helpMenu.restartType",
+                            "StringEquals": "PACKAGE_UPDATE"
+                        }
+                    ],
+                    "Next": "FilterUpdateData"
+                },
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.helpMenu.restartType",
+                            "StringEquals": "ADDED_ACCESS_CODES"
+                        },
+                        {
+                            "Variable": "$.helpMenu.restartType",
+                            "StringEquals": "ADDED_BUSINESS_HOURS"
+                        }
+                    ],
+                    "Next": "DisplayDeliverySummary"
+                }
+            ],
+            "Default": "UnrecognizedHelpMenuRestart"
+        },
+        "UnrecognizedHelpMenuRestart": {
+            "Type": "Fail",
+            "Error": "UNRECOGNIZED_HELP_MENU_RESTART",
+            "Cause": "Received an unknown help menu restart type."
+        },
+        "FilterUpdateData": {
+            "Comment": "Pass state to filter reason and status from the helpMenu output",
+            "Type": "Pass",
+            "Parameters": {
+                "ids.$": "$.helpMenu.updatedFulfillments.keys()",
+                "reasons.$": "$.helpMenu.updatedFulfillments[*].reason",
+                "completionStatuses.$": "$.helpMenu.updatedFulfillments[*].completionStatus"
+            },
+            "ResultPath": "$.filteredData",
+            "Next": "UpdateFulfillmentStatusAfterHelpMenuException"
+        },
+        "UpdateFulfillmentStatusAfterHelpMenuException": {
+            "Comment": "Task to update fulfillment bundles using fulfillment updates from help menu output in this state machine context",
+            "Type": "Task",
+            "Parameters": {
+                "fulfillmentIdsToUpdate.$": "$.helpMenu.updatedFulfillments[*].referenceId",
+                "fulfillments.$": "$.models.fulfillments",
+                "reason.$": "$.filteredData.reasons[0]",
+                "completionStatus.$": "$.filteredData.completionStatuses[0]"
+            },
+            "ResultPath": "$.models.fulfillments",
+            "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+            "Next": "CompileSkippedWCUpdateAfterHelpMenuException"
+        },
+        "SetLaunchSpeedTrackerMarker": {
+            "Type": "Task",
+            "Comment": "Set marker for Standard Delivery launching",
+            "Parameters": {
+                "markerIdentifier": "STATE_LAUNCHED"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:SetSpeedTrackerMarkPointTask",
+            "Next": "InitializeStrings"
+        },
+        "InitializeStrings": {
+            "Type": "Pass",
+            "Comment": "Listing string resource keys to be localized",
+            "Parameters": {
+                "contentToBeLocalized": [
+                    "deliveryTitle",
+                    "deliveryReasonSelectionSubtitle",
+                    "deliverySummaryHeader",
+                    "swipeToFinish",
+                    "householdMember",
+                    "delivery_recipient_receptionist",
+                    "delivery_recipient_mailroom_attendant",
+                    "delivery_recipient_another_person",
+                    "frontDoor",
+                    "rearDoor",
+                    "mailroom",
+                    "safeLocation",
+                    "tr_object_reason_code_neighbor",
+                    "tr_object_reason_code_security_guard",
+                    "tr_object_reason_code_mail_slot",
+                    "tr_object_reason_code_garage",
+                    "tr_object_reason_code_greenhouse",
+                    "tr_object_reason_code_garden",
+                    "tr_object_reason_code_shed",
+                    "tr_object_reason_code_behind_wheelie_bin",
+                    "tr_object_reason_code_terrace",
+                    "tr_object_reason_code_security_desk",
+                    "tr_object_reason_code_gas_meter",
+                    "tr_object_reason_code_delivered_to_delivery_box",
+                    "tr_object_reason_code_bicycle_basket",
+                    "tr_object_reason_code_side_porch",
+                    "tr_object_reason_code_porch",
+                    "continueButton",
+                    "accessCodeTitle",
+                    "accessCodeSubtitle",
+                    "accessCodeHint",
+                    "save",
+                    "businessHoursTitle",
+                    "businessHoursSubtitle",
+                    "saveAndFinish",
+                    "selectReasonDialogTitle",
+                    "selectReasonDialogSubtitle",
+                    "selectReasonDialogPrimaryButtonTitle",
+                    "selectReasonDialogSecondaryButtonTitle",
+                    "delivery_recipient_group_delivery_customer_name"
+                ]
+            },
+            "ResultPath": "$.strings",
+            "Next": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+            "Type": "Task",
+            "Comment": "Get translated strings from the resource keys",
+            "Parameters": {
+                "stringResNames.$": "$.strings.contentToBeLocalized"
+            },
+            "ResultPath": "$.strings",
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "Next": "GetOpsType"
+        },
+        "GetOpsType": {
+            "Type": "Task",
+            "Parameters": {
+                "clientMetaData.$": "$.models.fulfillments[0].clientMetaData",
+                "defaultOpsType": "AMZL"
+            },
+            "Resource": "rabbit:onroad:GetOpsType",
+            "ResultPath": "$.opsType",
+            "Next": "InitializeFeatureFlags"
+        },
+        "InitializeFeatureFlags": {
+            "Type": "Task",
+            "Comment": "Initialize all standard delivery feature flags",
+            "Parameters": {
+                "opsType.$": "$.opsType"
+            },
+            "Resource": "rabbit:delivery:GetFeatureFlags",
+            "ResultPath": "$.featureFlags",
+            "Next": "InitializePrimaryStopBundleInput"
+        },
+        "InitializePrimaryStopBundleInput": {
+            "Comment": "This pass state sets up input needed to create primary stop bundle from itinerary models",
+            "Type": "Pass",
+            "Parameters": {
+                "stop.$": "$.models.stop",
+                "substops.$": "$.models.substops",
+                "addresses.$": "$.models.addresses",
+                "fulfillments.$": "$.models.fulfillments",
+                "packages.$": "$.models.packages",
+                "workflowConstructs.$": "$.models.workflowConstructs",
+                "containers.$": "$.models.containers",
+                "dependencyStatusReasonMap": {}
+            },
+            "ResultPath": "$.primaryStopBundle",
+            "Next": "CreatePrimaryStopBundle"
+        },
+        "CreatePrimaryStopBundle": {
+            "Comment": "This pass state sets up primary stop bundle from itinerary models",
+            "Type": "Pass",
+            "Parameters": {
+                "primaryStop.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.primaryStopBundle)"
+            },
+            "ResultPath": "$.primaryStopBundle",
+            "Next": "GetAllWorkflowConstructs"
+        },
+        "GetAllWorkflowConstructs": {
+            "Comment": "This task gets full list of Workflow Construct from flat itinerary models",
+            "Type": "Pass",
+            "InputPath": "$.models.workflowConstructs",
+            "ResultPath": "$.allWorkflowConstructs",
+            "Next": "ConvertModelBundles"
+        },
+        "ConvertModelBundles": {
+            "Comment": "This task converts and replaces flat itinerary models into Bundles",
+            "Type": "Task",
+            "InputPath": "$.models",
+            "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+            "ResultPath": "$.models",
+            "Next": "GetActionableFulfillments"
+        },
+        "GetActionableFulfillments": {
+            "Type": "Pass",
+            "Comment": "Retrieve fulfillments that have status of in progress or not started",
+            "InputPath": "$.models.fulfillments[?(@.fulfillment.status == 'IN_PROGRESS' || @.fulfillment.status == 'NOT_STARTED')]",
+            "ResultPath": "$.models.actionableFulfillments",
+            "Next": "InitializeContractIds"
+        },
+        "InitializeContractIds": {
+            "Type": "Pass",
+            "Comment": "Retrieve contract Ids",
+            "InputPath": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'CONTRACT_ID')].data.contractId",
+            "ResultPath": "$.contractIds",
+            "Next": "InitializeScannableIds"
+        },
+        "InitializeScannableIds": {
+            "Type": "Pass",
+            "Comment": "Retrieve scannable Ids",
+            "InputPath": "$.models.actionableFulfillments[*].packageBundle.package.scannableId",
+            "ResultPath": "$.scannableIds",
+            "Next": "AreThereAnyMoreDeliveries"
+        },
+        "AreThereAnyMoreDeliveries": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.models.actionableFulfillments.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "GetAvailableReasonCodeConfigs"
+                }
+            ],
+            "Default": "ShouldGoToReviewSummary"
+        },
+        "ShouldGoToReviewSummary": {
+            "Comment": "If all deliveries failed then skip the review summary. Driver already swiped to finished in the help menu state machine",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.models.fulfillments[?(@.fulfillment.completionStatus != 'FAILED')].length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "DisplayDeliverySummary"
+                }
+            ],
+            "Default": "SetFinishSpeedTrackerMarker"
+        },
+        "GetAvailableReasonCodeConfigs": {
+            "Type": "Task",
+            "Parameters": {
+                "opsType.$": "$.opsType",
+                "eventType": "deliveryOptions",
+                "countryCode.$": "Rabbit.Task('rabbit:common:GetCountryCode', '')"
+            },
+            "Resource": "rabbit:onroad:GetAvailableReasonCodeConfigs",
+            "ResultPath": "$.reasonCodeConfigResult",
+            "Next": "GatherWorkflowConstructsOfInterest"
+        },
+        "GatherWorkflowConstructsOfInterest": {
+            "Type": "Pass",
+            "Comment": "Find workflow constructs of interest",
+            "Parameters": {
+                "preferredOptionsWorkflowConstructs.$": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'PREFERRED_FULFILLMENT_OPTIONS')]",
+                "attendedWorkflowConstructs.$": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'REQUIRE_ATTENDANT' || @.type == 'REQUIRE_RECIPIENT_NAME' || @.type == 'REQUIRE_SIGNATURE')]"
+            },
+            "ResultPath": "$.workflowConstructsOfInterest",
+            "Next": "CheckIfAttendedDelivery"
+        },
+        "CheckIfAttendedDelivery": {
+            "Comment": "Check existence of attended workflow constructs",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.workflowConstructsOfInterest.attendedWorkflowConstructs.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "SetIsAttendedDelivery"
+                }
+            ],
+            "Default": "SetUnattendedDelivery"
+        },
+        "SetUnattendedDelivery": {
+            "Type": "Pass",
+            "Comment": "Set is attended delivery to false",
+            "Parameters": {
+                "isAttended": false
+            },
+            "ResultPath": "$.attendedResult",
+            "Next": "CheckPreferredOptionsWorkflowConstructs"
+        },
+        "SetIsAttendedDelivery": {
+            "Type": "Pass",
+            "Comment": "Set is attended delivery to true",
+            "Parameters": {
+                "isAttended": true
+            },
+            "ResultPath": "$.attendedResult",
+            "Next": "CheckPreferredOptionsWorkflowConstructs"
+        },
+        "CheckPreferredOptionsWorkflowConstructs": {
+            "Comment": "Check existence of PREFERRED_FULFILLMENT_OPTIONS constructs",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.workflowConstructsOfInterest.preferredOptionsWorkflowConstructs.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "GetPreferredOptions"
+                }
+            ],
+            "Default": "SetEmptyPreferredOptions"
+        },
+        "GetPreferredOptions": {
+            "Type": "Pass",
+            "Comment": "Initialize preferredOptionsWorkflowConstructs",
+            "Parameters": {
+                "options.$": "$.workflowConstructsOfInterest.preferredOptionsWorkflowConstructs[*].data.preferredOptions[*]"
+            },
+            "ResultPath": "$.preferredOptions",
+            "Next": "SetProgramType"
+        },
+        "SetEmptyPreferredOptions": {
+            "Type": "Pass",
+            "Comment": "Initialize preferredOptionsWorkflowConstructs",
+            "Parameters": {
+                "options": []
+            },
+            "ResultPath": "$.preferredOptions",
+            "Next": "SetProgramType"
+        },
+        "SetProgramType": {
+            "Type": "Pass",
+            "Comment": "Determine program type",
+            "Parameters": {
+                "programType.$": "$.models.actionableFulfillments[0].fulfillment.clientMetaData.externalAccountId"
+            },
+            "ResultPath": "$.programTypeResult",
+            "Next": "GetValidShipperIds"
+        },
+        "GetValidShipperIds": {
+            "Type": "Pass",
+            "Comment": "Filter valid shipper Ids",
+            "InputPath": "$.models.actionableFulfillments[*].fulfillment.clientMetaData[?(@.shipperId != null && @.shipperId != '')]",
+            "ResultPath": "$.validShipperIds",
+            "Next": "DetermineIfSWAOrder"
+        },
+        "DetermineIfSWAOrder": {
+            "Type": "Choice",
+            "Comment": "Determines if this qualifies as an SWA order",
+            "Choices": [
+                {
+                    "Variable": "$.validShipperIds.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "SetSWAOrder"
+                }
+            ],
+            "Default": "SetNotSWAOrder"
+        },
+        "SetNotSWAOrder": {
+            "Type": "Pass",
+            "Comment": "Set is SWA order to false",
+            "Parameters": {
+                "isSWAOrder": false
+            },
+            "ResultPath": "$.swaResult",
+            "Next": "GetLocalRushRetailWorkflowConstruct"
+        },
+        "SetSWAOrder": {
+            "Type": "Pass",
+            "Comment": "Set is SWA order to true",
+            "Parameters": {
+                "isSWAOrder": true
+            },
+            "ResultPath": "$.swaResult",
+            "Next": "SetSWAProgramType"
+        },
+        "SetSWAProgramType": {
+            "Type": "Pass",
+            "Comment": "Use SWA program type",
+            "Parameters": {
+                "programType": "SHIP_WITH_AMAZON"
+            },
+            "ResultPath": "$.programTypeResult",
+            "Next": "GetLocalRushRetailWorkflowConstruct"
+        },
+        "GetLocalRushRetailWorkflowConstruct": {
+            "Type": "Pass",
+            "Comment": "Try to find local rush retail workflow construct",
+            "InputPath": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type=='LOCAL_RUSH_RETAIL_ORDER')]",
+            "ResultPath": "$.localRushRetailWorkflowConstruct",
+            "Next": "DetermineLocalRushRetailOrder"
+        },
+        "DetermineLocalRushRetailOrder": {
+            "Type": "Choice",
+            "Comment": "Determine if this is a local rush retail (Roar) order",
+            "Choices": [
+                {
+                    "Variable": "$.localRushRetailWorkflowConstruct.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "SetLocalRushRetailOrder"
+                }
+            ],
+            "Default": "SetNotLocalRushRetailOrder"
+        },
+        "SetLocalRushRetailOrder": {
+            "Type": "Pass",
+            "Comment": "Order is local rush retail",
+            "Parameters": {
+                "isLocalRushRetail": true
+            },
+            "ResultPath": "$.localRushRetailResult",
+            "Next": "GetActionableSubstops"
+        },
+        "SetNotLocalRushRetailOrder": {
+            "Type": "Pass",
+            "Comment": "Order is not local rush retail",
+            "Parameters": {
+                "isLocalRushRetail": false
+            },
+            "ResultPath": "$.localRushRetailResult",
+            "Next": "GetActionableSubstops"
+        },
+        "GetActionableSubstops": {
+            "Type": "Pass",
+            "Comment": "Gathers list of substops referenced by the actionable fulfillments",
+            "Parameters": {
+                "substops.$": "$.models.substops[?(@.substop.id in $.models.actionableFulfillments[*].fulfillment.substopId)]"
+            },
+            "ResultPath": "$.actionableSubstopsResult",
+            "Next": "CheckForMultipleAddressDelivery"
+        },
+        "CheckForMultipleAddressDelivery": {
+            "Type": "Pass",
+            "Comment": "Calculate if this is a multi-location stop",
+            "Parameters": {
+                "result.$": "Rabbit.Task('rabbit:delivery:DetermineMultipleLocationStatus', $.actionableSubstopsResult.substops)"
+            },
+            "ResultPath": "$.isMultipleLocation",
+            "Next": "DetermineCustomerName"
+        },
+        "DetermineCustomerName": {
+            "Type": "Choice",
+            "Comment": "Determine customerName based on if current delivery is for a single location or multiple locations",
+            "Choices": [
+                {
+                    "Variable": "$.isMultipleLocation.result",
+                    "BooleanEquals": true,
+                    "Next": "SetMultipleLocationCustomerName"
+                }
+            ],
+            "Default": "SetSingleLocationCustomerName"
+        },
+        "SetSingleLocationCustomerName": {
+            "Type": "Pass",
+            "Comment": "Sets customerName for a single location delivery",
+            "Parameters": {
+                "customerName.$": "$.models.substops[0].fulfillmentBundles[0].packageBundle.package.labelInfo.customerName"
+            },
+            "ResultPath": "$.customerNameResult",
+            "Next": "ShouldLaunchReasonSelection"
+        },
+        "SetMultipleLocationCustomerName": {
+            "Type": "Pass",
+            "Comment": "Sets customerName for a multi-location delivery",
+            "Parameters": {
+                "customerName.$": "$.strings.delivery_recipient_group_delivery_customer_name"
+            },
+            "ResultPath": "$.customerNameResult",
+            "Next": "ShouldLaunchReasonSelection"
+        },
+        "ShouldLaunchReasonSelection": {
+            "Type": "Choice",
+            "Comment": "Check if we should skip reason code selection workflow based on auto selection",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.isAutoReasonSelectionEdit",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.autoSelectedReasonCode",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.autoSelectedReasonCode",
+                            "IsNull": false
+                        }
+                    ],
+                    "Next": "SetSelectedReasonCode"
+                }
+            ],
+            "Default": "LaunchReasonSelectionStateMachine"
+        },
+        "SetSelectedReasonCode": {
+            "Type": "Pass",
+            "Comment": "Sets selected reason code to auto select in reason selection screen",
+            "InputPath": "$.autoSelectedReasonCode.fulfillmentReasonCode",
+            "ResultPath": "$.selectedReasonCode",
+            "Next": "CheckAutoReasonSelectEditOption"
+        },
+        "CheckAutoReasonSelectEditOption": {
+            "Type": "Choice",
+            "Comment": "Check if user selected edit option",
+            "Choices": [
+                {
+                    "Variable": "$.isAutoReasonSelectionEdit",
+                    "BooleanEquals": false,
+                    "Next": "CompileAutoReasonSelectionResult"
+                }
+            ],
+            "Default": "LaunchReasonSelectionStateMachine"
+        },
+        "LaunchReasonSelectionStateMachine": {
+            "Type": "Task",
+            "Comment": "Reason Selection branch",
+            "Parameters": {
+                "stateMachineName": "ReasonSelectionStateMachine",
+                "stateMachineInput": {
+                    "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                    "stopBundle.$": "$.primaryStopBundle.primaryStop",
+                    "title.$": "$.strings.deliveryTitle",
+                    "subtitle.$": "$.strings.deliveryReasonSelectionSubtitle",
+                    "customerName.$": "$.customerNameResult.customerName",
+                    "selectedReasonCode.$": "$.selectedReasonCode",
+                    "successOptions.$": "States.ArrayUnique($.models.actionableFulfillments[*].fulfillment.successOptions[*])",
+                    "preferredSuccessOptions.$": "$.preferredOptions.options",
+                    "reasonConfigs.$": "$.reasonCodeConfigResult.reasonCodeConfigs",
+                    "packagesDimensions.$": "$.models.actionableFulfillments[*].packageBundle.package.dimensions",
+                    "workflowConstructs.$": "$.allWorkflowConstructs",
+                    "reasonSelectionFeatureFlags.$": "$.featureFlags.reasonSelectionFeatureFlags",
+                    "useInAppChat.$": "$.featureFlags.standardDeliveryFeatureFlags.useInAppChat",
+                    "isDogHazardEnabled.$": "$.featureFlags.standardDeliveryFeatureFlags.isDogHazardEnabled",
+                    "isSWAOrder.$": "$.swaResult.isSWAOrder",
+                    "isMultipleAddressDelivery.$": "$.isMultipleLocation.result",
+                    "sequenceNumber.$": "$.models.substops[0].substop.sequenceNumber",
+                    "transporterId.$": "$.metadata.transporterInfo.directedId",
+                    "scannableIds.$": "$.scannableIds",
+                    "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].substop.addressId)",
+                    "actionableSubstopIds.$": "$.actionableSubstopsResult.substops[*].substop.id",
+                    "isAttended.$": "$.attendedResult.isAttended",
+                    "callSupport": {
+                        "address.$": "$.actionableSubstopsResult.substops[0].addressBundle",
+                        "orderIds.$": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                        "packages.$": "$.models.actionableFulfillments[*].packageBundle.package"
+                    },
+                    "reasonToDisplayStringMap": {
+                        "DELIVERED_TO_HOUSEHOLD_MEMBER.$": "$.strings.householdMember",
+                        "DELIVERED_TO_RECEPTIONIST.$": "$.strings.delivery_recipient_receptionist",
+                        "DELIVERED_TO_MAIL_ROOM_CLERK.$": "$.strings.delivery_recipient_mailroom_attendant",
+                        "DELIVERED_TO_OTHER_AS_INSTRUCTED.$": "$.strings.delivery_recipient_another_person",
+                        "DELIVERED_TO_FRONT_DOOR.$": "$.strings.frontDoor",
+                        "DELIVERED_TO_REAR_DOOR.$": "$.strings.rearDoor",
+                        "DELIVERED_TO_MAIL_ROOM.$": "$.strings.mailroom",
+                        "DELIVERED_TO_SAFE_LOCATION.$": "$.strings.safeLocation",
+                        "DELIVERED_TO_NEIGHBOR.$": "$.strings.tr_object_reason_code_neighbor",
+                        "DELIVERED_TO_SECURITY_GUARD.$": "$.strings.tr_object_reason_code_security_guard",
+                        "DELIVERED_TO_MAIL_SLOT.$": "$.strings.tr_object_reason_code_mail_slot",
+                        "DELIVERED_TO_GARAGE.$": "$.strings.tr_object_reason_code_garage",
+                        "DELIVERED_TO_GREENHOUSE.$": "$.strings.tr_object_reason_code_greenhouse",
+                        "DELIVERED_TO_GARDEN.$": "$.strings.tr_object_reason_code_garden",
+                        "DELIVERED_TO_SHED.$": "$.strings.tr_object_reason_code_shed",
+                        "DELIVERED_TO_BEHIND_WHEELIE_BIN.$": "$.strings.tr_object_reason_code_behind_wheelie_bin",
+                        "DELIVERED_TO_TERRACE.$": "$.strings.tr_object_reason_code_terrace",
+                        "DELIVERED_TO_SECURITY_DESK.$": "$.strings.tr_object_reason_code_security_desk",
+                        "DELIVERED_TO_GAS_METER.$": "$.strings.tr_object_reason_code_gas_meter",
+                        "DELIVERED_TO_DELIVERY_BOX.$": "$.strings.tr_object_reason_code_delivered_to_delivery_box",
+                        "DELIVERED_TO_BICYCLE_BASKET.$": "$.strings.tr_object_reason_code_bicycle_basket",
+                        "DELIVERED_TO_SIDE_PORCH.$": "$.strings.tr_object_reason_code_side_porch",
+                        "DELIVERED_TO_PORCH.$": "$.strings.tr_object_reason_code_porch"
+                    }
+                }
+            },
+            "ResultPath": "$.reasonSelectionResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "EvaluateReasonSelectionResult"
+        },
+        "CompileAutoReasonSelectionResult": {
+            "Type": "Pass",
+            "Comment": "Create same result format as LaunchReasonSelectionStateMachine when it is skipped by auto reason selection",
+            "Parameters": {
+                "selectedReasonCodeKey.$": "$.autoSelectedReasonCode.reasonCode",
+                "selectedFulfillmentReasonCodeKey.$": "$.autoSelectedReasonCode.fulfillmentReasonCode",
+                "selectedReasonCodeDisplayString.$": "$.autoSelectedReasonLocalizedString",
+                "action": "SUCCESS"
+            },
+            "ResultPath": "$.reasonSelectionResult",
+            "Next": "GetSelectedReasonCodeConfig"
+        },
+        "EvaluateReasonSelectionResult": {
+            "Type": "Choice",
+            "Comment": "Check what's the result from Reason Selection SM",
+            "Choices": [
+                {
+                    "Variable": "$.reasonSelectionResult.action",
+                    "StringEquals": "HELP_MENU_RESTART",
+                    "Next": "HandleHelpMenuRestartAfterReasonSelection"
+                }
+            ],
+            "Default": "GetSelectedReasonCodeConfig"
+        },
+        "HandleHelpMenuRestartAfterReasonSelection": {
+            "Type": "Choice",
+            "Comment": "If there are no updated fulfillments in the help menu output to process, just relaunch reason selection.",
+            "Choices": [
+                {
+                    "Variable": "$.reasonSelectionResult.helpMenuResult.updatedFulfillments.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "HandleHelpMenuFulfillmentUpdatesAfterReasonSelection"
+                }
+            ],
+            "Default": "LaunchReasonSelectionStateMachine"
+        },
+        "HandleHelpMenuFulfillmentUpdatesAfterReasonSelection": {
+            "Type": "Pass",
+            "InputPath": "$.reasonSelectionResult.helpMenuResult",
+            "ResultPath": "$.helpMenu",
+            "Next": "FilterUpdateData"
+        },
+        "GetSelectedReasonCodeConfig": {
+            "Type": "Pass",
+            "Comment": "Get the reason code configuration for the selected reason code",
+            "Parameters": {
+                "configs.$": "$.reasonCodeConfigResult.reasonCodeConfigs[?(@.fulfillmentReasonCode == $.reasonSelectionResult.selectedFulfillmentReasonCodeKey)]"
+            },
+            "ResultPath": "$.selectedReasonCodeConfigResult",
+            "Next": "GatherGeofenceWorkflowConstruct"
+        },
+        "GatherGeofenceWorkflowConstruct": {
+            "Type": "Pass",
+            "Comment": "Initialize Geofence Workflow Construct",
+            "Parameters": {
+                "constructs.$": "$.models.substops[*].workflowConstructs[?(@.type == 'GEOFENCE_ENABLED')]"
+            },
+            "ResultPath": "$.geofenceWorkflowConstructs",
+            "Next": "GatherGeofenceOverrides"
+        },
+        "GatherGeofenceOverrides": {
+            "Type": "Pass",
+            "Comment": "Initialize Geofence Override list",
+            "Parameters": {
+                "overrides.$": "$.geofenceWorkflowConstructs.constructs[*].data.override"
+            },
+            "ResultPath": "$.geofenceOverrides",
+            "Next": "GetGeofenceOverrideRequired"
+        },
+        "GetGeofenceOverrideRequired": {
+            "Type": "Pass",
+            "Comment": "Check if there is Geofence Override requirement from list",
+            "Parameters": {
+                "override.$": "States.ArrayContains($.geofenceOverrides.overrides, true)"
+            },
+            "ResultPath": "$.geofenceOverrideRequired",
+            "Next": "EvaluateGeofenceEnabledOnReasonSelection"
+        },
+        "EvaluateGeofenceEnabledOnReasonSelection": {
+            "Type": "Choice",
+            "Comment": "Check whether Geofence check required after Reason Selection",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.featureFlags.geofenceFeatureFlags.isGeofenceEnabledOnReasonSelection",
+                            "BooleanEquals": true
+                        },
+                        {
+                            "Variable": "$.geofenceOverrideRequired.override",
+                            "BooleanEquals": false
+                        }
+                    ],
+                    "Next": "SetReasonSelectionGeofenceContext"
+                }
+            ],
+            "Default": "InitializePostReasonSelectionInput"
+        },
+        "SetReasonSelectionGeofenceContext": {
+            "Type": "Pass",
+            "Comment": "Set geofenceContext to ReasonSelection",
+            "Parameters": {
+                "context": "DELIVERY_ON_REASON_SELECTION"
+            },
+            "ResultPath": "$.geofenceContext",
+            "Next": "InitializeGeofenceInput"
+        },
+        "InitializeGeofenceInput": {
+            "Type": "Pass",
+            "Comment": "Initialize Geofence SM input",
+            "Parameters": {
+                "stopBundle.$": "$.primaryStopBundle.primaryStop",
+                "workflowConstructs.$": "$.allWorkflowConstructs",
+                "title.$": "$.strings.deliveryTitle",
+                "stopId.$": "$.models.substops[0].substop.stopId",
+                "sequenceNumber.$": "$.models.substops[0].substop.sequenceNumber",
+                "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].substop.addressId)",
+                "placeId.$": "$.models.substops[0].addressBundle.address.placeId",
+                "actionSource.$": "$.geofenceContext.context",
+                "selectedReasonCode.$": "$.reasonSelectionResult.selectedReasonCodeKey",
+                "workflowType": "DELIVERY",
+                "geofenceFeatureFlags.$": "$.featureFlags.geofenceFeatureFlags",
+                "staticSoftblockNeighborRadius.$": "Rabbit.Task('rabbit:common:GetSReConValueAsDoubleTask', States.StringToJson('{\"srecon\":\"DELIVERY_NEIGHBOR_GEOFENCE_RADIUS\",\"defaultValue\":0.0}'))",
+                "staticSoftblockRadius.$": "Rabbit.Task('rabbit:common:GetSReConValueAsDoubleTask', States.StringToJson('{\"srecon\":\"DELIVERY_GEOFENCE_RADIUS\",\"defaultValue\":500.0}'))",
+                "orderIds.$": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                "packages.$": "$.models.actionableFulfillments[*].packageBundle.package",
+                "isDomainDebuggable.$": "Rabbit.Task('rabbit:common:GetBooleanAppPropertiesTask', States.StringToJson('{\"propertyName\":\"SUPPORTS_DEBUG_OPTIONS\"}'))",
+                "useInAppChat.$": "$.featureFlags.standardDeliveryFeatureFlags.useInAppChat"
+            },
+            "ResultPath": "$.geofenceInput",
+            "Next": "LaunchGeofenceStateMachine"
+        },
+        "LaunchGeofenceStateMachine": {
+            "Type": "Task",
+            "Comment": "Geofence branch",
+            "Parameters": {
+                "stateMachineName": "GeofenceStateMachine",
+                "stateMachineInput.$": "$.geofenceInput"
+            },
+            "ResultPath": "$.geofenceResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "EvaluateGeofenceResult"
+        },
+        "EvaluateGeofenceResult": {
+            "Type": "Choice",
+            "Comment": "Check what's the result from Geofence SM",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.geofenceResult.action",
+                            "StringEquals": "HELP_MENU_RESTART"
+                        },
+                        {
+                            "Variable": "$.geofenceResult.helpMenuResult.updatedFulfillments.length()",
+                            "NumericGreaterThan": 0
+                        }
+                    ],
+                    "Next": "HandleHelpMenuRestartAfterGeofence"
+                },
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.geofenceResult.result",
+                            "StringEquals": "SUCCESS"
+                        },
+                        {
+                            "Variable": "$.geofenceResult.result",
+                            "StringEquals": "SUCCESS_GEOFENCE_ALREADY_BYPASSED"
+                        }
+                    ],
+                    "Next": "EvaluateGeofenceNextStep"
+                }
+            ],
+            "Default": "LaunchGeofenceStateMachine"
+        },
+        "HandleHelpMenuRestartAfterGeofence": {
+            "Type": "Pass",
+            "Comment": "Copy geofence help menu restart object to standard delivery's help menu restart object",
+            "InputPath": "$.geofenceResult.helpMenuResult",
+            "ResultPath": "$.helpMenu",
+            "Next": "FilterUpdateData"
+        },
+        "EvaluateGeofenceNextStep": {
+            "Type": "Choice",
+            "Comment": "Check what's the next step after Geofence pass",
+            "Choices": [
+                {
+                    "Variable": "$.geofenceContext.context",
+                    "StringEquals": "DELIVERY_ON_REASON_SELECTION",
+                    "Next": "InitializePostReasonSelectionInput"
+                },
+                {
+                    "Variable": "$.geofenceContext.context",
+                    "StringEquals": "DELIVERY_ON_SWIPE_TO_FINISH",
+                    "Next": "RecordMetrics"
+                }
+            ],
+            "Default": "DisplayDeliverySummary"
+        },
+        "InitializePostReasonSelectionInput": {
+            "Type": "Pass",
+            "Comment": "Initialize Post Reason Selection SM input",
+            "Parameters": {
+                "selectedReasonCode.$": "$.reasonSelectionResult.selectedReasonCodeKey",
+                "selectedReasonConfig.$": "$.selectedReasonCodeConfigResult.configs[0]",
+                "address.$": "$.actionableSubstopsResult.substops[0].addressBundle.address",
+                "stopBundle.$": "$.primaryStopBundle.primaryStop",
+                "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                "substopIds.$": "$.actionableSubstopsResult.substops[*].substop.id",
+                "addressId.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.id",
+                "placeId.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.placeId",
+                "stopType": "DELIVERY",
+                "customerName.$": "$.customerNameResult.customerName",
+                "contractIds.$": "$.contractIds",
+                "workflowType": "DELIVERY",
+                "featureFlags.$": "$.featureFlags.standardDeliveryFeatureFlags",
+                "scannableIds.$": "$.scannableIds",
+                "orderId.$": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data",
+                "selectedReasonCodeOption.$": "$.selectedReasonCodeConfigResult.configs[0]",
+                "selectedReasonCodeDisplayString.$": "$.reasonSelectionResult.selectedReasonCodeDisplayString"
+            },
+            "ResultPath": "$.postReasonSelectionInput",
+            "Next": "LaunchPostReasonSelectionStateMachine"
+        },
+        "LaunchPostReasonSelectionStateMachine": {
+            "Type": "Task",
+            "Comment": "Reason Selection branch",
+            "Parameters": {
+                "stateMachineName": "PostReasonSelectionStateMachine",
+                "stateMachineInput.$": "$.postReasonSelectionInput"
+            },
+            "ResultPath": "$.postReasonSelectionResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "EvaluatePostReasonSelectionResult"
+        },
+        "EvaluatePostReasonSelectionResult": {
+            "Type": "Choice",
+            "Comment": "Check if we should different action based on action result",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.postReasonSelectionResult.nextAction",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.postReasonSelectionResult.nextAction",
+                            "StringEquals": "REASONSELECTION"
+                        }
+                    ],
+                    "Next": "LaunchReasonSelectionStateMachine"
+                }
+            ],
+            "Default": "LaunchPODEligibilityStateMachine"
+        },
+        "LaunchPODEligibilityStateMachine": {
+            "Type": "Task",
+            "Comment": "Launches State Machine to determine POD eligibility for this workflow",
+            "Parameters": {
+                "stateMachineName": "PhotoOnDeliveryEligibilityStateMachine",
+                "stateMachineInput": {
+                    "source": "StandardDeliveryStateMachineV2",
+                    "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                    "addressId.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.id",
+                    "opsType.$": "$.opsType",
+                    "contractIds.$": "$.contractIds",
+                    "scannableIds.$": "$.scannableIds",
+                    "substopIds.$": "$.actionableSubstopsResult.substops[*].substop.id",
+                    "selectedReasonConfig.$": "$.selectedReasonCodeConfigResult.configs[0]",
+                    "actionableFulfillmentBundles.$": "$.models.actionableFulfillments",
+                    "isMultipleLocationDelivery.$": "$.isMultipleLocation.result"
+                }
+            },
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "ResultPath": "$.podEligibilityResult",
+            "Next": "IsWorkflowEligibleForPOD"
+        },
+        "IsWorkflowEligibleForPOD": {
+            "Type": "Choice",
+            "Comment": "Check whether POD is required after Reason Selection",
+            "Choices": [
+                {
+                    "Variable": "$.podEligibilityResult.isEligible",
+                    "BooleanEquals": true,
+                    "Next": "CompileOrderIds"
+                }
+            ],
+            "Default": "CompileEmptyPhotoOnDeliveryResult"
+        },
+        "CompileEmptyPhotoOnDeliveryResult": {
+            "Type": "Pass",
+            "Comment": "When POD flow is skipped, add an empty result to allow continuing with the rest of the flow",
+            "Parameters": {},
+            "ResultPath": "$.photoOnDeliveryResult",
+            "Next": "DisplayDeliverySummary"
+        },
+        "CompileOrderIds": {
+            "Type": "Pass",
+            "Comment": "Filter for order Ids",
+            "Parameters": {
+                "orderIds.$": "$.models.actionableFulfillments[*].workflowConstructs[?(@.type == 'ORDER_ID')].data.orderId"
+            },
+            "ResultPath": "$.orderIdsResult",
+            "Next": "CompileAddressInfo"
+        },
+        "CompileAddressInfo": {
+            "Type": "Pass",
+            "Comment": "Compile address information",
+            "Parameters": {
+                "address1.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.line1",
+                "address2.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.line2",
+                "address3.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.line3",
+                "city.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.city",
+                "state.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.state",
+                "zip.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.zipCode",
+                "name.$": "$.customerNameResult.customerName",
+                "isApproximate": false
+            },
+            "ResultPath": "$.addressInfoResult",
+            "Next": "InitializePhotoOnDeliveryInput"
+        },
+        "InitializePhotoOnDeliveryInput": {
+            "Type": "Pass",
+            "Comment": "Initialize POD SM input",
+            "Parameters": {
+                "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                "addressId.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.id",
+                "selectedReasonCode.$": "$.reasonSelectionResult.selectedReasonCodeKey",
+                "contractIds.$": "$.contractIds",
+                "scannableIds.$": "$.scannableIds",
+                "orderId.$": "$.orderIdsResult.orderIds[0]",
+                "substopKeys.$": "$.actionableSubstopsResult.substops[*].substop.id",
+                "imageType": "PHOTO_ON_DELIVERY",
+                "workflowType": "DEFAULT",
+                "helpOptionGroup": "CUSTOMER",
+                "orderNotesInfoListConstructs": [],
+                "featureFlags.$": "$.featureFlags.podInstacheckFeatureFlags",
+                "stopBundle.$": "$.primaryStopBundle.primaryStop",
+                "isPODGuidanceImagesEnabled.$": "$.featureFlags.standardDeliveryFeatureFlags.isPODGuidanceImagesEnabled",
+                "isRoadrunnerAutoReasonSelectionVisible.$": "$.featureFlags.standardDeliveryFeatureFlags.isRoadrunnerAutoReasonSelectionVisible",
+                "selectedReasonCodeOption.$": "$.selectedReasonCodeConfigResult.configs[0]",
+                "selectedReasonCodeDisplayString.$": "$.reasonSelectionResult.selectedReasonCodeDisplayString",
+                "transporterId.$": "$.metadata.transporterInfo.directedId",
+                "programType.$": "$.programTypeResult.programType",
+                "placeId.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.placeId",
+                "isRoarImage.$": "$.localRushRetailResult.isLocalRushRetail",
+                "addressInfo.$": "$.addressInfoResult",
+                "useInAppChat.$": "$.featureFlags.standardDeliveryFeatureFlags.useInAppChat"
+            },
+            "ResultPath": "$.photoOnDeliveryInput",
+            "Next": "LaunchPhotoOnDeliveryStateMachine"
+        },
+        "LaunchPhotoOnDeliveryStateMachine": {
+            "Type": "Task",
+            "Comment": "Photo on Delivery branch",
+            "Parameters": {
+                "stateMachineName": "PODInstacheckCoordinatorStateMachine",
+                "stateMachineInput.$": "$.photoOnDeliveryInput"
+            },
+            "ResultPath": "$.photoOnDeliveryResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "EvaluateNextStepAfterPhotoOnDelivery"
+        },
+        "EvaluateNextStepAfterPhotoOnDelivery": {
+            "Type": "Choice",
+            "Comment": "Check if Reason selection should be launched",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.photoOnDeliveryResult.nextAction",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.photoOnDeliveryResult.nextAction",
+                            "StringEquals" : "REASON_SELECTION"
+                        }
+                    ],
+                    "Next": "LaunchReasonSelectionStateMachine"
+                }
+            ],
+            "Default": "DisplayDeliverySummary"
+        },
+        "DisplayDeliverySummary": {
+            "Type": "Task",
+            "Comment": "Present Delivery Summary screen",
+            "Parameters": {
+                "title.$": "$.strings.deliveryTitle",
+                "isAddBusinessHoursButtonEnabled.$": "$.featureFlags.reasonSelectionFeatureFlags.addBusinessHoursButtonEnabled",
+                "recipientName.$": "$.postReasonSelectionResult.recipientName",
+                "recipientDoorNumber.$": "$.postReasonSelectionResult.doorNumber",
+                "customerName.$": "$.customerNameResult.customerName",
+                "customerAddress.$": "Rabbit.Task('rabbit:common:JoinToStringWithSeparatorTask', States.Array('\n', $.actionableSubstopsResult.substops[0].addressBundle.address.line1, $.actionableSubstopsResult.substops[0].addressBundle.address.line2, $.actionableSubstopsResult.substops[0].addressBundle.address.line3))",
+                "customerLandmark.$": "$.actionableSubstopsResult.substops[0].addressBundle.address.landmark",
+                "selectedDeliveryReason.$": "$.reasonSelectionResult.selectedReasonCodeDisplayString",
+                "podPhotoId.$": "$.photoOnDeliveryResult.photoId",
+                "stopId.$": "$.primaryStopBundle.primaryStop.stop.id",
+                "stopAddressId.$": "$.primaryStopBundle.primaryStop.stop.addressId"
+            },
+            "ResultPath": "$.deliverySummaryResult",
+            "Resource": "rabbit:standarddelivery:DisplayDeliverySummaryTask",
+            "Next": "EvaluateDeliverySummaryClickResult"
+        },
+        "EvaluateDeliverySummaryClickResult": {
+            "Type": "Choice",
+            "Comment": "Check whether POD is required after Reason Selection",
+            "Choices": [
+                {
+                    "Variable": "$.deliverySummaryResult.action",
+                    "StringEquals": "RETAKE_POD",
+                    "Next": "LaunchPhotoOnDeliveryStateMachine"
+                },
+                {
+                    "Variable": "$.deliverySummaryResult.action",
+                    "StringEquals": "ADD_ACCESS_CODE",
+                    "Next": "AddAccessCodes"
+                },
+                {
+                    "Variable": "$.deliverySummaryResult.action",
+                    "StringEquals": "ADD_BUSINESS_HOURS",
+                    "Next": "AddBusinessHours"
+                }
+            ],
+            "Default": "EvaluteGeofenceEnabledOnSwipeToFinish"
+        },
+        "AddAccessCodes": {
+            "Type": "Task",
+            "Parameters": {
+                "resources": {
+                    "title.$": "$.strings.accessCodeTitle",
+                    "headerTitle.$": "$.strings.accessCodeSubtitle",
+                    "headerTitleAlignment": "CENTER",
+                    "textEntryHint.$": "$.strings.accessCodeHint",
+                    "minCharEntry": 3,
+                    "primaryButtonText.$": "$.strings.save"
+                },
+                "addressId.$": "$.models.substops[0].addressBundle.address.id",
+                "addressIdType": "AAS_ADDRESS_ID"
+            },
+            "Resource": "rabbit:onroad:AddAccessCodeTask",
+            "ResultPath": "$.addAccessCodes",
+            "Next": "PersistAccessCodesForLegacy"
+        },
+        "PersistAccessCodesForLegacy": {
+            "Type": "Task",
+            "Parameters": {
+                "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].addressBundle.address.id)",
+                "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].substop.stopId)",
+                "accessCode.$": "$.addAccessCodes.accessCode"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:StoreStopTask",
+            "Next": "UpdateAddressAccessCodes"
+        },
+        "UpdateAddressAccessCodes": {
+            "Type": "Task",
+            "Parameters": {
+                "addressesToUpdate.$": "States.Array($.models.substops[0].addressBundle.address)",
+                "accessCode.$": "$.addAccessCodes.accessCode"
+            },
+            "ResultPath": "$.updatedAddresses",
+            "Resource": "rabbit:onroad:UpdateAddressAccessCodesTask",
+            "Next": "UpsertUpdatedAddresses"
+        },
+        "UpsertUpdatedAddresses": {
+            "Comment": "Save updated addresses to db",
+            "Type": "Task",
+            "Resource": "rabbit:Upsert",
+            "Parameters": {
+                "records": [
+                    {
+                        "metadata": {
+                            "table": "address"
+                        },
+                        "data.$": "$.updatedAddresses.updatedAddresses"
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Next": "DisplayDeliverySummary"
+        },
+        "AddBusinessHours": {
+            "Type": "Task",
+            "Parameters": {
+                "title.$": "$.strings.businessHoursTitle",
+                "subheader.$": "$.strings.businessHoursSubtitle",
+                "businessHours.$": "$.models.substops[0].addressBundle.address.existingBusinessHours",
+                "defaultOpenHours": "09:00",
+                "defaultCloseHours": "17:00",
+                "saveHoursButtonText.$": "$.strings.saveAndFinish",
+                "editHoursButtonText.$": "$.strings.save",
+                "addressId.$": "$.models.substops[0].addressBundle.address.id",
+                "addressIdType": "AAS_ADDRESS_ID"
+            },
+            "Resource": "rabbit:onroad:AddBusinessHoursTask",
+            "ResultPath": "$.addBusinessHours",
+            "Next": "PersistBusinessHours"
+        },
+        "PersistBusinessHours": {
+            "Type": "Task",
+            "Parameters": {
+                "addressId.$": "$.models.substops[0].addressBundle.address.id",
+                "stopId.$": "$.models.substops[0].substop.stopId",
+                "businessHours.$": "$.addBusinessHours.businessHours"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:StoreStopTask",
+            "Next": "DisplayDeliverySummary"
+        },
+        "EvaluteGeofenceEnabledOnSwipeToFinish": {
+            "Type": "Choice",
+            "Comment": "Checks whether Geofence check is required before delivery completion",
+            "Choices": [
+                {
+                    "Variable": "$.featureFlags.geofenceFeatureFlags.isGeofenceEnabledOnSwipeToFinish",
+                    "BooleanEquals": true,
+                    "Next": "SetSwipeToFinishGeofenceContext"
+                },
+                {
+                    "Variable": "$.featureFlags.geofenceFeatureFlags.isGeofenceEnabledOnSwipeToFinish",
+                    "BooleanEquals": false,
+                    "Next": "RecordMetrics"
+                }
+            ]
+        },
+        "SetSwipeToFinishGeofenceContext": {
+            "Type": "Pass",
+            "Comment": "Set geofenceContext to Swipe To Finish",
+            "Parameters": {
+                "context": "DELIVERY_ON_SWIPE_TO_FINISH"
+            },
+            "ResultPath": "$.geofenceContext",
+            "Next": "InitializeGeofenceInput"
+        },
+        "RecordMetrics": {
+            "Comment": "Record delivery metrics",
+            "Type": "Task",
+            "Parameters": {
+                "stopId.$": "$.models.substops[0].substop.stopId",
+                "stopType": "DELIVERY",
+                "addressId.$": "$.models.substops[0].addressBundle.address.id",
+                "workflowType": "STANDARD_DELIVERY",
+                "addressCountry.$": "$.models.substops[0].addressBundle.address.country",
+                "fulfillments.$": "$.models.fulfillments[*].fulfillment"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+            "Next": "ShouldRecordAutoSelectedReasonMetrics"
+        },
+        "ShouldRecordAutoSelectedReasonMetrics": {
+            "Type": "Choice",
+            "Comment": "Check if autoSelectedReasonCode is not null",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.autoSelectedReasonCode",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.autoSelectedReasonCode",
+                            "IsNull": false
+                        }
+                    ],
+                    "Next": "InitializeAutoSelectedReasonMetrics"
+                }
+            ],
+            "Default": "EvaluatePODResult"
+        },
+        "InitializeAutoSelectedReasonMetrics": {
+            "Type": "Choice",
+            "Comment": "Prepare the metrics",
+            "Choices": [
+                {
+                    "Variable": "$.isAutoReasonSelectionEdit",
+                    "BooleanEquals": true,
+                    "Next": "PrepareAutoSelectedReasonCodeMetricWhenEdited"
+                },
+                {
+                    "Variable": "$.isAutoReasonSelectionEdit",
+                    "BooleanEquals": false,
+                    "Next": "PrepareAutoSelectedReasonCodeMetric"
+                }
+            ]
+        },
+        "PrepareAutoSelectedReasonCodeMetricWhenEdited": {
+            "Type": "Pass",
+            "Parameters": {
+                "autoReasonSelectionInitialized": 0
+            },
+            "ResultPath": "$.autoReasonSelectionMetricResult",
+            "Next": "RecordAutoSelectedReasonMetrics"
+        },
+        "PrepareAutoSelectedReasonCodeMetric": {
+            "Type": "Pass",
+            "Parameters": {
+                "autoReasonSelectionInitialized": 1
+            },
+            "ResultPath": "$.autoReasonSelectionMetricResult",
+            "Next": "RecordAutoSelectedReasonMetrics"
+        },
+        "RecordAutoSelectedReasonMetrics": {
+            "Type": "Task",
+            "Comment": "Record Telltale metrics",
+            "Parameters": {
+                "valuesToBatch.$": "$.models.actionableFulfillments[*].packageBundle.package.scannableId",
+                "attributeToBatch": "SCANNABLE_ID",
+                "events": [
+                    {
+                        "eventName": "user_interactedwith_feature",
+                        "attributes": {
+                            "DESCRIPTION": "app_triggered_auto_reason_selection",
+                            "REASON_CODE.$": "$.autoSelectedReasonCode.reasonCode",
+                            "CODE.$": "$.reasonSelectionResult.selectedReasonCodeKey",
+                            "STOP_ID.$": "$.models.substops[0].substop.stopId"
+                        },
+                        "metrics": {
+                            "IS_INITIALIZED.$": "$.autoReasonSelectionMetricResult.autoReasonSelectionInitialized"
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "Next": "EvaluatePODResult"
+        },
+        "EvaluatePODResult": {
+            "Type": "Choice",
+            "Comment": "Evaluate POD result",
+            "Choices": [
+                {
+                    "Variable": "$.photoOnDeliveryResult.podStatus",
+                    "StringEquals": "SUCCESS",
+                    "Next": "CompileSuccessWCUpdate"
+                },
+                {
+                    "Variable": "$.photoOnDeliveryResult.podStatus",
+                    "StringEquals": "SKIPPED",
+                    "Next": "CompileSkippedWCUpdate"
+                },
+                {
+                    "Variable": "$.photoOnDeliveryResult.podStatus",
+                    "StringEquals": "FAILURE",
+                    "Next": "CompileFailureWCUpdate"
+                }
+            ],
+            "Default": "InitializeFulfillmentDataMap"
+        },
+        "CompileSuccessWCUpdate": {
+            "Type": "Pass",
+            "Comment": "Set POD Success workflow construct update",
+            "Parameters": {
+                "status": "SUCCESS",
+                "reason": "PHOTO_TAKEN"
+            },
+            "ResultPath": "$.photoOnDeliveryUpdate",
+            "Next": "InitializeFulfillmentDataMap"
+        },
+        "CompileSkippedWCUpdate": {
+            "Type": "Pass",
+            "Comment": "Set POD Skipped workflow construct update",
+            "Parameters": {
+                "status": "SUCCESS",
+                "reason": "SKIPPED"
+            },
+            "ResultPath": "$.photoOnDeliveryUpdate",
+            "Next": "InitializeFulfillmentDataMap"
+        },
+        "CompileSkippedWCUpdateAfterHelpMenuException": {
+            "Type": "Pass",
+            "Comment": "Set POD Skipped workflow construct update for help menu exception",
+            "Parameters": {
+                "status": "SUCCESS",
+                "reason": "SKIPPED"
+            },
+            "ResultPath": "$.photoOnDeliveryUpdate",
+            "Next": "CreateFulfillmentUpdatesAfterHelpMenuException"
+        },
+        "CompileFailureWCUpdate": {
+            "Type": "Pass",
+            "Comment": "Set POD Failure workflow construct update",
+            "Parameters": {
+                "status": "FAILURE",
+                "reason": "APP_FAILURE"
+            },
+            "ResultPath": "$.photoOnDeliveryUpdate",
+            "Next": "InitializeFulfillmentDataMap"
+        },
+        "InitializeFulfillmentDataMap": {
+            "Type": "Pass",
+            "Comment": "Initializes fulfillment data map",
+            "Parameters": {
+                "UNATTENDED_DELIVERY_FULFILLMENT_KEY": {}
+            },
+            "ResultPath": "$.fulfillmentDataMap",
+            "Next": "CheckForRecipientName"
+        },
+        "CheckForRecipientName": {
+            "Type": "Choice",
+            "Comment": "Check if recipient name is present",
+            "Choices": [
+                {
+                    "Variable": "$.postReasonSelectionResult.recipientName",
+                    "IsPresent": true,
+                    "Next": "AddRecipientNameToUpdate"
+                }
+            ],
+            "Default": "CheckForDoorNumber"
+        },
+        "AddRecipientNameToUpdate": {
+            "Type": "Pass",
+            "Comment": "Add recipient name to fulfillment update",
+            "InputPath": "$.postReasonSelectionResult.recipientName",
+            "ResultPath": "$.fulfillmentDataMap.UNATTENDED_DELIVERY_FULFILLMENT_KEY.recipientName",
+            "Next": "CheckForDoorNumber"
+        },
+        "CheckForDoorNumber": {
+            "Type": "Choice",
+            "Comment": "Check if door number is present",
+            "Choices": [
+                {
+                    "Variable": "$.postReasonSelectionResult.doorNumber",
+                    "IsPresent": true,
+                    "Next": "AddDoorNumberToUpdate"
+                }
+            ],
+            "Default": "CheckForDeliveryBoxInfo"
+        },
+        "AddDoorNumberToUpdate": {
+            "Type": "Pass",
+            "Comment": "Add door number to fulfillment update",
+            "InputPath": "$.postReasonSelectionResult.doorNumber",
+            "ResultPath": "$.fulfillmentDataMap.UNATTENDED_DELIVERY_FULFILLMENT_KEY.recipientDoorNumber",
+            "Next": "CheckForDeliveryBoxInfo"
+        },
+        "CheckForDeliveryBoxInfo": {
+            "Type": "Choice",
+            "Comment": "Check if delivery box info is present",
+            "Choices": [
+                {
+                    "Variable": "$.postReasonSelectionResult.deliveryBoxInfo",
+                    "IsPresent": true,
+                    "Next": "AddDeliveryBoxInfoToUpdate"
+                }
+            ],
+            "Default": "CreateFulfillmentUpdates"
+        },
+        "AddDeliveryBoxInfoToUpdate": {
+            "Type": "Pass",
+            "Comment": "Add delivery box info to fulfillment update",
+            "Parameters": {
+                "encryptedLockerCode.$": "$.postReasonSelectionResult.deliveryBoxInfo.accessCode",
+                "encryptedLockerNumber.$": "$.postReasonSelectionResult.deliveryBoxInfo.lockerId"
+            },
+            "ResultPath": "$.fulfillmentDataMap.UNATTENDED_DELIVERY_FULFILLMENT_KEY.thirdPartyLockerDetails",
+            "Next": "CreateFulfillmentUpdates"
+        },
+        "CreateFulfillmentUpdates": {
+            "Type": "Task",
+            "Comment": "Create fulfillment updates to send to stop execution state machine",
+            "Parameters": {
+                "fulfillmentBundles.$": "$.models.actionableFulfillments",
+                "status": "COMPLETED",
+                "reason.$": "$.reasonSelectionResult.selectedFulfillmentReasonCodeKey",
+                "completionStatus": "SUCCESS",
+                "computeTypeDataForFulfillment": true,
+                "workflowDataMap": {
+                    "PHOTO_ON_DELIVERY_WORKFLOW_KEY.$": "$.photoOnDeliveryUpdate"
+                },
+                "fulfillmentDataMap.$": "$.fulfillmentDataMap"
+            },
+            "ResultPath": "$.workflowResult",
+            "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+            "Next": "IsPODUploadRequired"
+        },
+        "IsPODUploadRequired": {
+            "Type": "Choice",
+            "Comment": "Check whether POD upload is required or not depending on POD status",
+            "Choices": [
+                {
+                    "Variable": "$.photoOnDeliveryResult.podStatus",
+                    "StringEquals": "SUCCESS",
+                    "Next": "IsInstacheckResultPresent"
+                }
+            ],
+            "Default": "IsSignatureUploadRequired"
+        },
+        "CreateFulfillmentUpdatesAfterHelpMenuException": {
+            "Type": "Task",
+            "Comment": "Create fulfillment updates to send to stop execution state machine",
+            "Parameters": {
+                "fulfillmentBundles.$": "$.models.fulfillments[?(@.fulfillment.id in $.filteredData.ids)]",
+                "status": "COMPLETED",
+                "reason.$": "$.filteredData.reasons[0]",
+                "completionStatus.$": "$.filteredData.completionStatuses[0]",
+                "computeTypeDataForFulfillment": true,
+                "workflowDataMap": {
+                    "PHOTO_ON_DELIVERY_WORKFLOW_KEY.$": "$.photoOnDeliveryUpdate"
+                },
+                "fulfillmentDataMap": {}
+            },
+            "ResultPath": "$.workflowResult",
+            "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+            "Next": "SetFinishSpeedTrackerMarker"
+        },
+        "IsInstacheckResultPresent": {
+            "Type": "Choice",
+            "Comment": "Is instacheck result present",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.photoOnDeliveryResult.instacheck",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.photoOnDeliveryResult.instacheck",
+                            "IsNull": false
+                        }
+                    ],
+                    "Next": "SetInstacheckParametersForPODUpload"
+                }
+            ],
+            "Default": "SetEmptyInstacheckParametersForPODUpload"
+        },
+        "SetInstacheckParametersForPODUpload": {
+            "Type": "Pass",
+            "Comment": "Set instacheck related POD upload parameters",
+            "Parameters": {
+                "instacheckModelScore.$": "$.photoOnDeliveryResult.instacheck.modelResultData.modelConfidenceValue",
+                "instacheckModelDecision.$": "$.photoOnDeliveryResult.instacheck.modelResultData.modelDecision",
+                "instacheckModelLatency.$": "$.photoOnDeliveryResult.instacheck.modelResultData.modelInferenceDuration",
+                "driverFeedback.$": "$.photoOnDeliveryResult.instacheck.reasonCode",
+                "instacheckModelVersion.$": "$.photoOnDeliveryResult.instacheck.modelVersion",
+                "instacheckRetakeCount.$": "$.photoOnDeliveryResult.instacheckRetakeCount",
+                "instacheckModelThreshold.$": "$.photoOnDeliveryResult.modelThreshold"
+            },
+            "ResultPath": "$.instacheckResult",
+            "Next": "SetPODUploadParameters"
+        },
+        "SetEmptyInstacheckParametersForPODUpload": {
+            "Type": "Pass",
+            "Comment": "Set empty instacheck related POD upload parameters",
+            "Parameters": {},
+            "ResultPath": "$.instacheckResult",
+            "Next": "SetPODUploadParameters"
+        },
+        "SetPODUploadParameters": {
+            "Type": "Pass",
+            "Comment": "Set POD upload parameters",
+            "Parameters": {
+                "imageType": "PHOTO_ON_DELIVERY",
+                "imageContentType": "image/jpeg",
+                "photoId.$": "$.photoOnDeliveryResult.photoId",
+                "photoMetadataId.$": "$.photoOnDeliveryResult.photoMetadataId",
+                "isInstacheckEnabled": "false",
+                "instacheckResult.$": "$.instacheckResult"
+            },
+            "ResultPath": "$.photoUploadParams",
+            "Next": "InitializePODUploadInput"
+        },
+        "InitializePODUploadInput": {
+            "Type": "Pass",
+            "Comment": "Initialize PhotoUpload SM input",
+            "Parameters": {
+                "imageType.$": "$.photoUploadParams.imageType",
+                "imageContentType": "image/jpeg",
+                "photoId.$": "$.photoUploadParams.photoId",
+                "photoMetadataId.$": "$.photoUploadParams.photoMetadataId",
+                "substopAddressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].addressBundle.address.id)",
+                "transporterId.$": "$.metadata.transporterInfo.directedId",
+                "contractIds.$": "$.contractIds",
+                "scannableIds.$": "$.scannableIds",
+                "isRoarImage.$": "$.localRushRetailResult.isLocalRushRetail",
+                "isSWAOrder.$": "$.swaResult.isSWAOrder",
+                "isInstacheckEnabled.$": "$.photoUploadParams.isInstacheckEnabled",
+                "instacheckRetakeCount.$": "$.photoUploadParams.instacheckRetakeCount",
+                "instacheckResult.$": "$.photoUploadParams.instacheckResult",
+                "programType.$": "$.programTypeResult.programType",
+                "captureDeviceClass": "PHONE"
+            },
+            "ResultPath": "$.photoUploadInput",
+            "Next": "LaunchPhotoUploadStateMachine"
+        },
+        "LaunchPhotoUploadStateMachine": {
+            "Type": "Task",
+            "Comment": "Launch PhotoUploadStateMachine",
+            "Parameters": {
+                "stateMachineName": "PhotoUploadStateMachine",
+                "stateMachineInput.$": "$.photoUploadInput",
+                "launchInBackground": true
+            },
+            "ResultPath": "$.photoUploadResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "DisplayDeliveryCompleteNotification"
+        },
+        "IsSignatureUploadRequired": {
+            "Type": "Choice",
+            "Comment": "Check whether POD upload is required or not depending on POD status",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.postReasonSelectionResult.signature",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.postReasonSelectionResult.signature.action",
+                            "StringEquals": "SIGNATURE_CAPTURED"
+                        }
+                    ],
+                    "Next": "SetSignatureUploadParameters"
+                }
+            ],
+            "Default": "DisplayDeliveryCompleteNotification"
+        },
+        "SetSignatureUploadParameters": {
+            "Type": "Pass",
+            "Comment": "Set signature upload parameters",
+            "Parameters": {
+                "imageType": "CUSTOMER_SIGNATURE",
+                "imageContentType": "image/jpeg",
+                "photoId.$": "$.postReasonSelectionResult.signature.signatureKey",
+                "photoMetadataId.$": "$.postReasonSelectionResult.signature.signatureMetadataKey"
+            },
+            "ResultPath": "$.signatureUploadParams",
+            "Next": "InitializeSignatureUploadInput"
+        },
+        "InitializeSignatureUploadInput": {
+            "Type": "Pass",
+            "Comment": "Initialize PhotoUpload SM input",
+            "Parameters": {
+                "imageType.$": "$.signatureUploadParams.imageType",
+                "imageContentType": "image/jpeg",
+                "photoId.$": "$.signatureUploadParams.photoId",
+                "photoMetadataId.$": "$.signatureUploadParams.photoMetadataId",
+                "substopAddressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.models.substops[0].addressBundle.address.id)",
+                "transporterId.$": "$.metadata.transporterInfo.directedId",
+                "contractIds.$": "$.contractIds",
+                "scannableIds.$": "$.scannableIds",
+                "isRoarImage.$": "$.localRushRetailResult.isLocalRushRetail",
+                "isSWAOrder.$": "$.swaResult.isSWAOrder",
+                "programType.$": "$.programTypeResult.programType",
+                "captureDeviceClass": "PHONE"
+            },
+            "ResultPath": "$.signaturePhotoUploadInput",
+            "Next": "LaunchSignaturePhotoUploadStateMachine"
+        },
+        "LaunchSignaturePhotoUploadStateMachine": {
+            "Type": "Task",
+            "Comment": "Launch PhotoUploadStateMachine",
+            "Parameters": {
+                "stateMachineName": "PhotoUploadStateMachine",
+                "stateMachineInput.$": "$.signaturePhotoUploadInput"
+            },
+            "ResultPath": "$.signaturePhotoUploadResult",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "DisplayDeliveryCompleteNotification"
+        },
+        "DisplayDeliveryCompleteNotification": {
+            "Type": "Task",
+            "Comment": "Display delivery complete banner. Catch block is for iOS, which doesn't display banners",
+            "Parameters": {
+                "notificationType": "DELIVERY_COMPLETED"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:DisplayNotificationTask",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.garbage",
+                    "Next": "SetFinishSpeedTrackerMarker"
+                }
+            ],
+            "Next": "SetFinishSpeedTrackerMarker"
+        },
+        "SetFinishSpeedTrackerMarker": {
+            "Type": "Task",
+            "Comment": "Set marker for Standard Delivery finishing",
+            "Parameters": {
+                "markerIdentifier": "STATE_LAUNCHED"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:SetSpeedTrackerMarkPointTask",
+            "Next": "ExitStateMachine"
+        },
+        "ExitStateMachine": {
+            "Type": "Pass",
+            "Parameters": {
+                "updatedFulfillments.$": "$.workflowResult"
+            },
+            "End": true
+        }
+    }
+}

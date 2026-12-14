@@ -1,0 +1,14 @@
+{
+  "module": "rewards",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.activityhub.statemachine.rewards.RewardsStateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:Rewards:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.activityhub.statemachine.rewards.RewardsStateMachineSynchronizer"
+      }
+    }
+  ]
+}

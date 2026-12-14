@@ -1,0 +1,38 @@
+{
+  "module": "androidPokedexLibrary",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.androidPokedexLibrary.statemachine.AndroidPokedexLibraryStateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:AndroidPokedexLibrary:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.androidPokedexLibrary.statemachine.AndroidPokedexLibraryStateMachineSynchronizer"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.androidPokedexLibrary.fetchAndShow",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:LearningPortal:FetchAndShow",
+        "builder" : "com.amazon.rabbit.androidPokedexLibrary.statemachine.fetchandshow.FetchAndShowTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.androidPokedexLibrary.prepareDeepLink",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:LearningPortal:PrepareDeepLink",
+        "builder" : "com.amazon.rabbit.androidPokedexLibrary.statemachine.preparedeeplink.PrepareDeepLinkTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.androidPokedexLibrary.error",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:LearningPortal:ErrorHandler",
+        "builder" : "com.amazon.rabbit.androidPokedexLibrary.error.ErrorTaskHandlerBuilder"
+      }
+    }
+  ]
+}

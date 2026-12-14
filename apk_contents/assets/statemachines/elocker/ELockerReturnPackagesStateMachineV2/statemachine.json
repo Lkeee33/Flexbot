@@ -1,0 +1,114 @@
+{
+  "StartAt": "ListStringResourceNames",
+  "Comment": "This state machine is specific to elocker and deviates from the normal return items workflow.",
+  "States": {
+    "ListStringResourceNames": {
+      "Type": "Pass",
+      "Parameters": {
+        "stringResNames": [
+          "returnTitle",
+          "selectReasonSubtitle",
+          "returnItemsMissingTitle",
+          "returnItemsDamagedTitle",
+          "returnItemsMissingSubtitle",
+          "returnItemsDamagedSubtitle",
+          "continueButton"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.stringResNames"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "SelectReturnReason"
+    },
+    "SelectReturnReason": {
+      "Type": "Task",
+      "Comment": "Every reason code that can be a return option should be listed in reasonToDisplayStringMap. This is not a representation of which options will be listed in the BRIC. Be sure that you have added the string resource name for LocalizeStrings to translate.",
+      "Parameters": {
+        "title.$": "$.strings.returnTitle",
+        "subtitle.$": "$.strings.selectReasonSubtitle",
+        "fulfillments.$": "$.fulfillments[*].fulfillment",
+        "reasonToDisplayStringMap": {
+          "MISSING.$": "$.strings.returnItemsMissingTitle",
+          "DAMAGED.$": "$.strings.returnItemsDamagedTitle"
+        }
+      },
+      "ResultPath": "$.selectReturnReason",
+      "Resource": "rabbit:accesspoints:SelectELockerReturnReasonTask",
+      "Next": "SelectPackages",
+      "Catch": [
+        {
+          "ErrorEquals": [ "ELockerStatusFailureException" ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PropagateLockerDisconnect"
+        }
+      ]
+    },
+    "SelectPackages": {
+      "Type": "Task",
+      "Comment": "Every reason code that could have been selected in SelectReturnReason should be listed in subtitles. Be sure that you have added the string resource name for LocalizeStrings to translate.",
+      "Parameters": {
+        "header": {
+          "title.$": "$.strings.returnTitle",
+          "reason.$": "$.selectReturnReason.option",
+          "subtitles": {
+            "MISSING.$": "$.strings.returnItemsMissingSubtitle",
+            "DAMAGED.$": "$.strings.returnItemsDamagedSubtitle"
+          }
+        },
+        "selectedSomeStyle": {
+          "primaryButtonTitle.$": "$.strings.continueButton",
+          "primaryButtonType": "CLICK"
+        },
+        "selectedAllStyle": {
+          "primaryButtonTitle.$": "$.strings.continueButton",
+          "primaryButtonType": "CLICK"
+        },
+        "packages.$": "$.fulfillments"
+      },
+      "ResultPath": "$.selectPackages",
+      "Resource": "rabbit:accesspoints:ReturnELockerPackagesTask",
+      "Next": "ForwardResult",
+      "Catch": [
+        {
+          "ErrorEquals": [ "ELockerStatusFailureException" ],
+          "ResultPath": "$.monitorELockerStatus",
+          "Next": "PropagateLockerDisconnect"
+        }
+      ]
+    },
+    "PropagateLockerDisconnect": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "EXIT_STATE_MACHINE"
+      },
+      "ResultPath": "$.result",
+      "Next": "PropagateResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Comment": "OutputPath and ResultPath both need to be defined here or else the total output will be empty",
+      "Parameters": {
+        "restartType": "PACKAGE_UPDATE",
+        "activityType": "DELIVERY",
+        "packageIdsToUpdate.$": "$.selectPackages[*].packageBundle.package.id",
+        "scannableIdsToUpdate.$": "$.selectPackages[*].packageBundle.package.scannableId",
+        "reason.$": "$.selectReturnReason.option",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.result",
+      "Next": "PropagateResult"
+    },
+    "PropagateResult": {
+      "Type": "Pass",
+      "OutputPath": "$.result",
+      "End": true
+    }
+  }
+}

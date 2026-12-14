@@ -1,0 +1,94 @@
+{
+  "module": "com.amazon.rabbit.platform.authentication.ui",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.platform.authentication.ui.statemachine.RabbitAuthenticationUIStateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:authentication.ui:RabbitAuthenticationUIStateMachineSynchronizer",
+        "source": "com.amazon.rabbit.platform.authentication.ui.statemachine.RabbitAuthenticationUIStateMachineSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.authentication.ui.taskhandlers.ShowContent",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:platform:authentication:ShowContentTask",
+        "builder": "com.amazon.rabbit.platform.authentication.ui.taskhandlers.showcontent.ShowContentTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.authentication.ui.brics.evaluateinitailauthworkflow.taskhandler.EvaluateInitialAuthWorkflowTaskHandlerBuilder",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:platform:authentication:EvaluateInitialAuthWorkflowTask",
+        "builder": "com.amazon.rabbit.platform.authentication.ui.brics.evaluateinitailauthworkflow.taskhandler.EvaluateInitialAuthWorkflowTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.authentication.ui.brics.newpassword.NewPassword",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:platform:authentication:NewPassword",
+        "builder": "com.amazon.rabbit.platform.authentication.ui.brics.newpassword.taskhandler.NewPasswordTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.authentication.ui.brics.securityquestions.SecurityQuestions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:platform:authentication:SecurityQuestions",
+        "builder": "com.amazon.rabbit.platform.authentication.ui.brics.securityquestions.taskhandler.SecurityQuestionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.authentication.ui.brics.accountmigrationnotice.AccountMigrationNotice",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:platform:authentication:AccountMigrationNotice",
+        "builder": "com.amazon.rabbit.platform.authentication.ui.brics.accountmigrationnotice.taskhandler.AccountMigrationNoticeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.authentication.ui.brics.mfaverificationoptions.MFAVerificationOptions",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:platform:authentication:MFAVerificationOptions",
+        "builder": "com.amazon.rabbit.platform.authentication.ui.brics.mfaverificationoptions.taskhandler.MFAVerificationOptionsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.authentication.ui.brics.splashscreen.SplashScreen",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:platform:authentication:SplashScreen",
+        "builder": "com.amazon.rabbit.platform.authentication.ui.brics.splashscreen.taskhandler.SplashScreenTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.authentication.ui.brics.challengeverification.ChallengeVerification",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:platform:authentication:MFAVerification",
+        "builder": "com.amazon.rabbit.platform.authentication.ui.brics.challengeverification.taskhandler.ChallengeVerificationTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.authentication.ui.brics.signinusername.SignInUsername",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:platform:authentication:SignInUsername",
+        "builder": "com.amazon.rabbit.platform.authentication.ui.brics.signinemail.taskhandler.SignInUsernameTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.authentication.ui.brics.signinpassword.SignInPassword",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:platform:authentication:SignInPassword",
+        "builder": "com.amazon.rabbit.platform.authentication.ui.brics.signinpassword.taskhandler.SignInPasswordTaskHandlerBuilder"
+      }
+    }
+  ]
+}

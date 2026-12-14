@@ -1,0 +1,171 @@
+{
+    "StartAt": "InitializeStrings",
+    "States": {
+        "InitializeStrings": {
+            "Type": "Pass",
+            "Comment": "Listing string resource keys to be localized",
+            "Parameters": {
+                "contentToBeLocalized": [
+                    "accessCodeTitle",
+                    "accessCodeSubtitle",
+                    "accessCodeHint",
+                    "save"
+                ]
+            },
+            "ResultPath": "$.strings",
+            "Next": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+            "Type": "Task",
+            "Comment": "Get translated strings from the resource keys",
+            "Parameters": {
+                "stringResNames.$": "$.strings.contentToBeLocalized"
+            },
+            "ResultPath": "$.strings",
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "Next": "CheckCollectionType"
+        },
+        "CheckCollectionType": {
+            "Type": "Choice",
+            "Comment": "Choose which info collection screen to launch, we need to separate them to different states due to a platform disparity where iOS cannot relaunch screens under the same state name",
+            "Choices": [
+                {
+                    "Variable": "$.collectionType",
+                    "StringEquals": "NAME",
+                    "Next": "CaptureRecipientName"
+                },
+                {
+                    "Variable": "$.collectionType",
+                    "StringEquals": "DOOR_NUMBER",
+                    "Next": "CaptureRecipientDoorNumber"
+                }
+            ],
+            "Default": "BuildAndForwardResult"
+        },
+        "CaptureRecipientName": {
+            "Type": "Task",
+            "Comment": "Present Capture Recipient Name View",
+            "Parameters": {
+                "subtitle.$": "$.subtitle",
+                "nameForSubtitle.$": "$.nameForSubtitle",
+                "nameForAddress.$": "$.nameForAddress",
+                "address.$": "Rabbit.Task('rabbit:common:JoinToStringWithSeparatorTask', States.Array('\n', $.address.line1, $.address.line2, $.address.line3))",
+                "landmark.$": "$.address.landmark",
+                "minimumAllowedEntryLength.$": "$.minimumAllowedEntryLength",
+                "entryPlaceholder.$": "$.entryPlaceholder",
+                "featureFlags.$": "$.featureFlags",
+                "autoSelectedReasonCode.$": "$.autoSelectedReasonCode",
+                "autoSelectedReasonLocalizedString.$": "$.autoSelectedReasonLocalizedString",
+                "contractIds.$": "$.contractIds",
+                "scannableIds.$": "$.scannableIds",
+                "unitPlaceId.$": "$.address.placeId",
+                "stopBundle.$": "$.stopBundle",
+                "screenIdentifier": "RECIPIENT"
+            },
+            "ResultPath": "$.captureResult",
+            "Resource": "rabbit:standarddelivery:EnterRecipientInfoTask",
+            "Next": "CheckCaptureResult"
+        },
+        "CaptureRecipientDoorNumber": {
+            "Type": "Task",
+            "Comment": "Present Capture Recipient Door Number View",
+            "Parameters": {
+                "subtitle.$": "$.subtitle",
+                "nameForSubtitle.$": "$.nameForSubtitle",
+                "nameForAddress.$": "$.nameForAddress",
+                "address.$": "Rabbit.Task('rabbit:common:JoinToStringWithSeparatorTask', States.Array('\n', $.address.line1, $.address.line2, $.address.line3))",
+                "landmark.$": "$.address.landmark",
+                "minimumAllowedEntryLength.$": "$.minimumAllowedEntryLength",
+                "entryPlaceholder.$": "$.entryPlaceholder",
+                "featureFlags.$": "$.featureFlags",
+                "autoSelectedReasonCode.$": "$.autoSelectedReasonCode",
+                "autoSelectedReasonLocalizedString.$": "$.autoSelectedReasonLocalizedString",
+                "contractIds.$": "$.contractIds",
+                "scannableIds.$": "$.scannableIds",
+                "unitPlaceId.$": "$.address.placeId",
+                "stopBundle.$": "$.stopBundle",
+                "screenIdentifier": "DOOR_NUMBER"
+            },
+            "ResultPath": "$.captureResult",
+            "Resource": "rabbit:standarddelivery:EnterRecipientInfoTask",
+            "Next": "CheckCaptureResult"
+        },
+        "CheckCaptureResult": {
+            "Type": "Choice",
+            "Comment": "Choose whether to launch access code SM or to move forward",
+            "Choices": [
+                {
+                    "Variable": "$.captureResult.action",
+                    "StringEquals": "SUCCESS",
+                    "Next": "BuildAndForwardResult"
+                },
+                {
+                    "Variable": "$.captureResult.action",
+                    "StringEquals": "ADD_ACCESS_CODE",
+                    "Next": "AddAccessCode"
+                },
+                {
+                    "Variable": "$.captureResult.action",
+                    "StringEquals": "NAVIGATE_TO_REASON_SELECTION",
+                    "Next": "ExitToNavigateToReasonSelection"
+                }
+            ],
+            "Default": "ForwardFailure"
+        },
+        "AddAccessCode": {
+            "Type": "Task",
+            "Parameters": {
+                "resources": {
+                    "title.$": "$.strings.accessCodeTitle",
+                    "headerTitle.$": "$.strings.accessCodeSubtitle",
+                    "headerTitleAlignment": "CENTER",
+                    "textEntryHint.$": "$.strings.accessCodeHint",
+                    "minCharEntry": 3,
+                    "primaryButtonText.$": "$.strings.save"
+                },
+                "addressId.$": "$.addressId",
+                "addressIdType": "AAS_ADDRESS_ID"
+            },
+            "Resource": "rabbit:onroad:AddAccessCodeTask",
+            "ResultPath": "$.addAccessCodes",
+            "Next": "PersistAccessCode"
+        },
+        "PersistAccessCode": {
+            "Type": "Task",
+            "Comment": "Save access code",
+            "Parameters": {
+                "addressId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.addressId)",
+                "stopId.$": "Rabbit.Task('rabbit:onroad:GetNonLocalIdTask', $.stopId)",
+                "accessCode.$": "$.addAccessCodes.accessCode"
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:StoreStopTask",
+            "Next": "CaptureRecipientName"
+        },
+        "BuildAndForwardResult": {
+            "Type": "Pass",
+            "Comment": "Set entry info from view and share in result",
+            "Parameters": {
+                "value.$": "$.captureResult.value"
+            },
+            "ResultPath": "$.result",
+            "OutputPath": "$.result",
+            "End": true
+        },
+        "ExitToNavigateToReasonSelection": {
+            "Type": "Pass",
+            "Comment": "Set result for navigating to reason selection screen",
+            "Result": {
+                "nextAction" : "REASONSELECTION"
+            },
+            "ResultPath": "$.result",
+            "OutputPath": "$.result",
+            "End": true
+        },
+        "ForwardFailure": {
+            "Type": "Fail",
+            "Error": "UnknownCaptureTaskResult",
+            "Cause": "Unknown capture task result"
+        }
+    }
+}

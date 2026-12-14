@@ -1,0 +1,10 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "CaptureSignature",
+            "Style": "Modal",
+            "Priority": "0.0"
+        }
+    ]
+}

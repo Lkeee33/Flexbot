@@ -1,0 +1,278 @@
+{
+    "faqs": [
+        {
+            "title": "Amazon Flex Program",
+            "identifier": "amazon_flex_program",
+            "faqEntries": [
+                {
+                    "question": "What will I deliver?",
+                    "answer": "You'll deliver Amazon packages of different sizes and weights. Millions of items are available through Amazon.com.au, including electronics, household essentials, a wide variety of food items, and much more."
+                },
+                {
+                    "question": "Can I choose specific neighbourhoods where I can deliver?",
+                    "answer": "Amazon Flex delivery partners aren't able to select a specific neighbourhood or location to deliver to at this time."
+                },
+                {
+                    "question": "Where will I deliver?",
+                    "answer": "You'll deliver to customer homes and businesses in the general area of the location you selected in the Amazon Flex app when you first signed up."
+                },
+                {
+                    "question": "Will I interact with Amazon customers?",
+                    "answer": "Yes, sometimes you will deliver orders directly to Amazon customers."
+                },
+                {
+                    "question": "How often can I make deliveries?",
+                    "answer": "Through the app, you'll receive offers for delivery blocks, which range in duration. You can make deliveries when it's convenient for you, depending on the availability of blocks. You can choose any available delivery block."
+                },
+                {
+                    "question": "Who can deliver for Amazon Flex?",
+                    "answer": "We are looking for independent delivery partners who are at least 20 years of age, hold an Australian unrestricted driver’s licence in their state or territory, and have an Australian Business Number (ABN). Current Amazon employees and associates are not eligible to be delivery partners."
+                },
+                {
+                    "question": "How old do I need to be to deliver for Amazon Flex?",
+                    "answer": "You must be at least 20 years old."
+                },
+                {
+                    "question": "Are there any physical requirements to deliver with Amazon Flex?",
+                    "answer": "Amazon Flex delivery partners are expected to deliver any product Amazon ships. Packages come in different shapes, sizes, and weights."
+                },
+                {
+                    "question": "What kind of mobile device do I need to make deliveries?",
+                    "answer": "To learn more about devices that are compatible with the Amazon Flex app, please visit the <a href=\"https://flex.amazon.com.au/faq\">Amazon Flex FAQ page </a> > What kind of smartphone do I need?"
+                },
+                {
+                    "question": "Can a passenger be in my vehicle with me when I'm delivering?",
+                    "answer": "As some pickups and deliveries may take you away from your vehicle for long periods of time, bringing passengers or pets, except for service animals, when delivering with Amazon Flex may not be a good idea. Note that Amazon's insurance will not cover any passengers in your vehicle in case of an accident. If you still decide to bring passengers, Amazon expects that you will comply with the following:<br/><br/>1. When picking up from Amazon stations your passengers will have to remain in the vehicle at all times. This is because you will have to drive through our facilities to pick up packages. If passengers need to leave the vehicle they will need to be escorted by a station associate.<br/><br/>2. Your vehicle must have enough space to safely accommodate any passenger or pet and all packages assigned to your route.<br/><br/>3. Passengers and pets, except for service animals, must not have any interaction with customers. They cannot accompany you when you deliver packages to customers.<br/><br/>4. Passengers must not drive the vehicle while you're delivering for Amazon Flex.<br/><br/>Non-compliance with this policy may affect your eligibility to participate in the Amazon Flex program."
+                }
+            ]
+        },
+        {
+            "title": "Amazon Flex App",
+            "identifier": "amazon_flex_app",
+            "faqEntries": [
+                {
+                    "question": "How do I get the latest app updates?",
+                    "answer": "Most updates will automatically install when you sign out and sign back in to the app. You can check if updates are available on the Settings screen. Tap <b>Menu</b> > <b>Settings</b> > <b>Check For Updates</b>."
+                },
+                {
+                    "question": "How can I change my account information?",
+                    "answer": "In the Amazon Flex app, tap <b>Menu</b> > <b>Settings</b> > <b>Personal Information</b> to update your name, address, phone number, and driver's licence number. To update your bank account information, tap <b>Menu</b> > <b>Settings</b> > <b>Personal Information</b> > <b>Bank Account</b> to verify or change your account name, BSB number or account number."
+                },
+                {
+                    "question": "How can I change my email address?",
+                    "answer": "You can update your email address on Amazon.com.au. Sign in to Amazon.com.au using the email address that is currently associated with your Amazon Flex account. Click or tap <b>Settings</b> > <b>Login & Security</b>. Next to <b>Email</b>, click or tap <b>Edit</b>, enter your new email address and password, and click or tap <b>Save changes</b>."
+                },
+                {
+                    "question": "How do I update my driver's licence information?",
+                    "answer": "To manage your driver's licence information in the app, go to <b>Settings</b> > <b>Personal Information</b> > <b>Driver's Licence</b> > <b>Edit</b> and follow the prompts to submit a new image of your driver's licence.<br/><br/>Please re-enter your information in the Amazon Flex app and ensure all the following information is accurate:<br/><br/>• Date of birth<br/>• Driver's licence #<br/>• Driver's licence expiration date<br/>• Driver's licence state<br/><br/>If you have recently changed your legal name, please fax legal documentation of your previous name, new legal name, and your email ID (used for Amazon Flex registration) to +1-206-806-7497 prior to uploading as we won't be able to verify otherwise."
+                },
+                {
+                    "question": "Where are the images of my driver's licence stored? Is my information safe?",
+                    "answer": "All information entered on our secure server is safe. Our secure server software (SSL) is the industry standard and among the best software available today for secure transactions. It encrypts your driver's licence number so that it cannot be read as the information travels over the Internet. If you have further questions, contact Driver Support."
+                },
+                {
+                    "question": "What do I do if I submit a bad photo of my driver's licence?",
+                    "answer": "You can check and retake the pictures of your driver's licence before submitting the images. However, once you submit the images, you cannot change them. You will be notified via email if you need to resubmit the images of your driver's licence."
+                },
+                {
+                    "question": "Why do you need my picture?",
+                    "answer": "We use your photo for identification. This can include making sure it's you who is doing the delivery and using your picture to identify you to customers and station staff. The photo is also used on your in-app ID card."
+                },
+                {
+                    "question": "How long do you keep my picture on file?",
+                    "answer": "Amazon Flex may collect, store, and use your submitted pictures, driver's licence or government-issued ID (pictures and derived biometric data together are your \"Identity Data\") on file while you are a delivery partner for Amazon Flex and for as long as permitted by applicable law or until you request we delete it by contacting Driver Support. Please be aware that deleting your Identity Data may block your access to the Amazon Flex app until you replace it and it is checked for validity."
+                },
+                {
+                    "question": "How do I change my Amazon Flex photo?",
+                    "answer": "Click on the three lines on the upper left corner of the Amazon Flex App > Select “Help” > Select “Contact Us” > Select “Something else”> “Other questions” to request the removal of your existing photo.<br/><br/> Driver Support will contact you when your photo has been removed. The next time you sign in, you'll be asked to upload a new photo."
+                },
+                {
+                    "question": "Is my photo required for delivering for Amazon?",
+                    "answer": "Yes. We require all of our delivery partners to upload a profile photo before going on a route. Providing a photo will help identify you as an Amazon Flex delivery partner to customers and other third parties. We will audit the photo you uploaded within a few days; if your photo is rejected because it does not meet the guidelines, you will be asked to take a new photo."
+                },
+                {
+                    "question": "How do I take a good photo?",
+                    "answer": "Here are some suggestions for taking a good selfie:<br/>▪ Make sure that your entire face is visible, centred, and facing the camera.<br/>▪ Remove sunglasses, hats, or other items such as that may hide part of your face. Prescription glasses are okay, as long as there is no reflection.<br/>▪ You must be the only person in the photo.<br/>▪ Photos must be well-lit and clear. Use a neutral background and avoid light sources behind you.<br/>▪ Your photo should be taken with your phone in real time. A photo of a photo will not be accepted."
+                },
+                {
+                    "question": "What should I do if I am experiencing technical issues in the app?",
+                    "answer": "We make performance improvements with every version of the app. To make sure you are using the latest version of the app, tap <b>Menu</b> > <b>Settings</b> > <b>Check For Updates</b>. If given the option, tap <b>Upgrade Now</b>. If the app tells you that your version is up to date, sign out and then sign back in to the app.<br/><br/>If you still encounter problems with the app, tap <b>Menu</b> > <b>Feedback</b> > <b>Device and connectivity</b> and tell our tech teams more about the issue. Please include the following information:<br/><br/>▪ Description of the issue<br/>▪ Date and time when the issue occurred<br/>▪ Error message or support code, if applicable<br/>▪ Wireless carrier"
+                },
+                {
+                    "question": "What are some helpful app tips?",
+                    "answer": "1. When you arrive at the starting location indicated in the app, tap <b>I've Arrived</b> in order to pick up deliveries. You must show your valid driver's licence and scan a QR code in order to pick up a route and get paid for your block.<br/><br/>2. If you arrive more than 5 minutes late to a block you won't be able to make deliveries. If you're not able to arrive on time, please forfeit the block in the app or substitute your block to another delivery partner at least 45 minutes ahead of time. For more information on forfeiting and substituting blocks, see the Reliability section under <b>Delivery Requirements and Expectations</b> > <b>What is expected of me as a delivery partner?</b><br/><br/>3. The Amazon Flex app can use a lot of phone battery. A fully charged phone battery and a phone charger will ensure you're able to complete your delivery blocks.<br/><br/>4. To scan codes, move your device slowly closer or farther from the code until your device is able to focus and capture the code. You'll know the scan was successful if you see a green checkmark. You can also tap the camera icon to turn on your device's flashlight when you scan packages if you need more light.<br/><br/>5. Customer notes are available in the app on the <b>Start Travel</b> screen and throughout your deliveries often contain helpful customer advice about where to park, how to access a building, or where to leave the package.<br/><br/>6. If you need to call a customer while making deliveries, we connect you with the customers through a two-way masked calling service so the customer will never have your personal mobile phone number. Sometimes customers will call to check on their deliveries. We will connect them with you through the same two-way masked calling service. Whenever safe to do so, please answer the customer calls. You must always comply with laws on the use of mobile phones while driving. Any calls while driving must be taken hands-free.<br/><br/>7. If you have any questions when delivering, you can always contact the customer or call Support by tapping Help in the app."
+                }
+            ]
+        },
+        {
+            "title": "Scheduling and Your Calendar",
+            "identifier": "scheduling_and_calendar",
+            "faqEntries": [
+                {
+                    "question": "Can I make deliveries without signing up for delivery blocks in advance?",
+                    "answer": "Throughout the day, tap <b>Check For Available Blocks</b> on the Amazon Flex home screen to accept offers available to everyone."
+                },
+                {
+                    "question": "What does it mean when my calendar shows orange dots?",
+                    "answer": "Orange dots indicate that you have accepted an offer for a delivery block on that day. If you can't make a delivery block or are going to be late, you should forfeit it at least 45 minutes ahead of the block start time."
+                },
+                {
+                    "question": "What if I can no longer make a delivery block I previously accepted?",
+                    "answer": "If you anticipate that you'll be late or unavailable for a delivery block, go to <b>Calendar</b> in the app, tap the day of a scheduled block, and tap <b>Forfeit block</b> at least 45 minutes before the block start time. Alternatively, if you want to substitute your block to another delivery partner, first ensure the other delivery partner is available to take it and then email the block time, date, station and the email address of the alternative delivery partner to: <a href=\"mailto:amazonflex-substitution@amazon.com.au\">amazonflex-substitution@amazon.com.au</a>. If confirmed, you will receive a confirmation email. If the substitution is not completed at least 45 minutes before the block start time, incorrect information is provided, or the delivery partner does not wish to accept the block then you will receive an email informing you that the substitution has been unsuccessful. If the substitution is unsuccessful you will then need to forfeit the block or substitute it to another delivery partner. For more information on forfeiting blocks, see the Reliability section under <b>Delivery Requirements and Expectations</b> > <b>What is expected of me as a delivery partner?</b>"
+                },
+                {
+                    "question": "What if Amazon cancels a Delivery Block?",
+                    "answer": "While we try not to, there may be times when we need to cancel a delivery block you have accepted. If we don't provide notice of cancellation to you at least 48 hours in advance of your scheduled block, you will still be paid for the cancelled block."
+                }
+            ]
+        },
+        {
+            "title": "Delivery Requirements and Expectations",
+            "identifier": "delivery_requirements_expectations",
+            "faqEntries": [
+                {
+                    "question": "What is expected of me as a delivery partner?",
+                    "answer": "We strive to make Amazon Flex a rewarding and flexible way to earn money. As an independent contractor, you can work to suit you. All we expect is that delivery partners work the delivery blocks that they accept, deliver packages to customers' satisfaction, and act respectfully and professionally toward customers—and anyone else they might communicate with—while delivering for Amazon Flex. By following instructions in the app and applying common sense and good business judgment, you should have little trouble meeting these standards. Delivery partners who repeatedly fall short of these standards harm customer trust, and that may impact their ability to participate in the Amazon Flex program.<br/><br/>As a delivery partner, you'll receive an email notification whenever you do not meet these standards. Feel free to write back to us at <a href=\"mailto:amazonflex-support@amazon.com.au\">amazonflex-support@amazon.com.au</a> if you feel you were sent the notice in error. We know everyone has bad luck and bad days—remember to contact Support when you run into difficulty. In general, a single failure to meet expectations won't lead to ineligibility to deliver for Amazon Flex, but repeated instances will impact a delivery partner's ability to participate in the program.<br/><br/>Of course, even one incident of highly unprofessional, illegal, or unsafe behaviour may make you ineligible to participate in the Amazon Flex program.<br/><br/><b>Reliability</b><br/><br/><b>Route acceptance:</b> Once you tap <b>I've Arrived</b> at the pick-up location, you are expected to accept the route that was randomly assigned to you. If you feel the assigned packages do not safely fit in your vehicle, contact an associate at the station. Failure to accept your assigned route may impact your future participation in the Amazon Flex program.<br/><br/><b>Missing or forfeiting blocks:</b> Whenever you accept a block, we rely on you to show up on time and ready to provide delivery services. If you need to forfeit a block, please do so at least 45 minutes before the start of the block. If you accept a block that starts within 45 minutes and need to forfeit it, please do so within 5 minutes of accepting it. Forfeiting late may affect your rating. It can also cause customer orders to arrive late because it makes it difficult to find another delivery partner to deliver the block. If you repeatedly fail to arrive on time or fail to forfeit blocks in a timely manner, your eligibility to participate in the Amazon Flex program may be affected. Alternatively, if you want to substitute your block to another delivery partner, first ensure the other delivery partner is available to take it and then email the block time, date, station and the email address of the alternative delivery partner to: <a href=\"mailto:amazonflexsubstitution@amazon.au\">amazonflexsubstitution@amazon.au</a>. If confirmed, you will receive a confirmation email. If the substitution is not completed at least 45 minutes before the block start time, incorrect information is provided, or the delivery partner does not wish to accept the block then you will receive an email informing you that the substitution has been unsuccessful. If the substitution is unsuccessful you will then need to forfeit the block or substitute it to another delivery partner.<br/><br/><b>Packages marked as delivered that the customer does not receive:</b> If you mark a package as delivered, we expect the customer to be able to find it. If customers repeatedly report they never received packages you marked as delivered, this will affect your eligibility to deliver for Amazon Flex. There are many reasons a customer may not have received a package—it may have been placed in a location that was not safe or it was placed somewhere where the customer could not find it.<br/><br/><b>Packages you do not attempt to deliver or do not return to Amazon:</b> We expect you to complete all of your deliveries. If you encounter difficulties delivering a package or feel unsafe, contact Support. When delivery isn't possible or safe, we expect you to return packages to the original pickup location as soon as you're finished delivering, but no later than 10:00 pm. If you repeatedly fail to attempt all of your deliveries and/or don't return the packages, your eligibility to participate in the Amazon Flex program may be affected. For more information on returning undelivered packages, see <b>Making Deliveries</b> > <b>What do I do if am having trouble making a delivery?</b> and <b>What is the delivery cut-off time for Amazon.com.au?</b><br/><br/><b>Customer Service</b><br/><br/><b>Rude or inappropriate behaviour:</b> When delivering for Amazon Flex, we expect you to be courteous, respectful, and professional when interacting with station operators or other vendors, other delivery partners, and especially our customers. On the rare occasion you encounter disrespectful behaviour from anyone while participating in the Amazon Flex program, immediately attempt to safely remove yourself from the situation and contact Support.<br/><br/><b>Failure to follow delivery requirements:</b> We expect you to follow the delivery requirements shared with you in the app. For example, we expect you to follow specific customer instructions that appear in the app (for example, leave on the back verandah) and collect a signature when instructed to do so in the app. If you're not sure about instructions you're given, contact Support.<br/><br/><b>Failure to comply with health, safety & other applicable laws:</b> We expect you to comply with traffic, health, safety, and other applicable laws. We take compliance with laws seriously and do not tolerate violations, including reckless driving, leaving the scene of an accident and theft. A single violation will make you ineligible to participate in the Amazon Flex program.<br/><br/>Amazon takes customer service, safety, and the law very seriously. Remember: if you get into a tough situation, contact Support.<br/><br/>If you are no longer eligible to participate in the Amazon Flex program—either because of repeated instances or one significant incident—you'll be notified by email. If you feel any decisions were made in error, please write back to us with details about your experience at <a href=\"mailto:amazonflex-support@amazon.com.au\">amazonflex-support@amazon.com.au</a> and we'll review your situation."
+                },
+                {
+                    "question": "How do I know if I'm meeting customer expectations?",
+                    "answer": "If something happens on the road that is out of your control and impacts your ability to deliver on time, contact Support to tell us what happened.<br/><br/>For Amazon.com.au deliveries, we'll let you know how many packages you successfully delivered, and whether any of the packages you marked as delivered were never received by customers. Our most successful delivery partners prevent this from happening by placing packages in a safe location, somewhere that the customer is likely to find it. Feel free to contact the customer, or contact Support, if you are unable to find a safe location.<br/><br/>Delivery partners are expected to provide delivery services for the delivery blocks they accept. If you anticipate that you will be late or unavailable for a delivery block you accepted, use the app to forfeit the block ahead of time—up to 45 minutes before the block starts—so your Reliability rating is not negatively affected."
+                }
+            ]
+        },
+        {
+            "title": "Making Deliveries",
+            "identifier": "making_deliveries",
+            "faqEntries": [
+                {
+                    "question": "What if I have a question about my current delivery?",
+                    "answer": "If you are currently making deliveries and need assistance, call the customer twice, then call Support using the Help menu in the upper righthand corner of the app."
+                },
+                {
+                    "question": "How do I know where to go for my block?",
+                    "answer": "The app provides the starting address at least one hour before your block start time, and it provides suggested turn-by-turn navigation to get to the start location. It is up to you to decide what route you take to get to the delivery station. You're expected to arrive on time to your scheduled block to pick up packages. Swipe up on the pick-up location address while you are in navigation mode for details about access and parking."
+                },
+                {
+                    "question": "What do I do at an Amazon delivery station?",
+                    "answer": "When you arrive at an Amazon delivery station, tap <b>I've Arrived</b> in the app, and look for the posted signs and cones pointing to the designated pick-up location. You'll be met by an associate who will check your ID and provide an Arrival code for you to scan with the app.<br>It is a safety requirement for you to wear a <b>high visibility safety vest, and fully closed shoes</b>, when at the delivery station, and while making deliveries. Delivery partners that arrive not wearing fully closed shoes (both closed toe and heel), will be turned away and not able to complete their block. You'll be directed where to park to find the packages for your assigned route. You'll be directed where to park to find the packages for your assigned route. After you're done scanning and loading all the packages, tap <b>Swipe to Finish</b>, and the app will suggest turn-by-turn navigation to each delivery stop, although as an independent contractor you are free to decide what navigation route works best for you and there is no requirement to follow the suggested navigation. "
+                },
+                {
+                    "question": "Do I have to load my vehicle in a certain way?",
+                    "answer": "As an independent contractor, you are free to decide how to best load the packages in your vehicle, including making sure they are loaded securely and so your mirrors and windows are visible to you when you're driving and ensuring that they do not compromise your driving safety. When deciding how to load your vehicle, note that Amazon.com.au package labels have delivery zone or package indicators that indicate where in your suggested route they will appear."
+                },
+                {
+                    "question": "How do I take a photo at an unattended delivery?",
+                    "answer": "When you leave a package when the customer isn't home, the app may ask you to take a photo of where you left the package to share with the customer. Customers often find this photo useful, so make sure that your photo reflects the location of the package, but excludes people or any other sensitive info such as license plates or house numbers.  In the app, tap the location where you left the package. Depending on the location, your device's camera will open.<br/><br/>Take a picture clearly showing the package location.<br/>To try again, tap <b>Retake</b>.<br/>To use the photo, tap <b>Use Photo</b>, and then <b>Swipe to Finish</b>."
+                },
+                {
+                    "question": "What do I do if am having trouble making a delivery?",
+                    "answer": "The app provides useful information such as customer instructions and building access codes, and you can use the <b>Help</b> menu in the upper righthand corner of the app to call the customer or Support. Since not all customers have caller ID, it can be helpful to try calling the customer a second time if they don't answer after your first call. If you're unable to reach the customer and Support doesn't have other suggestions, mark the package as <b>Unable to deliver</b> in the app and either return the package to the station or try to deliver again at the end of your route."
+                },
+                {
+                    "question": "What do I do if my safety is in danger during a block?",
+                    "answer": "If you witness or experience an incident that puts your safety or the safety of another person at risk, please make sure you're in a safe place, then call 000 if police or emergency medical services are needed, and finally call Support."
+                },
+                {
+                    "question": "What is the delivery cut-off time for Amazon.com.au?",
+                    "answer": "We expect you to complete all deliveries assigned to your route. Your safety is our priority. We have allowed enough time for you to deliver the packages within the scheduled block time without rushing.<br/><br/>For Sub Same-Day delivery blocks in Sydney, failure to attempt deliveries by the end of your block time may impact your standing and eligibility to deliver with Amazon Flex.<br/><br/>For non-Sub-Same-Day delivery blocks, failure to attempt deliveries by 10:00 pm may impact your standing and eligibility to deliver with Amazon Flex.<br/><br/>If something unexpected happens and you aren’t able to complete all deliveries within the delivery window, contact Driver Support.<br/><br/>If your block ends close to 10:00 pm. and you’re running late, please stop delivering at 10:00 pm and immediately return any undelivered packages to the pick-up location. If in the instance you are unable to return to the pick-up location before its closure, please return any undelivered packages by 10:00 am the next day. For Mayfield West (XNC1), please return any undelivered packages by 11:00 am the next day. You can find information on the delivery station opening and closing times in the Amazon Flex app, go to Main Menu > Learning Portal > Making Deliveries."
+                },
+                {
+                    "question": "What qualifies as an undelivered package?",
+                    "answer": "Undelivered packages are packages you tried to deliver, but were unable to. Please return any undelivered packages to their original pick-up location as soon as you’re finished delivering. (See \"What do I do with packages I can’t deliver?\" for more information.)"
+                },
+                {
+                    "question": "What do I do with packages I can't deliver?",
+                    "answer": "If you have any undelivered packages at the end of your block, please return them to the returns area of the original pick-up location as soon as you have finished delivering all other packages on your route. If you know the delivery station will be closed by the time you finish delivering, please return undelivered packages by 10:00am the next day."
+                }
+            ]
+        },
+        {
+            "title": "Insurance",
+            "identifier": "insurance",
+            "faqEntries": [
+                {
+                    "question": "What insurance do I need to have?",
+                    "answer": "You’ll need to maintain a personal auto insurance policy with at least compulsory third-party personal injury (CTP) and third-party property damage (TPPD) insurance. Check with your insurance company to confirm you have this.<br><br>Amazon provides Commercial Auto Insurance, which is in addition to your own policies, at no cost to you (subject to excess charges if you choose to make a claim). It includes Third-Party Legal Liability and Contingent Loss or Damage coverages.<br><br>Amazon also provides Personal Accident Insurance, at no additional cost to you (subject to excess if you choose to make a claim). It includes benefits in case of injuries you sustain while delivering for Amazon.<br><br>These insurance policies only apply when you are delivering Amazon Flex packages or returning undelivered packages back to a designated location."
+                },
+                {
+                    "question": "What if I have my own commercial automobile policy?",
+                    "answer": "If you maintain a commercial automobile policy for your vehicle, Amazon will treat your policy as the primary coverage for you while delivering with Amazon Flex, and the Amazon's Commercial Auto Insurance Policy will apply on a secondary basis, in excess of your commercial auto policy."
+                },
+                {
+                    "question": "Can I deliver for Amazon Flex in a borrowed or rented car?",
+                    "answer": "You can use a borrowed or rented car as long as you maintain all licences, permits, insurance, and other authorisations necessary to use the vehicle in compliance with local state or territory laws. Local laws may require you to be a named insured on the vehicles insurance policy and the borrowed or rented car must meet our insurance and other vehicle requirements."
+                },
+                {
+                    "question": "Do I need to tell my automobile insurer that I deliver with Amazon Flex?",
+                    "answer": "As an independent contractor, it is your responsibility to understand the terms of your personal insurance coverage and to get in touch with your insurance company if you have any questions about whether your deliveries for Amazon are covered under your policy."
+                },
+                {
+                    "question": "Who underwrites the Amazon Insurance Coverage?",
+                    "answer": "Zurich Insurance is the underwriter of the policy. You can provide the information below to a third party in the event of an accident while delivering with Amazon Flex, unless you maintain your own commercial automobile policy in which case you should provide the details of your own policy.<br/><br/>Insurer: Zurich Australian Insurance<br/><br/>Policy Number: Available upon request by contacting <a href=\"mailto:amazonflex-support@amazon.com.au\">amazonflex-support@amazon.com.au</a> <br/><br/>Effective Date: January 1, 2025<br/>Expiration Date: December 31, 2026"
+                },
+                {
+                    "question": "What should I do if I get into an accident or have an incident while delivering for Amazon Flex?",
+                    "answer": "Your safety is important to us. If you witness or experience an incident that puts your safety or the safety of another person at risk, please make sure you're in a safe place, then call 000 if police or emergency medical services are needed, and finally call Support. If you get into an accident you should: (a) comply with any obligations you would customarily have, such as providing proof of automobile insurance to the other party and reporting the incident to the police and your automobile insurance company, and (b) call or e-mail Support at <a href=\"mailto:amazonflex-support@amazon.com.au\">amazonflex-support@amazon.com.au</a> to report the incident. Be prepared to provide details about the incident, including a description of the loss, location of the incident, information about your vehicle and the third party's vehicle or property damage, and any other documents (e.g., pictures or police reports)."
+                },
+                {
+                    "question": "What will happen when I report my incident to Amazon Flex Support? ",
+                    "answer": "Amazon will take your information, and check to see whether the incident is covered under Amazon’s insurance policies. If the incident is covered, someone from Amazon will get back to you with more information on how to proceed with a claim. <br/><br/>Examples of the type of incidents that are covered include: <br/><br/>o Third-Party Legal Liability: Damages or injuries to another party’s vehicle, property or person while you are delivering for Amazon Flex.<br/>o Contingent Loss or Damage: Damage to, or loss of your vehicle while delivering for Amazon Flex, if you have coverage for loss or damage to your own vehicle on your personal auto policy. If you choose to make a claim, you may be responsible for an excess.<br/>o Personal Accident Insurance: Injuries you sustain while delivering for Amazon.<br/>Examples of the type of incidents that are not covered include:<br/><br/>o Passenger incidents: Amazon’s insurance policies apply only to delivery partners while delivering for Amazon.<br/>o Incident caused when a non-Amazon Flex driver is driving: If anyone other than the Amazon Flex delivery partner is driving when an accident occurs, the claim for any incurred losses will be denied.<br/>o Generally excluded incidents such as intentional damage, racing, war, terrorism, and nuclear hazard."
+                }
+            ]
+        },
+        {
+            "title": "Earnings and Taxes",
+            "identifier": "earnings_taxes",
+            "faqEntries": [
+                {
+                    "question": "How and when do I get paid?",
+                    "answer": "You can track your pay on the <b>Earnings</b> screen of the Amazon Flex app.<br/><br/>Amazon Flex sends payments every Wednesday through a direct deposit to the bank account you provided during sign-up. In most cases, funds will appear in your bank account by Friday. If you are eligible for toll reimbursement your payment will be disbursed as described above after you provide the required information within 72 hours of completing your block. However, it may take up to five business days for payments to process depending on your bank. In the event of a bank or public holiday, please allow one additional business day for payments to show up in your bank account."
+                },
+                {
+                    "question": "How do earnings work?",
+                    "answer": "When you see a block offering, you will see the pick-up location, estimated duration, and the amount we are offering to pay you for that block. The amount you see in an offer is the minimum amount you will be paid for completing a block regardless of whether a block ends early.<br/><br/>Offers exclude GST."
+                },
+                {
+                    "question": "How can I see my past payments?",
+                    "answer": "Track current and past payment details by tapping <b>Menu</b> > <b>Earnings</b> in the app. You can also review the payment details, including GST, in your weekly emails."
+                },
+                {
+                    "question": "Why do I need to provide my tax information?",
+                    "answer": "All delivery partners are required to provide tax information to be compliant with Australian tax laws and regulations. The Tax Interview is designed to get the information required by Amazon to comply with applicable tax laws and regulations. Please answer all questions and enter all information requested during the Tax Interview. Use caution to avoid misspellings or entering incorrect Tax Identification Numbers, which can result in an invalidated tax form. If you have questions, please consult your tax advisor."
+                },
+                {
+                    "question": "I need help filling out the Tax Interview.",
+                    "answer": "During the Tax Interview, you can access helpful hints in the app for each question. For more guidance, please consult your tax advisor."
+                },
+                {
+                    "question": "Am I an Australian for tax purposes?",
+                    "answer": "Information about this distinction is available on the Australian Tax Office site: <a href=\"https://www.ato.gov.au/Individuals/international-tax-for-individuals/work-out-your-tax-residency/\">https://www.ato.gov.au/Individuals/international-tax-for-individuals/work-out-your-tax-residency/</a><br/><br/>However, please consult your tax advisor for guidance, Amazon does not provide tax advice."
+                },
+                {
+                    "question": "What information should I provide for onboarding during the Tax Interview? ",
+                    "answer": "The name you provide to Amazon Flex should match the name used to file your tax return.<br/><br/>You are required to have a valid Australian Business Number (ABN) when you sign up for Amazon Flex.  You will also need to indicate whether you are registered for the Goods and Services Tax (GST).  For more information on GST you may visit the Australian Tax Office website: <a href=\"https://www.ato.gov.au/Business/GST/\">https://www.ato.gov.au/Business/GST/</a><br/>However, please consult your tax advisor for guidance as Amazon does not provide tax advice."
+                },
+                {
+                    "question": "When will my Tax Interview information be processed?",
+                    "answer": "In most cases, your tax information will be processed within 3 days.<br/>Once the validation process is complete, your tax status will show as <b>Complete</b> in the app. Please note that you will not be able to make changes to your tax information during the validation process."
+                },
+                {
+                    "question": "What does my tax status mean?",
+                    "answer": "<u>Not Started:</u> You have not started the Tax Interview. Please follow the instructions below to complete the Tax Interview:<br/><br/>1. Start by logging into the app<br/>2. Click on the <b>Menu</b><br/>3. Select <b>Settings</b><br/>4. Select <b>Personal Information</b><br/>5. Select <b>Tax Information</b><br/><br/><u>Completed/Validated:</u> Your tax information has been validated and no further information is needed at this time.<br/><br/><u>Pending Validation:</u> Your tax information is currently being reviewed. Please check back in a few days for an update.<br/><br/><u>Pending Additional Information:</u> This could mean that we have some query related to your tax information and will reach out to you for more information. "
+                },
+                {
+                    "question": "Why does my tax information show up as failed or invalid?",
+                    "answer": "Amazon Flex does not have insight into the details about why information is invalid, but here are some common reasons:<br/><br/>• If you submit an incorrect ABN you may encounter an error.<br/>• Misspelling your name, or not including your middle initial or middle name may cause a mismatch between your tax identity information and Australian Tax Office records."
+                },
+                {
+                    "question": "How do I update my address?",
+                    "answer": "Once your Tax Interview is validated, you can retake it at any time to update personal information.  To retake the Tax Interview, log into the app and tap on <b>Menu</b> > <b>Settings</b> > <b>Personal Information</b> > <b>Tax Information</b>"
+                },
+                {
+                    "question": "According to my statement, I wasn't paid correctly. Can you help?",
+                    "answer": "The payment details you see in the dashboard display two lines for each payment. The first line is accrued payments and second line is actual deposits."
+                }
+            ]
+        }
+    ]
+}

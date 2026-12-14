@@ -1,0 +1,217 @@
+{
+  "Comment": "State machine for filtering model data for selected fulfillments",
+  "Version": "1.0",
+  "StartAt": "SetSelectedFulfillmentsFilterInput",
+  "States": {
+    "SetSelectedFulfillmentsFilterInput": {
+      "Type": "Pass",
+      "Parameters": {
+        "objectList.$": "$.models.fulfillments",
+        "filters": [
+          {
+            "keyId": "id",
+            "objectListValues.$": "$.selectedFulfillmentIds"
+          }
+        ]
+      },
+      "ResultPath": "$.filterInput",
+      "Next": "GetSelectedFulfillments"
+    },
+    "GetSelectedFulfillments": {
+      "Comment": "Get fulfillments for selected fulfillment ids",
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillments.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterInput)"
+      },
+      "ResultPath": "$.selectedFulfillments",
+      "Next": "GetSubstops"
+    },
+    "GetSubstops": {
+      "Comment": "Get substops for selected fulfillments",
+      "Type": "Pass",
+      "InputPath": "$.models.substops[?(@.id in $.selectedFulfillments.fulfillments[*].substopId)]",
+      "ResultPath": "$.substops",
+      "Next": "GetSubstopsAddress"
+    },
+    "GetSubstopsAddress": {
+      "Type": "Pass",
+      "Comment": "Construct json with address ids associated with the substops",
+      "Parameters": {
+        "addressIds.$": "$.substops[*].addressId"
+      },
+      "ResultPath": "$.substopAddressIds",
+      "Next": "GetStopAddress"
+    },
+    "GetStopAddress": {
+      "Type": "Pass",
+      "Comment": "Construct json with address associated with the primary stop",
+      "Parameters": {
+        "addressIds.$": "States.Array($.models.stop.addressId)"
+      },
+      "ResultPath": "$.stopAddressId",
+      "Next": "GetAddressIds"
+    },
+    "GetAddressIds": {
+      "Type": "Pass",
+      "Comment": "Merge address ids from substops and primary stop",
+      "Parameters": {
+        "mergedAddressIds.$": "States.JsonMerge($.substopAddressIds, $.stopAddressId, true)"
+      },
+      "ResultPath": "$.addressIdsResult",
+      "Next": "GetRequiredIds"
+    },
+    "GetRequiredIds": {
+      "Comment": "Get address, substop and external reference ids",
+      "Type": "Pass",
+      "Parameters": {
+        "addressIds.$": "States.ArrayUnique($.addressIdsResult.mergedAddressIds.addressIds[*])",
+        "substopIds.$": "$.substops[*].id",
+        "extRefIds.$": "$.selectedFulfillments.fulfillments[*].externalRefId"
+      },
+      "ResultPath": "$.ids",
+      "Next": "SetPackagesFilterInput"
+    },
+    "SetPackagesFilterInput": {
+      "Comment": "Prepares intrinsic filter input to get package models",
+      "Type": "Pass",
+      "Parameters": {
+        "objectList.$": "$.models.packages",
+        "filters": [
+          {
+            "keyId": "id",
+            "objectListValues.$": "$.ids.extRefIds"
+          }
+        ]
+      },
+      "ResultPath": "$.filterPackagesInput",
+      "Next": "SetAddressesFilterInput"
+    },
+    "SetAddressesFilterInput": {
+      "Comment": "Prepares intrinsic filter input to get address models",
+      "Type": "Pass",
+      "Parameters": {
+        "objectList.$": "$.models.addresses",
+        "filters": [
+          {
+            "keyId": "id",
+            "objectListValues.$": "$.ids.addressIds"
+          }
+        ]
+      },
+      "ResultPath": "$.filterAddressesInput",
+      "Next": "SetWorkflowConstructsFilterInputs"
+    },
+    "SetWorkflowConstructsFilterInputs": {
+      "Comment": "Prepares intrinsic filter inputs to workflow contructs using targetType and targetId",
+      "Type": "Pass",
+      "Parameters": {
+        "addressTypeInput": {
+          "objectList.$": "$.models.workflowConstructs",
+          "filterType": "AND",
+          "filters": [
+            {
+              "keyId": "targetType",
+              "objectListValues": ["ADDRESS"]
+            },
+            {
+              "keyId": "targetId",
+              "objectListValues.$": "$.ids.addressIds"
+            }
+          ]
+        },
+        "substopTypeInput": {
+          "objectList.$": "$.models.workflowConstructs",
+          "filterType": "AND",
+          "filters": [
+            {
+              "keyId": "targetType",
+              "objectListValues": ["SUBSTOP"]
+            },
+            {
+              "keyId": "targetId",
+              "objectListValues.$": "$.ids.substopIds"
+            }
+          ]
+        },
+        "fulfillmentTypeInput": {
+          "objectList.$": "$.models.workflowConstructs",
+          "filterType": "AND",
+          "filters": [
+            {
+              "keyId": "targetType",
+              "objectListValues": ["FULFILLMENT"]
+            },
+            {
+              "keyId": "targetId",
+              "objectListValues.$": "$.selectedFulfillmentIds"
+            }
+          ]
+        },
+        "packageTypeInput": {
+          "objectList.$": "$.models.workflowConstructs",
+          "filterType": "AND",
+          "filters": [
+            {
+              "keyId": "targetType",
+              "objectListValues": ["PACKAGE"]
+            },
+            {
+              "keyId": "targetId",
+              "objectListValues.$": "$.ids.extRefIds"
+            }
+          ]
+        },
+        "stopTypeInput": {
+          "objectList.$": "$.models.workflowConstructs",
+          "filterType": "AND",
+          "filters": [
+            {
+              "keyId": "targetType",
+              "objectListValues": ["STOP"]
+            },
+            {
+              "keyId": "targetId",
+              "objectListValues.$": "States.Array($.models.stop.id)"
+            }
+          ]
+        }
+      },
+      "ResultPath": "$.filterInput",
+      "Next": "FilterWorkflowConstructs"
+    },
+    "FilterWorkflowConstructs": {
+      "Type": "Pass",
+      "Parameters": {
+        "substopType.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterInput.substopTypeInput)",
+        "addressType.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterInput.addressTypeInput)",
+        "fulfillmentType.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterInput.fulfillmentTypeInput)",
+        "packageType.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterInput.packageTypeInput)",
+        "stopType.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterInput.stopTypeInput)"
+      },
+      "ResultPath": "$.filteredWorkflowConstructs",
+      "Next": "PrepareToFlattenWorkflowConstructs"
+    },
+    "PrepareToFlattenWorkflowConstructs": {
+      "Type": "Pass",
+      "Parameters": {
+        "filteredResults.$": "States.Array($.filteredWorkflowConstructs.addressType, $.filteredWorkflowConstructs.fulfillmentType, $.filteredWorkflowConstructs.packageType, $.filteredWorkflowConstructs.stopType, $.filteredWorkflowConstructs.substopType)"
+      },
+      "ResultPath": "$.workflowConstructs",
+      "Next": "PrepareResult"
+    },
+    "PrepareResult": {
+      "Comment": "Build flat models with filtered data",
+      "Type": "Pass",
+      "Parameters": {
+        "stop.$": "$.models.stop",
+        "fulfillments.$": "$.selectedFulfillments.fulfillments",
+        "substops.$": "$.substops",
+        "packages.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterPackagesInput)",
+        "addresses.$": "Rabbit.Task('rabbit:onroad:FilterFlatModelObjectsIntrinsic', $.filterAddressesInput)",
+        "containers.$": "$.models.containers",
+        "workflowConstructs.$": "$.workflowConstructs.filteredResults[*][*]"
+      },
+      "End": true
+    }
+  }
+}

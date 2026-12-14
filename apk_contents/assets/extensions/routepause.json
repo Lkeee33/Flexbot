@@ -1,0 +1,39 @@
+{
+  "module" : "routepause",
+  "extensions" : [
+    {
+      "id": "com.amazon.rabbit.android.routepause.presentation.fullscreenmodal",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:routepause:DisplayFullScreenModalTask",
+        "builder": "com.amazon.rabbit.android.routepause.presentation.fullscreenmodal.FullScreenModalTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.routepause.synchronizer.safetyalertdatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:routepause:SafetyAlertStateMachineDataSynchronizer",
+        "source": "com.amazon.rabbit.android.routepause.synchronizer.SafetyAlertStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.routepause.business.brics.processenforcementdiffs",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:routepause:ProcessEnforcementDiffs",
+        "builder": "com.amazon.rabbit.android.routepause.business.brics.processenforcementdiffs.ProcessEnforcementDiffsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.routepause.synchronizer.routepausedatasynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "rabbit:routepause:RoutePauseDataSynchronizer",
+        "source": "com.amazon.rabbit.android.routepause.synchronizer.RoutePauseDataSynchronizer"
+      }
+    }
+  ]
+}

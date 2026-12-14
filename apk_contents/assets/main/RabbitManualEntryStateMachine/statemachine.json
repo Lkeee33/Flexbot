@@ -1,0 +1,30 @@
+{
+  "StartAt": "StartManualEntryTask",
+  "States": {
+    "StartManualEntryTask": {
+      "Type": "Task",
+      "Comment": "Starts the manual entry task",
+      "Parameters": {
+        "workflowType": "LHY_FULFILLMENT_SCAN",
+        "fulfillmentBundles.$": "$.fulfillmentBundles"
+      },
+      "Aspects": [
+        {
+          "Type": "HelpMenu",
+          "UID": "ManualEntryHelpMenu"
+        }
+      ],
+      "Resource": "rabbit:lasthundredyards:ManualEntryTask",
+      "ResultPath": "$.manualEntryResult",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "MANUAL_ENTRY_COMPLETED",
+        "updatedFulfillments.$": "$.manualEntryResult"
+      },
+      "End": true
+    }
+  }
+}

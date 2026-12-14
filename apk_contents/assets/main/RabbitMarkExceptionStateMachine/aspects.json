@@ -1,0 +1,31 @@
+{
+  "Aspects": [
+    {
+      "Type": "HelpMenu",
+      "States": [
+        "SelectExceptionReason",
+        "ConfirmExceptionReason",
+        "AddAccessCodes",
+        "AddBusinessHours"
+      ],
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "RestartOnResume": false,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.addressBundle",
+                "orderIds.$": "$.fulfillmentBundles[*].constraints[?(@.type == 'ORDER_ID')].data",
+                "packages.$": "$.fulfillmentBundles[*].packageBundle.package"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

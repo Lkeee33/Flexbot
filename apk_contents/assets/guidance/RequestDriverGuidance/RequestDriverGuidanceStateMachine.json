@@ -1,0 +1,20 @@
+{
+  "StartAt": "NaviGuidanceRequestEvent",
+  "States": {
+    "NaviGuidanceRequestEvent": {
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId": "NaviGuidanceRequestEventContent",
+        "eventContent": {
+          "appLanguage.$": "$.driverLanguage",
+          "countryCode.$": "$.countryCode",
+          "languageCode.$": "$.languageCode"
+        },
+        "eventType": "NaviGuidanceRequestEventContent"
+      },
+      "ResultPath": "$.garbage",
+      "End" : true
+    }
+  }
+}

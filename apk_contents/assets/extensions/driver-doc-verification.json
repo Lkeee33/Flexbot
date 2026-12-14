@@ -1,0 +1,70 @@
+{
+	"module": "driver-doc-verification",
+	"extensions": [
+		{
+			"id": "com.amazon.rabbit.android.compliance.overview",
+			"extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+			"config": {
+				"arn": "rabbit:compliance:Overview",
+				"builder": "com.amazon.rabbit.android.compliance.overview.OverviewTaskHandlerBuilder"
+			}
+		},
+		{
+			"id": "com.amazon.rabbit.android.compliance.driverslicense.scan",
+			"extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+			"config": {
+				"arn": "rabbit:compliance:ScanDriversLicense",
+				"builder": "com.amazon.rabbit.android.compliance.driverslicense.scan.ScanDLTaskHandlerBuilder"
+			}
+		},
+		{
+			"id": "com.amazon.rabbit.android.compliance.driverslicense.enter",
+			"extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+			"config": {
+				"arn": "rabbit:compliance:EnterDriversLicense",
+				"builder": "com.amazon.rabbit.android.compliance.driverslicense.enter.EnterDLTaskHandlerBuilder"
+			}
+		},
+		{
+			"id": "com.amazon.rabbit.android.compliance.medcard",
+			"extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+			"config": {
+				"arn": "rabbit:compliance:CaptureMedCard",
+				"builder": "com.amazon.rabbit.android.compliance.medcard.capture.CaptureMedCardTaskHandlerBuilder"
+			}
+		},
+		{
+			"id": "com.amazon.rabbit.android.compliance.invaliddocument",
+			"extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+			"config": {
+				"arn": "rabbit:compliance:InvalidDocument",
+				"builder": "com.amazon.rabbit.android.compliance.invaliddocument.InvalidDocumentTaskHandlerBuilder"
+			}
+		},
+		{
+			"id": "com.amazon.rabbit.android.compliance.network",
+			"extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+			"config": {
+				"arn": "rabbit:compliance:NetworkDetails",
+				"builder": "com.amazon.rabbit.android.compliance.network.NetworkDetailsTaskHandlerBuilder"
+			}
+		},
+		{
+			"id": "com.amazon.rabbit.android.compliance.uploadimage",
+			"extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+			"config": {
+				"arn": "rabbit:compliance:UploadImage",
+				"builder": "com.amazon.rabbit.android.compliance.uploadimage.UploadImageTaskHandlerBuilder"
+			}
+		},
+		{
+			"id": "package com.amazon.rabbit.android.compliance.dataSynchronizer.",
+			"extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+			"config": {
+				"dataType": "StateMachine",
+				"arn": "rabbit:compliance:DriverDocumentVerificationStateMachineDataSynchronizer",
+				"source": "com.amazon.rabbit.android.compliance.data.DriverDocumentVerificationStateMachineDataSynchronizer"
+			}
+		}
+	]
+}

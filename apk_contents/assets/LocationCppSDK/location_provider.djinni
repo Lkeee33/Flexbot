@@ -1,0 +1,158 @@
+
+# Defines the types of location signal status change
+LocationStatusEventType = enum {
+    SIGNAL_LOST;
+    SIGNAL_FOUND;
+}
+
+# Event with details on a location signal status change
+LocationStatusEvent = record {
+    timestamp: date;
+    type: LocationStatusEventType;
+}
+
+# Defines the parameters for fetching a recent location trace.
+LocationTraceFilterParams = record {
+    # The desired Transporter Activity of the locations
+    # Leave blank to fetch all activities
+    desiredActivity: optional<TransporterActivity>;
+
+    # The start of the time range to search for
+    # Leave blank to request locations from any timestamp
+    fromTime: optional<date>;
+
+    # The ending the time range to search for
+    # Leave blank to request locations to any timestamp
+    toTime: optional<date>;
+
+    # The maximum number of location traces to fetch, in case multiple transporter activities match
+    traceLimit: optional<i32>;
+
+    # The maximum number of overall locations to fetch
+    locationLimit: optional<i32>;
+}
+
+# Represents the location data collected during a specific TransporterActivityRange, i.e.
+# the contained locations were obtained while the user was performing the specified activity.
+AnnotatedLocations = record {
+    # The range during which the locations were collected
+    range: TransporterActivityRange;
+
+    # The collected locations
+    locations: list<GPSLocation>;
+}
+
+
+# Main class for managing GPS location data
+LocationProvider = interface +c {
+    # Provides a new location to the location provider
+    # @param location
+    provideLocationUpdate(location: GPSLocation);
+
+    # Legacy method to provide a new location to the location provider
+    # @todo LOCINT-1636 - to be removed when single location provider fully dialed up
+    # @param location
+    provideLocationUpdateFromNavProvider(location: GPSLocation);
+
+    # Provides a new heading to the location provider
+    # @param heading The new heading
+    provideHeadingUpdate(heading: Heading);
+
+    # Indicate the the location signal's status has changed
+    # @param event details on the status of the signal
+    provideLocationStatusUpdate(event: LocationStatusEvent);
+
+    # Gets up to `limit` of the most recent location updates
+    # @param limit The maximum number of locations to get
+    const getRecentLocationTrace(limit: i32): list<GPSLocation>;
+
+    # Gets a filtered trace of recent location updates, organized by corresponding TransporterActivity states.
+    #
+    # The results are dependent on the available raw location data and the recent TransporterActivityStates tracked in
+    # the main TransporterActivityManager instance, and are organized into groups based on the TransporterActivityState.
+    #
+    # Note: the trace/location limit filter params are enforced in *reverse*-chronological order, i.e. they will drop
+    # older locations/MoT ranges first.  Matching MoT ranges that occur chronologically before the filter's locationLimit are dropped. 
+    #
+    # @param filter Filtering parameters for the locations
+    # @return The full set of locations matching the filter parameters, in chronological order
+    const getMatchingLocationTraces(filter: LocationTraceFilterParams): list<AnnotatedLocations>;
+
+    # Helper method to "flatten" a list of AnnotatedLocations into a single list of GPSLocations
+    # @param annotatedTrace The annotated location trace
+    # @param maximumTraceLength The maximum number of locations to return
+    # @return a list of the 'maximumTraceLength' most-recent GPSLocations
+    static flattenAnnotatedLocationTrace(annotatedTrace: list<AnnotatedLocations>,
+                                         maximumTraceLength: i32): list<GPSLocation>;
+
+    # Updates the location for a specific transporter activity
+    # @param location
+    # @param activity The transporter activity associated with the location
+    updateTransporterActivityLocation(location: GPSLocation, activity: TransporterActivity);
+
+    # Gets up to `limit` of the most recent location updates that are less than `maxAgeInSeconds` old
+    # for a specific transporter activity
+    # @param activity The transporter activity
+    # @param limit The maximum number of locations to get
+    # @param maxAgeInSeconds The maximum age allowed for locations fetched in the location trace
+    const getRecentTransporterActivityLocationTrace(activity: TransporterActivity, limit: i32, maxAgeInSeconds: i32): list<GPSLocation>;
+
+    # Fetch the latest configuration values from the remote configuration manager
+    checkRemoteConfig();
+
+    # Configure this instance as the primary source of locations to the C++ layer.
+    # Should only be called from platform layer to ensure everything is in sync.
+    # @param isPrimaryLocationSource When true the LocProvider is the primary source
+    setIsPrimaryLocationSource(isPrimary: bool);
+
+    # Whether to use this instance to provide recent location to PositionTracker when it's initialized
+    const canProvideLocationsToPositionTracker(): bool;
+
+    # Whether the LocationProvider is the primary source of locations in ElCamino
+    const isProviderPrimaryLocationSource(): bool;
+    
+    # Add a listener to receive location updates
+    # @return true if the listener was added, false if not (i.e. a duplicate listener)
+    addLocationListener(listener: LocationListener): bool;
+
+    # Remove a listener from receiving location updates
+    # @return true if the listener was removed, false if the listener was not present
+    removeLocationListener(listener: LocationListener): bool;
+    
+    # Add a listener to receive GPS status updates
+    # @return true if the listener was added, false if not (i.e. a duplicate listener)
+    addGpsListener(listener: GpsListener): bool;
+
+    # Remove a listener from receiving GPS status updates
+    # @return true if the listener was removed, false if the listener was not present
+    removeGpsListener(listener: GpsListener): bool;
+
+    # Add a listener to receive heading updates
+    # @return true if the listener was added, false if not (i.e. a duplicate listener)
+    addHeadingListener(listener: HeadingListener): bool;
+    
+    # Remove a listener from receiving heading updates
+    # @return true if the listener was removed, false if the listener was not present
+    removeHeadingListener(listener: HeadingListener): bool;
+}
+
+# Interface for listening for GPS location updates from the LocationProvider
+LocationListener = interface +o +j {
+    # Handler called when a LocationProvider has updated its GPS location
+    # @param locationUpdate The new location
+    onLocationUpdate(locationUpdate: GPSLocation);
+}
+
+# Interface for listening for compass heading updates from the LocationProvider
+HeadingListener = interface +o +j {
+
+    # Handler called when a LocationProvider has updated its compass heading
+    # @param headingUpdate The new heading
+    onHeadingUpdate(headingUpdate: Heading);
+}
+
+# Interface for listening for GPS status changes
+GpsListener = interface +o +j {
+    onGpsSignalFound();
+    onGpsSignalLost();
+}

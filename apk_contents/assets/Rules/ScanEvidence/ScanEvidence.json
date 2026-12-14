@@ -1,0 +1,38 @@
+[
+    {
+        "name": "SCAN_EVIDENCE",
+        "version": "1.0",
+        "conditions": {
+            "operator": "AND",
+            "conditions": [
+                {
+                    "valuePath": "{$.scanned}",
+                    "defaultValue": "false",
+                    "operand": "EQUALS",
+                    "thresholdPath": "true"
+                },
+                {
+                    "valuePath": "$.transporterInputs.scan_evidence_enabled.value",
+                    "defaultValue": "1",
+                    "operand": "GREATER_THAN_OR_EQUALS",
+                    "thresholdPath": "$.transporterInputs.scan_evidence_enabled.thresholds.scan_evidence",
+                    "defaultThreshold": "1"
+                }
+            ]
+        },
+        "action": {
+            "type": "SCAN_EVIDENCE_HARDBLOCK"
+        },
+        "ruleMetadata": {
+            "countries": [
+                "ALL"
+            ],
+            "businessTypes": [
+                "ALL"
+            ],
+            "transporterTypes": [
+                "ALL"
+            ]
+        }
+    }
+]

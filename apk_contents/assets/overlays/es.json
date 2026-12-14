@@ -1,0 +1,40 @@
+{
+  "v5": {
+    "constants": {
+      "units": {
+        "feet": "pies",
+        "miles": "millas",
+        "meters": "metros",
+        "kilometers": "kilómetros"
+      }
+    },
+    "exit roundabout": {
+      "exit": {
+        "name": "Toma la salida {exit_number} en {way_name}"
+      }
+    },
+    "name": {
+      "exit": "Salida {exit}",
+      "unnamed": "Calle sin nombre",
+      "tunnel": "Túnel",
+      "roundabout": "Rotonda",
+      "exit with street": "{exit} - {street}"
+    },
+    "tunnel": {
+      "default": {
+        "name": "Entra en el túnel y continúa en {way_name}"
+      }
+    },
+    "use lane": {
+      "default": {
+        "left": "Mantente a la izquierda en {way_name}",
+        "right": "Mantente a la derecha en {way_name}"
+      }
+    },
+    "continue": {
+      "uturn": {
+        "default": "Cambia de sentido en el próximo giro legal"
+      }
+    }
+  }
+}

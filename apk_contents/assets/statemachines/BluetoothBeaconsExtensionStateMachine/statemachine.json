@@ -1,0 +1,125 @@
+{
+    "Comment": "Pickup Extension State Machine used for controlling BluetoohBeaconManager status.",
+    "Version": "1.0",
+    "StartAt": "PrepareOutputFormat",
+    "States": {
+        "PrepareOutputFormat": {
+            "Type": "Pass",
+            "Parameters": {
+                "status": "",
+                "error": null
+            },
+            "ResultPath": "$.result",
+            "Next": "ValidateInput"
+        },
+        "ValidateInput": {
+            "Comment": "Ensure that the input data is valid. Should have an extension config and an action defined.",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.extensionConfig",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.action",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.action",
+                            "StringEquals": "START"
+                        }
+
+                    ],
+                    "Next": "FetchBeaconInformationWorkflowConstruct"
+                } 
+            ],
+            "Default": "StopBeaconManager"
+        },
+        "StopBeaconManager": {
+            "Comment": "Call BeaconManager TaskHandler with STOP action",
+            "Type": "Task",
+            "Resource": "rabbit:pickup:ExecuteBeaconManagerAction",
+            "Parameters": {
+                "action": "STOP"
+            },
+            "ResultPath": "$.result",
+            "Next": "ExitWithResult"
+        },
+        "FetchBeaconInformationWorkflowConstruct": {
+            "Comment": "Select beaconInformation WorkflowConstruct",
+            "Type": "Task",
+            "Parameters": {
+                "queries": [
+                    {
+                        "table": "workflowConstruct",
+                        "fields": ["*"],
+                        "predicates": [
+                            {
+                                "operands.$": "States.Array('type', 'BEACON_INFORMATION')",
+                                "type": "eq"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "ResultPath": "$.selectedOutput",
+            "Resource": "rabbit:Select",
+            "Next": "CheckRecordSets"
+        },
+        "CheckRecordSets": {
+            "Comment": "Check if recordSets are present",
+            "Type": "Choice",
+            "Choices": [
+                {    
+                    "Variable": "$.selectedOutput.records[0].data[0].data.beaconInformation",
+                    "IsPresent": true,
+                    "Next": "ParseRecordSets"
+                }
+            ],
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "HandleNoBeaconInformation"
+                }
+            ],
+            "Default": "HandleNoBeaconInformation"
+        },
+        "HandleNoBeaconInformation": {
+            "Type": "Task",
+            "Parameters": {
+                "result": "NO_BEACON_INFORMATION_AVAILABLE",
+                "infoToDump.$": "$.selectedOutput"
+            },
+            "Resource": "rabbit:pickup:PassAndDump",
+            "ResultPath": "$.result.error",
+            "Next": "StopBeaconManager"
+        },
+        "ParseRecordSets": {
+            "Type": "Pass",
+            "InputPath": "$.selectedOutput.records[0].data[0].data.beaconInformation",
+            "ResultPath": "$.beaconInformation",
+            "Next": "StartBeaconManager"
+        },
+        "StartBeaconManager": {
+            "Comment": "Call BeaconManager TaskHandler with STOP action",
+            "Type": "Task",
+            "Resource": "rabbit:pickup:ExecuteBeaconManagerAction",
+            "Parameters": {
+                "action": "START",
+                "beaconInformation.$": "$.beaconInformation" 
+            },
+            "ResultPath": "$.result",
+            "Next": "ExitWithResult"
+        },
+        "ExitWithResult": {
+            "Type": "Pass",
+            "OutputPath": "$.result",
+            "End": true
+        }
+    }
+}

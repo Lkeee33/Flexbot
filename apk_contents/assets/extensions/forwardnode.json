@@ -1,0 +1,86 @@
+{
+  "module": "forwardnode",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.forwardnode.presentation.loadingscreen",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:ForwardNode:WaitForItineraryRefresh",
+        "builder": "com.amazon.rabbit.android.forwardnode.presentation.loadingscreen.WaitForItineraryRefreshTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.forwardnode.presentation.manualcodeentry",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:common:ValidateManualCodeEntryTask",
+        "builder": "com.amazon.rabbit.android.forwardnode.presentation.manualcodeentry.ManualCodeEntryTaskHandlerBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.android.forwardnode.walkerroutepickup",
+      "extensionPointId" : "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config" : {
+        "dataType" : "StateMachine",
+        "arn": "rabbit:forwardnode:WalkerRoutePickupStateMachineDataSynchronizer",
+        "source" : "com.amazon.rabbit.android.forwardnode.data.statemachine.synchronizer.WalkerRoutePickupStateMachineDataSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.forwardnode.business.pickup",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:ForwardNode:GetPickupItinerary",
+        "builder": "com.amazon.rabbit.android.forwardnode.business.pickup.GetPickupItineraryTaskHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.forwardnode.presentation.pickupsummary",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:pickup:PickupSummaryWithContainerDetails",
+        "builder": "com.amazon.rabbit.android.forwardnode.presentation.pickupsummary.PickupSummaryTaskHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.forwardnode.presentation.scanqrcode",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:common:ScanQRCodeTask",
+        "builder": "com.amazon.rabbit.android.forwardnode.presentation.scanqrcode.ScanForwardNodeQRCodeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.forwardnode.presentation.scanroute",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:forwardnode:ScanRouteQRCodeTask",
+        "builder": "com.amazon.rabbit.android.forwardnode.presentation.scanroute.ScanRouteQRCodeTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.forwardnode.presentation.routedispatch",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:forwardNode:DispatchRoutesTask",
+        "builder": "com.amazon.rabbit.android.forwardnode.presentation.routedispatch.DispatchRoutesBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.forwardnode.presentation.routeassignment",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:forwardnode:FetchRouteAssignmentTask",
+        "builder": "com.amazon.rabbit.android.forwardnode.presentation.routeassignment.FetchRouteAssignmentTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.forwardnode.business.demultiplex",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:forwardnode:DemultiplexBagLevelFulfillments",
+        "class": "com.amazon.rabbit.android.forwardnode.business.demultiplex.DemultiplexBagLevelFulfillmentsTask"
+      }
+    }
+  ]
+}

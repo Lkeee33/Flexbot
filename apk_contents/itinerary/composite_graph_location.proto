@@ -1,0 +1,24 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.itinerary;
+
+/**
+ * Model to support parkingLocation and Planning Side of Street (SoS).
+ * This data is intended to be passed to majix during Waypoint creation to assist
+ * in route planning.
+ */
+message CompositeGraphLocation {
+  LatLng referenceLocation = 1;
+  repeated GraphLocation graphLocations = 2;
+}
+
+message GraphLocation {
+  int64 arcId = 1;
+  double arcOffset = 2;
+  string sideOfStreet = 3;
+  bool uTurnAlongArcRestricted = 4;
+}
+
+message LatLng {
+  double latitude = 1;
+  double longitude = 2;
+}

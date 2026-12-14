@@ -1,0 +1,46 @@
+@extern "../yaml/LocationCppModel.yaml"
+
+# Generates inferred/enhanced locations from GPS and other data sources
+InferredLocationProvider = interface +c {
+
+    # Start generating inferred locations
+    # @param streamType The stream to start
+    startInferredLocationStream(streamType: InferredLocationStreamType);
+
+    # Stop generating inferred locations
+    # @param streamType The stream to stop
+    stopInferredLocationStream(streamType: InferredLocationStreamType);
+
+    # Returns the current status of the inferred location stream
+    # @param streamType The stream to get the status of
+    const streamStatus(streamType: InferredLocationStreamType): InferredLocationStreamResult;
+
+    # Subscribe a listener to inferred location events
+    # @param listener The listener to add
+    # @param streamType The stream to subscribe the listener to
+    # @return true if the listener was added
+    addInferredLocationListener(listener: InferredLocationListener,
+                                streamType: InferredLocationStreamType): bool;
+
+    # Unubscribe a listener from inferred location events
+    # @param listener The listener to remove
+    # @param streamType The stream to unsubscribe the listener from
+    # @return true if the listener was removed
+    removeInferredLocationListener(listener: InferredLocationListener,
+                                   streamType: InferredLocationStreamType): bool;
+}
+
+# Defines methods for listening to inferred location updates
+InferredLocationListener = interface {
+    # Called when the inferred location stream has started
+    # @param result The result of the operation
+    onInferredLocationStreamBegun(result: InferredLocationStreamResult);
+
+    # Called when the inferred location stream has stopped
+    # @param result The result of the operation
+    onInferredLocationStreamEnded(result: InferredLocationStreamResult);
+
+    # Called whenever a new inferred location is generated
+    # @param result The inferred location
+    onInferredLocationGenerated(result: InferredLocationResult);
+}

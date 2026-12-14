@@ -1,0 +1,522 @@
+{
+  "StartAt": "SetSecurityCheckStart",
+  "States": {
+    "SetSecurityCheckStart" : {
+      "Comment": "Done",
+      "Type": "Task",
+      "InputPath": "$.falsePath",
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:startup:SetSecurityCheck",
+      "Next": "SyncNaviGuidance"
+    },
+    "SyncNaviGuidance": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:SyncNaviGuidance",
+      "ResultPath": "$.garbage",
+      "Next": "LoginViewChoice"
+    },
+    "LoginViewChoice": {
+      "Comment": "Decides to use two step login or legacy login",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isTwoStepLoginEnabled",
+          "BooleanEquals": true,
+          "Next": "TwoStepLoginViewState"
+        }
+      ],
+      "Default": "LoginViewState"
+    },
+    "TwoStepLoginViewState": {
+      "Comment": "Start two step login child state machine",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "AuthStateMachine",
+        "stateMachineInput": {
+          "userIdentifier.$": "$.emailAddress",
+          "isKeyRecovery.$": "$.isKeyRecovery",
+          "canAutoLoginUsingLegacyFragment.$": "$.canAutoLoginUsingLegacyFragment"
+        }
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "Permissions"
+    },
+    "LoginViewState": {
+      "Comment": "Done",
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:startup:LoginFragment",
+      "Next": "Permissions"
+    },
+    "Permissions": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:startup:PermissionsTask",
+      "Next": "UpdateConditionsOne"
+    },
+    "UpdateConditionsOne" : {
+      "Comment": "Done",
+      "Type": "Task",
+      "Resource": "rabbit:startup:UpdateConditions",
+      "ResultPath": "$.conditionsNew",
+      "Next": "OnboardingChoices"
+    },
+    "OnboardingChoices": {
+      "Comment": "Tested accessing both THs here as well",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.conditionsNew.shouldViewOnboarding",
+          "BooleanEquals": true,
+          "Next": "SecurityAdmin"
+        }
+      ],
+      "Default": "UpdateWorkflow"
+    },
+    "SecurityAdmin": {
+      "Comment": "Done",
+      "Type": "Task",
+      "Resource": "rabbit:startup:SecurityAdmin",
+      "ResultPath": "$.garbage",
+      "Next": "DeviceEligibility"
+    },
+    "DeviceEligibility": {
+      "Comment": "Done",
+      "Type": "Task",
+      "Resource": "rabbit:startup:DeviceEligibility",
+      "ResultPath": "$.garbage",
+      "Next": "Onboarding"
+    },
+    "Onboarding": {
+      "Comment": "Done",
+      "Type": "Task",
+      "Resource": "rabbit:startup:Onboarding",
+      "ResultPath": "$.garbage",
+      "Next": "TransporterRepoClear"
+    },
+    "TransporterRepoClear": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:DeleteCachedTransporter",
+      "ResultPath": "$.garbage",
+      "Next": "FetchRemoteConfig"
+    },
+    "UpdateWorkflow": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:UpdateWorkflow",
+      "Parameters": {
+        "isLegacy": true,
+        "checkType": "DO_NOT_FORCE_CHECK"
+      },
+      "ResultPath": "$.updateExitReason",
+      "Next": "MposInit"
+    },
+    "MposInit": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:startup:MposInit",
+      "Next": "FetchRemoteConfig"
+    },
+    "FetchRemoteConfig": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true,
+        "operation": "FETCH_CREATE_REMOTE_CONFIG_SYNC",
+        "retryOnFail": true,
+        "retainInstance": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:startup:Sync",
+      "Next": "PreLoginSync"
+    },
+    "PreLoginSync": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true,
+        "operation": "PRE_LOGIN_SYNC",
+        "retryOnFail": true,
+        "retainInstance": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:startup:Sync",
+      "Next": "EnforceMinVersionLoop"
+    },
+    "EnforceMinVersionLoop": {
+      "Comment": "While below min version and update doesn't succeed, keep looping",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Not": {
+                "Variable": "$.updateExitReason",
+                "StringEquals": "UPDATE_SUCCESSFUL"
+              }
+            },
+            {
+              "Variable": "$.minSupportedResult",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "MinSupportedVersion"
+        }
+      ],
+      "Default": "UpdateConditionsTwo"
+    },
+    "MinSupportedVersion": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true,
+        "updateExitReason": "$.updateExitReason"
+      },
+      "ResultPath": "$.minSupportedResult",
+      "Resource": "rabbit:startup:MinSupported",
+      "Next": "PreLoginSyncLoop"
+    },
+    "PreLoginSyncLoop": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true,
+        "operation": "PRE_LOGIN_SYNC",
+        "retryOnFail": true,
+        "retainInstance": true
+      },
+      "Resource": "rabbit:startup:Sync",
+      "Next": "UpdateWorkflowLoop"
+    },
+    "UpdateWorkflowLoop": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:UpdateWorkflow",
+      "Parameters": {
+        "isLegacy": true,
+        "checkType": "FORCE_CHECK"
+      },
+      "ResultPath": "$.updateExitReason",
+      "Next": "EnforceMinVersionLoop"
+    },
+    "UpdateConditionsTwo" : {
+      "Comment": "Done",
+      "Type": "Task",
+      "Resource": "rabbit:startup:UpdateConditions",
+      "ResultPath": "$.conditionsNew",
+      "Next": "OperationalInvariantsCheck"
+    },
+    "OperationalInvariantsCheck": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:EnforceOperationalInvariants",
+      "ResultPath": "$.garbage",
+      "Next": "InitMapsFeatures"
+    },
+    "InitMapsFeatures": {
+      "Comment": "Done",
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:startup:InitMapsFeatures",
+      "Next": "SecurityAdminRecheck"
+    },
+    "SecurityAdminRecheck": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "Resource": "rabbit:startup:SecurityAdmin",
+      "ResultPath": "$.garbage",
+      "Next": "SetSecurityCheck"
+    },
+    "SetSecurityCheck": {
+      "Type": "Task",
+      "InputPath": "$.truePath",
+      "Resource": "rabbit:startup:SetSecurityCheck",
+      "ResultPath": "$.garbage",
+      "Next": "DeviceEligibilityRecheck"
+    },
+    "DeviceEligibilityRecheck": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "Resource": "rabbit:startup:DeviceEligibility",
+      "ResultPath": "$.garbage",
+      "Next": "UpdateConditionsThree"
+    },
+    "UpdateConditionsThree": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:UpdateConditions",
+      "ResultPath": "$.conditionsNew",
+      "Next": "InactiveCSPChoice"
+    },
+    "InactiveCSPChoice": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.conditionsNew.isInactiveCsp",
+          "BooleanEquals": true,
+          "Next": "BrowsableDestinationChoice"
+        }
+      ],
+      "Default": "MessageQueueStartStep"
+    },
+    "MessageQueueStartStep": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:MessageQueueStart",
+      "ResultPath": "$.garbage",
+      "Next": "RegisterTransporterForNewsfeed"
+    },
+    "RegisterTransporterForNewsfeed": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:RegisterTransporterForNewsfeed",
+      "ResultPath": "$.garbage",
+      "Next": "LanguageSelection"
+    },
+    "LanguageSelection": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:LanguageSelection",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "ResultPath": "$.garbage",
+      "Next": "PhoneNumberVerification"
+    },
+    "PhoneNumberVerification": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "Resource": "rabbit:startup:PhoneNumberVerification",
+      "ResultPath": "$.garbage",
+      "Next": "CspServiceAreaSelection"
+    },
+    "CspServiceAreaSelection": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "Resource": "rabbit:startup:CspServiceAreaSelection",
+      "ResultPath": "$.garbage",
+      "Next": "PostLoginSync"
+    },
+    "PostLoginSync": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true,
+        "operation": "POST_LOGIN_SYNC",
+        "retryOnFail": true,
+        "retainInstance": true
+      },
+      "Resource": "rabbit:startup:Sync",
+      "ResultPath": "$.garbage",
+      "Next": "UpdateConditionsPostLogin"
+    },
+    "UpdateConditionsPostLogin" : {
+      "Comment": "Done",
+      "Type": "Task",
+      "Resource": "rabbit:startup:UpdateConditions",
+      "ResultPath": "$.conditionsNew",
+      "Next": "PostOnDutyChoice"
+    },
+    "PostOnDutyChoice": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Or": [
+                {
+                  "Variable": "$.conditionsNew.isTransporterOnDuty",
+                  "BooleanEquals": true
+                },
+                {
+                  "Variable": "$.conditionsNew.hasAcceptedInstantOffer",
+                  "BooleanEquals": true
+                }
+              ]
+            },
+            {
+              "Variable": "$.conditionsNew.isCurrentDeviceActive",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "PostOnDutySync"
+        }
+      ],
+      "Default": "VirtualID"
+    },
+    "PostOnDutySync": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true,
+        "operation": "POST_ON_DUTY_SYNC",
+        "retryOnFail": true,
+        "retainInstance": true
+      },
+      "Resource": "rabbit:startup:Sync",
+      "ResultPath": "$.garbage",
+      "Next": "VirtualID"
+    },
+    "VirtualID": {
+      "Type": "Task",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "Resource": "rabbit:startup:VirtualID",
+      "ResultPath": "$.garbage",
+      "Next": "FetchSchedulingOptions"
+    },
+    "FetchSchedulingOptions": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:FetchSchedulingOptions",
+      "ResultPath": "$.garbage",
+      "Next": "StartupDone"
+    },
+    "StartupDone": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:StartupDone",
+      "ResultPath": "$.garbage",
+      "Next": "BluetoothDisabled"
+    },
+    "BluetoothDisabled": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:SetBluetoothDisabledLifecycle",
+      "InputPath": "$.truePath",
+      "ResultPath": "$.garbage",
+      "Next": "UpdateConditionsFour"
+    },
+    "UpdateConditionsFour": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:UpdateConditions",
+      "ResultPath": "$.conditionsNew",
+      "Next": "BrowsableDestinationChoice"
+    },
+    "BrowsableDestinationChoice": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.conditionsNew.isDeepLinkingEnabled",
+          "BooleanEquals": true,
+          "Next": "BrowsableTaskFinish"
+        }
+      ],
+      "Default": "UpdateConditionsFive"
+    },
+    "BrowsableTaskFinish": {
+      "Comment": "Check on what path vs result should be",
+      "Type": "Task",
+      "Resource": "rabbit:startup:HandleBrowsableTask",
+      "ResultPath": "$.response",
+      "Next": "EndChoiceOne"
+    },
+    "EndChoiceOne": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Not": {
+            "Variable": "$.response",
+            "StringEquals": "none"
+          },
+          "Next": "FinalState"
+        }
+      ],
+      "Default": "UpdateConditionsFive"
+    },
+    "UpdateConditionsFive" : {
+      "Type": "Task",
+      "Resource": "rabbit:startup:UpdateConditions",
+      "ResultPath": "$.conditionsNew",
+      "Next": "InactiveCSPChoiceTwo"
+    },
+    "InactiveCSPChoiceTwo": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.conditionsNew.isInactiveCsp",
+          "BooleanEquals": true,
+          "Next": "DisplayNotificationCenterOne"
+        }
+      ],
+      "Default": "TransporterOnDutyChoice"
+    },
+    "DisplayNotificationCenterOne": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:DisplayNotificationCenter",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "ResultPath": "$.garbage",
+      "Next": "UpdateConditionsSix"
+    },
+    "UpdateConditionsSix": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:UpdateConditions",
+      "ResultPath": "$.conditionsNew",
+      "Next": "InactiveCSPChoiceThree"
+    },
+    "InactiveCSPChoiceThree": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.conditionsNew.isInactiveCsp",
+          "BooleanEquals": true,
+          "Next": "DisplayInactiveCSP"
+        }
+      ],
+      "Default": "TransporterOnDutyChoice"
+    },
+    "DisplayInactiveCSP": {
+      "Type": "Pass",
+      "Result": {
+        "response": "inactiveCSP"
+      },
+      "Next": "FinalState"
+    },
+    "TransporterOnDutyChoice": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.conditionsNew.isTransporterOnDuty",
+          "BooleanEquals": true,
+          "Next": "ContinueOnDutyPass"
+        }
+      ],
+      "Default": "DisplayNotificationCenterTwo"
+    },
+    "ContinueOnDutyPass": {
+      "Type": "Pass",
+      "Result": {
+        "response": "continueOnDuty"
+      },
+      "Next": "FinalState"
+    },
+    "DisplayNotificationCenterTwo": {
+      "Type": "Task",
+      "Resource": "rabbit:startup:DisplayNotificationCenter",
+      "Parameters": {
+        "isLegacy": true
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DeeplinkOrDefaultPass"
+    },
+    "DeeplinkOrDefaultPass": {
+      "Type": "Pass",
+      "Result": {
+        "response": "deepLinkOrDefault"
+      },
+      "Next": "FinalState"
+    },
+    "FinalState": {
+      "Type": "Succeed"
+    }
+
+  }
+}

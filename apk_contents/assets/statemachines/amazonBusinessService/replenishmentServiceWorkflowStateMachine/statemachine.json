@@ -1,0 +1,350 @@
+{
+  "Comment": "This State Machine defines the Replenishment Service.",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "InitializeResultModel"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenuOutput.restartType",
+          "StringEquals": "WRITE_FULFILLMENT_UPDATES",
+          "Next": "SetExceptionFulfillmentUpdates"
+        }
+      ],
+      "Default": "ForwardResult"
+    },
+    "SetExceptionFulfillmentUpdates": {
+      "Type": "Pass",
+      "InputPath": "$.helpMenuOutput.updatedFulfillments",
+      "ResultPath": "$.results.workflowUpdates.updatedFulfillments",
+      "Next": "ForwardResult"
+    },
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {
+        "workflowUpdates": {
+        }
+      },
+      "ResultPath": "$.results",
+      "Next": "SetStringResources"
+    },
+    "SetStringResources": {
+      "Type": "Pass",
+      "Comment": "this state defines string resources for this state machine since it will not be provided in the input",
+      "Result": {
+        "strings": [
+          "show_invoice_reconciliation_toolbar_title",
+          "cancel_appointment_because",
+          "swipeToFinish",
+          "summaryTitle",
+          "selectReasonInaccessible",
+          "selectReasonProductMissing",
+          "selectReasonDamaged",
+          "selectReasonBusinessClosed",
+          "selectReasonAddressNotFound",
+          "selectReasonTooLate",
+          "selectReasonBadWeather",
+          "reason_ineligible",
+          "selectReasonOther"
+        ]
+      },
+      "ResultPath": "$.resources",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.resources.strings"
+      },
+      "ResultPath": "$.resources",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "GetRestockWorkflowContract"
+    },
+    "GetRestockWorkflowContract": {
+      "Type": "Pass",
+      "InputPath": "$.firstPendingSubstop.firstPendingSubstop.workflowConstructs[?(@.type == 'AMAZON_BUSINESS_SERVICE_RESTOCK')]",
+      "ResultPath": "$.restockWorkflowContract",
+      "Next": "GetAuditWorkflowContract"
+    },
+    "GetAuditWorkflowContract": {
+      "Type": "Pass",
+      "InputPath": "$.firstPendingSubstop.firstPendingSubstop.workflowConstructs[?(@.type == 'AMAZON_BUSINESS_SERVICE_AUDIT')]",
+      "ResultPath": "$.auditWorkflowContract",
+      "Next": "GetAsinWorkflowContract"
+    },
+    "GetAsinWorkflowContract": {
+      "Type": "Pass",
+      "InputPath": "$.firstPendingSubstop.firstPendingSubstop.workflowConstructs[?(@.type == 'ASIN_DETAILS')]",
+      "ResultPath": "$.asinWorkflowContract",
+      "Next": "ComputeWorkflowStartTime"
+    },
+    "ComputeWorkflowStartTime": {
+      "Comment": "Computes the start time of the workflow in milliseconds",
+      "Type": "Pass",
+      "Parameters": {
+        "workflowStartTime.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+      },
+      "ResultPath": "$.metricTimer",
+      "Next": "ShouldPerfomRestockAndAudit"
+    },
+    "ShouldPerfomRestockAndAudit": {
+      "Type": "Choice",
+      "Comment": "Check If need to perform Restock and Audit",
+      "Choices": [
+          {
+            "And": [
+              {
+                "Variable": "$.restockWorkflowContract",
+                "IsNull": false
+              },
+              {
+                "Variable": "$.restockWorkflowContract.length()",
+                "NumericGreaterThan": 0
+              }
+            ],
+            "Next": "PerformRestock"
+          }
+      ],
+      "Default": "NoValidWorkflowConstruct"
+    },
+    "PerformRestock": {
+      "Type": "Task",
+      "Parameters": {
+        "substopId.$": "$.firstPendingSubstop.firstPendingSubstop.substop.id",
+        "address.$": "$.firstPendingSubstop.firstPendingSubstop.addressBundle.address",
+        "restockData.$": "$.restockWorkflowContract[0].data",
+        "asinData.$": "$.asinWorkflowContract[0].data"
+      },
+      "ResultPath": "$.results.restock",
+      "Resource": "rabbit:amxlonroad:amazonbusinessservices:RestockTask",
+      "Next": "PerformAudit"
+    },
+    "PerformAudit": {
+      "Type": "Task",
+      "Parameters": {
+        "substopId.$": "$.firstPendingSubstop.firstPendingSubstop.substop.id",
+        "address.$": "$.firstPendingSubstop.firstPendingSubstop.addressBundle.address",
+        "auditData.$": "$.auditWorkflowContract[0].data",
+        "asinData.$": "$.asinWorkflowContract[0].data"
+      },
+      "ResultPath": "$.results.audit",
+      "Resource": "rabbit:amxlonroad:amazonbusinessservices:AuditTask",
+      "Next": "UpdateFulfillmentWithSuccess"
+    },
+    "UpdateFulfillmentWithSuccess": {
+      "Type": "Task",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles[?(@.fulfillment.type=='INVENTORY_REPLENISHMENT_SERVICE' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))].packageBundle.package.id",
+        "fulfillments.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles",
+        "reason": "NONE",
+        "completionStatus": "SUCCESS"
+      },
+      "ResultPath": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "SetSuccessSummary"
+    },
+    "NoValidWorkflowConstruct": {
+      "Type": "Pass",
+      "Result": "OTHER",
+      "ResultPath": "$.noValidWorkflowConstruct",
+      "Next": "UpdateFulfillmentsWithException"
+    },
+    "UpdateFulfillmentsWithException": {
+      "Comment": "This state updates fulfillmentBundles using the reason returned by the help menu output",
+      "Type": "Task",
+      "Parameters": {
+        "packageIdsToUpdate.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles[?(@.fulfillment.type=='INVENTORY_REPLENISHMENT_SERVICE' && (@.fulfillment.status=='IN_PROGRESS' || @.fulfillment.status=='NOT_STARTED'))].packageBundle.package.id",
+        "fulfillments.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles",
+        "reason.$": "$.noValidWorkflowConstruct",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "SetExceptionSummary"
+    },
+    "SetSuccessSummary": {
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.firstPendingSubstop.firstPendingSubstop.addressBundle.address.line1",
+        "primaryReasonTitle.$": "$.firstPendingSubstop.firstPendingSubstop.addressBundle.address.name",
+        "childContract": {
+          "type": "ReviewReplenishmentsSummaryContract",
+          "address.$": "$.firstPendingSubstop.firstPendingSubstop.addressBundle.address",
+          "fulfillments.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "SetExceptionSummary": {
+      "Comment": "State to pass exception parameters for summary",
+      "Type": "Pass",
+      "Parameters": {
+        "reasonHeader.$": "$.resources.cancel_appointment_because",
+        "primaryReasonTitle.$": "$.noValidWorkflowConstruct",
+        "failedFulfillments.$": "$.failedFulfillments",
+        "childContract": {
+          "type": "ReviewReplenishmentsSummaryContract",
+          "address.$": "$.firstPendingSubstop.firstPendingSubstop.addressBundle.address",
+          "fulfillments.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles"
+        }
+      },
+      "ResultPath": "$.summary",
+      "Next": "ReviewSummary"
+    },
+    "ReviewSummary": {
+      "Type": "Task",
+      "Parameters": {
+        "resources": {
+          "title.$": "$.resources.summaryTitle",
+          "reasonHeader.$": "$.summary.reasonHeader",
+          "primaryReasonTitle.$": "$.summary.primaryReasonTitle",
+          "primaryButtonTitle.$": "$.resources.swipeToFinish"
+        },
+        "addAddressFeedback": false,
+        "childContract.$": "$.summary.childContract"
+      },
+      "ResultPath": "$.results.workflowSummary",
+      "Resource": "rabbit:onroad:ReviewSummaryTask",
+      "Next": "ComputeWorkflowEndTime"
+    },
+    "ComputeWorkflowEndTime": {
+      "Comment": "Computes the workflow time duration in milliseconds",
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value2.$": "$.metricTimer.workflowStartTime",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+      },
+      "ResultPath": "$.workflowTimeDuration",
+      "Next": "ShouldRecordExceptionMetric"
+    },
+    "ShouldRecordExceptionMetric": {
+      "Type": "Choice",
+      "Comment": "Check If need to record exception metric",
+      "Choices": [
+        {
+          "Variable": "$.noValidWorkflowConstruct",
+          "IsPresent": true,
+          "Next": "RecordExceptionMetric"
+        }
+      ],
+      "Default": "RecordSuccessMetric"
+    },
+    "RecordSuccessMetric": {
+      "Type": "Task",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_completed_workflow",
+            "attributes": {
+              "WORKFLOW_TYPE": "AB_IRS",
+              "ADDRESS_ID.$": "$.firstPendingSubstop.firstPendingSubstop.addressBundle.address.id",
+              "STOP_ID.$": "$.firstPendingSubstop.firstPendingSubstop.substop.stopId",
+              "REASON_CODE": "NONE",
+              "FULFILLMENT_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles[*].fulfillment.id)"
+            },
+            "metrics": {
+              "SUCCESS": 1.0,
+              "PACKAGE_COUNT.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles.length()",
+              "DURATION.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.workflowTimeDuration)"
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ShouldCreateSuccessfulRestockAndAuditResult"
+    },
+    "RecordExceptionMetric": {
+      "Type": "Task",
+      "Comment": "Record exception metric for when there's no valid workflow construct",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "user_completed_workflow",
+            "attributes": {
+              "WORKFLOW_TYPE": "AB_IRS",
+              "ADDRESS_ID.$": "$.firstPendingSubstop.firstPendingSubstop.addressBundle.address.id",
+              "STOP_ID.$": "$.firstPendingSubstop.firstPendingSubstop.substop.stopId",
+              "REASON_CODE.$": "$.noValidWorkflowConstruct",
+              "FULFILLMENT_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles[*].fulfillment.id)"
+            },
+            "metrics": {
+              "SUCCESS": 0.0,
+              "PACKAGE_COUNT.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles.length()"
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ShouldCreateSuccessfulRestockAndAuditResult"
+    },
+    "ShouldCreateSuccessfulRestockAndAuditResult": {
+      "Type": "Choice",
+      "Comment": "Check if sm needs to prepare successful fulfillment update result",
+      "Choices": [
+        {
+          "Variable": "$.noValidWorkflowConstruct",
+          "IsPresent": false,
+          "Next": "PrepareReplenishmentResult"
+        }
+      ],
+      "Default": "SetFailedFulfillmentUpdates"
+    },
+    "PrepareReplenishmentResult": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentIds.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles[?(@.fulfillment.type=='INVENTORY_REPLENISHMENT_SERVICE' && @.fulfillment.status == 'COMPLETED' && @.fulfillment.completionStatus == 'SUCCESS')].fulfillment.id",
+        "restockResult.$": "$.results.restock",
+        "auditResult.$": "$.results.audit"
+      },
+      "ResultPath": "$.results.replenishment",
+      "Resource": "rabbit:amxlonroad:amazonbusinessservices:PrepareReplenishmentResultTask",
+      "Next": "CreateFulfillmentUpdates"
+    },
+    "CreateFulfillmentUpdates": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles[?(@.fulfillment.type=='INVENTORY_REPLENISHMENT_SERVICE' && @.fulfillment.status == 'COMPLETED' && @.fulfillment.completionStatus == 'SUCCESS')]",
+        "status": "COMPLETED",
+        "reason": "NONE",
+        "completionStatus": "SUCCESS",
+        "computeTypeDataForFulfillment": true,
+        "workflowDataMap": {
+          "INVENTORY_REPLENISHMENT_WORKFLOW_KEY.$": "$.results.replenishment"
+        }
+      },
+      "ResultPath": "$.results.workflowUpdates.updatedFulfillments",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "ForwardResult"
+    },
+    "SetFailedFulfillmentUpdates": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.firstPendingSubstop.firstPendingSubstop.fulfillmentBundles[*].fulfillment"
+      },
+      "ResultPath": "$.results.workflowUpdates.updatedFulfillments",
+      "Resource": "rabbit:onroad:MapFulfillmentUpdates",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "OutputPath": "$.results",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "StartAt": "PropagateValue",
+  "Comment": "This state machine is for help menu options that simply need to pass a value back to the main state machine",
+  "States": {
+    "PropagateValue": {
+      "Type": "Pass",
+      "InputPath": "$",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "module": "app",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.amxl.onroad.amazonbusinessservices.replenishments.replenishmentschecklist.PerformRestockTaskHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:amxlonroad:amazonbusinessservices:RestockTask",
+        "builder": "com.amazon.rabbit.android.amxl.onroad.amazonbusinessservices.replenishments.replenishmentschecklist.PerformRestockTaskHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.amxl.onroad.amazonbusinessservices.replenishments.replenishmentschecklist.PerformAuditTaskHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:amxlonroad:amazonbusinessservices:AuditTask",
+        "builder": "com.amazon.rabbit.android.amxl.onroad.amazonbusinessservices.replenishments.replenishmentschecklist.PerformAuditTaskHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.amxl.onroad.amazonbusinessservices.replenishments.selectFirstPendingSubstop.SelectFirstPendingSubstopTaskHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:amxlonroad:amazonbusinessservices:SelectFirstPendingSubstopTask",
+        "builder": "com.amazon.rabbit.android.amxl.onroad.amazonbusinessservices.replenishments.selectFirstPendingSubstop.SelectFirstPendingSubstopTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.amxl.onroad.amazonbusinessservices.replenishments.replenishmentresult.PrepareReplenishmentResultTaskHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:amxlonroad:amazonbusinessservices:PrepareReplenishmentResultTask",
+        "builder": "com.amazon.rabbit.android.amxl.onroad.amazonbusinessservices.replenishments.replenishmentresult.PrepareReplenishmentResultTaskHandler"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.amxl.onroad.amazonbusinessservices.replenishments.replenishmentresult.ReplenishmentFulfillmentTypeDataHandler",
+      "extensionPointId": "com.amazon.rabbit.android.onroad.core.FulfillmentTypeDataHandler",
+      "config": {
+        "handler": "com.amazon.rabbit.android.amxl.onroad.amazonbusinessservices.replenishments.replenishmentresult.ReplenishmentFulfillmentTypeDataHandler"
+      }
+    }
+  ]
+}

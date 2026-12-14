@@ -1,0 +1,395 @@
+{
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Type": "Choice",
+      "Comment": "This must be the first state because RestartOnResume will restart the state machine at its first state",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "HandleHelpMenuRestart"
+        }
+      ],
+      "Default": "InitializeResultModel"
+    },
+    "HandleHelpMenuRestart": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "FAIL_DELIVERY",
+          "Next": "PassFailedDeliveryResult"
+        },
+        {
+          "Variable": "$.helpMenu.restartType",
+          "StringEquals": "KEY_RETURN_FAILURE",
+          "Next": "PassFailedDeliveryResult"
+        }
+      ],
+      "Default": "GoToPreviousState"
+    },
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {
+        "lockboxUnlocked": false
+      },
+      "ResultPath": "$.results",
+      "Next": "SetStringResources"
+    },
+    "SetStringResources": {
+      "Type": "Pass",
+      "Comment": "this state defines string resources for this state machine since it will not be provided in the input",
+      "Result": {
+        "strings": [
+          "selectReasonNoSecureLocation",
+          "reportProblemTitle",
+          "selectReasonSubtitle",
+          "amazon_lockbox_access_help_problem_cannot_find_storefront",
+          "amazon_lockbox_access_help_problem_cannot_find_lockbox",
+          "amazon_lockbox_access_help_problem_access_lockbox",
+          "amazon_lockbox_access_help_problem_cannot_return_key"
+        ]
+      },
+      "ResultPath": "$.resources",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.resources.strings"
+      },
+      "ResultPath": "$.resources",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "FetchLockboxModel"
+    },
+    "GoToPreviousState": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "PresentLockboxUnlockInformation"
+            }
+          ],
+          "Next": "PresentLockboxUnlockInformation"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "LaunchKeyReturnStateMachine"
+            }
+          ],
+          "Next": "LaunchKeyReturnStateMachine"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.PreviousState",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.PreviousState",
+              "StringEquals": "PresentLockboxUnlockPrompt"
+            }
+          ],
+          "Next": "PresentLockboxUnlockPrompt"
+        }
+      ],
+      "Default": "PresentStoreAvailability"
+    },
+    "FetchLockboxModel": {
+      "Comment": "Fetches information if lockbox feature is enabled and available at the address. If available, it also returns the lockbox info",
+      "Type": "Task",
+      "InputPath": "$.lockboxDeliveryBundle",
+      "ResultPath": "$.lockboxDeliveryBundle.lockbox",
+      "Resource": "rabbit:secureaccess:FetchLockboxModelTask",
+      "Next": "CheckLockboxAvailability"
+    },
+    "CheckLockboxAvailability": {
+      "Comment": "Checks if lockbox feature is enabled and available at the address.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.lockboxDeliveryBundle.lockbox",
+          "IsNull": false,
+          "Next": "PresentStoreAvailability"
+        }
+      ],
+      "Default": "PassContinueResult"
+    },
+    "PresentStoreAvailability": {
+      "Comment": "Shows a screen to either proceed to open store or use lockbox to gain access",
+      "Type": "Task",
+      "Parameters": {
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.results.storeAvailability",
+      "Resource": "rabbit:secureaccess:PresentStoreAvailabilityTask",
+      "Next": "CheckStoreAvailabilityResult"
+    },
+    "CheckStoreAvailabilityResult": {
+      "Comment": "Checks if store was open or closed",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.storeAvailability",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.storeAvailability",
+              "StringEquals": "STORE_IS_CLOSED"
+            }
+          ],
+          "Next": "PresentLockboxStorefrontPhotos"
+        }
+      ],
+      "Default": "PassContinueResult"
+    },
+    "PresentLockboxStorefrontPhotos": {
+      "Comment": "Shows storefront photos to find lockbox and store entrance",
+      "Type": "Task",
+      "Parameters": {
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:secureaccess:PresentLockboxStorefrontPhotosTask",
+      "Next": "PresentLockboxUnlockInformation"
+    },
+    "PresentLockboxUnlockInformation": {
+      "Comment": "Shows information on how to use lockbox to gain access",
+      "Type": "Task",
+      "Parameters": {
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:secureaccess:PresentLockboxUnlockInformationTask",
+      "Next": "PresentLockboxUnlockPrompt"
+    },
+    "PresentLockboxUnlockPrompt": {
+      "Comment": "Show the prompt to unlock lockbox and get the unlock result",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "SecureAccessLockboxUnlockStateMachine",
+        "stateMachineInput": {
+          "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+          "ingressPoint": "UNLOCK_INFORMATION"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.results.lockboxUnlock",
+      "Next": "DetermineLockboxUnlockResult",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "com.amazon.rabbit.asl.interpreter.StateMachineException: States.TaskFailed",
+            "States.ALL"
+          ],
+          "ResultPath": "$.unlockErrorInfo",
+          "Next": "RecordStateMachineFailure"
+        }
+      ]
+    },
+    "RecordStateMachineFailure": {
+      "Comment": "Record metrics for state machine failure",
+      "Type": "Task",
+      "Parameters": {
+        "error.$": "$.unlockErrorInfo",
+        "stateMachineName": "Unlock - PreScanning",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.nothing",
+      "Resource": "rabbit:secureaccess:RecordStateMachineFailureTask",
+      "Next": "ExitStateMachineAbnormally"
+    },
+    "DetermineLockboxUnlockResult": {
+      "Comment": "Determines where to go back from unlock lockbox failure",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.lockboxUnlock.action",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.lockboxUnlock.action",
+              "StringEquals": "TRY_AGAIN"
+            }
+          ],
+          "Next": "PresentLockboxUnlockInformation"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.results.lockboxUnlock.action",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.lockboxUnlock.action",
+              "StringEquals": "CONTINUE"
+            }
+          ],
+          "Next": "PassSuccessfulUnlock"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.results.lockboxUnlock.action",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.lockboxUnlock.action",
+              "StringEquals": "FAIL_DELIVERY"
+            },
+            {
+              "Variable": "$.results.lockboxUnlock.reason",
+              "IsPresent": true
+            }
+          ],
+          "Next": "PassLockboxFailureReason"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.results.lockboxUnlock.action",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.lockboxUnlock.action",
+              "StringEquals": "RETURN_KEY"
+            }
+          ],
+          "Next": "PassKeyReturnFailureReason"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.results.lockboxUnlock.action",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.lockboxUnlock.action",
+              "StringEquals": "FINISH_DELIVERY"
+            },
+            {
+              "Variable": "$.results.lockboxUnlock.reason",
+              "IsPresent": true
+            }
+          ],
+          "Next": "PassFailedDeliveryResult"
+        }
+      ]
+    },
+    "PassKeyReturnFailureReason": {
+      "Type": "Pass",
+      "InputPath": "$.results.lockboxUnlock.reason",
+      "ResultPath": "$.helpMenu",
+      "Next": "LaunchKeyReturnStateMachine"
+    },
+    "PassLockboxFailureReason": {
+      "Type": "Pass",
+      "InputPath": "$.results.lockboxUnlock.reason",
+      "ResultPath": "$.helpMenu",
+      "Next": "PassFailedDeliveryResult"
+    },
+    "LaunchKeyReturnStateMachine": {
+      "Comment": "Launch the Key Return State Machine for failed delivery",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "SecureAccessLockboxKeyReturnStateMachine",
+        "stateMachineInput": {
+          "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+          "ingressPoint": "UNABLE_TO_DELIVER",
+          "unlockIngressPoint": "KEY_RETURN_ON_FAILED_DELIVERY",
+          "scannableIds.$": "$.models.scannableIds",
+          "helpMenu.$": "$.helpMenu"
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.results.keyReturn",
+      "Next": "HandleKeyReturnResult"
+    },
+    "HandleKeyReturnResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.keyReturn.action",
+              "IsPresent": true
+            },
+            {
+              "Or":[
+                {
+                  "Variable": "$.results.keyReturn.action",
+                  "StringEquals": "FAIL_DELIVERY"
+                },
+                {
+                  "Variable": "$.results.keyReturn.action",
+                  "StringEquals": "FINISH_DELIVERY"
+                }
+              ]
+            }
+          ],
+          "Next": "PassFailedDeliveryResult"
+        }
+      ],
+      "Default": "PassContinueResult"
+    },
+    "PassSuccessfulUnlock": {
+      "Type": "Pass",
+      "Result": {
+        "lockboxUnlocked": true
+      },
+      "ResultPath": "$.results",
+      "Next": "PassContinueResult"
+    },
+    "PassContinueResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "action": "SCAN_PACKAGES",
+        "lockbox.$": "$.lockboxDeliveryBundle.lockbox",
+        "lockboxUnlocked.$": "$.results.lockboxUnlocked"
+      },
+      "ResultPath": "$.results.output",
+      "Next": "ExitStateMachine"
+    },
+    "PassFailedDeliveryResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "action": "FAIL_DELIVERY",
+        "lockbox.$": "$.lockboxDeliveryBundle.lockbox",
+        "lockboxUnlocked.$": "$.results.lockboxUnlocked",
+        "failureReason.$": "$.helpMenu"
+      },
+      "ResultPath": "$.results.output",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachineAbnormally": {
+      "Type": "Pass",
+      "Parameters": {
+        "action": "SCAN_PACKAGES"
+      },
+      "ResultPath": "$.results.output",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "OutputPath": "$.results.output",
+      "End": true
+    }
+  }
+}

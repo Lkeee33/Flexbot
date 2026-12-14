@@ -1,0 +1,468 @@
+{
+    "meta": {
+        "capitalizeFirstLetter": true
+    },
+    "v5": {
+        "arrive": {
+            "default": {
+                "default": "Du är framme vid din {nth} destination",
+                "upcoming": "Du är snart framme vid din {nth} destination"
+            },
+            "left": {
+                "default": "Du är framme vid din {nth} destination, till vänster",
+                "upcoming": "Du är snart framme vid din {nth} destination, till vänster"
+            },
+            "right": {
+                "default": "Du är framme vid din {nth} destination, till höger",
+                "upcoming": "Du är snart framme vid din {nth} destination, till höger"
+            },
+            "sharp left": {
+                "default": "Du är framme vid din {nth} destination, till vänster",
+                "upcoming": "Du är snart framme vid din {nth} destination, till vänster"
+            },
+            "sharp right": {
+                "default": "Du är framme vid din {nth} destination, till höger",
+                "upcoming": "Du är snart framme vid din {nth} destination, till höger"
+            },
+            "slight left": {
+                "default": "Du är framme vid din {nth} destination, till vänster",
+                "upcoming": "Du är snart framme vid din {nth} destination, till vänster"
+            },
+            "slight right": {
+                "default": "Du är framme vid din {nth} destination, till höger",
+                "upcoming": "Du är snart framme vid din {nth} destination, till höger"
+            },
+            "straight": {
+                "default": "Du är framme vid din {nth} destination, rakt fram",
+                "upcoming": "Du är snart framme vid din {nth} destination, rakt fram"
+            }
+        },
+        "constants": {
+            "direction": {
+                "east": "öster",
+                "north": "norr",
+                "northeast": "nordost",
+                "northwest": "nordväst",
+                "south": "söder",
+                "southeast": "sydost",
+                "southwest": "sydväst",
+                "west": "väster"
+            },
+            "lanes": {
+                "ox": "Håll till vänster",
+                "oxo": "Håll till vänster eller höger",
+                "xo": "Håll till höger",
+                "xox": "Håll till mitten"
+            },
+            "modifier": {
+                "left": "vänster",
+                "right": "höger",
+                "sharp left": "vänster",
+                "sharp right": "höger",
+                "slight left": "vänster",
+                "slight right": "höger",
+                "straight": "rakt fram",
+                "uturn": "U-sväng"
+            },
+            "ordinalize": {
+                "1": "1:a",
+                "10": "10:e",
+                "2": "2:a",
+                "3": "3:e",
+                "4": "4:e",
+                "5": "5:e",
+                "6": "6:e",
+                "7": "7:e",
+                "8": "8:e",
+                "9": "9:e"
+            }
+        },
+        "continue": {
+            "default": {
+                "default": "Sväng {modifier}",
+                "destination": "Sväng {modifier} mot {destination}",
+                "exit": "Sväng {modifier} in på {way_name}",
+                "name": "Sväng {modifier} och fortsätt på {way_name}"
+            },
+            "sharp left": {
+                "default": "Sväng vänster",
+                "destination": "Sväng vänster mot {destination}",
+                "name": "Sväng vänster och fortsätt på {way_name}"
+            },
+            "sharp right": {
+                "default": "Sväng höger",
+                "destination": "Sväng höger mot {destination}",
+                "name": "Sväng höger och fortsätt på {way_name}"
+            },
+            "slight left": {
+                "default": "Sväng vänster",
+                "destination": "Sväng vänster mot {destination}",
+                "name": "Sväng vänster och fortsätt på {way_name}"
+            },
+            "slight right": {
+                "default": "Sväng höger",
+                "destination": "Sväng höger mot {destination}",
+                "name": "Sväng höger och fortsätt på {way_name}"
+            },
+            "straight": {
+                "default": "Fortsätt rakt fram",
+                "destination": "Fortsätt mot {destination}",
+                "distance": "Fortsätt rakt fram i {distance}",
+                "name": "Kör rakt fram och fortsätt på {way_name}",
+                "namedistance": "Fortsätt på {way_name} i {distance}"
+            },
+            "uturn": {
+                "default": "Gör en U-sväng",
+                "destination": "Gör en U-sväng mot {destination}",
+                "name": "Gör en U-sväng och fortsätt på {way_name}"
+            }
+        },
+        "depart": {
+            "default": {
+                "default": "Kör åt {direction}",
+                "name": "Kör åt {direction} på {way_name}",
+                "namedistance": "Kör {distance} åt {direction} på {way_name}"
+            }
+        },
+        "end of road": {
+            "default": {
+                "default": "Sväng {modifier}",
+                "destination": "Sväng {modifier} mot {destination}",
+                "name": "Sväng {modifier} in på {way_name}"
+            },
+            "straight": {
+                "default": "Fortsätt rakt fram",
+                "destination": "Fortsätt rakt fram mot {destination}",
+                "name": "Fortsätt rakt fram in på {way_name}"
+            },
+            "uturn": {
+                "default": "Gör en U-sväng i slutet av vägen",
+                "destination": "Gör en U-sväng mot {destination} i slutet av vägen",
+                "name": "Gör en U-sväng in på {way_name} i slutet av vägen"
+            }
+        },
+        "exit rotary": {
+            "default": {
+                "default": "Kör ut ur rondellen",
+                "destination": "Kör ut ur rondellen mot {destination}",
+                "name": "Kör ut ur rondellen in på {way_name}"
+            }
+        },
+        "exit roundabout": {
+            "default": {
+                "default": "Kör ut ur rondellen",
+                "destination": "Kör ut ur rondellen mot {destination}",
+                "name": "Kör ut ur rondellen in på {way_name}"
+            }
+        },
+        "fork": {
+            "default": {
+                "default": "Håll till {modifier} där vägen delar sig",
+                "destination": "Håll till {modifier} mot {destination}",
+                "name": "Håll till {modifier} in på {way_name}"
+            },
+            "sharp left": {
+                "default": "Sväng vänster där vägen delar sig",
+                "destination": "Sväng vänster mot {destination}",
+                "name": "Sväng vänster in på {way_name}"
+            },
+            "sharp right": {
+                "default": "Sväng höger där vägen delar sig",
+                "destination": "Sväng höger mot {destination}",
+                "name": "Sväng höger in på {way_name}"
+            },
+            "slight left": {
+                "default": "Håll till vänster där vägen delar sig",
+                "destination": "Håll till vänster mot {destination}",
+                "name": "Håll till vänster in på {way_name}"
+            },
+            "slight right": {
+                "default": "Håll till höger där vägen delar sig",
+                "destination": "Håll till höger mot {destination}",
+                "name": "Håll till höger in på {way_name}"
+            },
+            "uturn": {
+                "default": "Gör en U-sväng",
+                "destination": "Gör en U-sväng mot {destination}",
+                "name": "Gör en U-sväng in på {way_name}"
+            }
+        },
+        "merge": {
+            "default": {
+                "default": "Byt till {modifier} körfält",
+                "destination": "Byt till {modifier} körfält, mot {destination}",
+                "name": "Byt till {modifier} körfält, in på {way_name}"
+            },
+            "sharp left": {
+                "default": "Byt till vänstra körfältet",
+                "destination": "Byt till vänstra körfältet, mot {destination}",
+                "name": "Byt till vänstra körfältet, in på {way_name}"
+            },
+            "sharp right": {
+                "default": "Byt till högra körfältet",
+                "destination": "Byt till högra körfältet, mot {destination}",
+                "name": "Byt till högra körfältet, in på {way_name}"
+            },
+            "slight left": {
+                "default": "Byt till vänstra körfältet",
+                "destination": "Byt till vänstra körfältet, mot {destination}",
+                "name": "Byt till vänstra körfältet, in på {way_name}"
+            },
+            "slight right": {
+                "default": "Byt till högra körfältet",
+                "destination": "Byt till högra körfältet, mot {destination}",
+                "name": "Byt till högra körfältet, in på {way_name}"
+            },
+            "straight": {
+                "default": "Byt till rakt fram körfält",
+                "destination": "Byt till rakt fram körfält mot {destination}",
+                "name": "Byt till rakt fram körfält in på {way_name}"
+            },
+            "uturn": {
+                "default": "Gör en U-sväng",
+                "destination": "Gör en U-sväng mot {destination}",
+                "name": "Gör en U-sväng in på {way_name}"
+            }
+        },
+        "modes": {
+            "ferry": {
+                "default": "Ta färjan",
+                "destination": "Ta färjan mot {destination}",
+                "name": "Ta färjan på {way_name}"
+            }
+        },
+        "new name": {
+            "default": {
+                "default": "Fortsätt {modifier}",
+                "destination": "Fortsätt {modifier} mot {destination}",
+                "name": "Fortsätt {modifier} på {way_name}"
+            },
+            "sharp left": {
+                "default": "Gör en skarp vänstersväng",
+                "destination": "Gör en skarp vänstersväng mot {destination}",
+                "name": "Gör en skarp vänstersväng in på {way_name}"
+            },
+            "sharp right": {
+                "default": "Gör en skarp högersväng",
+                "destination": "Gör en skarp högersväng mot {destination}",
+                "name": "Gör en skarp högersväng in på {way_name}"
+            },
+            "slight left": {
+                "default": "Fortsätt med lätt vänstersväng",
+                "destination": "Fortsätt med lätt vänstersväng mot {destination}",
+                "name": "Fortsätt med lätt vänstersväng in på {way_name}"
+            },
+            "slight right": {
+                "default": "Fortsätt med lätt högersväng",
+                "destination": "Fortsätt med lätt högersväng mot {destination}",
+                "name": "Fortsätt med lätt högersväng in på {way_name}"
+            },
+            "straight": {
+                "default": "Fortsätt rakt fram",
+                "destination": "Fortsätt mot {destination}",
+                "name": "Fortsätt in på {way_name}"
+            },
+            "uturn": {
+                "default": "Gör en U-sväng",
+                "destination": "Gör en U-sväng mot {destination}",
+                "name": "Gör en U-sväng in på {way_name}"
+            }
+        },
+        "notification": {
+            "default": {
+                "default": "Fortsätt {modifier}",
+                "destination": "Fortsätt {modifier} mot {destination}",
+                "name": "Fortsätt {modifier} på {way_name}"
+            },
+            "uturn": {
+                "default": "Gör en U-sväng",
+                "destination": "Gör en U-sväng mot {destination}",
+                "name": "Gör en U-sväng in på {way_name}"
+            }
+        },
+        "off ramp": {
+            "default": {
+                "default": "Ta avfarten",
+                "destination": "Ta avfarten mot {destination}",
+                "exit": "Ta avfart {exit} ",
+                "exit_destination": "Ta avfart {exit} mot {destination}",
+                "name": "Ta avfarten in på {way_name}"
+            },
+            "left": {
+                "default": "Ta avfarten till vänster",
+                "destination": "Ta avfarten till vänster mot {destination}",
+                "exit": "Ta avfart {exit} till vänster",
+                "exit_destination": "Ta avfart {exit} till vänster mot {destination}",
+                "name": "Ta avfarten till vänster in på {way_name}"
+            },
+            "right": {
+                "default": "Ta avfarten till höger",
+                "destination": "Ta avfarten till höger mot {destination}",
+                "exit": "Ta avfart {exit} till höger",
+                "exit_destination": "Ta avfart {exit} till höger mot {destination}",
+                "name": "Ta avfarten till höger in på {way_name}"
+            },
+            "sharp left": {
+                "default": "Ta avfarten till vänster",
+                "destination": "Ta avfarten till vänster mot {destination}",
+                "exit": "Ta avfart {exit} till vänster",
+                "exit_destination": "Ta avfart {exit} till vänster mot {destination}",
+                "name": "Ta avfarten till vänster in på {way_name}"
+            },
+            "sharp right": {
+                "default": "Ta avfarten till höger",
+                "destination": "Ta avfarten till höger mot {destination}",
+                "exit": "Ta avfart {exit} till höger",
+                "exit_destination": "Ta avfart {exit} till höger mot {destination}",
+                "name": "Ta avfarten till höger in på {way_name}"
+            },
+            "slight left": {
+                "default": "Ta avfarten till vänster",
+                "destination": "Ta avfarten till vänster mot {destination}",
+                "exit": "Ta avfart {exit} till vänster",
+                "exit_destination": "Ta avfart{exit} till vänster mot {destination}",
+                "name": "Ta avfarten till vänster in på {way_name}"
+            },
+            "slight right": {
+                "default": "Ta avfarten till höger",
+                "destination": "Ta avfarten till höger mot {destination}",
+                "exit": "Ta avfart {exit} till höger",
+                "exit_destination": "Ta avfart {exit} till höger mot {destination}",
+                "name": "Ta avfarten till höger in på {way_name}"
+            }
+        },
+        "on ramp": {
+            "default": {
+                "default": "Ta påfarten",
+                "destination": "Ta påfarten mot {destination}",
+                "name": "Ta påfarten in på {way_name}"
+            },
+            "left": {
+                "default": "Ta påfarten till vänster",
+                "destination": "Ta påfarten till vänster mot {destination}",
+                "name": "Ta påfarten till vänster in på {way_name}"
+            },
+            "right": {
+                "default": "Ta påfarten till höger",
+                "destination": "Ta påfarten till höger mot {destination}",
+                "name": "Ta påfarten till höger in på {way_name}"
+            },
+            "sharp left": {
+                "default": "Ta påfarten till vänster",
+                "destination": "Ta påfarten till vänster mot {destination}",
+                "name": "Ta påfarten till vänster in på {way_name}"
+            },
+            "sharp right": {
+                "default": "Ta påfarten till höger",
+                "destination": "Ta påfarten till höger mot {destination}",
+                "name": "Ta påfarten till höger in på {way_name}"
+            },
+            "slight left": {
+                "default": "Ta påfarten till vänster",
+                "destination": "Ta påfarten till vänster mot {destination}",
+                "name": "Ta påfarten till vänster in på {way_name}"
+            },
+            "slight right": {
+                "default": "Ta påfarten till höger",
+                "destination": "Ta påfarten till höger mot {destination}",
+                "name": "Ta påfarten till höger in på {way_name}"
+            }
+        },
+        "phrase": {
+            "name and ref": "{name} ({ref})",
+            "one in distance": "Om {distance}, {instruction_one}",
+            "two linked": "{instruction_one}, sedan {instruction_two}",
+            "two linked by distance": "{instruction_one}, sedan efter {distance}, {instruction_two}"
+        },
+        "rotary": {
+            "default": {
+                "default": {
+                    "default": "Kör in i rondellen",
+                    "destination": "I rondellen, ta av mot {destination}",
+                    "name": "I rondellen, ta avfarten in på {way_name}"
+                },
+                "exit": {
+                    "default": "I rondellen, ta {exit_number} avfarten",
+                    "destination": "I rondellen, ta {exit_number} avfarten mot {destination}",
+                    "name": "I rondellen, ta {exit_number} avfarten in på {way_name}"
+                },
+                "name": {
+                    "default": "Kör in i {rotary_name}",
+                    "destination": "I {rotary_name}, ta av mot {destination}",
+                    "name": "I {rotary_name}, ta av in på {way_name}"
+                },
+                "name_exit": {
+                    "default": "I {rotary_name}, ta {exit_number} avfarten",
+                    "destination": "I {rotary_name}, ta {exit_number} avfarten mot {destination}",
+                    "name": "I {rotary_name}, ta {exit_number}  avfarten in på {way_name}"
+                }
+            }
+        },
+        "roundabout": {
+            "default": {
+                "default": {
+                    "default": "Kör in i rondellen",
+                    "destination": "I rondellen, ta av mot {destination}",
+                    "name": "I rondellen, ta avfarten in på {way_name}"
+                },
+                "exit": {
+                    "default": "I rondellen, ta {exit_number} avfarten",
+                    "destination": "I rondellen, ta {exit_number} avfarten mot {destination}",
+                    "name": "I rondellen, ta {exit_number} avfarten in på {way_name}"
+                }
+            }
+        },
+        "roundabout turn": {
+            "default": {
+                "default": "I rondellen, sväng {modifier}",
+                "destination": "I rondellen, sväng {modifier} mot {destination}",
+                "name": "I rondellen, sväng {modifier} in på {way_name}"
+            },
+            "left": {
+                "default": "I rondellen, sväng vänster",
+                "destination": "I rondellen, sväng vänster mot {destination}",
+                "name": "I rondellen, sväng vänster in på {way_name}"
+            },
+            "right": {
+                "default": "I rondellen, sväng höger",
+                "destination": "I rondellen, sväng höger mot {destination}",
+                "name": "I rondellen, sväng höger in på {way_name}"
+            },
+            "straight": {
+                "default": "I rondellen, fortsätt rakt fram",
+                "destination": "I rondellen, fortsätt rakt fram mot {destination}",
+                "name": "I rondellen, fortsätt rakt fram in på {way_name}"
+            }
+        },
+        "turn": {
+            "default": {
+                "default": "Sväng {modifier}",
+                "destination": "Sväng {modifier} mot {destination}",
+                "name": "Sväng {modifier} in på {way_name}"
+            },
+            "left": {
+                "default": "Sväng vänster",
+                "destination": "Sväng vänster mot {destination}",
+                "name": "Sväng vänster in på {way_name}"
+            },
+            "right": {
+                "default": "Sväng höger",
+                "destination": "Sväng höger mot {destination}",
+                "name": "Sväng höger in på {way_name}"
+            },
+            "straight": {
+                "default": "Kör rakt fram",
+                "destination": "Kör rakt fram mot {destination}",
+                "name": "Kör rakt fram in på {way_name}"
+            }
+        },
+        "use lane": {
+            "default": {
+                "default": "{lane_instruction}"
+            },
+            "no_lanes": {
+                "default": "Fortsätt rakt fram"
+            }
+        }
+    }
+}

@@ -1,0 +1,440 @@
+{
+  "Comment": "Challenges-specific state machine. Only subscribes to Challenges-related Message Bus topics.",
+  "Version": "1.0",
+  "StartAt": "IsChallengesEnabledChoiceState",
+  "States": {
+    "IsChallengesEnabledChoiceState": {
+      "Comment": "Check if challenges feature is enabled (v1 or v2)",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isChallengesFeatureEnabled",
+          "BooleanEquals": false,
+          "Next": "ErrorHandler"
+        }
+      ],
+      "Default": "DequeueMessageBusMessages",
+      "ResultPath": "$.garbage"
+    },
+    "DequeueMessageBusMessages": {
+      "Comment": "Dequeue old MessageBus messages before sending the request - only Challenges topics",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:DequeueOldMessages",
+      "Parameters": {
+        "topics": [
+          "YourDashboard.LandingPageResponse",
+          "RabbitActivityHub.AchievementsDocument",
+          "RabbitActivityHub.PromotionsDocumentV2"
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "MessageBusRequestConfigDocument"
+        }
+      ],
+      "Next": "MessageBusRequestConfigDocument"
+    },
+    "MessageBusRequestConfigDocument": {
+      "Comment": "Request config document (string translations and static content)",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "YourDashboard.LandingPageRequested",
+        "messageContent": {
+          "country.$": "$.countryCode",
+          "version.$": "$.appVersion",
+          "os": "ANDROID",
+          "preferredLocales.$": "$.preferredLocales"
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "MessageBusRequestActivityHub",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "MessageBusRequestActivityHub": {
+      "Comment": "Request only Challenges data from Message Bus",
+      "Type": "Task",
+      "Parameters": {
+        "topic": "RabbitActivityHub.ActivityHubRequested",
+        "messageContent": {
+          "countryCode.$": "$.countryCode",
+          "version.$": "$.appVersion",
+          "os": "ANDROID",
+          "weblabs": {
+            "isRewardsEnabled": false,
+            "isGreenDotEnabled": false,
+            "isPromotionsFeatureEnabled": true,
+            "isComplimentsEnabled": false,
+            "isAchievementsEnabled.$": "$.isAchievementsEnabled",
+            "isChallengesEnabled": true,
+            "isBadgesMigrationEnabled.$": "$.isBadgesMigrationEnabled",
+            "isRewardsMarketplaceEnabled": false,
+            "isStandingsV3Enabled": false,
+            "challengesV2Treatment.$": "$.challengesV2Treatment"
+          }
+        }
+      },
+      "Resource": "rabbit:MessageBusPublishMessage",
+      "ResultPath": "$.garbage",
+      "Next": "IsAchievementsEnabledChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "IsAchievementsEnabledChoiceState": {
+      "Comment": "Choice state to skip the Achievements Feature if not enabled",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.isAchievementsEnabled",
+          "BooleanEquals": true,
+          "Next": "FetchAchievementsDocumentFromQueue"
+        }
+      ],
+      "Default": "FetchPromotionsV2FromQueue"
+    },
+    "FetchAchievementsDocumentFromQueue": {
+      "Comment": "Receiving Achievements document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "RabbitActivityHub.AchievementsDocument",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.achievementsDocumentMessage",
+      "Next": "UnwrapAchievementsDocument"
+    },
+    "UnwrapAchievementsDocument": {
+      "Comment": "Unwrap Achievements document from Achievements message",
+      "Type": "Task",
+      "InputPath": "$.achievementsDocumentMessage",
+      "ResultPath": "$.DriverAchievements",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "FetchPromotionsV2FromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchPromotionsV2FromQueue": {
+      "Comment": "Receiving Promotions document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "RabbitActivityHub.PromotionsDocumentV2",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.promotionsV2Response",
+      "Next": "UnwrapPromotionsV2"
+    },
+    "UnwrapPromotionsV2": {
+      "Comment": "Unwrap Promotions V2 from message",
+      "Type": "Task",
+      "InputPath": "$.promotionsV2Response",
+      "ResultPath": "$.driverPromotionsV2",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "FetchConfigsFromQueue",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "FetchConfigsFromQueue": {
+      "Comment": "Receiving Configs document from message queue",
+      "Type": "Task",
+      "Resource": "rabbit:LapinMessageBusReceiveMessage",
+      "Parameters": {
+        "topic": "YourDashboard.LandingPageResponse",
+        "nonBlocking": false,
+        "timeoutMs": 45000
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ],
+      "ResultPath": "$.configsDocumentResponse",
+      "Next": "UnwrapConfigsDocument"
+    },
+    "UnwrapConfigsDocument": {
+      "Comment": "Unwrap Configs document from message",
+      "Type": "Task",
+      "InputPath": "$.configsDocumentResponse",
+      "ResultPath": "$.configsDocument",
+      "Resource": "rabbit:ActivityHub:UnwrapMessage",
+      "Next": "SetupConfigsDocument",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "SetupConfigsDocument": {
+      "Comment": "Setup configs document (string translations and static content)",
+      "Type": "Task",
+      "Parameters": {
+        "configsDocument.$": "$.configsDocument"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:ActivityHub:SetupConfigsDocument",
+      "Next": "SetupChallengesDocument",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "SetupChallengesDocument": {
+      "Comment": "Setup Challenges document service with only Challenges-related data",
+      "Type": "Task",
+      "Parameters": {
+        "isRewardsEnabled": false,
+        "isGreenDotEnabled": false,
+        "isPromotionsFeatureEnabled": true,
+        "isComplimentsEnabled": false,
+        "isAchievementsEnabled.$": "$.isAchievementsEnabled",
+        "isChallengesEnabled.$": "$.isChallengesEnabled",
+        "isBadgesMigrationEnabled.$": "$.isBadgesMigrationEnabled",
+        "isRewardsMarketplaceEnabled": false,
+        "isRewardsProgressDialEnabled": false,
+        "isShareButtonEnabled.$": "$.isShareButtonEnabled",
+        "isStandingsRecordKeepingEnabled": false,
+        "isIssueCenterEnabled": false,
+        "isStandingsCDFEnabled": false,
+        "challengesV2Treatment.$": "$.challengesV2Treatment",
+        "achievementsDocument.$": "$.DriverAchievements",
+        "promotionsDocumentV2.$": "$.driverPromotionsV2",
+        "countryCode.$": "$.countryCode"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:ActivityHub:SetupDocuments",
+      "Next": "IsChallengesV2ChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "IsChallengesV2ChoiceState": {
+      "Comment": "Choose between ChallengesV2 or legacy Challenges based on challengesV2Treatment",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.challengesV2Treatment",
+          "StringEquals": "T1",
+          "Next": "ChallengesV2Home"
+        },
+        {
+          "Variable": "$.challengesV2Treatment",
+          "StringEquals": "T2",
+          "Next": "ChallengesV2Home"
+        }
+      ],
+      "Default": "ChallengesHome"
+    },
+    "ChallengesHome": {
+      "Comment": "Start the ChallengesHome BRIC",
+      "Resource": "rabbit:ActivityHub:ChallengesHome",
+      "Type": "Task",
+      "ResultPath": "$.activityHub",
+      "Next": "ChallengesHomeChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "ChallengesHomeChoiceState": {
+      "Comment": "Choice state to determine which page to navigate to from Challenges Home",
+      "Type": "Choice",
+      "Parameters": {
+        "workflowType.$": "$.activityHub.workflowType"
+      },
+      "ResultPath": "$.garbage",
+      "Choices": [
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "achievementDetails",
+          "Next": "AchievementDetails"
+        },
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "promotionV2Details",
+          "Next": "PromotionV2Details"
+        }
+      ]
+    },
+    "ChallengesV2Home": {
+      "Comment": "Start the ChallengesV2Home BRIC",
+      "Resource": "rabbit:ActivityHub:ChallengesV2Home",
+      "Type": "Task",
+      "ResultPath": "$.activityHub",
+      "Next": "ChallengesV2HomeChoiceState",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "ChallengesV2HomeChoiceState": {
+      "Comment": "Choice state to determine which page to navigate to from Challenges V2 Home",
+      "Type": "Choice",
+      "Parameters": {
+        "workflowType.$": "$.activityHub.workflowType"
+      },
+      "ResultPath": "$.garbage",
+      "Choices": [
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "achievementDetails",
+          "Next": "AchievementDetails"
+        },
+        {
+          "Variable": "$.activityHub.workflowType",
+          "StringEquals": "promotionV3Details",
+          "Next": "PromotionV3Details"
+        }
+      ]
+    },
+    "AchievementDetails": {
+      "Comment": "Start the Achievement Details BRIC",
+      "Resource": "rabbit:ActivityHub:AchievementDetails",
+      "Type": "Task",
+      "Parameters": {
+        "achievement.$": "$.activityHub.achievement",
+        "badgeDefinition.$": "$.activityHub.badgeDefinition"
+      },
+      "ResultPath": "$.garbage",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "PromotionV2Details": {
+      "Comment": "Start the PromotionV2 Details BRIC",
+      "Resource": "rabbit:ActivityHub:PromotionV2Details",
+      "Type": "Task",
+      "Parameters": {
+        "promotionV2JsonString.$": "$.activityHub.promotionV2JsonString"
+      },
+      "ResultPath": "$.garbage",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "PromotionV3Details": {
+      "Comment": "Start the PromotionV3 Details BRIC",
+      "Resource": "rabbit:ActivityHub:PromotionV3Details",
+      "Type": "Task",
+      "Parameters": {
+        "promotionV3.$": "$.activityHub.promotionV3"
+      },
+      "ResultPath": "$.garbage",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "ErrorHandler": {
+      "Comment": "Task handler for BRIC that displays error messages",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:ErrorHandler",
+      "Parameters": {
+        "errorInfo.$": "$.error-info"
+      },
+      "End": true
+    }
+  }
+}

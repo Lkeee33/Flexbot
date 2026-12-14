@@ -1,0 +1,14 @@
+{
+  "module": "com.amazon.rabbit.android.keyforbusiness.feedback",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.keyforbusiness.feedback.StateMachineSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "secureaccess:feedback:StateMachineSynchronizer",
+        "source": "com.amazon.rabbit.android.keyforbusiness.feedback.statemachine.SecureAccessFeedbackStateMachineDataSynchronizer"
+      }
+    }
+  ]
+}

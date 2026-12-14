@@ -1,0 +1,300 @@
+{
+  "StartAt": "ListStringResourceNames",
+  "Comment": "This state machine is based on RabbitReturnPackagesStateMachine, and we update the reason code selection state to have geofence behavior for counter pickup flow",
+  "States": {
+    "ListStringResourceNames": {
+      "Type": "Pass",
+      "Parameters": {
+        "stringResNames": [
+          "problemTitle",
+          "selectReasonSubtitle",
+          "swipeToFinish",
+          "returnItemsMissingSubtitle",
+          "returnItemsDamagedSubtitle",
+          "returnItemsMissingOrNotReadySubtitle",
+          "return_items_hazmat_label_missing_subtitle",
+          "selectReasonGeofenceSubtitle",
+          "selectReasonGeofenceBody",
+          "continueButton"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.stringResNames"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "GetGeofenceValues"
+    },
+    "GetGeofenceValues": {
+      "Type": "Pass",
+      "Parameters": {
+        "isOutsideGeofence.$": "Rabbit.Task('rabbit:accesspoints:CheckCounterGeofenceTask', $.geocode)"
+      },
+      "ResultPath": "$.geofenceValues",
+      "Next": "CheckGeofenceValues"
+    },
+    "CheckGeofenceValues": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.geofenceValues.isOutsideGeofence",
+          "BooleanEquals": true,
+          "Next": "AddGeofenceProblemResources"
+        }
+      ],
+      "Default": "SelectReturnReason"
+    },
+    "AddGeofenceProblemResources": {
+      "Type": "Pass",
+      "Parameters": {
+        "title.$": "$.strings.problemTitle",
+        "subtitle.$": "$.strings.selectReasonGeofenceSubtitle",
+        "problemExplanation.$": "$.strings.selectReasonGeofenceBody",
+        "primaryButtonTitle.$": "$.strings.continueButton"
+      },
+      "ResultPath": "$.problemResources",
+      "Next": "OverwriteWithGeofenceOptions"
+    },
+    "OverwriteWithGeofenceOptions": {
+      "Type": "Pass",
+      "InputPath": "$.optionsWithGeofence",
+      "ResultPath": "$.options",
+      "Next": "SelectReturnReason"
+    },
+    "SelectReturnReason": {
+      "Type": "Task",
+      "InputPath": "$",
+      "ResultPath": "$.selectReturnReason",
+      "Resource": "rabbit:onroad:SelectSingleOptionTask",
+      "Next": "ShouldContinueToConfirmation"
+    },
+    "ShouldContinueToConfirmation": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.selectReturnReason.action",
+          "StringEquals": "CONTINUE_WITH_SELECTION",
+          "Next": "GetPackageListFilterSreconValue"
+        },
+        {
+          "Variable": "$.selectReturnReason.action",
+          "StringEquals": "CONTINUE_WITHOUT_SELECTION",
+          "Next": "ContinueWithoutSelection"
+        }
+      ]
+    },
+    "GetPackageListFilterSreconValue": {
+      "Type": "Pass",
+      "Parameters": {
+        "srecon.$": "Rabbit.Task('rabbit:common:GetSReConValueTask', States.StringToJson('{\"srecon\":\"DISABLE_COUNTER_PACKAGE_LIST_FILTER\"}'))"
+      },
+      "ResultPath": "$.shouldDisablePackageListFilter",
+      "Next": "ShouldFilterOutScannedPackages"
+    },
+    "ShouldFilterOutScannedPackages": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.stopType",
+              "StringEquals": "COUNTER_PICKUP"
+            },
+            {
+              "Variable": "$.selectReturnReason[?(@.option in ['PICKUP_NOT_READY'])]",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.shouldDisablePackageListFilter.srecon",
+              "BooleanEquals": false
+            }
+          ],
+          "Next": "RetrieveScannedPackages"
+        }
+      ],
+      "Default": "SelectPackages"
+    },
+    "RetrieveScannedPackages": {
+      "Type": "Task",
+      "Comment": "Retrieve scanned assigned counter pickup packages from the data store",
+      "Parameters": {
+        "workflowKey": "COUNTER_PICKUP"
+      },
+      "ResultPath": "$.scannedList",
+      "Resource": "rabbit:onroad:RetrieveScannedPackages",
+      "Next": "FilterOutScannedPackages"
+    },
+    "FilterOutScannedPackages": {
+      "Type": "Pass",
+      "Comment": "Filter out assigned scanned packages",
+      "InputPath":  "$.fulfillmentBundles[?(@.packageBundle.package.id nin $.scannedList)]",
+      "ResultPath": "$.fulfillmentBundles",
+      "Next": "CheckHazmatScanning"
+    },
+    "CheckHazmatScanning": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.counterFeatureFlags.shouldAllowHazmatScanning",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.counterFeatureFlags.shouldAllowHazmatScanning",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "GetExtraHaulPickupAwareValues"
+        }
+      ],
+      "Default": "CombineResults"
+    },
+    "GetExtraHaulPickupAwareValues": {
+      "Type": "Task",
+      "Parameters": {
+        "workflowKey": "COUNTER_PICKUPEXTRA_ITEMS",
+        "filterNonNullReasonCodes": true
+      },
+      "ResultPath": "$.extraHaulValues",
+      "Resource": "rabbit:onroad:GetExtraHaulPickupAwareValues",
+      "Next": "CreateExtraHaulFulfillments"
+    },
+    "CreateExtraHaulFulfillments": {
+      "Type": "Task",
+      "Parameters": {
+        "scannableIds.$": "$.extraHaulValues",
+        "fulfillmentType": "COUNTER_PICKUP"
+      },
+      "ResultPath": "$.extraHaulFulfillments",
+      "Resource": "rabbit:accesspoints:CreateExtraHaulPickupAwareMockFulfillments",
+      "Next": "CombineResults"
+    },
+    "CombineResults": {
+      "Type": "Pass",
+      "Parameters": {
+        "combineResult.$": "States.Array($.fulfillmentBundles, $.extraHaulFulfillments)"
+      },
+      "ResultPath": "$.fulfillmentBundlesWithExtraHaulFulfillments",
+      "Next": "SelectPackages"
+    },
+    "SelectPackages": {
+      "Type": "Task",
+      "Comment": "Every reason code that could have been selected in SelectReturnReason should be listed in subtitles. Be sure that you have added the string resource name for LocalizeStrings to translate.",
+      "Parameters": {
+        "header": {
+          "title.$": "$.strings.problemTitle",
+          "reason.$": "$.selectReturnReason.option",
+          "subtitles": {
+            "MISSING.$": "$.strings.returnItemsMissingSubtitle",
+            "DAMAGED.$": "$.strings.returnItemsDamagedSubtitle",
+            "PICKUP_NOT_READY.$": "$.strings.returnItemsMissingOrNotReadySubtitle",
+            "HAZMAT_LABEL_MISSING.$": "$.strings.return_items_hazmat_label_missing_subtitle"
+          }
+        },
+        "selectedSomeStyle": {
+          "primaryButtonTitle.$": "$.strings.swipeToFinish",
+          "primaryButtonType": "SWIPE"
+        },
+        "selectedAllStyle": {
+          "primaryButtonTitle.$": "$.strings.swipeToFinish",
+          "primaryButtonType": "SWIPE"
+        },
+        "packages.$": "$.fulfillmentBundlesWithExtraHaulFulfillments.combineResult[*][*]"
+      },
+      "ResultPath": "$.selectPackages",
+      "Resource": "rabbit:onroad:ReturnPackagesTask",
+      "Next": "CheckHazmatScanningForStore"
+    },
+    "CheckHazmatScanningForStore": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.counterFeatureFlags.shouldAllowHazmatScanning",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.counterFeatureFlags.shouldAllowHazmatScanning",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "StoreExtraHaulAwareValues"
+        }
+      ],
+      "Default": "UpdateFulfillmentsInMemory"
+    },
+    "StoreExtraHaulAwareValues": {
+      "Type": "Task",
+      "Parameters": {
+        "reason.$": "$.selectReturnReason.option",
+        "scannableIds.$": "$.selectPackages.[?(@.fulfillment.id == 'ExtraHaulPickupAwarePackage')].packageBundle.package.scannableId",
+        "workflowKey": "COUNTER_PICKUPEXTRA_ITEMS"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:StoreExtraHaulPickupAwareValues",
+      "Next": "FilterExtraHaulPackages"
+    },
+    "FilterExtraHaulPackages": {
+      "Type": "Pass",
+      "Comment": "Filter out packages where fulfillment.id equals ExtraHaulPickupAwarePackage",
+      "InputPath": "$.selectPackages[?(@.fulfillment.id != 'ExtraHaulPickupAwarePackage')]",
+      "ResultPath": "$.selectPackages",
+      "Next": "UpdateFulfillmentsInMemory"
+    },
+    "UpdateFulfillmentsInMemory": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.selectPackages",
+        "reason.$": "$.selectReturnReason.option",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.fulfillmentBundles",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "RecordMetrics"
+    },
+    "RecordMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.fulfillmentBundles[0].fulfillment.stopId",
+        "stopType.$": "$.stopType",
+        "addressId.$": "$.addressBundle.address.id",
+        "addressCountry.$": "$.addressBundle.address.country",
+        "fulfillments.$": "$.fulfillmentBundles[*].fulfillment"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordFulfillmentCompleteMetricsTask",
+      "Next": "MapFulfillmentUpdates"
+    },
+    "MapFulfillmentUpdates": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.fulfillmentBundles[*].fulfillment"
+      },
+      "ResultPath": "$.workflowResult",
+      "Resource": "rabbit:onroad:MapFulfillmentUpdates",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "PACKAGE_UPDATE",
+        "updatedFulfillments.$": "$.workflowResult"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    },
+    "ContinueWithoutSelection": {
+      "Type": "Fail",
+      "Error": "CONTINUE_WITHOUT_SELECTION",
+      "Cause": "User picked an invalid reason, so the stop will continue without marking any exception reason. We fail in order to resume to the previous state in the main state machine."
+    }
+  }
+}

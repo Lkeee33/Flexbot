@@ -1,0 +1,124 @@
+{
+    "StartAt": "EvaluateLanguage",
+    "States": {
+        "EvaluateLanguage": {
+            "Type": "Task",
+            "Resource": "rabbit:guidance:EvaluateLanguage",
+            "ResultPath": "$.evaluatedLanguage",
+            "Next": "RetrieveGuidanceDocuments"
+        },
+        "RetrieveGuidanceDocuments": {
+            "Comment": "Fetch RISe documents for spotlight guidance",
+            "Type": "Task",
+            "Resource": "rabbit:RiseQuery",
+            "Parameters": {
+                "documents": [
+                    {
+                        "id": "AutoReasonSelectionEditGuidance",
+                        "type": "SpotlightGuidance"
+                    }
+                ],
+                "missingDocumentsAllowed": true,
+                "headless": true
+            },
+            "ResultPath": "$.eligibleGuidances",
+            "Next": "RetrievePendingGuidances"
+        },
+        "RetrievePendingGuidances": {
+            "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it",
+            "Type": "Task",
+            "InputPath": "$.eligibleGuidances",
+            "Resource": "rabbit:guidance:RetrievePendingGuidances",
+            "Parameters": {
+                "guidances": [
+                    {
+                        "documentId": "AutoReasonSelectionEditGuidance",
+                        "guidanceContent.$": "$.AutoReasonSelectionEditGuidance"
+                    }
+                ]
+            },
+            "ResultPath": "$.retrieveGuidanceStatusResult",
+            "Next": "ShouldProcessGuidances"
+        },
+        "ShouldProcessGuidances": {
+            "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+            "Type": "Choice",
+            "InputPath": "$",
+            "Choices": [
+                {
+                    "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "ShowAutoReasonSelectionEditGuidance"
+                }
+            ],
+            "Default": "DefaultSuccessState"
+        },
+        "ShowAutoReasonSelectionEditGuidance": {
+            "Comment": "Show the Telltale auto reason selection spotlight guidance to the user",
+            "Type": "Task",
+            "Parameters": {
+                "guidanceDocuments.$": "$.retrieveGuidanceStatusResult.pendingGuidances"
+            },
+            "Resource": "rabbit:guidance:ShowSpotlight",
+            "ResultPath": "$.showAutoReasonSelectionEditGuidanceResult",
+            "Next": "UpdateGuidanceStatus"
+        },
+        "UpdateGuidanceStatus": {
+            "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+            "Type": "Task",
+            "Parameters": {
+                "guidances": [
+                    {
+                        "documentId": "AutoReasonSelectionEditGuidance",
+                        "guidanceContent.$": "$.eligibleGuidances.AutoReasonSelectionEditGuidance",
+                        "guidanceStatus.$": "$.showAutoReasonSelectionEditGuidanceResult.spotlightCompletions.AutoReasonSelectionEditGuidance"
+                    }
+                ]
+            },
+            "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+            "ResultPath": "$.garbage",
+            "Next": "ShouldUpdateRiseForAutoReasonSelectionEditGuidance"
+        },
+        "ShouldUpdateRiseForAutoReasonSelectionEditGuidance": {
+            "Comment": "Decide if a RISe event is neccessary for Telltale auto reason selection spotlight guidance",
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Or": [
+                        {
+                            "Variable": "$.showAutoReasonSelectionEditGuidanceResult.spotlightCompletions.AutoReasonSelectionEditGuidance",
+                            "StringEquals": "COMPLETED"
+                        },
+                        {
+                            "Variable": "$.showAutoReasonSelectionEditGuidanceResult.spotlightCompletions.AutoReasonSelectionEditGuidance",
+                            "StringEquals": "FAILED"
+                        }
+                    ],
+                    "Next": "SendRiseEventForAutoReasonSelectionEditGuidance"
+                }
+            ],
+            "Default": "DefaultSuccessState"
+        },
+        "SendRiseEventForAutoReasonSelectionEditGuidance": {
+            "Comment": "Send RISe event for Telltale auto reason selection spotlight guidance. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+            "Type": "Task",
+            "Resource": "rabbit:RiseEvent",
+            "Parameters": {
+                "documentId": "AutoReasonSelectionEditGuidanceStatus",
+                "eventContent": {
+                    "appLanguage.$": "$.evaluatedLanguage.driverLanguage",
+                    "guidanceId.$": "$.eligibleGuidances.AutoReasonSelectionEditGuidance.guidanceId",
+                    "suggestionId.$": "$.eligibleGuidances.AutoReasonSelectionEditGuidance.suggestionId",
+                    "experimentId.$": "$.eligibleGuidances.AutoReasonSelectionEditGuidance.experimentId",
+                    "status.$": "$.showAutoReasonSelectionEditGuidanceResult.spotlightCompletions.AutoReasonSelectionEditGuidance"
+                },
+                "eventType": "SpotlightGuidanceStatusEventContent"
+            },
+            "ResultPath": "$.riseEventForAutoReasonSelectionEditGuidance",
+            "Next": "DefaultSuccessState"
+        },
+        "DefaultSuccessState": {
+            "Type": "Succeed"
+        }
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "StartAt": "EvaluateLanguage",
+  "States":
+  {
+    "EvaluateLanguage": {
+      "Type": "Task",
+      "Resource": "rabbit:guidance:EvaluateLanguage",
+      "ResultPath": "$.evaluatedLanguage",
+      "Next": "LaunchStateMachine"
+    },
+    "LaunchStateMachine": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "NaviGuidanceDetailDrawerSpotlight",
+        "stateMachineInput": {
+          "deliveryNoteAvailable.$": "$.launchNaviGuidanceRequest.deliveryNoteAvailable",
+          "accessCodeAvailable.$": "$.launchNaviGuidanceRequest.accessCodeAvailable",
+          "driverLanguage.$": "$.evaluatedLanguage.driverLanguage",
+          "isTrainingEnabled": false,
+          "garbage": {}
+        }
+      },
+      "Resource":"rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.childStateMachine",
+      "End": true
+    }
+  }
+}

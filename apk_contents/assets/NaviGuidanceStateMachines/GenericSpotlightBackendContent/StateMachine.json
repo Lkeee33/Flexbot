@@ -1,0 +1,111 @@
+{
+  "StartAt": "RetrieveGuidanceDocuments",
+  "States": {
+    "RetrieveGuidanceDocuments": {
+      "Comment": "Fetch RISe documents for spotlight guidance",
+      "Type": "Task",
+      "Resource": "rabbit:RiseQuery",
+      "Parameters": {
+        "documents": [
+          {
+            "id.$": "$.launchNaviGuidanceRequest.guidanceId",
+            "resultName": "guidanceDocument"
+          }
+        ],
+        "missingDocumentsAllowed": true,
+        "headless": true
+      },
+      "ResultPath": "$.eligibleGuidances",
+      "Next": "RetrievePendingGuidances"
+    },
+    "RetrievePendingGuidances": {
+      "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it",
+      "Type": "Task",
+      "Resource": "rabbit:guidance:RetrievePendingGuidances",
+      "Parameters": {
+        "guidances": [
+          {
+            "documentId.$": "$.launchNaviGuidanceRequest.guidanceId",
+            "guidanceContent.$": "$.eligibleGuidances.guidanceDocument"
+          }
+        ]
+      },
+      "ResultPath": "$.retrieveGuidanceStatusResult",
+      "Next": "ShouldProcessGuidances"
+    },
+    "ShouldProcessGuidances": {
+      "Type": "Choice",
+      "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+      "Choices": [{
+        "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+        "NumericGreaterThan": 0,
+        "Next": "ShowSpotlightGuidance"
+      }],
+      "Default": "DefaultSuccessState"
+    },
+    "ShowSpotlightGuidance": {
+      "Type": "Task",
+      "Comment": "Show spotlight guidances to the user",
+      "Parameters": {
+        "guidanceDocuments.$": "$.retrieveGuidanceStatusResult.pendingGuidances"
+      },
+      "Resource": "rabbit:guidance:ShowSpotlight",
+      "ResultPath": "$.showSpotlightGuidanceResult",
+      "Next": "UpdateGuidanceStatus"
+    },
+    "UpdateGuidanceStatus": {
+      "Type": "Task",
+      "Comment": "Update the guidance suggestion as processed",
+      "Parameters": {
+        "guidances": [
+          {
+            "documentId.$": "$.launchNaviGuidanceRequest.guidanceId",
+            "guidanceContent.$": "$.eligibleGuidances.guidanceDocument",
+            "guidanceStatus.$": "$.showSpotlightGuidanceResult.spotlightCompletionsByIndex.0"
+          }
+        ]
+      },
+      "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+      "ResultPath": "$.garbage.updateResult",
+      "Next": "ShouldUpdateRise"
+    },
+    "ShouldUpdateRise": {
+      "Type": "Choice",
+      "Choices": [{
+        "Or": [
+          {
+            "Variable": "$.showSpotlightGuidanceResult.spotlightCompletionsByIndex.0",
+            "StringEquals": "COMPLETED"
+          },
+          {
+            "Variable": "$.showSpotlightGuidanceResult.spotlightCompletionsByIndex.0",
+            "StringEquals": "FAILED"
+          }
+        ],
+        "Next": "SendRiseEvent"
+      }],
+      "Default": "DefaultSuccessState"
+    },
+    "SendRiseEvent": {
+      "Type": "Task",
+      "Resource": "rabbit:RiseEvent",
+      "Parameters": {
+        "documentId.$": "$.launchNaviGuidanceRequest.guidanceId",
+        "eventContent": {
+          "appLanguage": "N/A",
+          "guidanceId.$": "$.eligibleGuidances.guidanceDocument.guidanceId",
+          "suggestionId.$": "$.eligibleGuidances.guidanceDocument.suggestionId",
+          "experimentId": "N/A",
+          "status.$": "$.showSpotlightGuidanceResult.spotlightCompletionsByIndex.0"
+        },
+        "eventType": "SpotlightGuidanceStatusEventContent"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "DefaultSuccessState"
+    },
+    "DefaultSuccessState": {
+      "Type": "Succeed",
+      "End": true
+    }
+  }
+}

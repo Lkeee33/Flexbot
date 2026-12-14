@@ -1,0 +1,14 @@
+{
+    "Comment": "State machine to evaluate stop execution status",
+    "Version": "1.0",
+    "StartAt": "EvaluateStopStatus",
+    "States": {
+        "EvaluateStopStatus": {
+            "Comment": "Evaluate status of the stop",
+            "Type": "Task",
+            "Resource": "rabbit:onroad:EvaluateStopStatusTask",
+            "ResultPath":"$.status",
+            "End": true
+        }
+    }
+}

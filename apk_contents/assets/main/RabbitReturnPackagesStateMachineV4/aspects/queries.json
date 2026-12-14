@@ -1,0 +1,21 @@
+{
+  "queries": [
+    {
+      "name": "GetCompletedFulfillments",
+      "query": {
+        "queries": [
+          {
+            "table": "fulfillment",
+            "predicates": [
+              {
+                "operands.$": "States.Array('status', 'COMPLETED')",
+                "type": "eq"
+              }
+            ],
+            "type": ""
+          }
+        ]
+      }
+    }
+  ]
+}

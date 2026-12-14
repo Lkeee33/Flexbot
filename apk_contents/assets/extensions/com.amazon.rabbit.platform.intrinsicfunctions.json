@@ -1,0 +1,26 @@
+{
+  "module": "com.amazon.rabbit.platform.intrinsicfunctions",
+  "extensionPoints": [
+    {
+      "id": "com.amazon.rabbit.platform.tasks.IntrinsicFunction"
+    }
+  ],
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.platform.tasks.RabbitTaskIntrinsicFunction",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.IntrinsicFunction",
+      "config": {
+        "class": "com.amazon.rabbit.platform.tasks.statemachine.TaskIntrinsicFunctionFactory",
+        "name": "Rabbit.Task"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.tasks.RabbitMapIntrinsicFunction",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.IntrinsicFunction",
+      "config": {
+        "class": "com.amazon.rabbit.platform.tasks.intrinsicfunctions.Map",
+        "name": "Rabbit.Map"
+      }
+    }
+  ]
+}

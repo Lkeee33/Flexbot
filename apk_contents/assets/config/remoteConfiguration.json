@@ -1,0 +1,2434 @@
+{
+  "configs":[
+    {
+      "appVersions": {
+        "is": ""
+      },
+      "features": {
+        "ENABLE_INCIDENT_REPORTING": [
+          {
+            "value": false
+          }
+        ],
+        "GEOSTUDIO_INCIDENT_INGRESS_PILOT": [
+          {
+            "value": false,
+            "enabled": []
+          }
+        ],
+        "ENABLE_UNSAFE_DUE_TO_DOG_REASON_CODE": [
+          {
+            "value": false
+          }
+        ],
+        "ENABLE_UNSAFE_DUE_TO_AGGRESSIVE_BEHAVIOR": [
+          {
+            "value": false
+          }
+        ],
+        "ENABLE_UNSAFE_DUE_TO_WEAPON_PRESENT": [
+          {
+            "value": false
+          }
+        ],
+        "SHOW_HAZARD_FEEDBACK_TBAR_HELP_OPTION": [
+          {
+            "value": false
+          }
+        ],
+        "SHOW_HAZARD_FEEDBACK_HELP_OPTION_DA": [
+          {
+            "value": false
+          }
+        ],
+        "SHOW_HAZARD_FEEDBACK_HELP_OPTION_DP": [
+          {
+            "value": false
+          }
+        ],
+        "SMILE_LIGHT_NOTIFY": [
+          {
+            "value": false
+          }
+        ],
+        "DVIC_TRANS_MODE": [
+          {
+            "value": false
+          }
+        ],
+        "RABBIT_ENERGIZER_SOP_LAUNCH": [
+          {
+            "value": false
+          }
+        ],
+        "AT_STOP_SUMMARY_REQUEST_TIMEOUT_IN_SECONDS": [
+          {
+            "value": 8
+          }
+        ],
+        "AT_STOP_SUMMARY_DA_DISABLED": [
+          {
+            "value": true
+          }
+        ],
+        "AT_STOP_SUMMARY_DP_DISABLED": [
+          {
+            "value": true
+          }
+        ],
+        "VSA_GROUNDING_ENFORCEMENT_P1_GLOBAL": [
+          {
+            "value": false
+          }
+        ],
+        "VSA_GROUNDING_ENFORCEMENT_P1": [
+          {
+            "value": false
+          }
+        ],
+        "VSA_GROUNDING_ENFORCEMENT_P2_GLOBAL": [
+          {
+            "value": false
+          }
+        ],
+        "VSA_GROUNDING_ENFORCEMENT_P2": [
+          {
+            "value": false
+          }
+        ],
+        "AUTO_ASSIGN_PICKUP": [
+          {
+            "value": false
+          }
+        ],
+        "FULFILLMENT_UPDATES_RETRY_COUNT": [
+          {
+            "value": 120
+          }
+        ],
+        "SWA_POD": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "GB"
+              }
+            ]
+          }
+        ],
+        "GAMIFICATION_STANDING": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "DE"
+              }
+            ]
+          }
+        ],
+        "VIRTUAL_ID_FOR_DA": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "IN"
+              }
+            ]
+          }
+        ],
+        "VIRTUAL_ID_BADGE_DISPLAY_DA": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "VEHICLE_INSPECTION_INSTRUCTION_EU": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "AT"
+              },
+              {
+                "isoCountryCode": "FR"
+              },
+              {
+                "isoCountryCode": "DE"
+              },
+              {
+                "isoCountryCode": "IT"
+              },
+              {
+                "isoCountryCode": "ES"
+              },
+              {
+                "isoCountryCode": "IE"
+              }
+            ]
+          }
+        ],
+        "SENTINEL_RESULT_WAIT_TIME_SECONDS": [
+          {
+            "value": 60
+          }
+        ],
+        "EVERYWHERE_LOCKERS": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "LIVENESS_CHECK": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "serviceAreaId": "7f327d2c-cc01-4f82-89ff-61f731625628"
+              }
+            ]
+          }
+        ],
+        "WIFI_FINGERPRINTING": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "WIFI_FINGERPRINTING_EVENT_TRIGGERED_BATTERY_LEVEL_CUT_OFF": [
+          {
+            "value": 10,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "PACKAGE_SCANNABLE_ID_REGEX": [
+          {
+            "value": "(^TBA\\d{9}000)|(^TST[A-Z0-9]{9})",
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          },
+          {
+            "value": "(^Q[A-Z]{2}\\d{9})|(^A\\d{11})",
+            "enabled": [
+              {
+                "isoCountryCode": "GB"
+              }
+            ]
+          }
+        ],
+        "RESTRICT_ZOOM_LEVEL_10": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "IN"
+              }
+            ]
+          }
+        ],
+        "CART_SCAN_PUBR_PILOT": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "serviceAreaId": "529eb046-5a3f-4dc0-ac4a-6caf501bc91d"
+              }
+            ]
+          }
+        ],
+        "STATION_WIFI_SSID_ENABLED": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "serviceAreaId": "7f327d2c-cc01-4f82-89ff-61f731625628"
+              }
+            ]
+          }
+        ],
+        "STATION_WIFI_SSID_5GHZ": [
+          {
+            "value": "amzn-internet",
+            "enabled": [
+              {
+                "serviceAreaId": "7f327d2c-cc01-4f82-89ff-61f731625628"
+              }
+            ]
+          }
+        ],
+        "STATION_WIFI_SSID_2_4GHZ": [
+          {
+            "value": "amzn-internet-older-devices",
+            "enabled": [
+              {
+                "serviceAreaId": "7f327d2c-cc01-4f82-89ff-61f731625628"
+              }
+            ]
+          }
+        ],
+        "SMS_CUSTOMER": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "MX"
+              },
+              {
+                "isoCountryCode": "SG"
+              },
+              {
+                "isoCountryCode": "AT"
+              },
+              {
+                "isoCountryCode": "FR"
+              },
+              {
+                "isoCountryCode": "DE"
+              },
+              {
+                "isoCountryCode": "IT"
+              },
+              {
+                "isoCountryCode": "ES"
+              },
+              {
+                "isoCountryCode": "JP"
+              },
+              {
+                "isoCountryCode": "IN"
+              },
+              {
+                "isoCountryCode": "JP"
+              },
+              {
+                "isoCountryCode": "AU"
+              }
+            ]
+          }
+        ],
+        "DA_MEAL_BREAKS": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "GB"
+              }
+            ]
+          }
+        ],
+        "HUB_DELIVERY": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "CA_CERTIFICATE_PINNING": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "IN"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "DE"
+              },
+              {
+                "isoCountryCode": "AT"
+              },
+              {
+                "isoCountryCode": "FR"
+              },
+              {
+                "isoCountryCode": "IT"
+              },
+              {
+                "isoCountryCode": "SG"
+              },
+              {
+                "isoCountryCode": "MX"
+              },
+              {
+                "isoCountryCode": "ES"
+              },
+              {
+                "isoCountryCode": "JP"
+              },
+              {
+                "isoCountryCode": "AU"
+              }
+            ]
+          }
+        ],
+        "POD_FRICTION": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "FR"
+              },
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "MX"
+              },
+              {
+                "isoCountryCode": "DE"
+              },
+              {
+                "isoCountryCode": "AT"
+              },
+              {
+                "isoCountryCode": "FE"
+              },
+              {
+                "isoCountryCode": "ES"
+              },
+              {
+                "isoCountryCode": "IT"
+              },
+              {
+                "isoCountryCode": "IN"
+              },
+              {
+                "isoCountryCode": "JP"
+              },
+              {
+                "isoCountryCode": "SG"
+              },
+              {
+                "isoCountryCode": "AU"
+              }
+            ]
+          }
+        ],
+        "WIFI_FINGERPRINTING_SCAN_INTERVAL_SECONDS": [
+          {
+            "value": 2
+          }
+        ],
+        "GPS_OVERRIDE_DIALOG_STATION": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "SG"
+              }
+            ]
+          }
+        ],
+        "WIFI_FINGERPRINTING_BATTERY_LEVEL_CUT_OFF": [
+          {
+            "value": 25
+          }
+        ],
+        "SENSOR_DATA_COLLECTION": [
+          {
+            "value": false
+          }
+        ],
+        "NAVIGATION_GROUP_DELIVERY": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "IN"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "DE"
+              },
+              {
+                "isoCountryCode": "AT"
+              },
+              {
+                "isoCountryCode": "FR"
+              },
+              {
+                "isoCountryCode": "IT"
+              },
+              {
+                "isoCountryCode": "SG"
+              },
+              {
+                "isoCountryCode": "MX"
+              },
+              {
+                "isoCountryCode": "ES"
+              },
+              {
+                "isoCountryCode": "JP"
+              }
+            ]
+          }
+        ],
+        "NOTA_FEEDBACK": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "AU"
+              }
+            ]
+          }
+        ],
+        "SYSTEM_OS_INELIGIBILITY": [
+          {
+            "value": "11 01, 2018",
+            "enabled": [
+              {
+                "isoCountryCode": "CA",
+                "minimumOSVersion": "6.0"
+              }
+            ]
+          },
+          {
+            "value": "10 10, 2018",
+            "enabled": [
+              {
+                "isoCountryCode": "MX",
+                "minimumOSVersion": "6.0"
+              }
+            ]
+          },
+          {
+            "value": "10 25, 2018",
+            "enabled": [
+              {
+                "isoCountryCode": "IT",
+                "minimumOSVersion": "6.0"
+              }
+            ]
+          },
+          {
+            "value": "10 04, 2018",
+            "enabled": [
+              {
+                "isoCountryCode": "FR",
+                "minimumOSVersion": "6.0"
+              }
+            ]
+          },
+          {
+            "value": "09 13, 2018",
+            "enabled": [
+              {
+                "isoCountryCode": "DE",
+                "minimumOSVersion": "6.0"
+              }
+            ]
+          },
+          {
+            "value": "09 13, 2018",
+            "enabled": [
+              {
+                "isoCountryCode": "AT",
+                "minimumOSVersion": "6.0"
+              }
+            ]
+          },
+          {
+            "value": "06 30, 2018",
+            "enabled": [
+              {
+                "isoCountryCode": "ES",
+                "minimumOSVersion": "6.0"
+              },
+              {
+                "isoCountryCode": "JP",
+                "minimumOSVersion": "6.0"
+              },
+              {
+                "isoCountryCode": "SG",
+                "minimumOSVersion": "6.0"
+              }
+            ]
+          },
+          {
+            "value": "08 21, 2018",
+            "enabled": [
+              {
+                "isoCountryCode": "GB",
+                "minimumOSVersion": "6.0"
+              },
+              {
+                "isoCountryCode": "US",
+                "minimumOSVersion": "6.0"
+              }
+            ]
+          },
+          {
+            "value": "12 15, 2018",
+            "enabled": [
+              {
+                "isoCountryCode": "IN",
+                "minimumOSVersion": "6.0"
+              }
+            ]
+          },
+          {
+            "value": "09 24, 2019",
+            "enabled": [
+              {
+                "isoCountryCode": "AU",
+                "minimumOSVersion": "6.0"
+              }
+            ]
+          }
+        ],
+        "BLOCKING_BT_NOTIFICATION": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "DE"
+              },
+              {
+                "isoCountryCode": "AT"
+              },
+              {
+                "isoCountryCode": "ES"
+              },
+              {
+                "isoCountryCode": "FR"
+              },
+              {
+                "isoCountryCode": "IT"
+              },
+              {
+                "isoCountryCode": "JP"
+              },
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "MAPS_20": [
+          {
+            "value": false,
+            "enabled": [
+              {
+                "isoCountryCode": "DE",
+                "serviceAreaId": "c73a75e4-3726-4698-8564-b6b22bd606f2"
+              },
+              {
+                "isoCountryCode": "DE",
+                "serviceAreaId": "14d833b5-210e-4317-bc4c-6739a025993e"
+              },
+              {
+                "isoCountryCode": "AT"
+              }
+            ]
+          },
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "DE"
+              },
+              {
+                "isoCountryCode": "JP"
+              },
+              {
+                "isoCountryCode": "IN"
+              },
+              {
+                "isoCountryCode": "AU"
+              }
+            ]
+          }
+        ],
+        "AMAZON_ACCESS": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "AMAZON_ACCESS_V2": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "AMAZON_ACCESS_LOCKBOX": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "JP"
+              }
+            ]
+          }
+        ],
+        "AMAZON_ACCESS_INFORMATION_AWARENESS": [
+          {
+            "value": false,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "CALL_POPUP": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "DE"
+              },
+              {
+                "isoCountryCode": "AT"
+              },
+              {
+                "isoCountryCode": "FR"
+              },
+              {
+                "isoCountryCode": "IT"
+              },
+              {
+                "isoCountryCode": "SG"
+              },
+              {
+                "isoCountryCode": "MX"
+              },
+              {
+                "isoCountryCode": "ES"
+              },
+              {
+                "isoCountryCode": "JP"
+              },
+              {
+                "isoCountryCode": "AU"
+              }
+            ]
+          }
+        ],
+        "LOGS_UPLOAD": [
+          {
+            "value": true
+          }
+        ],
+        "SCAN_CONTAINER_COLOR": [
+          {
+            "value": true
+          }
+        ],
+        "LOCKER_REDIRECT": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "FR",
+                "serviceAreaId": "d8a04348-e989-4ac6-af62-3ce17be7c820"
+              }
+            ]
+          }
+        ],
+        "GPS_OVERRIDE_DIALOG_WAYPOINT": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "MX"
+              },
+              {
+                "isoCountryCode": "GB"
+              }
+            ]
+          }
+        ],
+        "MAPS_20_USER_TOGGLE": [
+          {
+            "value": false
+          }
+        ],
+        "WAYPOINT_CHECK_IN_RADIUS": [
+          {
+            "value": 750
+          }
+        ],
+        "NAVIGATION_UNAVAILABLE": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "IN"
+              },
+              {
+                "isoCountryCode": "JP"
+              }
+            ]
+          }
+        ],
+        "MAPS_EXTERNAL": [
+          {
+            "value": true
+          }
+        ],
+        "MAPS_20_OFFLINE": [
+          {
+            "value": true
+          }
+        ],
+        "MAPS_20_MAPBOX_DATA": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "JP"
+              }
+            ]
+          }
+        ],
+        "MAPS_20_HERE_DATA": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "FR"
+              },
+              {
+                "isoCountryCode": "IT"
+              },
+              {
+                "isoCountryCode": "ES"
+              },
+              {
+                "isoCountryCode": "AU"
+              },
+              {
+                "isoCountryCode": "SG"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "MX"
+              },
+              {
+                "isoCountryCode": "AT"
+              }
+            ]
+          }
+        ],
+        "MAPS_20_DISPLAY_MAP_PROVIDER_MENU": [
+          {
+            "value": false
+          }
+        ],
+        "ITEM_VERIFICATION_FOR_EXCHANGE": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "IN"
+              }
+            ]
+          }
+        ],
+        "ENABLE_C2C_FOR_CALL_SUPPORT": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "IN"
+              }
+            ]
+          }
+        ],
+        "SAVE_CARDS": [
+          {
+            "value": "DEFAULT_OPT_IN",
+            "enabled": [
+              {
+                "isoCountryCode": "IN"
+              }
+            ]
+          }
+        ],
+        "ENABLE_KYC_VERIFICATION": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "IN"
+              }
+            ]
+          }
+        ],
+        "DELIVERY_GEOFENCE_RADIUS": [
+          {
+            "value": 35.0,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "DELIVERY_NEIGHBOR_GEOFENCE_RADIUS": [
+          {
+            "value": 100.0,
+            "enabled": [
+              {
+                "isoCountryCode": "DE"
+              }
+            ]
+          },
+          {
+            "value": 135.0,
+            "enabled": [
+              {
+                "isoCountryCode": "FR"
+              }
+            ]
+          },
+          {
+            "value": 60.0,
+            "enabled": [
+              {
+                "isoCountryCode": "GB"
+              }
+            ]
+          },
+          {
+            "value": 150.0,
+            "enabled": [
+              {
+                "isoCountryCode": "IT"
+              }
+            ]
+          }
+        ],
+        "DISABLE_CHALLENGE_25": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "GB"
+              }
+            ]
+          }
+        ],
+        "PREONDUTY_SAFETY_CHECK_MAX_TEMPERATURE": [
+          {
+            "value": "100.4°F / 38°C"
+          }
+        ],
+        "DASE_ALLOWED_START_CHECKIN_WINDOW_IN_MINUTES": [
+          {
+            "value": 120
+          }
+        ],
+        "DASE_ALLOWED_END_CHECKIN_WINDOW_MINUTES_OFFSET": [
+          {
+            "value": 5
+          }
+        ],
+        "DASE_PILOT_LAUNCH": [
+          {
+            "value": false
+          }
+        ],
+        "DASE_GLOBAL_LAUNCH": [
+          {
+            "value": false
+          }
+        ],
+        "PREONDUTY_SAFETY_CHECK_ENABLED": [
+          {
+            "value": false
+          }
+        ],
+        "PREONDUTY_SAFETY_CHECK_COUNTRY_GUIDANCE": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "MX"
+              },
+              {
+                "isoCountryCode": "IN"
+              },
+              {
+                "isoCountryCode": "JP"
+              },
+              {
+                "isoCountryCode": "AU"
+              },
+              {
+                "isoCountryCode": "SG"
+              },
+              {
+                "isoCountryCode": "AE"
+              }
+            ]
+          }
+        ],
+        "PREONDUTY_SAFETY_CHECK_LOCAL_EXCEPTIONS_URL": [
+          {
+            "value": "http://amazon.com",
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          },
+          {
+            "value": "http://amazon.es",
+            "enabled": [
+              {
+                "isoCountryCode": "ES"
+              }
+            ]
+          }
+        ],
+        "COVID_SAFETY_APP_PACKAGE_NAME": [
+          {
+            "value": "nic.goi.aarogyasetu",
+            "enabled": [
+              {
+                "isoCountryCode": "IN"
+              }
+            ]
+          }
+        ],
+        "SHOW_ENFORCEMENT_SUMMARY_POINTS_THRESHOLD": [
+          {
+            "value": 10
+          }
+        ],
+        "ENFORCEMENT_SUMMARY_DRIVE_TIME_SECONDS": [
+          {
+            "value": 1800
+          }
+        ],
+        "DRIVER_SAFETY_DP_DISABLED": [
+          {
+            "value": true
+          }
+        ],
+        "DRIVER_SAFETY_DA_DISABLED": [
+          {
+            "value": true
+          }
+        ],
+        "SPEED_ALERT_DA_DISABLED": [
+          {
+            "value": true
+          }
+        ],
+        "SPEED_ALERT_DP_DISABLED": [
+          {
+            "value": true
+          }
+        ],
+        "SPEEDING_INDICATOR_DA_ENABLED": [
+          {
+            "value": false
+          }
+        ],
+        "SPEEDING_INDICATOR_DP_ENABLED": [
+          {
+            "value": false
+          }
+        ],
+        "SPEED_MISMATCH_THRESHOLD": [
+          {
+            "value": 1.0
+          }
+        ],
+        "GPS_FIX_THRESHOLD": [
+          {
+            "value": 30.0
+          }
+        ],
+        "CHANGE_IN_SPEED_THRESHOLD": [
+          {
+            "value": 9.8
+          }
+        ],
+        "IMPOSSIBLE_LOCATION_THRESHOLD": [
+          {
+            "value": 10.0
+          }
+        ],
+        "HORIZONTAL_ACCURACY_VARIANCE_THRESHOLD": [
+          {
+            "value": 5.0
+          }
+        ],
+        "HORIZONTAL_ACCURACY_VARIANCE_WINDOW": [
+          {
+            "value": 5
+          }
+        ],
+        "HORIZONTAL_ACCURACY_THRESHOLD": [
+          {
+            "value": 100.0
+          }
+        ],
+        "HIGH_SPEED_THRESHOLD": [
+          {
+            "value": 40.2336
+          }
+        ],
+        "SPEEDLIMIT_COOLING_WINDOW_THRESHOLD": [
+          {
+            "value": 5.0
+          }
+        ],
+        "SPEEDLIMIT_FRESHNESS_THRESHOLD": [
+          {
+            "value": 500
+          }
+        ],
+        "SPEEDLIMIT_MIN_RANGE": [
+          {
+            "value": 10.0
+          }
+        ],
+        "SPEEDLIMIT_MAX_RANGE": [
+          {
+            "value": 34.0
+          }
+        ],
+        "SAFEGUARD_TRANSIT_CLASS_GUARDRAIL": [
+          {
+            "value": ""
+          }
+        ],
+        "SAFEGUARD_RSM_ID_GUARDRAIL": [
+          {
+            "value": ""
+          }
+        ],
+        "SAFEGUARD_LOCATION_SPEED_THRESHOLD": [
+          {
+            "value": 20.0
+          }
+        ],
+        "SAFEGUARD_UI_TRIGGER_THRESHOLD_IN_SECONDS": [
+          {
+            "value": 2.0
+          }
+        ],
+        "SAFEGUARD_TIME_THRESHOLD_IN_SECONDS": [
+          {
+            "value": 5.0
+          }
+        ],
+        "SUMMARY_LOADING_SCREEN_TIMEOUT_IN_SECONDS": [
+          {
+            "value": 9.0
+          }
+        ],
+        "SAFETY_ENFORCEMENT_CONFIG_CALL_REQUIRED": [
+          {
+            "value": false
+          }
+        ],
+        "SAFEGUARD_DISABLE_RSM_BASED_GUARDRAILS": [
+          {
+            "value": false
+          }
+        ],
+        "SAFEGUARD_QA_LOGS": [
+          {
+            "value": false
+          }
+        ],
+        "BUNNY_DRIVER_SAFETY_DA_DISABLED": [
+          {
+            "value": true
+          }
+        ],
+        "BUNNY_SPEED_ALERT_DA_DISABLED": [
+          {
+            "value": true
+          }
+        ],
+        "BUNNY_SPEEDING_BANNER_DA_DISABLED": [
+          {
+            "value": true
+          }
+        ],
+        "MB_SYNC_TIMEOUT_SEC_LOGOUT": [
+          {
+            "value": 60
+          }
+        ],
+        "DRIVER_TO_VEHICLE_LINK": [
+          {
+            "value": false,
+            "enabled": [
+              {
+                "serviceArea": "cf7dbd57-da8c-4ceb-8405-f54830bad1cc"
+              },
+              {
+                "serviceArea": "82f9643d-3aa1-47bd-bdfd-ad7ef8777c47"
+              },
+              {
+                "serviceArea": "08a38a1c-a2b7-47b3-beb9-9f376b58e45f"
+              },
+              {
+                "serviceArea": "690b4f74-e67f-401c-8df7-f5dbde7987b7"
+              },
+              {
+                "serviceArea": "56ff6bce-b563-4310-8a5e-b9406472c394"
+              },
+              {
+                "serviceArea": "30469831-48e5-4095-ae00-639c2b780ba5"
+              }
+            ]
+          }
+        ],
+        "DAILY_VEHICLE_INSPECTION_PILOT": [
+          {
+            "value": false,
+            "enabled": [
+              {
+                "serviceArea": "cf7dbd57-da8c-4ceb-8405-f54830bad1cc"
+              },
+              {
+                "serviceArea": "82f9643d-3aa1-47bd-bdfd-ad7ef8777c47"
+              },
+              {
+                "serviceArea": "08a38a1c-a2b7-47b3-beb9-9f376b58e45f"
+              },
+              {
+                "serviceArea": "690b4f74-e67f-401c-8df7-f5dbde7987b7"
+              },
+              {
+                "serviceArea": "56ff6bce-b563-4310-8a5e-b9406472c394"
+              },
+              {
+                "serviceArea": "30469831-48e5-4095-ae00-639c2b780ba5"
+              }
+            ]
+          }
+        ],
+        "SELFIE_REQUIRES_EYES": [
+          {
+            "value": true
+          }
+        ],
+        "AVD_RETURN_COMPLIANCE": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "GB"
+              }
+            ]
+          }
+        ],
+        "VIRTUAL_ID": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "CA"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "DE"
+              },
+              {
+                "isoCountryCode": "ES"
+              },
+              {
+                "isoCountryCode": "AT"
+              },
+              {
+                "isoCountryCode": "JP"
+              },
+              {
+                "isoCountryCode": "AU"
+              },
+              {
+                "isoCountryCode": "SG"
+              },
+              {
+                "isoCountryCode": "IN"
+              }
+            ]
+          }
+        ],
+        "HEALTH_CHECK_ALERT": [
+          {
+            "value": true
+          }
+        ],
+        "CONFIGURABLE_PICKUP_HIERACHY": [
+          {
+            "value": "BAG"
+          }
+        ],
+        "ACTIVITY_HUB_COMPLIMENTS": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "ACTIVITY_HUB_DYNAMIC_TIPS": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "NAVI_LOADING_VEHICLE_DP_GSF": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              }
+            ]
+          }
+        ],
+        "AT_STOP_SUMMARY_NEW_API" : [
+          {
+            "value": false
+          }
+        ],
+        "AT_STOP_ENABLE_PPS_BREACH" : [
+          {
+            "value": false
+          }
+        ],
+        "AT_STOP_ENABLE_SLIDING_DOOR" : [
+          {
+            "value": false
+          }
+        ],
+        "RABBIT_EWASTE_1P_STATION_ENABLED" : [
+          {
+            "value": false
+          }
+        ],
+        "RABBIT_EWASTE_3P_STATION_ENABLED" : [
+          {
+            "value": false
+          }
+        ],
+        "DISABLE_RESCHEDULED_BY_CUSTOMER_REASON_CODE" : [
+          {
+            "value": false
+          }
+        ],
+        "EARNINGS_VIEW_V2_INSTANT_CASHOUT" : [
+          {
+            "value": true,
+            "enabled": []
+          }
+        ],
+        "EARNINGS_VIEW_V2_TEZ" : [
+          {
+            "value": true,
+            "enabled": []
+          }
+        ],
+        "IRIS_SOFTBLOCK_GEOFENCE": [
+          {
+            "value": true,
+            "enabled": []
+          }
+        ],
+        "MAPS_CONFIGURABLE_LOGGING_VERBOSITY": [
+          {
+            "value": "VERBOSE"
+          }
+        ],
+        "RABBIT_AB_REPLENISHMENT_ENABLED": [
+          {
+            "value": "false"
+          }
+        ],
+        "UDS_FULFILLMENT": [
+          {
+            "value": false
+          }
+        ],
+        "DISABLE_SERVICE_CANCELLATION": [
+          {
+            "value": false
+          }
+        ],
+        "LOGCAT_PARAM": [
+          {
+            "value": "*:I SntpClient:E LocationAttributes:E MetricsTransporter:E RabbitMqttManager:E MWAC:E TexMexManager:E AppInstanceIdentificationProvider:E com.amazon.flex.rabbit/CentralApkUtils:E com.amazon.flex.rabbit/ClientSideAmazonPlatformDependencyImpl:E S3LogUploader:E ProvidedOAuthMetricsTransport:E com.amazon.flex.rabbit/TokenJobQueue:E BoundedBatchFileQueue:E RabbitAppNetwork:E PriorityJobManager:E"
+          }
+        ],
+        "SERVICES_WORKFLOW_MODERNIZATION": [
+          {
+            "value": false
+          }
+        ],
+        "IRONHIDE_STATION_GATE": [
+          {
+            "value": true,
+            "enabled": [
+              {
+                "isoCountryCode": "US"
+              },
+              {
+                "isoCountryCode": "GB"
+              },
+              {
+                "isoCountryCode": "FR"
+              },
+              {
+                "isoCountryCode": "DE"
+              },
+              {
+                "isoCountryCode": "AE",
+                "serviceAreaId": "d7cdad6f-d78d-449c-ba89-874d3f6f9494"
+              },
+              {
+                "isoCountryCode": "AE",
+                "serviceAreaId": "8a13fc19-97d5-4eaf-8825-e507abb5256b"
+              },
+              {
+                "isoCountryCode": "AE",
+                "serviceAreaId": "b168e3c1-33f1-4e2b-816e-85cfdd1c8cc5"
+              },
+              {
+                "isoCountryCode": "AE",
+                "serviceAreaId": "2324a2fd-e4cc-4af0-bdd5-fe01196e4a55"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "1b11cd10-9e94-4da5-b501-f0ef0606434f"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "1ce8968c-04af-47e0-a966-c12dabf5f6ca"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "63cc2a64-197a-4873-bf6b-8e182c3416ac"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "c2df03ff-4328-4836-bb3b-e8fce176b230"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "b81a6ab9-3876-42d3-9fc5-8785f7f55adc"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "2153e6a4-4107-403a-bd80-fe8219a3dd78"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "fc845363-8099-4230-b804-e9d74fbc6c46"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "d4ff3bda-bebf-4331-9cae-0bc50e06930b"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "87a7e621-0206-40df-90ba-ce018dea1a86"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "aeab552b-3c85-4143-9fcb-b1b212933a4d"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "6cda0029-4968-472b-9789-a6d86625d0b3"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "4f62896d-34c1-4a92-804e-d5f58cd9c85a"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "6bc2518b-a00d-416e-92ef-82b7c022daec"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "d3e53ded-7db8-4e89-b925-8b8d0297c5a2"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "68791398-a06a-4b56-80be-a8962fbb25f7"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "2215889f-5271-48e8-ab0d-6d56fdb3cb7f"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "c2d8eb9d-23b5-4825-8555-9564f59d6195"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "0ebd594c-bf5a-400e-b255-be67bf2aefd8"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "f5f91b0c-7cc8-4335-9299-80719d796fcc"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "fb0f3c32-e047-40d4-a065-b536348add4a"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "e61075ce-3ced-4133-ab31-2b33b3e0b433"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "51dc9571-6ca7-4123-87fd-c4a0d36d87e9"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "ea989205-f718-4124-8eb5-d4302e9b62a2"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "29aa5981-08f6-4905-ad2d-a01769cfbe32"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "fb5e7ed6-f0d1-40ed-aa73-9fee1addfe10"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "ee2f582c-8a7f-407a-a7fb-dc542c30e2d3"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "d70105cd-5b81-44c2-b479-c2b25e3cc0e1"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "9c1746fc-1b0a-43b6-985f-0855d59c040c"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "5e6b364c-98a4-4211-9447-c45ab0a70439"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "e1fd6947-e971-4620-ad25-9f7079c2147d"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "52f76201-b0d1-4860-8d2b-8d205ddb9a6a"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "43cffeaa-1698-460f-9db5-b56dce0e0d4e"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "a6165403-0407-4457-898b-cc927e4dfea4"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "66daf236-6535-49e0-9a0e-0b4956b4e00b"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "2bf00778-6e51-40de-ad52-15c62e4892b9"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "8529a0d4-4813-4907-ace9-394c1f570854"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "74516f3c-8be1-45b7-93dc-593983f548b6"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "f84605ff-d4bb-4c96-a2d4-d7e661831eb1"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "5fcacba3-6a9f-4d9d-b58a-27e9258f0b17"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "d484a46d-d0e8-4cc8-aee7-ec1b6fdc1728"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "7afaeae3-3b85-4cb3-996f-eb4cd7323e73"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "8e2172ee-ec11-4554-aae1-20435fc1d141"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "e14280b4-2726-474e-aa6e-0c4558714a7c"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "e402c8fd-0fd7-4e16-8d87-b069ddf62418"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "a01d864e-9f27-4adf-800e-f34cf4f04115"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "71a3f682-0b69-4014-b0d3-6001e0d4865c"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "ec9e3e83-fd44-46f7-b092-0bfc3da43ea2"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "d58e329b-dff3-4f87-bbdd-1224b2d5bea5"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "7f3a5cf8-fd87-404b-a2cc-7cac3f0b4558"
+              },
+              {
+                "isoCountryCode": "IE",
+                "serviceAreaId": "289fe9ce-3324-4149-87a4-e6326b0af1ae"
+              },
+              {
+                "isoCountryCode": "IE",
+                "serviceAreaId": "05d061ea-879a-472f-a8ab-4d21ec9bfa2a"
+              },
+              {
+                "isoCountryCode": "IE",
+                "serviceAreaId": "5a626adb-00e5-468f-9a69-5495b8e8a5ae"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "19ddca78-aec5-4c9f-9a52-04dcd8b2ac83"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "55fc1e73-7368-4cf5-840b-79e2fe305e99"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "f4ead6c4-924c-49ed-aabd-c49551de9afd"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "ac6d85ef-2204-4477-9be7-66cfbb8d61f8"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "f4adff6d-3220-4245-9067-32d125490190"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "0c16bfa6-ca24-4e8b-b717-4b19c70a14a0"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "b816ca5b-707e-42bf-9a1a-52934e323ce7"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "69f70337-99e0-4110-9286-c3ffa7e7cd24"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "9b497c7d-29d9-4817-9bce-7e399fbd6808"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "36574a56-d035-4cd6-a11f-31712acc4ef6"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "92dd3cff-95a8-410c-bc75-54b7cbafc981"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "746f3da0-4770-4b9b-abb7-033e2fad6c36"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "ec7c47f9-2bf1-4b5e-81ec-3033d20bb3d1"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "8f9d4c86-99e4-407a-b68e-c14fc93957af"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "11f97083-aa9c-4082-b002-6a6df81b2213"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "a56086d1-cf59-4ab4-ad26-cbf493055b41"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "4c148a73-a7f3-4139-9280-27d58cec5661"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "efbc2ef7-af24-40b9-ad4c-52ab793321bf"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "86b9c459-299e-4814-9e96-ea8f0d7b8ef0"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "1c5eaf1b-3716-412a-a599-15df565402e4"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "0da5015c-97a2-46e1-914e-40fe2fb0822f"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "6c3aa79d-14a2-45cf-8cf5-7a0ac66ae78e"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "1bfbe437-16d2-4811-bcb9-d73d1a93ce8f"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "a34ef00e-c5c3-4689-8384-fd97d511cb63"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "3bfbfaac-e884-45d1-a017-b03631713e39"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "862a3c52-5e9f-4652-bd80-ec7079f7cbc7"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "7caafc54-d648-49e2-bebe-20a1e235f2c8"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "a405e348-9f84-4986-95b8-b09dec047474"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "83f3898e-007d-4322-a46b-dfc7e21e2c4b"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "d5fdcdf7-94b9-4e30-9468-3cc7a7a7519e"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "3b34d500-5922-4aba-a8c0-871a728eb67e"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "46f69129-e476-485d-a668-13a710670fcc"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "17ccae98-dd41-4d07-940e-3e651880667a"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "8a9b990f-3bfe-425d-940d-9690623545c3"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "fe595350-ff54-4eb0-ab07-997693159f90"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "ecb0deb5-4236-40db-a3c7-84079504aeac"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "ed74f4ce-ae19-4d2c-a7a9-c9ff6a02e445"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "47c97e07-a27e-4289-910a-f0b48eeb9fd5"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "5fe1163a-e0ff-4b66-928d-372be103ef09"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "a6fd37e5-25fc-4670-bc05-ddea1d839982"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "bfa054ae-e1b3-493c-b2e0-c1343e440d81"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "b416e2ca-805b-47fc-887b-678cc27e66ee"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "c308ebad-a913-42ca-8578-93c54affed6a"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "e245b938-404d-4dab-8970-edfeecc9f805"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "425b0800-37d1-4238-a690-ac6d99a48284"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "f711507b-2ffc-42a3-b63b-cf11830be876"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "76095ded-241c-49ea-bf14-01ddd55ab7cf"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "482d06a5-0db3-4450-a2d3-6df5b7ee56dc"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "12b37cce-3d07-4d87-a08e-39a8c9910b51"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "d0338909-f423-456f-aa70-683f7c7ca4d4"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "81adb854-7c53-4429-8848-32752c1fd2e5"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "614425f3-cf6a-4cd8-b9b4-6e2ad2cbbafb"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "18bdcbb0-16a1-4326-92d5-68d4882ff209"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "86c4cc61-23ab-434f-862d-f5aa95d835f7"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "6ebc80f2-05fb-4e32-b861-29891da93de7"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "dabc3867-11e6-4802-8395-723c9e2cf7de"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "234f7c85-c2d2-4611-ac26-884500b066f7"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "4a3934cd-ffe5-4944-9a5b-36745317d7e2"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "06d063bf-751e-484d-8a1e-9c9f4f6d98e2"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "f099bec0-f556-4f93-b480-f2e513d1d847"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "29abf922-720a-4f05-ae8a-85867f6d98e7"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "e53bc15f-8255-4ea6-844c-04d45b87aa74"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "068df6b6-98b4-4fe7-881e-ff61713bf90c"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "a3eb8f00-4eff-414e-ab6e-0336a21bf0e2"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "72cda726-8f62-4d4f-a12f-d51e0222ce44"
+              },
+              {
+                "isoCountryCode": "MX",
+                "serviceAreaId": "4d549779-7704-479c-960b-34a8c795b14f"
+              },
+              {
+                "isoCountryCode": "NL",
+                "serviceAreaId": "e45bf813-bb92-4517-87d8-589dda1774cc"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "26e5c509-cb83-43c2-95da-003d3b5c8b3f"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "909909cb-757c-4bda-b0f7-c5a8818a273d"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "72f90ec9-3845-4e5f-8342-11a45e5cbaa7"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "9278d345-82fc-4364-b7a2-6e32bb25735b"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "a5f57aaf-86a6-4866-91c4-91d67e264dbf"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "9461d43d-ba5a-4298-b075-ca1ecbd199d8"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "69c17b4a-66c6-46c3-80aa-b472e754b8f4"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "1a3e5e18-b4e8-4f83-8ffa-585f1dd6efaf"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "1569b836-1b79-4afe-9baa-c60ff71c794e"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "587dfcfe-3b12-4ac9-8262-4fd942c6d094"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "bd539e2d-8295-49e3-87c6-3f37eb13868f"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "aa0a73c6-22e4-4a4e-81f2-085f12474267"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "6431637d-7d40-4ac0-b61b-19f3450d318e"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "10ef2406-a250-45ce-8fa5-639099edff1a"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "db497ea6-c155-438f-8a8a-ae323d643de8"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "554f24c4-483e-4846-9d7a-6703dde6a7e7"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "a052de8c-b53f-457f-9e2f-adf97c1ca4b8"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "099cab18-b6a4-44d0-9f15-0739e27df6a3"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "689694ab-c319-4ef3-8e34-9566004bb258"
+              },
+              {
+                "isoCountryCode": "IE",
+                "serviceAreaId": "f7545f96-31ed-4993-9835-de927d6f8a80"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "29a103fb-edef-4afd-8984-999d12959608"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "b64a6f4b-8ab4-4780-ab73-161317a3970e"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "f13b1e5c-0643-4ab7-9958-b684c0e88292"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "cb6da2da-8fe5-4b21-b612-a6ed8c1416ec"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "39f9f371-b7e6-4e35-bde0-8864c416d3ee"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "b96af393-98c5-48b8-9834-cadc0b7e0653"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "8db25dda-2ab5-4693-950d-c38a842184ab"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "73e24ed0-4b43-47ee-991d-62a4f26f4390"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "3d94226c-f71c-431a-868f-9093967e3912"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "653abfb1-ad09-483b-a6c3-759978ba2105"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "89f78183-ea5b-4a76-bf58-ee2f76b5926d"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "8f6ebe6d-ca98-4c4d-b425-e01d8057d07d"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "475d40cb-3475-44a9-974c-43421ad78b0f"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "9f002020-9bd8-410f-b65d-9f2a3ddd89f0"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "3502f888-a142-438c-922f-30b82c3764c0"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "5f4eba7e-e3bf-4c11-8b31-8e8eafecea81"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "7fd93f95-4cf3-4250-95ba-8712adce8c48"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "1e41c21a-bf55-469d-8ad3-d528b3cea157"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "8dd5a3ef-76cc-4007-995d-21cfd22078e8"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "158e29f1-084f-48c9-8480-ab87cbefba61"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "bb22d02a-5030-4d11-952c-de13573fcc72"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "256aab4a-b0c5-4255-8f04-169491ce5d56"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "09722da5-890c-4c52-8881-e3f14b3bd721"
+              },
+              {
+                "isoCountryCode": "IT",
+                "serviceAreaId": "c215fdd3-17b3-48f5-94bd-e92b6ba13de3"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "9ae194d2-2b8e-4240-a11a-4211aeea910a"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "2c6132d7-c37e-4ebc-a512-18fad031c449"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "4bfd24c2-2c5a-4754-b9f9-be49237f497a"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "a7f896b1-5526-4934-ab59-e816df9f3a96"
+              },
+              {
+                "isoCountryCode": "AT",
+                "serviceAreaId": "22ec22c9-203b-4739-94dc-b4e38e4a39ba"
+              },
+              {
+                "isoCountryCode": "NL",
+                "serviceAreaId": "bc34067c-f241-4c16-8e7b-9bf36b6f82b0"
+              },
+              {
+                "isoCountryCode": "NL",
+                "serviceAreaId": "36f86685-f9a9-4a83-bae1-0c949f50e01b"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "ba98a00c-b295-4ac8-85af-d30e101af103"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "faea871a-e636-4e7f-a31b-3017f4b8f25a"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "e99cbdd3-bcad-4629-bdab-84e07318c3f0"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "a0c65372-2bcd-474f-833f-89d81dcf8e8d"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "1f263b78-9317-4e02-89aa-811d87a3a36c"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "7643f0fc-0d32-4ebe-898c-563cb5776ca4"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "a41941d0-fdcb-4e81-8806-ab77ecd01105"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "9b1e85f4-0bb0-473b-8c52-be8b27d6aa8a"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "c8e91ad5-1947-48fb-b5df-1362d8b08f69"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "4f7d7ce9-1b96-4bd7-81ae-971b13aadcdf"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "bec4f7b8-e28f-4ce7-8f62-c409260892eb"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "c4260a76-bf1d-4701-8c4e-73b347d51b2c"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "ccc03d1b-2efb-4fd5-893e-38eb2f0b839a"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "b2668792-1b95-408d-bc19-e003499c9004"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "99a06c45-95ad-48b8-b595-42bde879fb47"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "8d9b6939-f320-41c7-bcf7-693c125277e1"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "20789d35-ee40-47cb-9eb3-3d60f38da78a"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "25564838-80b1-414c-92ca-5b6ed8acfb04"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "f6e547fa-c858-4fcf-ab60-cc66811d477a"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "822eb2bf-6154-49ca-98e2-f79bf6d9e086"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "820d1fca-8ceb-4298-99d5-e837834cad30"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "df6c086f-de00-4acb-9385-f605fe8bdb0b"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "a7e3cd5e-4329-4522-89fa-a09335a61965"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "be64341c-1ff8-4c1d-b41b-abc8d370a16d"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "694090c6-b8be-4cfb-8526-ef395198854b"
+              },
+              {
+                "isoCountryCode": "BR",
+                "serviceAreaId": "8d072306-b1c2-4e68-80cc-4082e9f9dbfd"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "26e5c509-cb83-43c2-95da-003d3b5c8b3f"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "909909cb-757c-4bda-b0f7-c5a8818a273d"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "72f90ec9-3845-4e5f-8342-11a45e5cbaa7"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "9278d345-82fc-4364-b7a2-6e32bb25735b"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "a5f57aaf-86a6-4866-91c4-91d67e264dbf"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "9461d43d-ba5a-4298-b075-ca1ecbd199d8"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "69c17b4a-66c6-46c3-80aa-b472e754b8f4"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "1a3e5e18-b4e8-4f83-8ffa-585f1dd6efaf"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "1569b836-1b79-4afe-9baa-c60ff71c794e"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "587dfcfe-3b12-4ac9-8262-4fd942c6d094"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "bd539e2d-8295-49e3-87c6-3f37eb13868f"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "aa0a73c6-22e4-4a4e-81f2-085f12474267"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "6431637d-7d40-4ac0-b61b-19f3450d318e"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "10ef2406-a250-45ce-8fa5-639099edff1a"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "db497ea6-c155-438f-8a8a-ae323d643de8"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "554f24c4-483e-4846-9d7a-6703dde6a7e7"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "a052de8c-b53f-457f-9e2f-adf97c1ca4b8"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "099cab18-b6a4-44d0-9f15-0739e27df6a3"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "689694ab-c319-4ef3-8e34-9566004bb258"
+              },
+              {
+                "isoCountryCode": "BE",
+                "serviceAreaId": "71084396-d069-48a8-b39e-df477efa8081"
+              },
+              {
+                "isoCountryCode": "EG",
+                "serviceAreaId": "5d3cdbae-d1d6-47f4-8606-ba55c03981d4"
+              },
+              {
+                "isoCountryCode": "EG",
+                "serviceAreaId": "7830c83d-bf86-4976-a6e1-2725123a833a"
+              },
+              {
+                "isoCountryCode": "EG",
+                "serviceAreaId": "1b523eb7-341e-4f3f-920d-2bf4ebb292f6"
+              },
+              {
+                "isoCountryCode": "ES",
+                "serviceAreaId": "e05c67d0-bddf-44bf-a911-428881af8f7b"
+              }
+            ],
+            "disabled": []
+          }
+        ]
+      }
+    }
+  ],
+  "version":""
+}

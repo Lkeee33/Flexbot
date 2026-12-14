@@ -1,0 +1,77 @@
+{
+  "module": "com.amazon.rabbit.platform.taskhandlers",
+  "extensionPoints": [
+    {
+      "id": "com.amazon.rabbit.platform.tasks.Task"
+    },
+    {
+      "id": "com.amazon.rabbit.platform.tasks.TaskBuilder"
+    }
+  ],
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.platform.tasks.taskhandlers.DatastoreDelete",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:Delete",
+        "class": "com.amazon.rabbit.platform.tasks.taskhandlers.DeleteTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.tasks.taskhandlers.DatastoreSelect",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:Select",
+        "class": "com.amazon.rabbit.platform.tasks.taskhandlers.SelectTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.platform.tasks.taskhandlers.DatastoreUpsert",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:Upsert",
+        "class" : "com.amazon.rabbit.platform.tasks.taskhandlers.UpsertTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.platform.tasks.taskhandlers.KeyValueDataStorePutData",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.Task",
+      "config" : {
+        "arn" : "rabbit:PutData",
+        "class" : "com.amazon.rabbit.platform.tasks.taskhandlers.PutDataTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.tasks.taskhandlers.KeyValueDataStoreGetData",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:GetData",
+        "class": "com.amazon.rabbit.platform.tasks.taskhandlers.GetDataTask"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.tasks.taskhandlers.KeyValueDataStoreRemoveData",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn": "rabbit:RemoveData",
+        "class": "com.amazon.rabbit.platform.tasks.taskhandlers.RemoveDataTask"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.platform.tasks.StateMachineTask",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "StateMachineTask",
+        "builder" : "com.amazon.rabbit.platform.tasks.StateMachineTaskBuilder"
+      }
+    },
+    {
+      "id" : "com.amazon.rabbit.platform.tasks.taskhandlers.StateMachineLaunchTask",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config" : {
+        "arn" : "rabbit:platform:StateMachineLaunchTask",
+        "builder" : "com.amazon.rabbit.platform.tasks.taskhandlers.StateMachineLaunchTaskHandlerBuilder"
+      }
+    }
+  ]
+}

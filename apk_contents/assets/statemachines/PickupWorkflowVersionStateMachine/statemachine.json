@@ -1,0 +1,87 @@
+{
+    "Comment": "A state machine to determine the pickup version",
+    "StartAt": "CheckLaunchWeblab",
+    "States": {
+      "CheckLaunchWeblab": {
+        "Type": "Choice",
+        "Choices": [
+          {
+            "Variable": "$.enablementVariables.launchStateMachineWeblab.enabled",
+            "BooleanEquals": true,
+            "Next": "CheckLaunchSreCon"
+          }
+        ],
+        "Default": "SetDefaultVersion"
+      },
+      "CheckLaunchSreCon": {
+        "Type": "Choice",
+        "Choices": [
+          {
+            "Variable": "$.enablementVariables.launchStateMachineSreCon.enabled",
+            "BooleanEquals": true,
+            "Next": "HandleTransporterType"
+          }
+        ],
+        "Default": "SetDefaultVersion"
+      },
+      "HandleTransporterType": {
+        "Type": "Choice",
+        "Choices": [
+          {
+            "Variable": "$.transporterType",
+            "StringEquals": "DA",
+            "Next": "DeterminePickupVersionForDA"
+          },
+          {
+            "Variable": "$.transporterType",
+            "StringEquals": "DP",
+            "Next": "DeterminePickupVersionForDP"
+          }
+        ],
+        "Default": "SetDefaultVersion"
+      },
+      "DeterminePickupVersionForDA": {
+        "Type": "Choice",
+        "Choices": [
+          {
+            "Variable": "$.enablementVariables.launchStateMachineWeblab.treatment",
+            "StringEquals": "T1",
+            "Next": "SetVersionAsV1"
+          },
+          {
+            "Variable": "$.enablementVariables.launchStateMachineWeblab.treatment",
+            "StringEquals": "T2",
+            "Next": "SetVersionAsV2"
+          }
+        ],
+        "Default": "SetDefaultVersion"
+      },
+      "SetVersionAsV1": {
+        "Type": "Pass",
+        "Result": "V1",
+        "ResultPath": "$.version",
+        "Next": "ReturnPickupVersion"
+      },
+      "SetVersionAsV2": {
+        "Type": "Pass",
+        "Result": "V2",
+        "ResultPath": "$.version",
+        "Next": "ReturnPickupVersion"
+      },
+      "DeterminePickupVersionForDP": {
+        "Type": "Pass",
+        "Next": "SetDefaultVersion"
+      },
+      "SetDefaultVersion": {
+        "Type": "Pass",
+        "Result": "CONTROL",
+        "ResultPath": "$.version",
+        "Next": "ReturnPickupVersion"
+      },
+      "ReturnPickupVersion": {
+        "Type": "Pass",
+        "OutputPath": "$.version",
+        "End": truef
+      }
+    }
+  }

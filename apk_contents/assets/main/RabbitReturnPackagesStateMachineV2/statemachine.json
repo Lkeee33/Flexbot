@@ -1,0 +1,120 @@
+{
+  "StartAt": "ListStringResourceNames",
+  "Comment": "This state machine is a copy of the return items workflow. You are required to pre filter package fulfillment bundles you provide to this state machine in your aspect.",
+  "States": {
+    "ListStringResourceNames": {
+      "Type": "Pass",
+      "Parameters": {
+        "stringResNames": [
+          "problemTitle",
+          "selectReasonSubtitle",
+          "swipeToFinish",
+          "returnItemsMissingSubtitle",
+          "returnItemsDamagedSubtitle",
+          "returnItemsNotWantedSubtitle",
+          "returnItemsMissingOrNotReadySubtitle"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.strings.stringResNames"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "SelectReturnReason"
+    },
+    "SelectReturnReason": {
+      "Type": "Task",
+      "Comment": "Every reason code that is a desireable return option should be listed in reasonToDisplayStringMap. This is not a gaurantee of which reasons will be displayed in the BRIC.",
+      "Parameters": {
+        "title.$": "$.strings.problemTitle",
+        "subtitle.$": "$.strings.selectReasonSubtitle",
+        "substopBundles.$": "$.substopBundles",
+        "fulfillments.$": "$.substopBundles[*].fulfillmentBundles[*].fulfillment",
+        "reasonToDisplayStringMap.$": "$.reasonToDisplayStringMap"
+      },
+      "ResultPath": "$.selectReturnReason",
+      "Resource": "rabbit:onroad:SelectReturnReasonTask",
+      "Next": "SelectPackages"
+    },
+    "SelectPackages": {
+      "Type": "Task",
+      "Comment": "Every reason code that could have been selected in SelectReturnReason should be listed in subtitles. Be sure that you have added the string resource name for LocalizeStrings to translate. TODO: investigate using intrinsics in lieu of passing fulfillment bundles in https://sim.amazon.com/issues/DQ-3516",
+      "Parameters": {
+        "header": {
+          "title.$": "$.strings.problemTitle",
+          "reason.$": "$.selectReturnReason.option",
+          "subtitles": {
+            "NOT_WANTED.$": "$.strings.returnItemsNotWantedSubtitle",
+            "MISSING.$": "$.strings.returnItemsMissingSubtitle",
+            "DAMAGED.$": "$.strings.returnItemsDamagedSubtitle",
+            "PICKUP_NOT_READY.$": "$.strings.returnItemsMissingOrNotReadySubtitle"
+          }
+        },
+        "selectedSomeStyle": {
+          "primaryButtonTitle.$": "$.strings.swipeToFinish",
+          "primaryButtonType": "SWIPE"
+        },
+        "selectedAllStyle": {
+          "primaryButtonTitle.$": "$.strings.swipeToFinish",
+          "primaryButtonType": "SWIPE"
+        },
+        "packages.$": "$.substopBundles[*].fulfillmentBundles[*]"
+      },
+      "ResultPath": "$.selectPackages",
+      "Resource": "rabbit:onroad:ReturnPackagesTask",
+      "Next": "UpdateFulfillmentsInMemory"
+    },
+    "UpdateFulfillmentsInMemory": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillments.$": "$.selectPackages",
+        "reason.$": "$.selectReturnReason.option",
+        "completionStatus": "FAILED"
+      },
+      "ResultPath": "$.selectPackages",
+      "Resource": "rabbit:onroad:UpdatePackageFulfillmentReasonsTask",
+      "Next": "RecordMetrics"
+    },
+    "RecordMetrics": {
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.selectPackages[0].fulfillment.stopId",
+        "stopType.$": "$.stopType",
+        "addressId.$": "$.substopBundles[0].addressBundle.address.id",
+        "addressCountry.$": "$.substopBundles[0].addressBundle.address.country",
+        "fulfillments.$": "$.selectPackages"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:onroad:RecordPackageCompleteMetricsTask",
+      "Next": "CreateFulfillmentUpdates"
+    },
+    "CreateFulfillmentUpdates": {
+      "Type": "Task",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.selectPackages",
+        "status": "COMPLETED",
+        "reason.$": "$.selectReturnReason.option",
+        "completionStatus": "FAILED",
+        "computeTypeDataForFulfillment": true
+      },
+      "ResultPath": "$.workflowResult",
+      "Resource": "rabbit:onroad:CreateFulfillmentUpdates",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "restartType": "PACKAGE_UPDATE",
+        "updatedFulfillments.$": "$.workflowResult"
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    }
+  }
+}

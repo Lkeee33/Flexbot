@@ -1,0 +1,35 @@
+{
+  "Comment": "This is the state machine used for the Issue Center component",
+  "Version": "1.0",
+  "StartAt": "IssueCenter",
+  "States": {
+    "IssueCenter": {
+      "Comment": "Start IssueCenter",
+      "Resource": "rabbit:IssueCenter:Home",
+      "Type": "Task",
+      "Parameters": {
+        "countryCode.$": "$.countryCode",
+        "isIssueCenterEnabled.$": "$.isIssueCenterEnabled",
+        "entryPoint.$": "$.entryPoint"
+      },
+      "ResultPath": "$.garbage",
+      "End": true,
+      "Catch": [
+        {
+          "ErrorEquals": [ "States.ALL" ],
+          "ResultPath": "$.error-info",
+          "Next": "ErrorHandler"
+        }
+      ]
+    },
+    "ErrorHandler": {
+      "Comment": "Task handler for BRIC that displays error messages",
+      "Type": "Task",
+      "Resource": "rabbit:ActivityHub:ErrorHandler",
+      "Parameters": {
+        "errorInfo.$": "$.error-info"
+      },
+      "End": true
+    }
+  }
+}

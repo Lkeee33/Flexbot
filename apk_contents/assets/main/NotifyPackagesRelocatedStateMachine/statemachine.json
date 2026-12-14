@@ -1,0 +1,59 @@
+{
+  "StartAt": "PrepareToGetRedirectableFulfillmentBundles",
+  "States": {
+    "PrepareToGetRedirectableFulfillmentBundles": {
+      "Type": "Pass",
+      "Parameters": {
+        "fulfillments.$": "$.fulfillments",
+        "packages.$": "$.packages",
+        "workflowConstructs.$": "$.workflowConstructs",
+        "dependencyStatusReasonMap": {},
+        "containers": []
+      },
+      "ResultPath": "$.preparedFulfillmentBundlesResult",
+      "Next": "GetRedirectableFulfillmentBundles"
+    },
+    "GetRedirectableFulfillmentBundles": {
+      "Comment": "Get redirectable fulfillment bundles",
+      "Type": "Pass",
+      "Parameters": {
+        "redirectableFulfillmentBundles.$": "Rabbit.Task('rabbit:onroad:GetDivertableFulfillmentsTask', Rabbit.Task('rabbit:onroad:FulfillmentBundlesCreator', $.preparedFulfillmentBundlesResult))"
+      },
+      "ResultPath": "$.redirectResult",
+      "Next": "HasRedirectableFulfillmentBundles"
+    },
+    "HasRedirectableFulfillmentBundles": {
+      "Type": "Choice",
+      "Comment": "Determine if it has redirectable fulfillment bundles",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.redirectResult.redirectableFulfillmentBundles",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.redirectResult.redirectableFulfillmentBundles.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "NotifyPackagesRelocated"
+        }
+      ],
+      "Default": "ExitStateMachine"
+    },
+    "NotifyPackagesRelocated": {
+      "Comment": "Notify drivers that the divertable packages are relocated to fallback location",
+      "Type": "Task",
+      "Resource": "rabbit:onroad:NotifyPackagesRelocatedTask",
+      "Parameters": {
+        "fulfillmentBundles.$": "$.redirectResult.redirectableFulfillmentBundles"
+      },
+      "ResultPath": "$.garbage",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Succeed"
+    }
+  }
+}

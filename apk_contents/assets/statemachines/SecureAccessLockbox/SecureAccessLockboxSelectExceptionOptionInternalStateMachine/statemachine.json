@@ -1,0 +1,681 @@
+{
+  "StartAt": "InitializeResultModel",
+  "States": {
+    "InitializeResultModel": {
+      "Type": "Pass",
+      "Result": {},
+      "ResultPath": "$.results",
+      "Next": "SetStringResources"
+    },
+    "SetStringResources": {
+      "Type": "Pass",
+      "Comment": "this state defines string resources for this state machine since it will not be provided in the input",
+      "Result": {
+        "strings": [
+          "amazon_lockbox_access_help_delivery_trouble_title",
+          "amazon_lockbox_access_help_delivery_trouble_description",
+          "amazon_lockbox_access_help_delivery_trouble_text_owner",
+          "amazon_lockbox_access_help_delivery_trouble_call_owner",
+          "amazon_lockbox_access_help_unable_return_key_title",
+          "amazon_lockbox_access_help_unable_return_key_description",
+          "amazon_lockbox_access_help_finish_delivery",
+          "amazon_lockbox_access_help_key_missing_title",
+          "amazon_lockbox_access_help_key_missing_subtitle",
+          "amazon_lockbox_access_help_key_cannot_open_door_title",
+          "amazon_lockbox_access_help_key_cannot_open_door_subtitle",
+          "amazon_lockbox_access_help_return_key",
+          "amazon_lockbox_access_help_confirm",
+          "amazon_lockbox_access_help_cancel",
+          "amazon_lockbox_access_help_problem_cannot_find_storefront",
+          "amazon_lockbox_access_help_problem_cannot_find_lockbox",
+          "amazon_lockbox_access_help_problem_access_lockbox",
+          "amazon_lockbox_access_help_problem_cannot_return_key",
+          "amazon_lockbox_access_help_problem_key_missing",
+          "amazon_lockbox_access_help_problem_key_cannot_open_door",
+          "selectReasonNoSecureLocation",
+          "reportProblemTitle",
+          "selectReasonSubtitle"
+        ]
+      },
+      "ResultPath": "$.resources",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Parameters": {
+        "stringResNames.$": "$.resources.strings"
+      },
+      "ResultPath": "$.resources",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "PrepareMenuOptions"
+    },
+    "PrepareMenuOptions": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.helpIngressPoint",
+              "IsPresent": true
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.helpIngressPoint",
+                  "StringEquals": "LOCKBOX_STORE_AVAILABILITY"
+                },
+                {
+                  "Variable": "$.helpIngressPoint",
+                  "StringEquals": "LOCKBOX_STOREFRONT_PHOTOS"
+                },
+                {
+                  "Variable": "$.helpIngressPoint",
+                  "StringEquals": "LOCKBOX_UNLOCK_INFORMATION"
+                }
+              ]
+            }
+          ],
+          "Next": "PrepareStoreAvailabilityOptions"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.unlockIngressPoint",
+              "IsPresent": true
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.unlockIngressPoint",
+                  "StringEquals": "KEY_RETURN"
+                },
+                {
+                  "Variable": "$.unlockIngressPoint",
+                  "StringEquals": "KEY_RETURN_ON_FAILED_DELIVERY"
+                }
+              ]
+            },
+            {
+              "Variable": "$.helpIngressPoint",
+              "IsPresent": true
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.helpIngressPoint",
+                  "StringEquals": "LOCKBOX_UNLOCK"
+                },
+                {
+                  "Variable": "$.helpIngressPoint",
+                  "StringEquals": "LOCKBOX_UNLOCK_SUCCESS"
+                },
+                {
+                  "Variable": "$.helpIngressPoint",
+                  "StringEquals": "LOCKBOX_UNLOCK_ERROR"
+                }
+              ]
+            }
+          ],
+          "Next": "PrepareKeyReturnOptions"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.helpIngressPoint",
+              "IsPresent": true
+            },
+            {
+              "Or": [
+                {
+                  "Variable": "$.helpIngressPoint",
+                  "StringEquals": "LOCKBOX_UNLOCK"
+                },
+                {
+                  "Variable": "$.helpIngressPoint",
+                  "StringEquals": "LOCKBOX_UNLOCK_ERROR"
+                }
+              ]
+            }
+          ],
+          "Next": "PrepareUnlockPromptAndErrorOptions"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.helpIngressPoint",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.helpIngressPoint",
+              "StringEquals": "LOCKBOX_UNLOCK_SUCCESS"
+            }
+          ],
+          "Next": "PrepareUnlockSuccessOptions"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.helpIngressPoint",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.helpIngressPoint",
+              "StringEquals": "LOCKBOX_PACKAGE_PLACEMENT"
+            }
+          ],
+          "Next": "PreparePackagePlacementOptions"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.helpIngressPoint",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.helpIngressPoint",
+              "StringEquals": "LOCKBOX_KEY_RETURN"
+            }
+          ],
+          "Next": "PrepareKeyReturnOptions"
+        }
+      ]
+    },
+    "PrepareStoreAvailabilityOptions": {
+      "Type": "Pass",
+      "Parameters": {
+        "options": [
+          {
+            "option": "CANNOT_FIND_STORE_ENTRY",
+            "title.$": "$.resources.amazon_lockbox_access_help_problem_cannot_find_storefront",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          },
+          {
+            "option": "CANNOT_FIND_LOCKBOX",
+            "title.$": "$.resources.amazon_lockbox_access_help_problem_cannot_find_lockbox",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          },
+          {
+            "option": "ACCESS_PROBLEM_WITH_LOCKBOX",
+            "title.$": "$.resources.amazon_lockbox_access_help_problem_access_lockbox",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          }
+        ]
+      },
+      "ResultPath": "$.optionsData",
+      "Next": "PresentExceptionOptions"
+    },
+    "PrepareUnlockPromptAndErrorOptions": {
+      "Type": "Pass",
+      "Parameters": {
+        "options": [
+          {
+            "option": "CANNOT_FIND_STORE_ENTRY",
+            "title.$": "$.resources.amazon_lockbox_access_help_problem_cannot_find_storefront",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          },
+          {
+            "option": "CANNOT_FIND_LOCKBOX",
+            "title.$": "$.resources.amazon_lockbox_access_help_problem_cannot_find_lockbox",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          },
+          {
+            "option": "ACCESS_PROBLEM_WITH_LOCKBOX",
+            "title.$": "$.resources.amazon_lockbox_access_help_problem_access_lockbox",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          }
+        ]
+      },
+      "ResultPath": "$.optionsData",
+      "Next": "PresentExceptionOptions"
+    },
+    "PrepareUnlockSuccessOptions": {
+      "Type": "Pass",
+      "Parameters": {
+        "options": [
+          {
+            "option": "CANNOT_FIND_STORE_ENTRY_WHEN_UNLOCKED",
+            "title.$": "$.resources.amazon_lockbox_access_help_problem_cannot_find_storefront",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          },
+          {
+            "option": "PHYSICAL_KEY_MISSING",
+            "title.$": "$.resources.amazon_lockbox_access_help_problem_key_missing",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          },
+          {
+            "option": "PHYSICAL_KEY_NOT_WORKING",
+            "title.$": "$.resources.amazon_lockbox_access_help_problem_key_cannot_open_door",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          },
+          {
+            "option": "LOCKBOX_NO_SECURE_LOCATION",
+            "title.$": "$.resources.selectReasonNoSecureLocation",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          }
+        ]
+      },
+      "ResultPath": "$.optionsData",
+      "Next": "PresentExceptionOptions"
+    },
+    "PrepareKeyReturnOptions": {
+      "Type": "Pass",
+      "Parameters": {
+        "options": [
+          {
+            "option": "CANNOT_RETURN_KEY",
+            "title.$": "$.resources.amazon_lockbox_access_help_problem_cannot_return_key",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          }
+        ]
+      },
+      "ResultPath": "$.optionsData",
+      "Next": "PresentExceptionOptions"
+    },
+    "PreparePackagePlacementOptions": {
+      "Type": "Pass",
+      "Parameters": {
+        "options": [
+          {
+            "option": "LOCKBOX_NO_SECURE_LOCATION",
+            "title.$": "$.resources.selectReasonNoSecureLocation",
+            "isVisible": true,
+            "showOnSelectionSet": []
+          }
+        ]
+      },
+      "ResultPath": "$.optionsData",
+      "Next": "PresentExceptionOptions"
+    },
+    "PresentExceptionOptions": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.reportProblemTitle",
+        "subtitle.$": "$.resources.selectReasonSubtitle",
+        "options.$": "$.optionsData.options"
+      },
+      "ResultPath": "$.output",
+      "Resource": "rabbit:onroad:SelectSingleOptionTask",
+      "Next": "RecordUnableToDeliverMetrics"
+    },
+    "RecordUnableToDeliverMetrics": {
+      "Comment": "Record metrics after driver selects 'Unable to Deliver'",
+      "Type": "Task",
+      "Parameters": {
+        "reasonCode.$": "$.output.option",
+        "ingressPoint.$": "$.helpIngressPoint",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.nothing",
+      "Resource": "rabbit:secureaccess:RecordUnableToDeliverMetricsTask",
+      "Next": "PassInaccessibleLockboxReason"
+    },
+    "PassInaccessibleLockboxReason": {
+      "Comment": "TODO: determine the right reason by selection",
+      "Type": "Pass",
+      "Parameters": {
+        "reason": "INACCESSIBLE"
+      },
+      "ResultPath": "$.selection",
+      "Next": "MapSelectionToReason"
+    },
+    "MapSelectionToReason": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.output.option",
+              "StringEquals": "CANNOT_FIND_STORE_ENTRY"
+            },
+            {
+              "Variable": "$.output.option",
+              "StringEquals": "CANNOT_FIND_LOCKBOX"
+            }
+          ],
+          "Next": "PresentContactCustomerPrompt"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.output.option",
+              "StringEquals": "CANNOT_FIND_STORE_ENTRY_WHEN_UNLOCKED"
+            },
+            {
+              "Variable": "$.output.option",
+              "StringEquals": "LOCKBOX_NO_SECURE_LOCATION"
+            }
+          ],
+          "Next": "PresentTextCustomerOrReturnKeyPrompt"
+        },
+        {
+          "Variable": "$.output.option",
+          "StringEquals": "ACCESS_PROBLEM_WITH_LOCKBOX",
+          "Next": "FailDelivery"
+        },
+        {
+          "Variable": "$.output.option",
+          "StringEquals": "PHYSICAL_KEY_MISSING",
+          "Next": "PresentKeyMissingPrompt"
+        },
+        {
+          "Variable": "$.output.option",
+          "StringEquals": "PHYSICAL_KEY_NOT_WORKING",
+          "Next": "PresentKeyNotWorkingPrompt"
+        },
+        {
+          "Variable": "$.output.option",
+          "StringEquals": "CANNOT_RETURN_KEY",
+          "Next": "PresentUnableToReturnKeyPrompt"
+        }
+      ]
+    },
+    "PresentContactCustomerPrompt": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.amazon_lockbox_access_help_delivery_trouble_title",
+        "body.$": "$.resources.amazon_lockbox_access_help_delivery_trouble_description",
+        "primaryButtonTitle.$": "$.resources.amazon_lockbox_access_help_delivery_trouble_text_owner",
+        "secondaryButtonTitle.$": "$.resources.amazon_lockbox_access_help_delivery_trouble_call_owner",
+        "dialogType": "lockbox_contact_customer_dialog",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+        "dismissible": true
+      },
+      "ResultPath": "$.results.contactCustomerPrompt",
+      "Resource": "rabbit:secureaccess:PresentGenericDialogTask",
+      "Next": "DetermineContactCustomerPromptResult"
+    },
+    "PresentTextCustomerOrReturnKeyPrompt": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.amazon_lockbox_access_help_delivery_trouble_title",
+        "body.$": "$.resources.amazon_lockbox_access_help_delivery_trouble_description",
+        "primaryButtonTitle.$": "$.resources.amazon_lockbox_access_help_delivery_trouble_text_owner",
+        "secondaryButtonTitle.$": "$.resources.amazon_lockbox_access_help_return_key",
+        "dialogType": "lockbox_text_customer_or_return_key_dialog",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+        "dismissible": true
+      },
+      "ResultPath": "$.results.textCustomerOrReturnKeyPrompt",
+      "Resource": "rabbit:secureaccess:PresentGenericDialogTask",
+      "Next": "DetermineTextCustomerOrReturnKeyPromptResult"
+    },
+    "PresentKeyMissingPrompt": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.amazon_lockbox_access_help_key_missing_title",
+        "body.$": "$.resources.amazon_lockbox_access_help_key_missing_subtitle",
+        "primaryButtonTitle.$": "$.resources.amazon_lockbox_access_help_confirm",
+        "secondaryButtonTitle.$": "$.resources.amazon_lockbox_access_help_cancel",
+        "dialogType": "lockbox_key_missing_dialog",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+        "dismissible": true
+      },
+      "ResultPath": "$.results.keyMissingPrompt",
+      "Resource": "rabbit:secureaccess:PresentGenericDialogTask",
+      "Next": "DetermineKeyProblemPromptResult"
+    },
+    "PresentKeyNotWorkingPrompt": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.amazon_lockbox_access_help_key_cannot_open_door_title",
+        "body.$": "$.resources.amazon_lockbox_access_help_key_cannot_open_door_subtitle",
+        "primaryButtonTitle.$": "$.resources.amazon_lockbox_access_help_return_key",
+        "secondaryButtonTitle.$": "$.resources.amazon_lockbox_access_help_cancel",
+        "dialogType": "lockbox_key_did_not_open_door_dialog",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+        "dismissible": true
+      },
+      "ResultPath": "$.results.keyNotWorkingPrompt",
+      "Resource": "rabbit:secureaccess:PresentGenericDialogTask",
+      "Next": "DetermineKeyProblemPromptResult"
+    },
+    "PresentUnableToReturnKeyPrompt": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.resources.amazon_lockbox_access_help_unable_return_key_title",
+        "body.$": "$.resources.amazon_lockbox_access_help_unable_return_key_description",
+        "primaryButtonTitle.$": "$.resources.amazon_lockbox_access_help_finish_delivery",
+        "secondaryButtonTitle.$": "$.resources.amazon_lockbox_access_help_cancel",
+        "dialogType": "lockbox_unable_to_return_key_dialog",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle",
+        "dismissible": true
+      },
+      "ResultPath": "$.results.unableToReturnKeyPrompt",
+      "Resource": "rabbit:secureaccess:PresentGenericDialogTask",
+      "Next": "DetermineKeyProblemPromptResult"
+    },
+    "DetermineKeyProblemPromptResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "And": [
+                {
+                  "Variable": "$.results.keyMissingPrompt.dialogOutput",
+                  "IsPresent": true
+                },
+                {
+                  "Variable": "$.results.keyMissingPrompt.dialogOutput",
+                  "StringEquals": "PRIMARY_BUTTON_CLICKED"
+                }
+              ]
+            },
+            {
+              "And": [
+                {
+                  "Variable": "$.results.unableToReturnKeyPrompt.dialogOutput",
+                  "IsPresent": true
+                },
+                {
+                  "Variable": "$.results.unableToReturnKeyPrompt.dialogOutput",
+                  "StringEquals": "PRIMARY_BUTTON_CLICKED"
+                }
+              ]
+            },
+            {
+              "And": [
+                {
+                  "Variable": "$.results.keyNotWorkingPrompt.dialogOutput",
+                  "IsPresent": true
+                },
+                {
+                  "Variable": "$.results.keyNotWorkingPrompt.dialogOutput",
+                  "StringEquals": "PRIMARY_BUTTON_CLICKED"
+                }
+              ]
+            }
+          ],
+          "Next": "HandleDeliveryException"
+        }
+      ],
+      "Default": "PresentExceptionOptions"
+    },
+    "DetermineContactCustomerPromptResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.contactCustomerPrompt.dialogOutput",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.contactCustomerPrompt.dialogOutput",
+              "StringEquals": "PRIMARY_BUTTON_CLICKED"
+            }
+          ],
+          "Next": "TextOwner"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.results.contactCustomerPrompt.dialogOutput",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.contactCustomerPrompt.dialogOutput",
+              "StringEquals": "SECONDARY_BUTTON_CLICKED"
+            }
+          ],
+          "Next": "CallOwner"
+        }
+      ],
+      "Default": "FailDelivery"
+    },
+    "DetermineTextCustomerOrReturnKeyPromptResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.textCustomerOrReturnKeyPrompt.dialogOutput",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.textCustomerOrReturnKeyPrompt.dialogOutput",
+              "StringEquals": "PRIMARY_BUTTON_CLICKED"
+            }
+          ],
+          "Next": "TextOwner"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.results.textCustomerOrReturnKeyPrompt.dialogOutput",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.textCustomerOrReturnKeyPrompt.dialogOutput",
+              "StringEquals": "SECONDARY_BUTTON_CLICKED"
+            }
+          ],
+          "Next": "ReturnKey"
+        }
+      ],
+      "Default": "PresentExceptionOptions"
+    },
+    "HandleDeliveryException": {
+      "Comment": "Send delivery exception through MessageBus",
+      "Type": "Task",
+      "Parameters": {
+        "reasonCode.$": "$.output.option",
+        "ingressPoint.$": "$.helpIngressPoint",
+        "lockboxDeliveryBundle.$": "$.lockboxDeliveryBundle"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:secureaccess:HandleDeliveryExceptionTask",
+      "Next": "DetermineDeliveryFailureReason"
+    },
+    "DetermineDeliveryFailureReason": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.results.unableToReturnKeyPrompt.dialogOutput",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.unableToReturnKeyPrompt.dialogOutput",
+              "StringEquals": "PRIMARY_BUTTON_CLICKED"
+            }
+          ],
+          "Next": "FinishWithKeyReturnFailure"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.results.keyMissingPrompt.dialogOutput",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.keyMissingPrompt.dialogOutput",
+              "StringEquals": "PRIMARY_BUTTON_CLICKED"
+            }
+          ],
+          "Next": "FailDelivery"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.results.keyNotWorkingPrompt.dialogOutput",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.results.keyNotWorkingPrompt.dialogOutput",
+              "StringEquals": "PRIMARY_BUTTON_CLICKED"
+            }
+          ],
+          "Next": "ReturnKey"
+        }
+      ]
+    },
+    "TextOwner": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitTextCustomerStateMachine",
+        "stateMachineInput": {
+          "action": "",
+          "useInAppChat": true
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.garbage",
+      "Next": "PresentExceptionOptions"
+    },
+    "CallOwner": {
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "RabbitCallCustomerStateMachine",
+        "stateMachineInput": {
+          "action": ""
+        }
+      },
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "ResultPath": "$.garbage",
+      "Next": "PresentExceptionOptions"
+    },
+    "FailDelivery": {
+      "Type": "Pass",
+      "Parameters": {
+        "selection.$": "$.output.option",
+        "reason.$": "$.selection.reason",
+        "reasonTitle.$": "$.output.displayText",
+        "restartType": "FAIL_DELIVERY"
+      },
+      "End": true
+    },
+    "ReturnKey": {
+      "Type": "Pass",
+      "Parameters": {
+        "selection.$": "$.output.option",
+        "reason.$": "$.selection.reason",
+        "reasonTitle.$": "$.output.displayText",
+        "restartType": "RETURN_KEY"
+      },
+      "End": true
+    },
+    "FinishWithKeyReturnFailure": {
+      "Type": "Pass",
+      "Parameters": {
+        "selection.$": "$.output.option",
+        "reason.$": "$.selection.reason",
+        "reasonTitle.$": "$.output.displayText",
+        "restartType": "KEY_RETURN_FAILURE"
+      },
+      "End": true
+    }
+  }
+}

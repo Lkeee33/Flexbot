@@ -1,0 +1,460 @@
+{
+  "StartAt": "ComputeWorkflowStartTime",
+  "States": {
+    "ComputeWorkflowStartTime": {
+      "Comment": "Computes the start time of the workflow in milliseconds",
+      "Type": "Pass",
+      "Parameters": {
+        "workflowStartTime.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+      },
+      "ResultPath": "$.metricTimer",
+      "Next": "DetermineNetworkConnectivity"
+    },
+    "DetermineNetworkConnectivity": {
+      "Comment": "Determines network connectivity to decide prompting the user to turn the internet on",
+      "Type": "Pass",
+      "Parameters": {
+        "isConnected.$": "Rabbit.Task('rabbit:common:DetermineNetworkConnectivityTask', '{}')"
+      },
+      "ResultPath": "$.networkConnectivity",
+      "Next": "ShouldPromptForNetworkConnectivity"
+    },
+    "ShouldPromptForNetworkConnectivity": {
+      "Comment": "If the device is not online, then prompt the user to turn the internet on",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.networkConnectivity.isConnected",
+          "BooleanEquals": true,
+          "Next": "AcknowledgeOTP"
+        }
+      ],
+      "Default": "RecordPromptedForNetworkConnectivityMetric"
+    },
+    "RecordPromptedForNetworkConnectivityMetric": {
+      "Comment": "Records metric for the case when the user prompted to turn on the internet",
+      "Type": "Task",
+      "Parameters": {
+        "events": [{
+          "eventName": "app_displayed_dialog",
+          "attributes": {
+            "DIALOG_TYPE": "on_demand_otp_network_not_available",
+            "ADDRESS_ID.$": "$.otpData.addressId",
+            "STOP_ID.$": "$.stopId",
+            "WORKFLOW_TYPE.$": "$.workflowType",
+            "OPERATION_TYPE.$": "$.onDemandOtpGenerationRequestData.useCase"
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "PromptForNetworkConnectivity"
+    },
+    "PromptForNetworkConnectivity": {
+      "Type": "Task",
+      "Parameters": {
+        "maxRetryAttempts": 1
+      },
+      "ResultPath": "$.networkConnectivity.isConnected",
+      "Resource": "rabbit:common:PromptForNetworkConnectivityTask",
+      "Next": "EvaluateOnDemandOTPWorkflowContinuation"
+    },
+    "EvaluateOnDemandOTPWorkflowContinuation": {
+      "Comment": "Checks device connectivity: if online, proceeds to AcknowledgeOTP, else terminates the workflow",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.networkConnectivity.isConnected",
+          "BooleanEquals": true,
+          "Next": "AcknowledgeOTP"
+        }
+      ],
+      "Default": "StoreOTPNotAvailableFailureResult"
+    },
+    "AcknowledgeOTP": {
+      "Type": "Task",
+      "Parameters": {
+        "headerText.$": "$.strings.acknowledgementHeader",
+        "contentText.$": "$.strings.acknowledgementContent",
+        "acknowledgementText.$": "$.strings.acknowledgementConsentText",
+        "primaryButtonText.$": "$.strings.acknowledgementButtonText",
+        "toolbarTitle.$": "$.strings.toolbarTitle",
+        "enableBackpress": true,
+        "topImage": "otp_acknowledgement"
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:DisplayActionableContentWithWaitTask",
+      "Next": "ValidateOTPData"
+    },
+    "ValidateOTPData": {
+      "Comment": "Check if all the data required for On Demand OTP SM is present",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.otpData.recipientName",
+              "IsNull": true
+            },
+            {
+              "Variable": "$.otpData.recipientName",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.otpData.addressId",
+              "IsNull": true
+            },
+            {
+              "Variable": "$.otpData.addressId",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.onDemandOtpGenerationRequestData.customerAddressId",
+              "IsNull": true
+            },
+            {
+              "Variable": "$.onDemandOtpGenerationRequestData.customerAddressId",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.onDemandOtpGenerationRequestData.useCase",
+              "IsNull": true
+            },
+            {
+              "Variable": "$.onDemandOtpGenerationRequestData.useCase",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.onDemandOtpGenerationRequestData.transporterMarketplaceId",
+              "IsNull": true
+            },
+            {
+              "Variable": "$.onDemandOtpGenerationRequestData.transporterMarketplaceId",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.onDemandOtpGenerationRequestData.shipmentDataList",
+              "IsNull": true
+            },
+            {
+              "Variable": "$.onDemandOtpGenerationRequestData.shipmentDataList",
+              "IsPresent": false
+            }
+          ],
+          "Next": "RecordOTPRequestDataMissingMetric"
+        }
+      ],
+      "Default": "BuildOTPRetriggerMessage"
+    },
+    "BuildOTPRetriggerMessage": {
+      "Comment": "Builds the OTP retrigger message",
+      "Type": "Pass",
+      "Parameters": {
+        "customerAddressId.$": "$.onDemandOtpGenerationRequestData.customerAddressId",
+        "marketplaceId.$": "$.onDemandOtpGenerationRequestData.transporterMarketplaceId",
+        "useCase.$": "$.onDemandOtpGenerationRequestData.useCase",
+        "directedCustomerId.$": "$.onDemandOtpGenerationRequestData.directedCustomerId"
+      },
+      "ResultPath": "$.retriggerMessage",
+      "Next": "FetchOnDemandOTP"
+    },
+    "FetchOnDemandOTP": {
+      "Comment": "The task state to send On Demand OTP Generation Request to POD Service and receive response with hashed verification code.",
+      "Type": "Task",
+      "Parameters": {
+        "timeoutMs": 8000,
+        "maxRetries": 0,
+        "message": {
+          "topic": "GenerateOTPRequest",
+          "messageContent.$": "$.onDemandOtpGenerationRequestData"
+        }
+      },
+      "ResultPath": "$.onDemandOtpGenerationResponseData",
+      "Resource": "rabbit:MessageBusRequestResponse",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:NotConnectedException"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "StoreNotConnectedExceptionMessage"
+        },
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:TimeoutException"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "StoreTimeoutExceptionMessage"
+        },
+        {
+          "ErrorEquals": [
+            "rabbit:MessageBusRequestResponse:MaxRetriesExceededException"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "StoreMaxRetriesExceededExceptionMessage"
+        },
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.garbage",
+          "Next": "StoreGenericMessageBusExceptionMessage"
+        }
+      ],
+      "Next": "CheckOnDemandOTPResponseStatus"
+    },
+    "CheckOnDemandOTPResponseStatus": {
+      "Comment": "Checks the status of the response from FetchOnDemandOTP",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.onDemandOtpGenerationResponseData.status",
+          "StringEquals": "SUCCESS",
+          "Next": "CheckOnDemandOTP"
+        }
+      ],
+      "Default": "StoreNonRetryableExceptionMessage"
+    },
+    "CheckOnDemandOTP": {
+      "Comment": "Check if the On Demand OTP response from POD Service came successfully.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.onDemandOtpGenerationResponseData.response.hashedVerificationCode",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.onDemandOtpGenerationResponseData.response.hashedVerificationCode",
+              "IsNull": false
+            }
+          ],
+          "Next": "StoreHashedVerificationCode"
+        }
+      ],
+      "Default": "RecordOTPNotAvailableMetric"
+    },
+    "StoreHashedVerificationCode": {
+      "Comment": "Setting hashedVerificationCode for input to OTP Workflow State Machine",
+      "Type": "Pass",
+      "InputPath": "$.onDemandOtpGenerationResponseData.response.hashedVerificationCode",
+      "ResultPath": "$.otpData.hashedVerificationCode",
+      "Next": "LaunchOTPWorkflow"
+    },
+    "LaunchOTPWorkflow" : {
+      "Comment": "Triggers the OTP Workflow State Machine",
+      "Type": "Task",
+      "Parameters": {
+        "stateMachineName": "OTPWorkflowStateMachine",
+        "stateMachineInput": {
+          "stopId.$": "$.stopId",
+          "otpData.$": "$.otpData",
+          "strings.$": "$.strings",
+          "helpMenuOptions.$": "$.helpMenuOptions",
+          "workflowType.$": "$.workflowType",
+          "enterPasswordContents.$": "$.enterPasswordContents",
+          "retriggerMessage.$": "$.retriggerMessage",
+          "useCase.$": "$.onDemandOtpGenerationRequestData.useCase"
+        }
+      },
+      "ResultPath": "$.otpWorkflowSMOutput",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "StoreOTPWorkflowResult"
+    },
+    "StoreOTPWorkflowResult": {
+      "Comment": "Setting workflow result from OTP Workflow State Machine",
+      "Type": "Pass",
+      "InputPath": "$.otpWorkflowSMOutput.workflowResult",
+      "ResultPath": "$.workflowResult",
+      "Next": "ComputeWorkflowTimeDuration"
+    },
+    "RecordOTPRequestDataMissingMetric": {
+      "Comment": "Records metric for cases where an attribute of OTP request is missing",
+      "Type": "Task",
+      "Parameters": {
+        "events": [{
+          "eventName": "app_has_invalid_data",
+          "attributes": {
+            "ADDRESS_ID.$": "$.otpData.addressId",
+            "STOP_ID.$": "$.stopId",
+            "WORKFLOW_TYPE.$": "$.workflowType",
+            "OPERATION_TYPE.$": "$.onDemandOtpGenerationRequestData.useCase",
+            "ERROR_TYPE": "otp_request_data_null"
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "StoreOTPRequestDataMissingFailureResult"
+    },
+    "StoreOTPRequestDataMissingFailureResult": {
+      "Comment": "Mark flow as OTP validation disabled if there is any kind of OTP Request Verification Data missing",
+      "Type": "Pass",
+      "Result": {
+        "result": "PASSWORD_VALIDATION_DISABLED"
+      },
+      "ResultPath": "$.workflowResult",
+      "Next": "DoNotProceed"
+    },
+    "StoreNotConnectedExceptionMessage": {
+      "Comment": "Stores exception message for NotConnectedException from the message bus",
+      "Type": "Pass",
+      "Parameters": {
+        "message": "NotConnectedException"
+      },
+      "ResultPath": "$.messageBusException",
+      "Next": "RecordMessageBusExceptionMetric"
+    },
+    "StoreTimeoutExceptionMessage": {
+      "Comment": "Stores exception message for TimeoutException from the message bus",
+      "Type": "Pass",
+      "Result": {
+        "message": "TimeoutException"
+      },
+      "ResultPath": "$.messageBusException",
+      "Next": "RecordMessageBusExceptionMetric"
+    },
+    "StoreMaxRetriesExceededExceptionMessage": {
+      "Comment": "Stores exception message for MaxRetriesExceededException from the message bus",
+      "Type": "Pass",
+      "Result": {
+        "message": "MaxRetriesExceededException"
+      },
+      "ResultPath": "$.messageBusException",
+      "Next": "RecordMessageBusExceptionMetric"
+    },
+    "StoreNonRetryableExceptionMessage": {
+      "Comment": "Stores exception message for NonRetryableException from the message bus",
+      "Type": "Pass",
+      "Result": {
+        "message": "NonRetryableException"
+      },
+      "ResultPath": "$.messageBusException",
+      "Next": "RecordMessageBusExceptionMetric"
+    },
+    "StoreGenericMessageBusExceptionMessage": {
+      "Comment": "Stores exception message for generic exceptions from the message bus",
+      "Type": "Pass",
+      "Result": {
+        "message": "GenericMessageBusException"
+      },
+      "ResultPath": "$.messageBusException",
+      "Next": "RecordMessageBusExceptionMetric"
+    },
+    "RecordMessageBusExceptionMetric": {
+      "Comment": "Records metric for the various exceptions thrown by the message bus",
+      "Type": "Task",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "app_published_message",
+            "attributes": {
+              "WORKFLOW_TYPE.$": "$.workflowType",
+              "OPERATION_TYPE.$": "$.onDemandOtpGenerationRequestData.useCase",
+              "ADDRESS_ID.$": "$.otpData.addressId",
+              "TRANSPORT_REQUEST_ID.$": "$.otpData.trIdList",
+              "SCANNABLE_ID.$": "$.otpData.scannableId",
+              "CAUGHT_EXCEPTION_MESSAGE.$": "$.messageBusException.message"
+            },
+            "metrics": {
+              "PACKAGE_COUNT.$": "$.onDemandOtpGenerationRequestData.shipmentDataList.length()"
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "StoreOTPNotAvailableFailureResult"
+    },
+    "RecordOTPNotAvailableMetric": {
+      "Comment": "Records metric for cases when the hashed verification code couldn't be fetched",
+      "Type": "Task",
+      "Parameters": {
+        "events": [{
+          "eventName": "app_has_invalid_data",
+          "attributes": {
+            "WORKFLOW_TYPE.$": "$.workflowType",
+            "OPERATION_TYPE.$": "$.onDemandOtpGenerationRequestData.useCase",
+            "ADDRESS_ID.$": "$.otpData.addressId",
+            "TRANSPORT_REQUEST_ID.$": "$.otpData.trIdList",
+            "SCANNABLE_ID.$": "$.otpData.scannableId",
+            "ERROR_TYPE": "verification_data_null"
+          },
+          "metrics": {
+            "PACKAGE_COUNT.$": "$.onDemandOtpGenerationRequestData.shipmentDataList.length()"
+          }
+        }]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "StoreOTPNotAvailableFailureResult"
+    },
+    "StoreOTPNotAvailableFailureResult": {
+      "Comment": "Mark flow as OTP not available if there is any kind of error or exception in fetching hashedVerificationCode from POD Service",
+      "Type": "Pass",
+      "Result": {
+        "result": "PASSWORD_NOT_AVAILABLE"
+      },
+      "ResultPath": "$.workflowResult",
+      "Next": "DoNotProceed"
+    },
+    "DoNotProceed": {
+      "Type": "Task",
+      "Parameters": {
+        "topImage": "rds_alert_warning_large",
+        "headerText.$": "$.strings.doNotDeliverPackagesHeader",
+        "contentText.$": "$.strings.doNotDeliverPackagesContent",
+        "enableBackpress": false
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:doorstepservices:DoNotDeliveryTask",
+      "Next": "ComputeWorkflowTimeDuration"
+    },
+    "ComputeWorkflowTimeDuration": {
+      "Comment": "Computes the workflow time duration in milliseconds",
+      "Type": "Pass",
+      "Parameters": {
+        "operation": "SUBTRACT",
+        "value2.$": "$.metricTimer.workflowStartTime",
+        "value1.$": "Rabbit.Task('rabbit:common:GetSystemTimeTask', '{}')"
+      },
+      "ResultPath": "$.workflowTimeDuration",
+      "Next": "RecordWorkflowTimeDurationMetric"
+    },
+    "RecordWorkflowTimeDurationMetric": {
+      "Comment": "Records metric for time duration of the workflow",
+      "Type": "Task",
+      "Parameters": {
+        "events": [
+          {
+            "eventName": "USER_COMPLETED_WORKFLOW",
+            "attributes": {
+              "STOP_ID.$": "$.stopId",
+              "WORKFLOW_TYPE.$": "$.workflowType",
+              "OPERATION_TYPE.$": "$.onDemandOtpGenerationRequestData.useCase",
+              "ADDRESS_ID.$": "$.otpData.addressId",
+              "TRANSPORT_REQUEST_ID.$": "$.otpData.trIdList",
+              "SCANNABLE_ID.$": "$.otpData.scannableId",
+              "STATUS.$": "$.workflowResult.result"
+            },
+            "metrics": {
+              "DURATION.$": "Rabbit.Task('rabbit:common:ApplyDoubleOperatorTask', $.workflowTimeDuration)"
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:common:RecordMetricsTask",
+      "Next": "ExitStateMachine"
+    },
+    "ExitStateMachine": {
+      "Type": "Pass",
+      "Parameters": {
+        "onDemandOtpGenerationResponseData.$": "$.onDemandOtpGenerationResponseData",
+        "workflowResult.$": "$.workflowResult"
+      },
+      "End": true
+    }
+  }
+}

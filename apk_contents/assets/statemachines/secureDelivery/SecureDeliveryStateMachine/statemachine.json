@@ -1,0 +1,80 @@
+{
+  "Comment": "This State Machine executes the In-Garage Secure Delivery legacy workflow under Offline Mode Guardrail.",
+  "StartAt": "TranslateItineraryModel",
+  "States": {
+    "TranslateItineraryModel": {
+      "Comment": "To fetch TrIds, This will convert from the TR model for this stopId to the new flattened Itinerary model",
+      "Type": "Task",
+      "Parameters": {
+        "stopId.$": "$.stopId"
+      },
+      "Resource": "rabbit:securedelivery:TranslateSecureDeliveryStopTask",
+      "ResultPath": "$.itineraryModels",
+      "Next": "ConvertModelBundles"
+    },
+    "ConvertModelBundles": {
+      "Comment": "This task converts and replaces flat itinerary models into Bundles",
+      "Type": "Task",
+      "InputPath": "$.itineraryModels",
+      "Resource": "rabbit:onroad:ConvertModelBundlesTask",
+      "ResultPath": "$.itineraryModels",
+      "Next": "SplitSecureDeliveryFulfillments"
+    },
+    "SplitSecureDeliveryFulfillments": {
+      "Comment": "Split fulfillments into actionable and non actionable fulfillments and overrides the itinerary model",
+      "Type": "Task",
+      "InputPath": "$.itineraryModels",
+      "Resource": "rabbit:securedelivery:SplitSecureDeliveryFulfillmentsTask",
+      "ResultPath": "$.itineraryModels",
+      "Next": "InitializeOfflineModeGuardrailStrings"
+    },
+    "InitializeOfflineModeGuardrailStrings": {
+      "Type": "Pass",
+      "Comment": "Listing Offline Mode Guardrail string resource keys to be localized",
+      "Parameters": {
+        "contentToBeLocalized": [
+          "secureDeliveryOfflineModeGuardrailHeader",
+          "secureDeliveryOfflineModeGuardrailBody",
+          "secureDeliveryOfflineModeGuardrailButton",
+          "secureDeliveryOfflineModeGuardrailSecondaryButton"
+        ]
+      },
+      "ResultPath": "$.strings",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Comment": "Get translated strings from the resource keys",
+      "Parameters": {
+        "stringResNames.$": "$.strings.contentToBeLocalized"
+      },
+      "ResultPath": "$.strings",
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "Next": "LaunchSecureDeliveryStateMachine"
+    },
+    "LaunchSecureDeliveryStateMachine": {
+      "Comment": "Launch secure delivery state machine under Offline Mode Guardrail",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName": "LaunchUnderOfflineModeGuardrail",
+        "stateMachineInput": {
+          "stateMachineName": "SecureDeliveryLegacyStateMachine",
+          "stateMachineInput.$": "$",
+          "workflowType": "SECURE_DELIVERY",
+          "offlineModePrecheckEnabled": true,
+          "offlineModeContinuousCheckEnabled": true,
+          "stopId.$": "$.stopId",
+          "trIds.$": "$.itineraryModels.actionableFulfillments[*].fulfillment.externalRefId",
+          "guardrailPopupTitleString.$": "$.strings.secureDeliveryOfflineModeGuardrailHeader",
+          "guardrailPopupBodyString.$": "$.strings.secureDeliveryOfflineModeGuardrailBody",
+          "guardrailPopupPrimaryButtonString.$": "$.strings.secureDeliveryOfflineModeGuardrailButton",
+          "guardrailPopupSecondaryButtonString.$": "$.strings.secureDeliveryOfflineModeGuardrailSecondaryButton"
+        }
+      },
+      "ResultPath": "$.stateMachineResult",
+      "OutputPath": "$.stateMachineResult",
+      "End": true
+    }
+  }
+}

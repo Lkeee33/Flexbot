@@ -1,0 +1,30 @@
+{
+  "module": "com.amazon.rabbit.platform.integration.aspecthandlers",
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.platform.integration.MetricsAspectHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.runtime.extensions.State",
+      "config": {
+        "arn": "rabbit:platform:Metrics",
+        "class": "com.amazon.rabbit.platform.metrics.MetricsAspectBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.integration.DefaultMetricsAspectHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.runtime.extensions.State",
+      "config": {
+        "arn": "rabbit:platform:DefaultMetrics",
+        "class": "com.amazon.rabbit.platform.metrics.DefaultMetricsAspectBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.platform.integration.EnableMetricsAspectHandler",
+      "extensionPointId": "com.amazon.rabbit.platform.runtime.extensions.State",
+      "config": {
+        "arn": "rabbit:platform:EnableMetrics",
+        "class": "com.amazon.rabbit.platform.metrics.EnableMetricsAspectBuilder",
+        "integrationPoint": "Before"
+      }
+    }
+  ]
+}

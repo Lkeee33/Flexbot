@@ -1,0 +1,97 @@
+
+# Contains additional contextual data about an InferredLocation
+InferredLocationMetadata = record {
+    # The id of the current road segment
+    roadSegmentId: optional<i64>;
+
+    # The id of the dataset containing the current road segment
+    datasetId: string;
+}
+
+# Represents an inferred/enhanced location data point
+InferredLocation = record {
+    # The inferred location data
+    location: GPSLocation;
+    
+    # Additional metadata on the inferred location
+    metadata: InferredLocationMetadata;
+}
+
+# Defines the types of errors which can occur when generating inferred locations
+InferredLocationErrorType = enum {
+    # A bad or malformed request was submitted
+    BAD_REQUEST;
+
+    # No road network data available for the requested area on this device
+    NO_LOCAL_DATA;
+    
+    # Unable to match to a nearby road
+    NO_ROAD_CANDIDATE;
+    
+    # Stream not registered/initialized
+    NOT_REGISTERED;
+
+    # Other or unknown error
+    OTHER;
+}
+
+# Wraps up information on an inferred location error
+InferredLocationError = record {
+    # The type of error that occurred
+    type: InferredLocationErrorType;
+    
+    # Message with details on the error
+    message: string;
+}
+
+# Defines the types of data an InferredLocation can be generated from
+InferredLocationStreamType = enum {
+    # Data snapped using raw GPS location data
+    SNAPPED_RAW_GPS;
+}
+
+# The defined inferred location stream statuses
+InferredLocationStreamStatus = enum {
+    # Stream is inactive
+    INACTIVE;
+
+    # Stream is active, but is waiting on the first input location to be provided before fully activating
+    WAITING_ON_INPUT_LOCATION;
+
+    # Stream is actively sending data
+    # @note: data delivery frequency is strongly dependent on input frequency
+    ACTIVE;
+
+    # Stream is inactive due to an error
+    ERROR;
+}
+
+# Contains info on the status of an inferred location stream
+InferredLocationStreamResult = record {
+    # The current status of the inferred location stream
+    status: InferredLocationStreamStatus;
+
+    # The stream this result is associated with
+    streamType: InferredLocationStreamType;
+
+    # The error which occurred during inference, if status is 'ERROR'
+    error: optional<InferredLocationError>;
+}
+
+# Contains a raw GPS location and its associated inferred value
+InferredLocationResult = record {
+    # Whether the operation was successful
+    isSuccess: bool;
+    
+    # The Inferred Location stream this was obtained from
+    streamType: InferredLocationStreamType;
+    
+    # The raw GPS location used to generate the `inferredLocation`
+    inputLocation: GPSLocation;
+    
+    # The generated inferred location, if successful
+    inferredLocation: optional<InferredLocation>;
+    
+    # The error which occurred during inference, if failed
+    error: optional<InferredLocationError>;
+}

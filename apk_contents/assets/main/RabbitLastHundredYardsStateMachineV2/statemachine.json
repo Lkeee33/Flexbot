@@ -1,0 +1,252 @@
+{
+  "Comment": "State machine for last hundred yards",
+  "Version": "2.0",
+  "StartAt": "CheckForHelpMenuRestart",
+  "States": {
+    "CheckForHelpMenuRestart": {
+      "Comment": "Check if we are returning from help menu",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Lifecycle",
+          "StringEquals": "Restart",
+          "Next": "SetExceptionFulfillments"
+        }
+      ],
+      "Default": "QueryInProgressModels"
+    },
+    "QueryInProgressModels": {
+      "Type": "Pass",
+      "Comment": "Pull in progress models from the database so we have the most up to date info",
+      "Parameters": {
+        "result.$": "Rabbit.Task('rabbit:onroad:RecordSetFormatter', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)"
+      },
+      "ResultPath": "$.inProgressModels",
+      "Next": "FetchHelpOptions"
+    },
+    "FetchHelpOptions": {
+      "Type": "Task",
+      "Comment": "Run a state machine to determine which use case specific help options should be shown",
+      "Parameters": {
+        "stateMachineName": "FetchHelpOptionsStateMachine",
+        "stateMachineInput": {
+          "fulfillments.$": "$.inProgressModels.result.fulfillments",
+          "substops.$": "$.inProgressModels.result.substops"
+        },
+        "launchInBackground": true
+      },
+      "ResultPath": "$.helpMenuOptions",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Next": "LocalizeStrings"
+    },
+    "LocalizeStrings": {
+      "Type": "Task",
+      "Comment": "TODO https://issues.amazon.com/issues/RABBIT-14752. Remove this from state-machine once platform team supports resource access",
+      "Parameters": {
+        "stringResNames": [
+          "scanPackages",
+          "continueButton",
+          "selectReasonLockerIssue",
+          "selectReasonAccessProblem",
+          "returnItemsMissingTitle",
+          "returnItemsDamagedTitle",
+          "returnItemsNotWantedTitle",
+          "selectReasonShipmentNotReady",
+          "selectReasonBusinessClosed",
+          "selectReasonAddressNotFound",
+          "selectReasonAccessCodeIssue",
+          "selectReasonNoSecureLocation",
+          "selectReasonBadWeather",
+          "selectReasonTooLate"
+        ]
+      },
+      "Resource": "rabbit:common:LocalizeStringsTask",
+      "ResultPath": "$.localizedStrings",
+      "Next": "LastHundredYardsOverview"
+    },
+    "SetExceptionFulfillments": {
+      "Type": "Pass",
+      "InputPath": "$.helpMenuOutput.updatedFulfillments",
+      "ResultPath": "$.exceptionFulfillments",
+      "Next": "ConsolidateAndSaveUpdates"
+    },
+    "ConsolidateAndSaveUpdates": {
+      "Comment": "Consolidate fulfillments statuses and save updates to db",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName.$": "$.consolidateAndSaveUpdatesStateMachine",
+        "stateMachineInput": {
+          "fulfillmentIds.$": "$.models.fulfillments[*].id",
+          "fulfillmentUpdatesMap.$": "$.exceptionFulfillments"
+        }
+      },
+      "ResultPath": "$.consolidateAndSaveUpdatesResult",
+      "Next": "UpdatedInMemoryFulfillments"
+    },
+    "UpdatedInMemoryFulfillments": {
+      "Type": "Pass",
+      "InputPath": "$.consolidateAndSaveUpdatesResult.fulfillments",
+      "ResultPath": "$.models.fulfillments",
+      "Next": "EvaluateStopExecutionStatus"
+    },
+    "EvaluateStopExecutionStatus": {
+      "Comment": "Evaluate status of the stop",
+      "Type": "Task",
+      "Resource": "rabbit:platform:StateMachineLaunchTask",
+      "Parameters": {
+        "stateMachineName.$": "$.stopStatusEvaluator",
+        "stateMachineInput.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.models)"
+      },
+      "ResultPath": "$.stopExecutionStatusResult",
+      "Next": "CheckStopStatus"
+    },
+    "CheckStopStatus": {
+      "Comment": "Check if stop has pending work",
+      "Type": "Choice",
+      "InputPath": "$.stopExecutionStatusResult",
+      "Choices": [
+        {
+          "Not": {
+            "Variable": "$.status",
+            "StringEquals": "EXECUTABLE"
+          },
+          "Next": "ExitWithErrorWithoutSelection"
+        }
+      ],
+      "Default": "CheckForScanInProgress"
+    },
+    "CheckForScanInProgress": {
+      "Comment": "Check if we are restarting after an exception that was triggered from scanning state",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.PreviousState",
+          "StringEquals": "PerformStagingScan",
+          "Next": "PerformStagingScan"
+        }
+      ],
+      "Default": "LastHundredYardsOverview"
+    },
+    "LastHundredYardsOverview": {
+      "Comment": "Show Last Hundred Yards Overview",
+      "Type": "Task",
+      "Resource": "rabbit:lasthundredyards:OverviewTask",
+      "Parameters": {
+        "stop.$": "Rabbit.Task('rabbit:onroad:StopBundleCreator', $.models)"
+      },
+      "ResultPath": "$.lastHundredYardsOverview",
+      "Next": "DetermineIfStagingScanIsNeeded"
+    },
+    "DetermineIfStagingScanIsNeeded": {
+      "Comment": "Get fulfillment types to determine if staging scan will be needed TODO https://issues.amazon.com/issues/MILANO-248",
+      "Type": "Pass",
+      "Parameters": {
+        "scanNotNeeded.$": "$.models.fulfillments[?(@.type == 'COUNTER_DELIVERY' || @.type == 'COUNTER_PICKUP' || @.type == 'COUNTER_RETURN' || @.type == 'LOCKER_DELIVERY' || @.type == 'LOCKER_PICKUP' || @.type == 'LOCKER_REDIRECT' || @.type == 'LOCKER_RETURN' || @.type == 'ELOCKER_DELIVERY' || @.type == 'ELOCKER_PICKUP' || @.type == 'CUSTOMER_PICKUP')]"
+      },
+      "ResultPath": "$.stagingScanResult",
+      "Next": "CheckIfStagingScanIsNeeded"
+    },
+    "CheckIfStagingScanIsNeeded": {
+      "Comment": "Route to appropriate state based on staging scan status",
+      "Type": "Choice",
+      "InputPath": "$.stagingScanResult",
+      "Choices": [
+        {
+          "Variable": "$.scanNotNeeded.length()",
+          "NumericGreaterThan": 0,
+          "Next": "ShowSubStopSelection"
+        }
+      ],
+      "Default": "PerformStagingScan"
+    },
+    "PerformStagingScan": {
+      "Comment": "Do stage scan for necessary packages",
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.localizedStrings.scanPackages",
+        "helperType": "SCAN_FULFILLMENT_PACKAGE_WITH_SUBSTOP",
+        "buttonStyle": "PRIMARY",
+        "helperContract": {
+          "stopBundle.$": "Rabbit.Task('rabbit:onroad:StopBundleWrapper', $$.extension.datastore.ReadAllInProgressFulfillmentsDataForStop)",
+          "buttonText.$": "$.localizedStrings.continueButton",
+          "workflowKey": "wayfinding_scan_placeholder"
+        }
+      },
+      "ResultPath": "$.performStagingScanResult",
+      "Resource": "rabbit:onroad:ScanPackagesTask",
+      "Next": "ShowSubStopSelection"
+    },
+    "ShowSubStopSelection": {
+      "Comment": "Show substop selection. Select all fulfillments for testing purpose before replacing with actual state. TODO https://issues.amazon.com/issues/MILANO-248",
+      "Type": "Pass",
+      "InputPath": "$.models.fulfillments[*]",
+      "ResultPath": "$.selectedFulfillments",
+      "Next": "DetermineFulfillmentStateMachineToExecute"
+    },
+    "DetermineFulfillmentStateMachineToExecute": {
+      "Type": "Task",
+      "Comment": "Determine FSM to execute for selected substop bundles",
+      "Parameters": {
+        "selectedSubstops.$": "Rabbit.Task('rabbit:onroad:SubstopBundleCreator', $.models)"
+      },
+      "ResultPath": "$.determineFulfillmentStateMachineResult",
+      "Resource": "rabbit:onroad:GetNextFulfillmentStateMachineTask",
+      "Next": "GeofenceIfNecessary"
+    },
+    "GeofenceIfNecessary": {
+      "Comment": "Geofence if required and not geofenced. TODO https://issues.amazon.com/issues/MILANO-248",
+      "Type": "Pass",
+      "ResultPath": "$.geofenceResult",
+      "Next": "DetermineCompletionStatus"
+    },
+    "DetermineCompletionStatus": {
+      "Comment": "Determine status based on exception fulfillments",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.exceptionFulfillments",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.exceptionFulfillments.length()",
+              "NumericGreaterThan": 0
+            }
+          ],
+          "Next": "ExitWithError"
+        }
+      ],
+      "Default": "ExitWithoutError"
+    },
+    "ExitWithErrorWithoutSelection": {
+      "Comment": "Pass state to exit with error and without selection",
+      "Type": "Pass",
+      "Parameters": {
+        "status": "COMPLETED_WITH_EXCEPTIONS"
+      },
+      "End": true
+    },
+    "ExitWithError": {
+      "Comment": "Pass state to exit with error",
+      "Type": "Pass",
+      "Parameters": {
+        "status": "COMPLETED_WITH_EXCEPTIONS",
+        "selectedFulfillmentIds.$": "$.selectedFulfillments[*].id",
+        "stateMachineName.$": "$.determineFulfillmentStateMachineResult"
+      },
+      "End": true
+    },
+    "ExitWithoutError": {
+      "Comment": "Pass state to exit without error",
+      "Type": "Pass",
+      "Parameters": {
+        "status": "COMPLETED_WITHOUT_EXCEPTIONS",
+        "selectedFulfillmentIds.$": "$.selectedFulfillments[*].id",
+        "stateMachineName.$": "$.determineFulfillmentStateMachineResult"
+      },
+      "End": true
+    }
+  }
+}

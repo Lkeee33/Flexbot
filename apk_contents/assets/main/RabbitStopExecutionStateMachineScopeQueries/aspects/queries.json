@@ -1,0 +1,15 @@
+{
+  "entities": [
+    "address", 
+    "container", 
+    "fulfillment", 
+    "package", 
+    "stop", 
+    "substop", 
+    "trIdToFulfillmentIdsMap", 
+    "workflowConstruct", 
+    "fulfillmentUpdate",
+    "dependencyStatusReasonMap"
+  ],
+  "externalDatabase": "ItineraryDatabase"
+}

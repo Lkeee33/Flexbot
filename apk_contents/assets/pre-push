@@ -1,0 +1,11 @@
+#!/bin/sh
+
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+if [[ "$BRANCH" != "mainline" ]] && [[ ! "$BRANCH" =~ ^release ]]; then
+  echo "Skipping unit tests";
+  exit 0;
+fi
+
+echo "Running unit tests";
+brazil-build test;
+

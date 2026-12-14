@@ -1,0 +1,302 @@
+{
+    "metadata": {
+        "transporterInfo": {
+            "directedId": "directed-id"
+        },
+        "sequenceId": "sequence-id-1"
+    },
+    "areStopsSkipped": false,
+    "models": {
+        "stop": {
+                "id": "stop-id-1",
+                "sequenceNumber": 1,
+                "isVisibleWhenNotExecutable": true,
+                "startTime": "10:00 AM",
+                "endTime": "4:00 PM",
+                "addressId": "address-id",
+                "roadEntryGeocode": {
+                    "latitude": 47.6153867,
+                    "longitude": -122.3179255,
+                    "geocodeConfidence": "HIGH",
+                    "tolerance": 50.0,
+                    "scope": 1
+                }
+            },
+        "substops": [
+            {
+                "id": "substop-id-1",
+                "sequenceNumber": 1,
+                "stopId": "stop-id-1",
+                "addressId": "address-id",
+                "doorstepGeocode": {
+                    "latitude": 47.6153867,
+                    "longitude": -122.3179255,
+                    "geocodeConfidence": "HIGH",
+                    "tolerance": 50.0,
+                "scope": 1
+                }
+            }
+        ],
+        "addresses": [
+            {
+                "id": "address-id",
+                "addressType": "LOCKER",
+                "name": "Carrot",
+                "line1": "1222 E Pine St A",
+                "zipCode": "98122",
+                "city": "Seattle",
+                "state": "WA",
+                "country": "US",
+                "accessCodes": [],
+                "existingBusinessHours": {
+                    "MONDAY": {
+                        "open": false
+                    },
+                    "TUESDAY": {
+                        "open": true,
+                        "openHours": 900,
+                        "closeHours": 1300
+                    },
+                    "WEDNESDAY": {
+                        "open": true,
+                        "openHours": 900,
+                        "closeHours": 1300
+                    },
+                    "THURSDAY": {
+                        "open": true,
+                        "openHours": 900,
+                        "closeHours": 1300
+                    },
+                    "FRIDAY": {
+                        "open": true,
+                        "openHours": 900,
+                        "closeHours": 1300
+                    },
+                    "SATURDAY": {
+                        "open": true,
+                        "openHours": 900,
+                        "closeHours": 1300
+                    },
+                    "SUNDAY": {
+                        "open": false
+                    }
+                },
+                "phoneNumber": "+180023408123"
+            }
+        ],
+        "fulfillments": [
+            {
+                "id": "fulfillment-id-1",
+                "type": "EXCHANGE_DELIVERY",
+                "completionStatus": "FAILED",
+                "status": "IN_PROGRESS",
+                "reason": "NONE",
+                "successOptions": [
+                    "NONE"
+                ],
+                "exceptionOptions": [
+                    {
+                        "reason": "MISSING",
+                        "operationLevel": "FULFILLMENT",
+                        "isVisible": true
+                    },
+                    {
+                        "reason": "DAMAGED",
+                        "operationLevel": "FULFILLMENT",
+                        "isVisible": true
+                    },
+                    {
+                        "reason": "INACCESSIBLE",
+                        "operationLevel": "DOORSTEP",
+                        "isVisible": true,
+                        "isGeofenced": true
+                    },
+                    {
+                        "reason": "BUSINESS_CLOSED",
+                        "operationLevel": "DOORSTEP",
+                        "isVisible": true,
+                        "isGeofenced": true
+                    },
+                    {
+                        "reason": "MERCHANT_UNAVAILABLE",
+                        "operationLevel": "DOORSTEP",
+                        "isVisible": true
+                    }
+                ],
+                "reattemptableOptions": [
+                    "MISSING",
+                    "INACCESSIBLE",
+                    "BUSINESS_CLOSED",
+                    "MERCHANT_UNAVAILABLE"
+                ],
+                "dependencies": [
+                    {
+                        "completionStatus": "SUCCESS",
+                        "id": "tr-id-1",
+                        "reasons":[],
+                        "type": "TRANSPORT_REQUEST"
+                    }
+                ],
+                "externalRefId": "package-id-1",
+                "substopId": "substop-id-1",
+                "stopId": "stop-id-1"
+            },
+            {
+                "id": "fulfillment-id-2",
+                "type": "EXCHANGE_PICKUP",
+                "completionStatus": FAILED,
+                "status": "IN_PROGRESS",
+                "reason": "NONE",
+                "successOptions": [
+                    "NONE"
+                ],
+                "exceptionOptions": [
+                    {
+                        "reason": "PICKUP_NOT_READY",
+                        "operationLevel": "FULFILLMENT",
+                        "isVisible": true
+                    },
+                    {
+                        "reason": "INACCESSIBLE",
+                        "operationLevel": "DOORSTEP",
+                        "isVisible": true,
+                        "isGeofenced": true
+                    },
+                    {
+                        "reason": "BUSINESS_CLOSED",
+                        "operationLevel": "DOORSTEP",
+                        "isVisible": true,
+                        "isGeofenced": true
+                    },
+                    {
+                        "reason": "ADDRESS_NOT_FOUND",
+                        "operationLevel": "DOORSTEP",
+                        "isVisible": true,
+                        "isGeofenced": true
+                    }
+                ],
+                "reattemptableOptions": [
+                    "PICKUP_NOT_READY",
+                    "INACCESSIBLE",
+                    "BUSINESS_CLOSED",
+                    "ADDRESS_NOT_FOUND"
+                ],
+                "dependencies": [
+                    {
+                        "completionStatus": "SUCCESS",
+                        "id": "tr-id-1",
+                        "reasons":[],
+                        "type": "TRANSPORT_REQUEST"
+                    }
+                ],
+                "externalRefId": "constraint-id-1",
+                "substopId": "substop-id-1",
+                "stopId": "stop-id-1"
+            }
+        ],
+        "packages": [
+            {
+                "id": "package-id-1",
+                "scannableId": "TBA123450000",
+                "sortAssistId": "BOBA",
+                "packageType": "POLYBAG",
+                "packageSize": "MEDIUM",
+                "labelInfo": {
+                    "customerName": "Michael Scott"
+                },
+                "containerId": "container-id-1"
+            },
+            {
+                "id": "package-id-2",
+                "scannableId": "TBA123460000",
+                "sortAssistId": "FOOD",
+                "packageType": "BOX",
+                "packageSize": "MEDIUM",
+                "labelInfo": {
+                    "customerName": "Jim Halpert"
+                },
+                "containerId": "container-id-1"
+            },
+            {
+                "id": "package-id-3",
+                "scannableId": "TBA123470000",
+                "sortAssistId": "MIAN",
+                "packageType": "BOX",
+                "packageSize": "SMALL",
+                "labelInfo": {
+                "customerName": "Dwight K. Schrute"
+                },
+                "containerId": "container-id-1"
+            }
+        ],
+        "containers": [
+            {
+                "id": "container-id-1",
+                "labelInfo": {
+                    "customerName": "Dwight K. Schrute"
+                },
+                "location": "location-1",
+                "scannableId": "TBA123480000",
+                "containerType": "BAG",
+                "isMovable": true,
+                "color": "BLACK",
+                "parentContainerId": "parent-container-id-1"
+            },
+            {
+                "id": "parent-container-id-1",
+                "labelInfo": {
+                    "customerName": "Dwight K. Schrute"
+                },
+                "location": "location-1",
+                "scannableId": "TBA123490000",
+                "containerType": "RACK",
+                "isMovable": false,
+                "color": "BLACK"
+            }
+        ],
+        "workflowConstructs": [
+            {
+                "id": "constraint-id-1",
+                "type": "ITEM_VERIFICATION",
+                "targetType": "FULFILLMENT",
+                "targetId": "fulfillment-id-2",
+                "data": {
+                    "description": "Apples",
+                    "itemId": "item-1",
+                    "imageURLs": [
+                        "http://myurl.com"
+                    ],
+                    "questions": {
+                        "id": "questionset-1",
+                        "title": "questionset-title-1",
+                        "question": {
+                            "id": "question-1",
+                            "metadata": {
+                                "correctOptions": [
+                                    "Yes"
+                                ],
+                                "dataKey": "",
+                                "failureCode": "",
+                                "infoDataKey": [],
+                                "type": "MULTI",
+                                "isTaggedImage": true
+                            },
+                            "body": {
+                                "title": "title-1",
+                                "description": "description-1",
+                                "options": [
+                                    "Yes",
+                                    "No"
+                                ]
+                            },
+                            "preVerificationDetails": {
+                                "RABBIT": "SUCCESS"
+                            }
+                        }
+                    }
+                }
+            }
+        ],
+        "dependencyStatusReasonMap": []
+    }
+}

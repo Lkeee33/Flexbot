@@ -1,0 +1,142 @@
+{
+    "Comment": "This State Machine initiates the sync for the POD guidance image attributes",
+    "StartAt": "LaunchFetchAssetsForGuidancePhotosStateMachine",
+    "States": {
+        "LaunchFetchAssetsForGuidancePhotosStateMachine": {
+            "Type": "Parallel",
+            "Comment": "Launches parallel sms for actionable fulfillments and non-actionable fulfillments",
+            "Next": "CheckAssetsRequiredExists",
+            "Branches": [
+                {
+                    "StartAt": "LaunchFetchAssetsForGuidancePhotosStateMachineForActionableFulfillments",
+                    "States": {
+                        "LaunchFetchAssetsForGuidancePhotosStateMachineForActionableFulfillments": {
+                            "Type": "Task",
+                            "Comment": "Launches FetchAssetsForGuidancePhotosStateMachine for actionable fulfillments",
+                            "Parameters": {
+                                "stateMachineName": "FetchAssetsForGuidancePhotosStateMachine",
+                                "stateMachineInput": {
+                                    "fulfillments.$": "$.fulfillments[?(@.fulfillment.status == 'IN_PROGRESS' || @.fulfillment.status == 'NOT_STARTED')]"
+                                },
+                                "launchInBackground": true
+                            },
+                            "ResultPath": "$.assetsRequired",
+                            "Resource": "rabbit:platform:StateMachineLaunchTask",
+                            "End": true
+                        }
+                    }
+                },
+                {
+                    "StartAt": "LaunchFetchAssetsForGuidancePhotosStateMachineForNonActionableFulfillments",
+                    "States": {
+                        "LaunchFetchAssetsForGuidancePhotosStateMachineForNonActionableFulfillments": {
+                            "Type": "Task",
+                            "Comment": "Launches FetchAssetsForGuidancePhotosStateMachine for non-actionable fulfillments",
+                            "Parameters": {
+                                "stateMachineName": "FetchAssetsForGuidancePhotosStateMachine",
+                                "stateMachineInput": {
+                                    "fulfillments.$": "$.fulfillments[?(@.fulfillment.status == 'COMPLETED')]"
+                                },
+                                "launchInBackground": true
+                            },
+                            "ResultPath": "$.assetsNotNeeded",
+                            "Resource": "rabbit:platform:StateMachineLaunchTask",
+                            "End": true
+                        }
+                    }
+                }
+            ],
+            "ResultPath": "$.parallelStateResult"
+        },
+        "CheckAssetsRequiredExists": {
+            "Type": "Choice",
+            "Comment": "Skip asset download if assets required do not exist",
+            "Choices": [
+                {
+                    "Variable": "$.parallelStateResult[0].assetsRequired",
+                    "IsNull": false,
+                    "Next": "CreateAssetCachePopulatorStateMachineInput"
+                }
+            ],
+            "Default": "CheckAssetsNotNeededExists"
+        },
+        "CreateAssetCachePopulatorStateMachineInput": {
+            "Type": "Pass",
+            "Comment": "Creates Asset cache populator SM inputs",
+            "Parameters": {
+                "assetType": "GUIDANCE_IMAGE",
+                "assetsRequired.$": "$.parallelStateResult[0].assetsRequired"
+            },
+            "ResultPath": "$.assetCachePopulatorStateMachineInput",
+            "Next": "LaunchAssetCachePopulatorStateMachine"
+        },
+        "LaunchAssetCachePopulatorStateMachine": {
+            "Type": "Task",
+            "Comment": "Launches Asset cache populator SM",
+            "Parameters": {
+                "stateMachineName": "AssetCachePopulatorStateMachine",
+                "stateMachineInput.$": "$.assetCachePopulatorStateMachineInput",
+                "launchInBackground": true
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:platform:StateMachineLaunchTask",
+            "Next": "CheckAssetsNotNeededExists"
+        },
+        "CheckAssetsNotNeededExists": {
+            "Type": "Choice",
+            "Comment": "Skip asset deletion if assets not needed do not exist",
+            "Choices": [
+                {
+                    "Variable": "$.parallelStateResult[0].assetsNotNeeded",
+                    "IsNull": false,
+                    "Next": "DeleteGuidancePhotosNotNeeded"
+                }
+            ],
+            "Default": "Exit"
+        },
+        "DeleteGuidancePhotosNotNeeded": {
+            "Type": "Task",
+            "Comment": "Deletes photos that are no longer needed from disk",
+            "Parameters": {
+                "assetIds.$": "$.parallelStateResult[0].assetsNotNeeded[*].id"
+            },
+            "ResultPath": "$.deletionResult",
+            "Resource": "rabbit:assetManagement:DeletePhotosTask",
+            "Next": "EvaluateDeletionResult"
+        },
+        "EvaluateDeletionResult": {
+            "Type": "Choice",
+            "Comment": "Check if deletion is successful to determine if we need to delete from DB as well",
+            "Choices": [
+                {
+                    "Variable": "$.deletionResult",
+                    "StringEquals": "SUCCESS",
+                    "Next": "DeleteDatabaseEntries"
+                }
+            ],
+            "Default": "Exit"
+        },
+        "DeleteDatabaseEntries": {
+            "Type": "Task",
+            "Comment": "Deletes photos that are no longer needed from DB",
+            "Parameters": {
+                "records": [
+                    {
+                        "metadata": {
+                            "table": "asset"
+                        },
+                        "ids.$": "$.parallelStateResult[0].assetsNotNeeded[*].id"
+                    }
+                ]
+            },
+            "ResultPath": null,
+            "Resource": "rabbit:Delete",
+            "Next": "Exit"
+        },
+        "Exit": {
+            "Type": "Pass",
+            "Comment": "Pass state to exit without error - can update or change model as needed",
+            "End": true
+        }
+    }
+}

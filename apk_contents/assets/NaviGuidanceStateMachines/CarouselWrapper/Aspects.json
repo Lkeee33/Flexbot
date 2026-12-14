@@ -1,0 +1,9 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "ShowGuidanceModalDialog",
+      "Style": "ModalDialog"
+    }
+  ]
+}

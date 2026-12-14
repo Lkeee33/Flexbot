@@ -1,0 +1,38 @@
+{
+  "faqs": [
+    {
+      "title": "Amazon Flex Program",
+      "identifier": "amazon_flex_program",
+      "faqEntries": [
+        {
+          "question": "What will I deliver?",
+          "answer": "You'll deliver Amazon packages of different sizes and weights. More than 100 million items are available to shop on Amazon, including electronics, household essentials, groceries, and much more."
+        },
+        {
+          "question": "Can I choose specific neighborhoods where I can deliver?",
+          "answer": "Amazon Flex delivery partners aren't able to select a specific neighborhood or location to deliver to at this time."
+        },
+        {
+          "question": "Where will I deliver?",
+          "answer": "You'll deliver to homes and businesses in the general area surrounding the pickup location."
+        },
+        {
+          "question": "Will I interact with Amazon customers?",
+          "answer": "Yes, sometimes you will deliver orders directly to Amazon customers."
+        },
+        {
+          "question": "How often can I make deliveries?",
+          "answer": "Through the app, you'll receive offers for delivery blocks, which range in duration. You can make deliveries when it's convenient for you, depending on the availability of blocks."
+        },
+        {
+          "question": "Who can deliver for Amazon Flex?",
+          "answer": "We are looking for delivery partners who are at least 21 years old with a valid driver's license. Current Amazon employees are not eligible to be delivery partners."
+        },
+        {
+          "question": "What do I need to make deliveries?",
+          "answer": "You will need an Android phone (7.0 or above with 2 GB of RAM) or an iOS phone (iOS 14 or above, iPhone 6s or newer). Your device needs to have a camera with a flash, GPS location services, and a SIM card. You need to have a valid driver's licence and access to a suitable vehicle."
+        }
+      ]
+    }
+  ]
+}

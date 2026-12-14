@@ -1,0 +1,22 @@
+{
+  "configData": {
+    "TexMexConfig": {
+      "data": {
+        "ttl": "300",
+        "xdata": "",
+        "endpointBetaNA": "https://texmex-na-preprod.amazon.com/configure",
+        "endpointGammaNA": "https://texmex-na-preprod.amazon.com/configure",
+        "endpointProdNA": "https://texmex-na-prod.amazon.com/configure",
+        "endpointBetaEU": "https://texmex-eu-preprod.amazon.com/configure",
+        "endpointGammaEU": "https://texmex-eu-preprod.amazon.com/configure",
+        "endpointProdEU": "https://texmex-eu-prod.amazon.com/configure",
+        "endpointBetaFE": "https://texmex-fe-preprod.amazon.com/configure",
+        "endpointGammaFE": "https://texmex-fe-preprod.amazon.com/configure",
+        "endpointProdFE": "https://texmex-fe-prod.amazon.com/configure",
+        "endpointBeta": "https://texmex-na-preprod.amazon.com/configure",
+        "endpointGamma": "https://texmex-na-preprod.amazon.com/configure",
+        "endpointProd": "https://texmex-na-prod.amazon.com/configure"
+      }
+    }
+  }
+}

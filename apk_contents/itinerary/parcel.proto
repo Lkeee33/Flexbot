@@ -1,0 +1,79 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.itinerary;
+
+message Parcel {
+    string id = 1;
+    string barcode = 2;
+    string driver_assist_label = 3;
+    ParcelType type = 4;
+    ParcelSize size = 5;    // Valid only when type is Box.
+    Container container = 6;
+    string driver_assist_label_color_hex_code = 7;
+    string amazon_barcode = 8; //Additional bar code for SLAM Label detection.
+    // Every container record of the parcel's transport request, so Bunny can pick out the tote. A transport request
+    // can carry a bag and a cart/pallet while it is open; the cart is dropped once the package is picked up and the
+    // request is executing. `container` above keeps carrying a single container for existing consumers.
+    repeated Container containers = 9;
+
+    enum ParcelType {
+        UNKNOWN_PARCEL_TYPE = 0;
+        BOX = 1;
+        ENVELOPE = 2;
+        PLASTIC_BAG = 3;
+        FOLDER = 4;
+        CUSTOM_BOX = 5;
+        BAG = 6;
+        PALLET = 7;
+        POLYBAG = 8;
+        PACKAGE = 9;
+    }
+
+    enum ParcelSize {
+        UNKNOWN_PARCEL_SIZE = 0;
+        SMALL = 1;
+        MEDIUM = 2;
+        LARGE = 3;
+        EXTRA_LARGE = 4;
+    }
+}
+
+message Container {
+    string name = 1;
+    ContainerColor color = 2;
+    // Barcode printed on the container label. It identifies the physical container and is the same on every
+    // transport request in it, whereas a container id can differ per record.
+    string scannable_id = 3;
+    ExternalContainerType external_container_type = 4;
+    ContainerType type = 5;
+
+    enum ExternalContainerType {
+        UNKNOWN_EXTERNAL_CONTAINER_TYPE = 0;
+        CART = 1;
+        BAG = 2;
+        PACKAGE = 3;
+    }
+
+    enum ContainerType {
+        UNKNOWN_CONTAINER_TYPE = 0;
+        IMMOVABLE = 1;
+        MOVABLE = 2;
+        FIXED = 3;
+        NON_FIXED = 4;
+    }
+
+    enum ContainerColor {
+        UNKNOWN_CONTAINER_COLOR = 0;
+        RED = 1;
+        ORANGE = 2;
+        YELLOW = 3;
+        GREEN = 4;
+        PURPLE = 5;
+        BLACK = 6;
+        NAVY = 7;
+        GRAY = 8;
+        WHITE = 9;
+        BROWN = 10;
+        PINK = 11;
+        BLUE = 12; // CR-66650887
+    }
+}

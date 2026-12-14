@@ -1,0 +1,34 @@
+[
+    {
+    "name": "EXCEPTION_PHOTO_REQUIREMENT",
+    "version": "1.0",
+    "conditions": {
+        "operator": "AND",
+        "conditions": [
+            {
+                "valuePath": "{$.selectedReasonCode}",
+                "operand": "IN",
+                "thresholdPath": "$.photoEligibleExceptionReasonCodes" ,
+                "defaultThreshold": "[\"CUSTOMER_UNAVAILABLE\", \"INACCESSIBLE_DELIVERY_LOCATION\", \"NO_SECURE_LOCATION\", \"BUSINESS_CLOSED\", \"DAMAGED\", \"BAD_WEATHER\"]"
+            },
+            {
+                "valuePath": "{$.selectedReasonCodeOptionType}",
+                "operand": "IN",
+                "thresholdPath": "$.photoEligibleExceptionReasonCodeOptionTypes"  ,
+                "defaultThreshold": "[\"undeliverableOptions\", \"returnOptions\", \"divertFailedOptions\", \"divertFailedReturnOptions\"]"
+            }
+        ]
+    },
+    "action": {
+        "type": "REQUIRE_PROOF_OF_EXCEPTION",
+        "actionMetadata": {
+            "requiredEvidence": ["PHOTO"]
+        }
+    },
+    "ruleMetadata": {
+        "countries": ["ALL"],
+        "businessTypes": ["ALL"],
+        "transporterTypes": ["ALL"]
+    }
+}
+]

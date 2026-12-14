@@ -1,0 +1,38 @@
+{
+  "StartAt": "ProximityCheckFailed",
+  "States": {
+    "ProximityCheckFailed": {
+      "Type": "Task",
+      "Parameters": {
+        "title.$": "$.workflowResources.title",
+        "media": {
+          "type": "STATIC_IMAGE",
+          "location": "LOCAL",
+          "resourceIdentifier": "secure_delivery_garage_error"
+        },
+        "header.$": "$.strings.secureDeliveryProximityCheckFailureTitle",
+        "body.$": "$.workflowResources.secureProximityCheckFailureBody",
+        "primaryAction": {
+          "type": "TAP",
+          "message.$": "$.workflowResources.exceptionAction"
+        },
+        "disableBackAction": false
+      },
+      "ResultPath": "$.garbage",
+      "Resource": "rabbit:securedelivery:PerformConsentCheckTask",
+      "Next": "ForwardResult"
+    },
+    "ForwardResult": {
+      "Type": "Pass",
+      "Parameters": {
+        "fallbackReason": {
+          "code": "MOVE_CLOSER",
+          "failureReason": "HELP_MENU"
+        }
+      },
+      "ResultPath": "$.workflowResult",
+      "OutputPath": "$.workflowResult",
+      "End": true
+    }
+  }
+}

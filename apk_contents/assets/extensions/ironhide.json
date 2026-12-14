@@ -1,0 +1,38 @@
+{
+  "module" : "com.amazon.ironhide.providerdetailsdocumenttasks",
+  "extensions" : [
+    {
+      "id": "com.amazon.ironhide.synchronizer.RabbitIronhideHelperSynchronizer",
+      "extensionPointId": "com.amazon.rabbit.platform.data.DataSynchronizer",
+      "config": {
+        "dataType": "StateMachine",
+        "arn": "ironhide:StateMachineSynchronizer",
+        "source": "com.amazon.ironhide.synchronizer.RabbitIronhideHelperSynchronizer"
+      }
+    },
+    {
+      "id": "com.amazon.ironhide.providerdetailsdocumenttasks.taskhandlers.GetStoredProviderDetailsDocument",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "ironhide:GetStoredProviderDetailsDocument",
+        "builder": "com.amazon.ironhide.providerdetailsdocumenttasks.GetStoredProviderDetailsDocumentTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.ironhide.providerdetailsdocumenttasks.taskhandlers.ValidateAndStoreProviderDetailsDocument",
+      "extensionPointId" : "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "ironhide:ValidateAndStoreProviderDetailsDocument",
+        "builder": "com.amazon.ironhide.providerdetailsdocumenttasks.ValidateAndStoreProviderDetailsDocumentTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.app.qrgenerator",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:ironhide:QrGenerator",
+        "builder": "com.amazon.ironhide.presentation.checkin.partner.helper.QRGeneratorTaskHandler"
+      }
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+@extern "../yaml/NavigationCppModel.yaml"
+# One successful, promotable preview response. The opaque preview id identifies the
+# request throughout fetch, display, promotion, and discard.
+PreviewRouteResult = record {
+    preview_id: string;
+    source: ApiDataSource;
+    # Leg-based, matching what onTripsFetched vends for a live fetch, so a previewed multi-leg trip
+    # is not truncated to its first leg. Use navigation::util helpers to read the route views.
+    tripResponse: NavTripResponse;
+    navigation_metadata: NavigationMetadata;
+    request: RouteRequest;
+    offline_matches: optional<list<offline_region_match>>;
+}
+
+# Request-scoped callback. Unlike the old global listener, this callback receives
+# events only for the preview passed to preview_routes. A fetch failure ends the
+# operation. A failed promote attempt after onPreviewReady leaves the staged result
+# valid, so the client may later receive onPreviewPromoted or onPreviewDiscarded.
+# Lifecycle decisions are serialized on the navigation provider's worker queue.
+# Callbacks are delivered on MAIN, matching the normal navigation-listener contract.
+PreviewRouteCallback = interface +o +j {
+    onPreviewReady(result: PreviewRouteResult);
+    onPreviewFailed(preview_id: string, error: NavigationFetchError);
+    onPreviewPromoted(preview_id: string, route: Route);
+    onPreviewDiscarded(preview_id: string);
+}
+
+# Why one trip inside a batch failed to route, while its siblings may have succeeded.
+#
+# These per-trip failures reach this record:
+# - A trip rejected before the call went out, because its source was omitted or invalid, carries BAD_ORIGIN.
+# - A trip the server answered with no usable geometry carries EMPTY_ROUTE. When one of its legs is unusable,
+#   secondaryErrorCode is MALFORMED_RESPONSE.
+# - A trip the server could not route at all is left out of its response entirely, and also carries
+#   EMPTY_ROUTE, with a message saying the response omitted it.
+# - A trip whose response or result could not be converted carries INTERNAL. A retry may succeed.
+#
+# That last case is less specific than it could be. The server reports why it dropped a trip as a
+# response-level diagnostic, and diagnostics carry no trip id, so the reason cannot be attached to the
+# trip it belongs to. Until GroundControl adds one, a dropped trip reads as EMPTY_ROUTE with a zero
+# secondaryErrorCode whether its destination would not snap or genuinely has no path. The diagnostic
+# text is logged.
+BatchTripError = record {
+    source: ApiDataSource;
+
+    # int value of LNKNavigateRouteError, the same flattening NavigationFetchError.errorCode uses.
+    errorCode: i32;
+
+    # The error subcode, 0 when unset. MALFORMED_RESPONSE when a leg is unusable.
+    secondaryErrorCode: i32;
+
+    # The error message from GroundControl.
+    message: string;
+
+    # Offline region match info. Absent while GroundControl is the only batch source.
+    offlineMatches: optional<list<offline_region_match>>;
+}
+
+# Why a whole batch failed, before any trip produced a result. Distinct from BatchTripError, which
+# reports one A-to-B route that could not be found while its siblings may have routed.
+BatchFetchError = record {
+    source: ApiDataSource;
+
+    # int value of LNKNavigateRouteError, the same flattening NavigationFetchError.errorCode uses.
+    errorCode: i32;
+
+    # The detailed SPS error code (PathNotFoundErrorCode), 0 when not applicable. Non-zero only when a
+    # response-level fatal diagnostic failed the batch.
+    secondaryErrorCode: i32;
+
+    # The error message from GroundControl.
+    message: string;
+
+    # The trips this batch asked for, in request order. No result is delivered, so this is the only
+    # record of which went unanswered. Empty when the batch itself was. Ids rather than requests,
+    # because the success path already restates the batch through BatchFetchResult.request.
+    # A trip rejected before the call, such as one with a bad origin, is listed here without its own
+    # reason. That reason is reported only when a fetch completes through onBatchRoutesFetched.
+    tripIds: list<string>;
+}
+
+# One trip's outcome from a batch route fetch. Exactly one of tripResponse or error is set, so a
+# batch can route some trips and fail others. The requests live on BatchFetchResult.request; pair a
+# result back to its own by trip_id.
+BatchTripResult = record {
+    # The client-generated trip id this result answers, matching the requested RouteRequest.tripId.
+    trip_id: string;
+    source: ApiDataSource;
+    # Leg-based, matching what onTripsFetched vends for a live fetch. Absent when this trip failed.
+    tripResponse: optional<NavTripResponse>;
+    navigation_metadata: optional<NavigationMetadata>;
+    # Why this trip failed. Absent when this trip succeeded.
+    error: optional<BatchTripError>;
+}
+
+# Everything one batch fetch produced. Names its request once, the way onTripsFetched names the
+# RouteRequest behind its response; for a batch that request is the whole trip list.
+BatchFetchResult = record {
+    # The batch as sent, in request order. Each trip's requestId is its own tripId, so a caller reading
+    # this back sees the ids it supplied. Trips rejected before the call went out are included.
+    request: BatchFetchRequest;
+
+    # One entry per requested trip. Positionally aligned with request, though trip_id is what to
+    # pair on.
+    trips: list<BatchTripResult>;
+
+    # The raw GroundControl response body, once for the whole batch. Each trip's routes leave their
+    # own apiResponse empty, because the body describes every trip. Empty when no call went out
+    # because every trip was rejected first.
+    api_response: string;
+}
+
+# Request-scoped callback for one batch fetch. Exactly one method fires exactly once per
+# fetch_batch_routes call, for as long as the navigation provider that owns the fetch is alive.
+# Lifecycle decisions are serialized on that provider's worker queue; callbacks are delivered on MAIN,
+# matching the normal navigation-listener contract. Delivery is asynchronous, except when the provider's
+# worker queue rejects the fetch itself: then onBatchRoutesFailed fires before fetch_batch_routes returns
+# if it was called on MAIN.
+#
+# The one exception: destroying the navigation provider mid-fetch delivers nothing. That only happens
+# when the caller tears the provider down itself, so the abandoned fetch is never a surprise. A batch
+# holds no provider state to unwind and there is no transport cancellation primitive, so the fetch is
+# abandoned rather than failed. In-flight previews are dropped the same way.
+BatchRoutesCallback = interface +o +j {
+    # The batch request succeeded, whatever the per-trip outcomes were. Including when every trip
+    # failed: a batch that routed nothing still reports here, with an error on each trip, as long as
+    # the call itself was answered.
+    onBatchRoutesFetched(result: BatchFetchResult);
+
+    # The whole batch failed and no trip has a result: a transport error, an auth failure, an
+    # unparseable body, an empty or duplicate tripId, or a response that named no trips at all. A response that
+    # routed some trips and dropped others is not this; it arrives on onBatchRoutesFetched with an
+    # error on the trips that were dropped.
+    onBatchRoutesFailed(error: BatchFetchError);
+}
+
+# Public facade over the concurrent preview request machine.
+preview_route_provider = interface +c {
+    # Starts an independent request and immediately returns its opaque preview id.
+    # An explicit source and its related request context are preserved. An omitted
+    # source means current location; preview does not apply normal navigation's
+    # parking-origin, trace, or planned-stop policy on the caller's behalf.
+    preview_routes(route_request: RouteRequest, callback: PreviewRouteCallback): string;
+
+    # Promote a staged result to FETCHED_ROUTES without starting navigation.
+    promote_preview(preview_id: string);
+
+    # Removes one preview. In-flight previews are cancelled silently. A staged preview
+    # emits onPreviewDiscarded; if onPreviewReady is still queued, MAIN delivers ready
+    # before discarded.
+    discard_preview(preview_id: string);
+
+    # Fetches several trips in one GroundControl batch call and hands every result back in one
+    # callback. Unlike preview_routes, results are not staged and cannot be promoted: this is a
+    # plain request/response that consumes no preview slot and leaves no provider state behind.
+    # A trip that fails to route is reported as that result's error without affecting the others.
+    #
+    # Each request must carry its own non-empty tripId, unique within the batch. An empty or duplicate
+    # tripId fails the whole batch with INVALID_STATE rather than collapsing two trips into one result. The tripId is also
+    # sent as that trip's requestId, so one id names the trip in the request, in its result, and in
+    # GroundControl's logs.
+    #
+    # Each request must also carry an explicit source. Unlike preview_routes, an omitted source is not
+    # filled in from current location; it is reported as that trip's BAD_ORIGIN.
+    fetch_batch_routes(request: BatchFetchRequest, callback: BatchRoutesCallback);
+
+    # Clear every in-flight and staged preview owned by this navigation provider.
+    # In-flight previews receive onPreviewFailed(CANCELLED). Staged previews receive
+    # onPreviewDiscarded; if onPreviewReady is still queued, MAIN delivers ready before
+    # discarded.
+    clear_previews();
+}

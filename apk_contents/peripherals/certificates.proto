@@ -1,0 +1,9 @@
+syntax = "proto3";
+package com.amazon.bunny.datamodels.peripherals;
+
+/*
+ * Represents a list of certificates
+ */
+message Certificates {
+  repeated bytes certificates = 1;
+}

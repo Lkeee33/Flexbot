@@ -1,0 +1,77 @@
+{
+    "StartAt": "InitializeStrings",
+    "States": {
+        "InitializeStrings": {
+            "Type": "Pass",
+            "Comment": "Listing string resource keys to be localized",
+            "Parameters": {
+                "contentToBeLocalized": [
+                    "photoIssue",
+                    "whatIsTheIssue",
+                    "continueButton"
+                ]
+            },
+            "ResultPath": "$.strings",
+            "Next": "LocalizeStrings"
+        },
+        "LocalizeStrings": {
+            "Type": "Task",
+            "Comment": "Get translated strings from the resource keys",
+            "Parameters": {
+                "stringResNames.$": "$.strings.contentToBeLocalized"
+            },
+            "ResultPath": "$.strings",
+            "Resource": "rabbit:common:LocalizeStringsTask",
+            "Next": "SelectUnableToTakePhotoReason"
+        },
+        "SelectUnableToTakePhotoReason": {
+            "Type": "Task",
+            "Parameters": {
+                "title.$": "$.strings.photoIssue",
+                "subtitle.$": "$.strings.whatIsTheIssue",
+                "primaryButtonText.$": "$.strings.continueButton",
+                "config.$": "$.unableToTakePhotoConfigType"
+            },
+            "ResultPath": "$.unableToTakePhoto",
+            "Resource": "rabbit:common:SelectSingleOptionWithConfigTask",
+            "Next": "DeletePhotoIfPresent"
+        },
+        "DeletePhotoIfPresent": {
+            "Type": "Task",
+            "Comment": "Delete POD if one has already been taken",
+            "Resource": "rabbit:reusablephotocomponent:DeletePhotoTask",
+            "Parameters": {
+                "photoId.$": "$.photoId",
+                "photoMetadataId.$": "$.photoMetadataId",
+                "cacheType.$": "$.cacheType"
+            },
+            "ResultPath": "$.garbage",
+            "Next": "RecordMetrics"
+        },
+        "RecordMetrics": {
+            "Type": "Task",
+            "Comment": "Record user selected unable to take photo",
+            "Parameters": {
+                "attributeToBatch": "TRANSPORT_REQUEST_ID",
+                "valuesToBatch.$": "$.trIds",
+                "events": [
+                    {
+                        "eventName": "user_selected_unabletotakephoto",
+                        "attributes": {
+                            "STOP_ID.$": "$.stopId",
+                            "SCANNABLE_ID.$": "Rabbit.Task('rabbit:common:JoinToStringTask', $.scannableIds)",
+                            "DESCRIPTION.$": "$.unableToTakePhoto",
+                            "WORKFLOW_TYPE.$": "$.workflowType"
+                        },
+                        "metrics": {
+                            "SUCCESS": 1.0
+                        }
+                    }
+                ]
+            },
+            "ResultPath": "$.garbage",
+            "Resource": "rabbit:common:RecordBatchedMetricsTask",
+            "End": true
+        }
+    }
+}

@@ -1,0 +1,136 @@
+{
+    "StartAt": "RetrieveGuidanceDocuments",
+    "States": {
+        "RetrieveGuidanceDocuments": {
+            "Comment": "Fetch RISe documents for loading vehicle guidance",
+            "Type": "Task",
+            "Resource": "rabbit:RiseQuery",
+            "Parameters": {
+                "documents": [
+                    { "id": "ParkingLocationGuidance", "type": "CarouselGuidance" }
+                ],
+                "missingDocumentsAllowed": true,
+                "headless": true
+            },
+            "ResultPath": "$.eligibleGuidances",
+            "Next": "RetrievePendingGuidances"
+        },
+        "RetrievePendingGuidances": {
+            "Comment": "Retrieves the status for the eligible guidance suggestions to see if we had already processed it",
+            "Type": "Task",
+            "InputPath": "$.eligibleGuidances",
+            "Resource": "rabbit:guidance:RetrievePendingGuidances",
+            "Parameters": {
+                "guidances": [
+                    { "documentId": "ParkingLocationGuidance", "guidanceContent.$": "$.ParkingLocationGuidance"}
+                ]
+            },
+            "ResultPath": "$.retrieveGuidanceStatusResult",
+            "Next": "ShouldProcessGuidances"
+        },
+        "ShouldProcessGuidances": {
+            "Comment": "Proceed only if there are any pending guidances that are yet to be processed",
+            "Type": "Choice",
+            "InputPath": "$",
+            "Choices": [
+                {
+                    "Variable": "$.retrieveGuidanceStatusResult.pendingGuidances.length()",
+                    "NumericGreaterThan": 0,
+                    "Next": "ShowParkingLocationGuidance"
+                }
+            ],
+            "Default": "DefaultSuccessState",
+            "ResultPath": "$.garbage.choice"
+        },
+        "ShowParkingLocationGuidance": {
+            "Type": "Task",
+            "Comment": "Show the Parking Location guidance to the user",
+            "Parameters": {
+                "carouselGuidance.$": "$.retrieveGuidanceStatusResult.pendingGuidances[0].ParkingLocationGuidance",
+                "workflowType.$": "$.workflowType"
+            },
+            "Resource": "rabbit:guidance:ShowCarousel",
+            "ResultPath": "$.parkingLocationGuidanceResult",
+            "Next": "PerformParkingLocationGuidanceAction"
+        },
+        "PerformParkingLocationGuidanceAction": {
+            "Comment": "Responding to the user action performed on the Parking Location guidance",
+            "Type": "Choice",
+            "InputPath": "$.parkingLocationGuidanceResult",
+            "Choices": [
+                {
+                    "Variable": "$.action",
+                    "StringEquals": "Completed",
+                    "Next": "UpdateGuidanceStatus"
+                },
+                {
+                    "Variable": "$.action",
+                    "StringEquals": "Dismissed",
+                    "Next": "UpdateGuidanceStatus"
+                }
+            ],
+            "Default": "DefaultErrorState",
+            "ResultPath": "$.performParkingLocationGuidanceActionResult"
+        },
+        "UpdateGuidanceStatus": {
+            "Comment": "Update the guidance suggestion as processed to avoid processing it again. 'RetrieveGuidanceStatus' checks for this flag the next time",
+            "Type": "Task",
+            "Parameters": {
+                "guidances": [
+                    { "documentId": "ParkingLocationGuidance",
+                        "guidanceContent.$": "$.eligibleGuidances.ParkingLocationGuidance",
+                        "guidanceStatus.$": "$.parkingLocationGuidanceResult.status"
+                    }
+                ]
+            },
+            "Resource": "rabbit:guidance:UpdateGuidanceStatus",
+            "ResultPath": "$.garbage.updateResult",
+            "Next": "ShouldUpdateRiseForParkingLocationGuidance"
+        },
+        "ShouldUpdateRiseForParkingLocationGuidance": {
+            "Comment": "Decide if a RISe event is necessary for Parking Location guidance",
+            "Type": "Choice",
+            "Choices": [{
+                "Or": [
+                    {
+                        "Variable": "$.parkingLocationGuidanceResult.status",
+                        "StringEquals": "COMPLETED"
+                    },
+                    {
+                        "Variable": "$.parkingLocationGuidanceResult.status",
+                        "StringEquals": "FAILED"
+                    }
+                ],
+                "Next": "SendRiseEventForParkingLocationGuidance"
+            }],
+            "Default": "DefaultSuccessState",
+            "ResultPath": "$.garbage.choice"
+        },
+        "SendRiseEventForParkingLocationGuidance": {
+            "Comment": "Send RISe event for Parking Location. Navi needs the language to recompute the suggestions again in the drivers preferred language",
+            "Type": "Task",
+            "Resource": "rabbit:RiseEvent",
+            "Parameters": {
+                "documentId": "ParkingLocationGuidance",
+                "eventContent": {
+                    "appLanguage.$": "$.driverLanguage",
+                    "guidanceId.$": "$.eligibleGuidances.ParkingLocationGuidance.guidanceId",
+                    "suggestionId.$": "$.eligibleGuidances.ParkingLocationGuidance.suggestionId",
+                    "experimentId.$": "$.eligibleGuidances.ParkingLocationGuidance.experimentId",
+                    "status.$": "$.parkingLocationGuidanceResult.status"
+                },
+                "eventType": "CarouselGuidanceStatusEventContent"
+            },
+            "ResultPath": "$.riseEventForParkingLocationGuidance",
+            "Next": "DefaultSuccessState"
+        },
+        "DefaultSuccessState": {
+            "Type": "Succeed",
+            "End": true
+        },
+        "DefaultErrorState": {
+            "Type": "Fail",
+            "Cause": "No Action Matches!"
+        }
+    }
+}

@@ -1,0 +1,195 @@
+{
+  "Aspects": [
+    {
+      "Type": "HelpMenu",
+      "Items": [
+        {
+          "TitleKey": "helpMenuCallSupportTitle",
+          "Priority": 1.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "RabbitCallSupportStateMachine",
+              "Parameters": {
+                "address.$": "$.callSupport.address",
+                "orderIds.$": "$.callSupport.orderIds",
+                "packages.$": "$.callSupport.packages"
+              }
+            }
+          ],
+          "RestartOnResume": false
+        }
+      ]
+    },
+    {
+      "Comment": "Delivery open slot exceptions",
+      "Type": "HelpMenu",
+      "States": [
+        "ReattemptOpenSlot",
+        "OpenLockerIsIncompleteDelivery",
+        "WaitForOpenSlotResponse",
+        "ReattemptOpenSlotWithAttemptCount"
+      ],
+      "Predicate": {
+        "And": [
+          {
+            "Variable": "$.type",
+            "StringEquals": "ELOCKER_DELIVERY"
+          },
+          {
+            "Not": {
+              "Variable": "$.reattemptReason",
+              "StringEquals": "SWITCHEROO_CORRECTION"
+            }
+          }
+        ]
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuPackageDoesNotFitTitle",
+          "Priority": 2.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerPropagateValueStateMachine",
+              "Parameters": {
+                "value": {
+                  "restartType": "OPEN_SLOT_REATTEMPT",
+                  "activityType": "PACKAGE_DELIVERY",
+                  "reattemptReason": "NEED_LARGER_LOCKER"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "helpMenuDoorDidNotOpenTitle",
+          "Priority": 5.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerPropagateValueStateMachine",
+              "Parameters": {
+                "value": {
+                  "restartType": "OPEN_SLOT_REATTEMPT",
+                  "activityType": "PACKAGE_DELIVERY",
+                  "reattemptReason": "DOOR_DID_NOT_OPEN"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    },
+    {
+      "Comment": "Pickup open slot Exceptions",
+      "Type": "HelpMenu",
+      "States": [
+        "ReattemptOpenSlot",
+        "OpenLockerIsIncompletePickup",
+        "WaitForOpenSlotResponse"
+      ],
+      "Predicate": {
+        "Variable": "$.type",
+        "StringEquals": "ELOCKER_PICKUP"
+      },
+      "Items": [
+        {
+          "TitleKey": "helpMenuDoorDidNotOpenTitle",
+          "Priority": 5.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerPropagateValueStateMachine",
+              "Parameters": {
+                "value": {
+                  "restartType": "OPEN_SLOT_REATTEMPT",
+                  "activityType": "PACKAGE_PICKUP",
+                  "reattemptReason": "DOOR_DID_NOT_OPEN"
+                }
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "helpMenuGarbageInLockerTitle",
+          "Priority": 4.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerUnexpectedItemStateMachineV2",
+              "Parameters": {
+                "resources.$": "$.resources.garbageInLocker",
+                "pleaseWaitResources.$": "$.resources.pleaseWait",
+                "packageId.$": "$.unexpectedItem.packageId",
+                "scannableId.$": "$.scannableId",
+                "fulfillmentReason": "UNEXPECTED_ITEM",
+                "fulfillmentStatus": "FAILED",
+                "address.$": "$.unexpectedItem.address",
+                "orderIds": [],
+                "packages.$": "$.unexpectedItem.packages",
+                "sdkPackageReason": "GARBAGE_IN_LOCKER"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "helpMenuImproperlyPackagedItemTitle",
+          "CaptionKey": "helpMenuImproperlyPackagedItemCaption",
+          "Priority": 3.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerUnexpectedItemStateMachineV2",
+              "Parameters": {
+                "resources.$": "$.resources.improperlyPackagedItem",
+                "pleaseWaitResources.$": "$.resources.pleaseWait",
+                "packageId.$": "$.unexpectedItem.packageId",
+                "scannableId.$": "$.scannableId",
+                "fulfillmentReason": "IMPROPERLY_PACKAGED",
+                "fulfillmentStatus": "SUCCESS",
+                "address.$": "$.unexpectedItem.address",
+                "orderIds": [],
+                "packages.$": "$.unexpectedItem.packages",
+                "sdkPackageReason": "IMPROPERLY_PACKAGED_ITEM"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        },
+        {
+          "TitleKey": "helpMenuLockerEmptyTitle",
+          "Priority": 2.0,
+          "Resources": [
+            {
+              "ResourceType": "StateMachine",
+              "UID": "ELockerUnexpectedItemStateMachineV2",
+              "Parameters": {
+                "resources.$": "$.resources.lockerEmpty",
+                "pleaseWaitResources.$": "$.resources.pleaseWait",
+                "packageId.$": "$.unexpectedItem.packageId",
+                "scannableId.$": "$.scannableId",
+                "fulfillmentReason": "MISSING",
+                "fulfillmentStatus": "FAILED",
+                "address.$": "$.unexpectedItem.address",
+                "orderIds": [],
+                "packages.$": "$.unexpectedItem.packages"
+              },
+              "Output": "$.helpMenu"
+            }
+          ],
+          "RestartOnResume": true
+        }
+      ]
+    }
+  ]
+}

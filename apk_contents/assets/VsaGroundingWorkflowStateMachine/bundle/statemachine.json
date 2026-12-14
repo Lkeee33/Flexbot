@@ -1,0 +1,183 @@
+{
+  "StartAt": "CheckIfStatusSyncRequired",
+  "States": {
+    "CheckIfStatusSyncRequired": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.triggerType",
+          "StringEquals": "manual",
+          "Next": "PresentVsaGrounding"
+        }
+      ],
+      "Default": "CheckNetworkConnectivity"
+    },
+    "CheckNetworkConnectivity": {
+      "Comment": "This is an empty screen to present spinning UX and check network connectivity",
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:loading",
+      "Parameters": {
+        "blocking": false
+      },
+      "Next": "CheckVehicleStatus",
+      "ResultPath": "$.NetworkStatusCheck"
+    },
+    "CheckVehicleStatus": {
+      "Type": "Task",
+      "Resource": "rabbit:vehicleinspection:servicereqeust",
+      "Parameters": {
+        "timeoutMs": 15000,
+        "maxRetries": 1,
+        "topic.$": "$.GetVehicleStatusRequestTopic",
+        "requestBody": {
+          "vin.$": "$.vin"
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "StateMachineInputInvalidException(MissingVin)",
+            "NetworkNotConnectedException",
+            "GatewayException",
+            "TimeoutException",
+            "UnexpectedClientException"
+          ],
+          "ResultPath": "$.vehicleStatusFailed",
+          "Next": "PassVehicleStatusCheckFailureFlagToResult"
+        }
+      ],
+      "ResultPath": "$.vehicleStatus",
+      "Next": "NextStepOnVehicleStatus"
+    },
+    "NextStepOnVehicleStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.vehicleStatus.status",
+              "StringEquals": "SUCCESS"
+            },
+            {
+              "Variable": "$.vehicleStatus.response.vehicleOperationalStatus",
+              "StringEquals": "GROUNDED"
+            }
+          ],
+          "Next": "PresentVsaGrounding"
+        },
+        {
+          "Variable": "$.vehicleStatus.status",
+          "StringEquals": "UNRETRYABLE_ERROR",
+          "Next": "PassVehicleStatusCheckFailureFlagToResult"
+        }
+      ],
+      "Default": "PassVehicleNotGroundedFlagToResult"
+    },
+    "PresentVsaGrounding": {
+      "Type": "Task",
+      "Resource": "rabbit:vsagrounding",
+      "Parameters": {
+        "triggerType.$": "$.triggerType"
+      },
+      "ResultPath": "$.ModalResult",
+      "Next": "TerminateOnResult"
+    },
+    "TerminateOnResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.ModalResult.vsaGroundingResult.taskStatus",
+          "StringEquals": "CANCEL",
+          "Next": "PassCancelFlagToResult"
+        },
+        {
+          "Variable": "$.ModalResult.vsaGroundingResult.taskStatus",
+          "StringEquals": "SWITCH_VEHICLE",
+          "Next": "PassSwitchVehicleFlagToResult"
+        },
+        {
+          "Variable": "$.ModalResult.vsaGroundingResult.taskStatus",
+          "StringEquals": "RETURN_TO_STATION",
+          "Next": "PassReturnToStationFlagToResult"
+        },
+        {
+          "Variable": "$.ModalResult.vsaGroundingResult.taskStatus",
+          "StringEquals": "GO_OFF_DUTY",
+          "Next": "PassGoOffDutyFlagToResult"
+        }
+      ],
+      "Default": "PassInternalFailureFlagToResult"
+    },
+    "PassCancelFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInCancel"
+      },
+      "ResultPath": "$.endState",
+      "Next": "EndInSuccess"
+    },
+    "PassReturnToStationFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInReturnToStation"
+      },
+      "ResultPath": "$.endState",
+      "Next": "EndInSuccess"
+    },
+    "PassSwitchVehicleFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInSwitchVehicle"
+      },
+      "ResultPath": "$.endState",
+      "Next": "EndInSuccess"
+    },
+    "PassGoOffDutyFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInGoOffDuty"
+      },
+      "ResultPath": "$.endState",
+      "Next": "EndInSuccess"
+    },
+    "PassVehicleNotGroundedFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInVehicleNotGrounded"
+      },
+      "ResultPath": "$.endState",
+      "Next": "EndInSuccess"
+    },
+    "PassVehicleSwitchEnforcementNotNeeded": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInVehicleSwitchEnforcementNotNeeded"
+      },
+      "ResultPath": "$.endState",
+      "Next": "EndInSuccess"
+    },
+    "EndInSuccess": {
+      "Type": "Succeed"
+    },
+    "PassInternalFailureFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInInternalFailure"
+      },
+      "ResultPath": "$.endState",
+      "Next": "EndInFail"
+    },
+    "PassVehicleStatusCheckFailureFlagToResult": {
+      "Type": "Pass",
+      "Result": {
+        "state": "EndInVehicleStatusCheckFailure"
+      },
+      "ResultPath": "$.endState",
+      "Next": "EndInFail"
+    },
+    "EndInFail": {
+      "Error": "EndInFail",
+      "Type": "Fail"
+    }
+  }
+}

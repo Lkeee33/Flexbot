@@ -1,0 +1,44 @@
+{
+  "faqs": [
+    {
+      "title": "Zeitplanung",
+      "identifier": "scheduling_and_calendar",
+      "faqEntries": [
+        {
+          "question": "Wie kann ich Zustellblöcke vorab bestätigen?",
+          "answer": "Jeden Freitagabend erstellt unser automatisches System per Zufallsgenerator eine begrenzte Anzahl von \"reservierten\" Angeboten mit Zustellblöcken für die folgende Woche (Sonntag bis Samstag). Zustellblöcke werden auf der Basis des Kundenbedarfs, Deiner Verfügbarkeit und der Anzahl der verfügbaren Lieferpartner abgeglichen. Jeden Freitagabend kannst Du eine beliebige Anzahl verfügbarer Angebote in der App akzeptieren. \"Reservierte\" Angebote müssen akzeptiert werden, bevor sie ablaufen. Akzeptierte Blöcke werden in Deinem Kalender in der App als orangefarbene Punkte angezeigt."
+        },
+        {
+          "question": "Kann ich mich für einen Zustellblock anmelden, ohne zuvor meine Verfügbarkeit eingegeben zu haben?",
+          "answer": "Du kannst jederzeit im Angebotemenü nach verfügbaren Blöcken suchen. Blöcke werden über einen gesamten Tag hinweg verfügbar sein. Diese Blöcke sind so lange verfügbar, bis sie nach dem Prinzip \"Wer zuerst kommt, mahlt zuerst\" vergeben wurden. Dies kann sehr schnell passieren."
+        },
+        {
+          "question": "Wie kann ich mich über neue offene Blöcke informieren lassen?",
+          "answer": "Indem Du Dir Push-Benachrichtigungen über offene Blöcke direkt an das Smartphone schicken lässt. Der Erhalt einer Benachrichtigung stellt derzeit allerdings keine Garantie dafür dar, dass Dir der Block tatsächlich zugewiesen wird. Dafür musst Du die Amazon Flex-App starten und den Block dort auswählen."
+        },
+        {
+          "question": "Was bedeutet es, wenn mein Kalender orangefarbene Punkte anzeigt?",
+          "answer": "Orangefarbene Punkte bedeuten, dass Du ein Angebot für einen Zustellblock an diesem Tag angenommen hast. Wenn Du einen Zustellblock nicht wahrnehmen kannst oder es abzusehen ist, dass Du Dich verspätest, musst Du den Block rechtzeitig wieder zurückgeben. Um einen Block zurückzugeben, tippe auf den Tag im Kalender, und befolge die Anweisungen."
+        },
+        {
+          "question": "Was passiert, wenn ich einen zuvor bestätigten Zustellblock nicht wahrnehmen kann?",
+          "answer": "Sollte absehbar sein, dass Du dich verspätest oder für einen bestätigten Zustellblock nicht verfügbar sein wirst, gebe bitte den Block in der App rechtzeitig zurück, damit Deine Zuverlässigkeitswertung nicht darunter leidet. Wenn Du den Zustellblock in der App nicht zurückgibst, gehen wir davon aus, dass Du verfügbar bist und Zustellungen übernehmen kannst. Um einen Block zurückzugeben, tippe auf den orangefarbenen Punkt für den entsprechenden Tag und bestätige diesen Schritt. Denke bitte daran, Deinen Block mindestens 45 Minuten vor Beginn zu annullieren."
+        }
+      ]
+    },
+    {
+      "title": "Lieferungen Durchführen",
+      "identifier": "making_deliveries",
+      "faqEntries": [
+        {
+          "question": "Was mache ich mit nicht ausgelieferten Paketen?",
+          "answer": "Wenn Du am Ende Deines Blocks noch nicht ausgelieferte Pakete hast, bringe diese bitte zu der Lieferstation zurück, sobald Du mit der Auslieferung aller anderen Pakete fertig bist.<br/><br/>Nicht rechtzeitig zurückgebrachte Pakete können die zukünftige Teilnahme und den Zugang zu dem Programm einschränken. Hier sind einige Tipps um nicht ausgelieferte Pakete zurückzubringen:<br/><br/>&#8226 Amazon.com Logistics Lieferstationen:<br><br> Die meisten Amazon Logistics Lieferstationen sind bis 23:00 Uhr geöffnet. Wenn Du Pakete zurückbringen musst, kannst Du diese zurückgeben, genau in dem gleichen Bereich der Station wo Du diese abgeholt hast. Falls Du Pakete nach 22:00 Uhr zurückbringst, musst Du in der Station klingeln. Schaue dann nach Schildern um zu der Rückgabezone zu gelangen oder frage bitte einen Amazon Mitarbeiter um Hilfe.<br/><br/>&#8226 Prime Now Lieferstationen:<br><br> Prime Now Lieferstationen sind bis 00:00 Uhr geöffnet. Schaue nach Schildern um zu der Rückgabezone zu gelangen und stelle bitte sicher, dass Du jedes nicht ausgelieferte Paket mit dem Barcode Scanner einscannst, bevor Du es in das Regal zurückstellst. Wenn Du die Rückgabezone nicht finden kannst oder Probleme mit dem Scannen hast, frage bitte einen Amazon Angestellten um Hilfe.<br/><br/>Wenn absehbar ist, dass die Lieferstation bei dem Ende der Auslieferung schon geschlossen sein sollte, dann bringen Sie bitte alle nicht ausgelieferten Pakete bis 10 Uhr morgens am Folgetag zur Lieferstation."
+        },
+        {
+          "question": "Was zählt als ein \"nicht ausgeliefertes Paket\"?",
+          "answer": "Ein \"nicht ausgeliefertes Paket\" sind Pakete die Du versucht hast zuzustellen, aber dies hat nicht geklappt. Bitte bringe nicht ausgelieferte Pakete an dem Ende Deines Lieferblocks zu dem Ort zurück, wo Du dies ganz am Anfang erhalten hast (sieh auch dazu den Punkt \"Was mache ich mit nicht ausgelieferten Paketen? \"in den Häufig-gestellten-Fragen (FAQ))"
+        }
+      ]
+    }
+  ]
+}

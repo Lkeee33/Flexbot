@@ -1,0 +1,4 @@
+
+UUID = interface +o +j {
+    generate(): string;
+}

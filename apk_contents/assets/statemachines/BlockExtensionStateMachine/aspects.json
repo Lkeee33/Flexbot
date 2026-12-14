@@ -1,0 +1,22 @@
+{
+  "Aspects": [
+    {
+      "Type": "PresentationStyle",
+      "State": "PresentExtensionOfferModalDialog",
+      "Style": "ModalDialog",
+      "Priority": "1.0"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "PresentExtensionOfferDetails",
+      "Style": "Modal",
+      "Priority": "1.0"
+    },
+    {
+      "Type": "PresentationStyle",
+      "State": "DisplayToastMessage",
+      "Style": "Default",
+      "Priority": "1.0"
+    }
+  ]
+}

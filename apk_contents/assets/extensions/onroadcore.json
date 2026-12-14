@@ -1,0 +1,26 @@
+{
+  "module": "onroadcore",
+  "extensionPoints" : [
+    {
+      "id" : "com.amazon.rabbit.android.onroad.core.FulfillmentTypeDataHandler"
+    }
+  ],
+  "extensions": [
+    {
+      "id": "com.amazon.rabbit.android.onroad.core.splitfulfillments",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.TaskBuilder",
+      "config": {
+        "arn": "rabbit:onroad:core:SplitFulfillmentsTask",
+        "builder": "com.amazon.rabbit.android.onroad.core.splitfulfillments.SplitFulfillmentsTaskHandlerBuilder"
+      }
+    },
+    {
+      "id": "com.amazon.rabbit.android.onroad.core.createemptyfulfillments",
+      "extensionPointId": "com.amazon.rabbit.platform.tasks.Task",
+      "config": {
+        "arn" : "rabbit:onroad:core:CreateEmptyFulfillments",
+        "class": "com.amazon.rabbit.android.onroad.core.createemptyfulfillments.CreateEmptyFulfillmentsTask"
+      }
+    }
+  ]
+}

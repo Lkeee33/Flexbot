@@ -1,0 +1,138 @@
+{
+    "Aspects": [
+        {
+            "Type": "PresentationStyle",
+            "State": "DisplayGeofenceView",
+            "Style": "PopWhenRevisiting"
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "DisplayGeofenceView"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallSupportTitle",
+                    "Priority": 4.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallSupportStateMachine",
+                            "Parameters": {
+                                "address.$": "$.stopBundle.substopBundles[0].addressBundle",
+                                "orderIds.$": "$.orderIds",
+                                "packages.$": "$.packages",
+                                "isSecureDelivery": false
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "DisplayGeofenceView"
+            ],
+            "Items": [
+                {
+                    "TitleKey": "helpMenuCallCustomerTitle",
+                    "Priority": 6.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitCallCustomerStateMachine",
+                            "Parameters": {
+                                "action": ""
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuTextCustomerTitle",
+                    "Priority": 5.0,
+                    "RestartOnResume": false,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitTextCustomerStateMachine",
+                            "Parameters": {
+                                "action": "",
+                                "useInAppChat.$": "$.useInAppChat"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuUnableToDeliverTitle",
+                    "CaptionKey": "helpMenuUnableToDeliverBody",
+                    "Priority": 3.0,
+                    "RestartOnResume": true,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitMarkExceptionStateMachineV4",
+                            "Parameters": {
+                                "stopType": "DELIVERY",
+                                "stopBundle.$": "$.stopBundle",
+                                "workflowConstructs.$": "$.workflowConstructs"
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                },
+                {
+                    "TitleKey": "helpMenuProblemWithPackageTitle",
+                    "Priority": 2.0,
+                    "RestartOnResume": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitReturnPackagesStateMachineV4",
+                            "Parameters": {
+                                "stopType": "DELIVERY",
+                                "stopBundle.$": "$.stopBundle",
+                                "workflowConstructs.$": "$.workflowConstructs"
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Type": "HelpMenu",
+            "States": [
+                "DisplayGeofenceView"
+            ],
+            "Predicate": {
+                "Variable": "$.isDomainDebuggable",
+                "BooleanEquals": true
+            },
+            "Items": [
+                {
+                    "TitleKey": "Bypass geofence",
+                    "Priority": 1.0,
+                    "RestartOnResume": true,
+                    "UseOwnNavigationStack": true,
+                    "Resources": [
+                        {
+                            "ResourceType": "StateMachine",
+                            "UID": "RabbitPropagateValueStateMachine",
+                            "Parameters": {
+                                "geofenceOverride": true
+                            },
+                            "Output": "$.helpMenu"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

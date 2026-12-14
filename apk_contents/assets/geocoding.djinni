@@ -1,0 +1,176 @@
+@import "context.djinni"
+@import "gen/get_geocode_request.djinni"
+@import "gen/get_geocodes_request.djinni"
+@import "gen/geocoding_response.djinni"
+@extern "yaml/GeospatialCppSDK.yaml"
+@extern "yaml/LocationCppModel.yaml"
+
+# Geocoder to convert address to lat/lng points
+# Implementation is based off of the GCS API Wiki and Coral Model
+# Coral Model: https://code.amazon.com/packages/GeocodingServiceModel/blobs/mainline/--/model/main.xml
+# GCS API Documentation: https://w.amazon.com/bin/view/GeographicServices/Documentation/GeocodingService_API/
+GCSGeocoder = interface +c {
+    # @param country a two characters country code defined as http://en.wikipedia.org/wiki/ISO_3166-2
+    # @param address the address to geocode
+    # @param language two-letter language code to specify the preferred language of query response
+    # @param max_results the maximum amount of results to display
+    # @param callback callback to handle success / error responses
+    get_geocode(country: string, address: QueryAddress, language: optional<string>, max_results: optional<i32>, callback: GCSGeocoderCallback);
+
+    # @param country a two-letter country code defined as http://en.wikipedia.org/wiki/ISO_3166-2
+    # @param address the address to geocode
+    # @param language a two-letter language code to specify the preferred language of query response. the supported languages are country specific, for example, English is the only language for US, and Chinese is the only language for China
+    # @param callback callback to handle success / error responses
+    get_geocodes(country: string, addresses: list<QueryAddress>, language: optional<string>, callback: GCSGeocoderCallback);
+
+    # @param context ElCamino context
+    # @return geocoder
+    static create_geocoder(context: Context): GCSGeocoder;
+}
+
+# Callback for a geocoding request
+GCSGeocoderCallback = interface +j +o {
+    # @param results list of matching geocodes for each address queried
+    on_success(results: list<GCSGeocodingResult>);
+
+    # @param exception the exception type
+    # @param message the exception message
+    on_error(exception: GCSGeocodingException, message: string);
+}
+
+# The address parameters for querying a geocode
+GCSQueryAddress = record {
+    # unique address identifier
+    addressId: optional<string>;
+
+    # state or province, should be less than 200 characters
+    state: optional<string>;
+
+    # city name, should be less than 200 characters
+    city: optional<string>;
+
+    # district name, should be less than 200 characters
+    district: optional<string>;
+
+    # address lines, should be less than 1000 characters for each line
+    line1: optional<string>;
+    line2: optional<string>;
+    line3: optional<string>;
+
+    # a postal code, should be less than 100 characters
+    postalCode: optional<string>;
+}
+
+GCSGeocodingException = enum {
+    NONE;
+    INVALID_INPUT_EXCEPTION;
+    GEOCODING_FAILED_EXCEPTION;
+    THROTTLED_REQUEST_EXCEPTION;
+    UNAUTHORIZED;
+    SERVER_ERROR;
+    NETWORK_ERROR;
+    UNKNOWN;
+}
+
+# The results of one geocode query
+GCSGeocodingResult = record {
+    address: GCSResultAddress;
+    geocodes: list<GCSResultGeocode>;
+}
+
+# The attributes for a result address
+GCSResultAddressAttributes = record {
+    # the number of the address
+    houseNumber: optional<string>;
+
+    # the street of the address
+    street: optional<string>;
+}
+
+# The address found from the geocoding query
+GCSResultAddress = record {
+    # normalized address in a single line
+    fullAddress: optional<string>;
+
+    # address attributes
+    attributes: optional<GCSResultAddressAttributes>;
+
+    # denote how much the input address matching the normalized address
+    matchCode: GCSMatchCode;
+
+    # the postal code for the result address, if available
+    postalCode: optional<string>;
+}
+
+GCSMatchCode = enum {
+    AMBIGUOUS;
+    APPROXIMATE;
+    GOOD;
+    UNKNOWN;
+}
+
+# The geocode found from a geocoding query
+GCSResultGeocode = record {
+    # the lat/lng location
+    location: Coordinate;
+
+    # the type of geocode
+    type: GCSGeocodeType;
+
+    # the geographic scope of the geocode ranging from 1-100. lower scores are more accurate
+    scope: i32;
+
+    # the data source
+    source: optional<string>;
+
+    # confidence level of the geocode
+    confidence: GCSConfidence;
+
+    # the method that the geocode was determined by
+    calculationMethod: optional<GCSCalculationMethod>;
+
+    # the bounding box of the area
+    boundingBox: optional<LatLngBounds>;
+
+    # tolerance defines the radius of which the geocode is presumed valid
+    tolerance: optional<f64>;
+
+    # the external id
+    externalId: optional<string>;
+}
+
+GCSGeocodeType = enum {
+    # the entrance of a building or a cluster of buildings for navigation purpose
+    ENTRANCE; 
+
+    # the central point of a building, area, district for display purpose
+    CENTROID;
+
+    # the location where delivery associate stop for delivery
+    DELIVERYPOINT;
+
+    # the location on the road network from where the building can reached
+    ROADENTRY;
+
+    # the last location on the navigable road network from where the delivery point can be reached. mostly, delivery routing point is just the same as road entry
+    ROUTINGPOINT;
+
+    # the location of frequently used geographical entity in address lines
+    NDL;
+    UNKNOWN;
+}
+
+GCSConfidence = enum {
+    LOW;
+    MEDIUM;
+    HIGH;
+    UNKNOWN;
+}
+
+GCSCalculationMethod = enum {
+    POINT;
+    NEARBY;
+    INTERPOLATION;
+    LEARNING;
+    UNKNOWN;
+}

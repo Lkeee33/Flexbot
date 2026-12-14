@@ -1,0 +1,288 @@
+@extern "../yaml/LocationCppModel.yaml"
+@extern "../yaml/GeospatialCppSDK.yaml"
+
+# NOTE: all types prefixed with "EC" to avoid namespace conflicts with the auto-generateed GC types
+
+# Indicates the type of snap request to make
+ECSnapRequestType = enum {
+    # A fixed location, such as an address
+    STATIC;
+
+    # A dynamic location, e.g. for a transporter or vehicle
+    DYNAMIC;
+}
+
+# Indicate the preferred data source to use for a snap request
+ECSnapDataSource = enum {
+    OFFLINE;
+    ONLINE;
+}
+
+# Defines the priority of snap data sources for a SnapRequest
+ECSnapDataSourcePriority = record {
+
+    # The first snap data source to try
+    primarySource: ECSnapDataSource;
+
+    # The fallback snap data source to try if the first one fails
+    secondarySource: optional<ECSnapDataSource>;
+}
+
+# The scoring mode used for individual snaps
+ECSnapScoringMode = enum {
+    # Existing production method
+    DEFAULT;
+
+    # Score based on distance and horizontal accuracy
+    HORIZONTAL_ACCURACY;
+}
+
+# The mode used for scoring snaps while working with location traces
+ECTraceScoringMode = enum {
+    # Existing production method
+    LEGACY;
+
+    # Method defined in the Newson-Krumm 'Hidden Markov Map Matching Through Noise and Sparseness' paper
+    NEWSON_KRUMM;
+}
+
+# Defines the publicly-visible options that consumers can use to configure a snap request
+# @note: use ECLocationSnapper::makeHmmSnapOptions() for HMM snaps
+ECSnapOptions = record {
+    # The scoring mode to use for individual snaps (debug only)
+    scoringMode: ECSnapScoringMode;
+
+    # The scoring mode to use for trace-based dynamic snaps (debug only)
+    traceScoringMode: ECTraceScoringMode;
+
+    # The number of most-recent locations to use for context in trace snaps
+    locationTraceWindowLength: i32;
+
+    # The number of locations allowed to accumulate before pruning the lattice ('NEWSON_KRUMM' traceScoringMode only)
+    # @note: can typically be 2x locationTraceWindowLength
+    latticePruneInterval: i32;
+
+    # The maximum number of locations to allow in the lattice ('NEWSON_KRUMM' traceScoringMode only)
+    # @warning: keep below ~8192 to avoid potential stack overflows
+    maximumLatticeLength: i32;
+
+    # Factor applied to HMM transition probabilities when backtracking is detected ('NEWSON_KRUMM' traceScoringMode only)
+    # @note: expected range [0.0-1.0]; lower values penalize backtracking more heavily
+    backtrackingFactor: f64;
+
+    # Beta factor for the exponential distance-difference distribution used in HMM transition probabilities ('NEWSON_KRUMM' traceScoringMode only)
+    # @note: larger values tolerate greater differences between the path length and the great-circle distance
+    distanceProbabilityBetaFactor: f64;
+
+    # Snapper package-defined default for backtrackingFactor (snapper::TransitionOptions::DEFAULT_BACKTRACKING_FACTOR)
+    const DEFAULT_BACKTRACKING_FACTOR: f64 = 0.1;
+
+    # Snapper package-defined default for distanceProbabilityBetaFactor (snapper::TransitionOptions::DEFAULT_DISTANCE_PROBABILITY_BETA_FACTOR)
+    const DEFAULT_DISTANCE_PROBABILITY_BETA_FACTOR: f64 = 2.0;
+}
+
+# Contains all the details needed to make a snap request
+ECSnapRequest = record {
+
+    # The type of snap request to make
+    type: ECSnapRequestType;
+
+    # The desired data source(s) to use for the snap.
+    source: ECSnapDataSourcePriority;
+
+    # A unique id to associate with this request
+    # TODO: no way to populate this on the GC SnapRequest class right now
+    requestId: string;
+
+    # The static location to attempt to snap - required when the request type is "static"
+    staticLocation: optional<ECStaticLocation>;
+
+    # The dynamic location to attempt to snap - required when the request type is "dynamic"
+    dynamicLocation: optional<GPSLocation>;
+
+    # A recent GPS location trace leading up to the location being snapped.  Improves accuracy of dynamic snaps; ignored for static snaps
+    locationTrace: optional<list<GPSLocation>>;
+
+    # The desired maximum number of snap candidates to receive. Note that this is a suggested value: the actual response may contain more candidates in certain cases.
+    maxNumCandidates: i32;
+
+    # Options for configuring the snap
+    options: ECSnapOptions;
+}
+
+# Contains the results of a successful snap request
+ECSnapResponse = record {
+
+    # The data source used to generate this response
+    selectedSource: ECSnapDataSource;
+
+    # Information on the geospatial dataset used to generate response.
+    dataset: DatasetInformation;
+
+    # The snap request that generated this response
+    request: ECSnapRequest;
+
+    # The list of snapped location candidates; populated if request succeeded
+    candidates: list<ECRoadNetworkLocation>;
+
+    # The amount of time it took to make the request, in milliseconds
+    requestDuration: i64;
+
+    # Errors that occurred (if any) in higher-priority data sources.  Will only be populated for requests that failed over to their backup data source
+    hybridFailoverErrors: optional<map<ECSnapDataSource,ECSnapError>>;
+}
+
+
+# Defines the types of errors that may occur during the snapping process
+ECSnapErrorType = enum {
+
+    # Misc error
+    OTHER;
+
+    # Missing required location type
+    MISSING_INPUT_LOCATION;
+
+    # No offline data is available for the given location
+    NO_OFFLINE_DATA;
+
+    # Unable to reach the online snapping API
+    NETWORK_ERROR;
+
+    # Incremental trace snapping state not initialized
+    UNINITIALIZED_INCREMENTAL_STATE;
+}
+
+# Contains information about a snap error
+ECSnapError = record {
+
+    # The type of error that occurred
+    type: ECSnapErrorType;
+
+    # Message with details on the error
+    message: string;
+
+    # The data source used when this error occurred; may not be populated for some errors
+    selectedSource: optional<ECSnapDataSource>;
+
+    # Information on the dataset which was used to generate the response.
+    # @note Populated only when geospatial data is available in the requested area.
+    dataset: optional<DatasetInformation>;
+
+    # The snap request that this error occurred on
+    request: ECSnapRequest;
+
+    # The amount of time it took to make the request, in milliseconds
+    requestDuration: i64;
+
+    # Errors that occurred (if any) in higher-priority data sources.  Will only be populated for requests that failed over to their backup data source
+    hybridFailoverErrors: optional<map<ECSnapDataSource,ECSnapError>>;
+}
+
+# Contains the results of a snap request
+ECSnapResponseResult = record {
+    # Whether the operation was successful
+    isSuccess: bool;
+
+    # The response: only populated when isSuccess is TRUE
+    response: optional<ECSnapResponse>;
+
+    # The error: only populated when isSuccess is FALSE
+    error: optional<ECSnapError>;
+}
+
+# Callback that contains the results of a snap request
+ECSnapRequestCallback = interface +o +j {
+    # Inform the caller of the result of their request
+    resolve(result: ECSnapResponseResult);
+}
+
+# Indicates the success or failure of trace snapping initialization
+ECSnapperAvailabilityResult = record {
+    # Whether the operation was successful
+    isSuccess: bool;
+
+    # The response: only populated when isSuccess is TRUE
+    response: optional<ECSnapperAvailability>;
+
+    # The error: only populated when isSuccess is FALSE
+    error: optional<string>;
+}
+
+# Callback that contains the results of a snapping support query
+ECSnapperAvailabilityCallback = interface +o +j {
+    # Inform the caller of the result of their request
+    resolve(result: ECSnapperAvailabilityResult);
+}
+
+# Provides information about the availability of location snapping in a given region
+ECSnapperAvailability = record {
+
+    # The data source this status is valid for
+    source: ECSnapDataSource;
+
+    # The bounds in which this status is valid
+    checkedBounds: LatLngBounds;
+
+    # Information on the dataset which will be used for snapping
+    dataset: optional<DatasetInformation>;
+}
+
+# Provides an interface with an external snapping API, such as an online endpoint
+ECExternalSnapperAPI = interface +c {
+    # Make a snap request with the given parameters, calling the completion handler when finished
+    # @param snapRequest The request
+    # @param selectedSource The source to use for the request.  This value is used instead of the one in request.source
+    # @param recordResponseInMetrics Whether to record the snap's response in client metrics
+    # @param completion Callback made when the request finishes
+    getSnappedPosition(request: ECSnapRequest,
+                       selectedSource: ECSnapDataSource,
+                       recordResponseInMetrics: bool,
+                       completion: ECSnapRequestCallback);
+}
+
+# Provides an interface to make location snap requests
+ECLocationSnapper = interface +c {
+    # Creates an ECSnapOptions instance for an HMM snapping-enabled snap request
+    # @return an instance with the recommended HMM option parameters
+    static makeHmmSnapOptions(locationTraceWindowLength: i32): ECSnapOptions;
+
+    # Sets the API used for external snaps (e.g. online snaps)
+    # @param externalApi The API to send external requests to
+    setExternalSnapperAPI(externalApi: ECExternalSnapperAPI);
+
+    # Request a snap for a given location
+    # @param request The request to attempt to snap
+    # @param callback The callback that will run when the request is complete
+    const snapLocation(request: ECSnapRequest, callback: ECSnapRequestCallback);
+
+    # Checks whether snapping is available in the given region
+    # @param region The area to check for offline snapping data coverage
+    # @param source The data source we want to check for support with
+    # @param callback Contains the result of the query
+    const checkSnapperAvailability(region: LatLngBounds, source: ECSnapDataSource, callback: ECSnapperAvailabilityCallback);
+
+    # Initialize / reset the state for trace-based incremental snapping
+    # @param options The snapping options to use
+    # @param initialLocation Used to identify the initial offline dataset to use for the subsequent snaps
+    # @param callback Contains the status of the request
+    initializeTraceSnappingState(options: ECSnapOptions, initialLocation: GPSLocation, callback: ECSnapperAvailabilityCallback);
+
+    # Synchronously initialize / reset the state for trace-based incremental snapping
+    # @param options The snapping options to use
+    # @param initialLocation Used to identify the initial offline dataset to use for the subsequent snaps
+    # @return the result of the initialization
+    initializeTraceSnappingStateSync(options: ECSnapOptions, initialLocation: GPSLocation): ECSnapperAvailabilityResult;
+
+
+    # Snap the given location, using the accumulated location trace in this instance.
+    # @note An InitializeIncrementalTraceSnapping() call is required prior to the first call of this method
+    # @param location The location to add to the trace and snap
+    # @param callback Callback made when operation is complete
+    snapLocationWithIncrementalTrace(location: GPSLocation, callback: ECSnapRequestCallback);
+
+    # Snap the given location, using the accumulated location trace in this instance.
+    # @note An InitializeIncrementalTraceSnapping() call is required prior to the first call of this method
+    # @param location The location to add to the trace and snap
+    # @return the result of the snap operation
+    snapLocationWithIncrementalTraceSync(location: GPSLocation): ECSnapResponseResult;
+}

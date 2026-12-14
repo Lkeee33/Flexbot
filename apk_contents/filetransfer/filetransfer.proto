@@ -1,0 +1,85 @@
+syntax = "proto3";
+option java_outer_classname = "FileTransfer";
+package com.amazon.jackjack.datamodels.filetransfer;
+
+enum FileType {
+    UNKNOWN = 0;
+    VIDEO = 1;
+    IMAGE = 2;
+    LOG = 3;
+    ARCHIVE = 4;
+}
+
+/**
+ * JackJack -> Rabbit: Chunked file transfer.
+ * Files are split into chunks and sent sequentially.
+ */
+message JackJackSendFileChunk {
+    string file_id = 1;          // Unique ID for this transfer session
+    string file_name = 2;        // Original filename (e.g., capture_175148.zip)
+    FileType file_type = 3;      // Type of file being transferred
+    int32 total_chunks = 4;      // Total number of chunks for the file
+    int32 chunk_index = 5;       // Index of this chunk (0-based)
+    bytes data = 6;              // Chunk payload
+    string checksum = 7;         // SHA-256 of the complete file
+    int64 file_size_bytes = 8;   // Total file size in bytes
+}
+
+/**
+ * JackJack -> Rabbit: Signals that all chunks have been sent.
+ * Rabbit should check for missing chunks and respond with status.
+ */
+message JackJackFileTransferComplete {
+    string file_id = 1;
+    int32 total_chunks = 2;
+    string checksum = 3;
+}
+
+/**
+ * Rabbit -> JackJack: Transfer status after receiving all chunks (or detecting gaps).
+ */
+message RabbitFileTransferStatus {
+    string file_id = 1;
+    TransferResult result = 2;
+    repeated int32 missing_chunks = 3;  // Chunk indices that were not received
+
+    enum TransferResult {
+        SUCCESS = 0;           // All chunks received, file assembled
+        INCOMPLETE = 1;        // Some chunks missing, resend needed
+        CHECKSUM_MISMATCH = 2; // All chunks received but checksum failed
+        FAILED = 3;            // Unrecoverable error
+    }
+}
+
+/**
+ * Response: Rabbit acknowledges a JackJack file chunk.
+ */
+message JackJackFileChunkReceived {
+    bool success = 1;
+    int32 chunk_index = 2;
+    string file_id = 3;
+}
+
+/**
+ * Rabbit -> JackJack: Chunked file transfer.
+ * Same structure, separate message for directional clarity.
+ */
+message RabbitSendFileChunk {
+    string file_id = 1;
+    string file_name = 2;
+    FileType file_type = 3;
+    int32 total_chunks = 4;
+    int32 chunk_index = 5;
+    bytes data = 6;
+    string checksum = 7;
+    int64 file_size_bytes = 8;
+}
+
+/**
+ * Response: JackJack acknowledges a Rabbit file chunk.
+ */
+message RabbitFileChunkReceived {
+    bool success = 1;
+    int32 chunk_index = 2;
+    string file_id = 3;
+}

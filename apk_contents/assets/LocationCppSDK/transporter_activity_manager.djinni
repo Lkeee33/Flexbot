@@ -1,0 +1,88 @@
+@extern "../yaml/LocationCppModel.yaml"
+
+# Manages all logic related to the current Transporter Activity (walking, driving, etc.)
+TransporterActivityManager = interface +c {
+    # get the currently-detected Transporter Activity of the user
+    const transporter_activity(): TransporterActivityState;
+
+    # Notifies this manager that a potential change in the Transporter Activity has occurred.
+    # @param event The event containing the details of the change
+    # @param result Callback that indicates if the Transporter Activity has changed to the requested activity
+    send_transporter_activity_event(event: TransporterActivityEvent, result: optional<TransporterActivityEventCallback>);
+
+    # Gets the location currently being used as a parking location (e.g. for navigation)
+    # Set indirectly via send_transporter_activity_event() method
+    const get_user_parking_location(): optional<ParkingLocation>;
+
+    # Gets the most recent time stamp when parking state was cleared
+    const get_parking_cleared_timestamp(): optional<date>;
+
+    # Get the recent history of MoT state changes. Returns a list of matching MoT ranges, with the
+    # start/end times of the first/last matching ranges capped to the provided to/from times.
+    #
+    # @param fromTime The start of the search range
+    # @param toTime The end of the search range
+    # @param desiredActivity The TransporterActivity to filter by, if any
+    # @return a list of matching MoT ranges.  If no desiredActivity is provided, a union of all MoT ranges in the time range is returned
+    const get_transporter_activity_history(fromTime: date,
+                                        toTime: date,
+                                        desiredActivity: optional<TransporterActivity>): list<TransporterActivityRange>;
+
+    # Adds a listener
+    # @warning Creates a strong reference to the listener.  Make sure your listener removes itself to prevent memory leaks.
+    # @param listener the listener to add
+    # @return true if added, false if already present
+    add_listener(listener: TransporterActivityListener): bool;
+
+    # Removes a listener from receiving transport activity updates
+    # @param listener the listener to remove
+    # @return true if removed, false if not present
+    remove_listener(listener: TransporterActivityListener): bool;
+}
+
+# Defines the types of changes which can occur with a TransporterActivityState
+TransporterActivityChangeStatus = enum {
+    # No change in Transporter Activity
+    NONE;
+    
+    # Transporter Activity changed
+    CHANGED;
+    
+    # Transporter Activity not changed, but metadata (e.g. timestamp and/or source) was adjusted
+    ADJUSTED;
+}
+
+# Object used to pass the result of a Transporter Activity event up to the caller in the platform layer
+TransporterActivityEventCallback = interface +o +j {
+    # Inform the caller of the result of their request
+    # @param state: The current MoT state
+    # @param changeStatus: Indicates how the MoT changed, if at all
+    resolve(state: TransporterActivityState, changeStatus: TransporterActivityChangeStatus);
+}
+
+# Defines methods that may be used to listen for Transporter Activity-related events
+TransporterActivityListener = interface +o +j {
+    # Indicates the parking location was set
+    # @param location The new parking location
+    parking_location_was_set(location: ParkingLocation);
+    
+    # Indicates the parking location was adjusted after being set, i.e. due to new information coming in after the initial creation
+    # @param location The new parking location
+    # @param prior_location The previously-set parking location
+    parking_location_was_adjusted(location: ParkingLocation, prior_location: ParkingLocation);
+
+    # Indicates the parking location was cleared
+    # @param source The source of information used to clear the parking location
+    parking_location_was_cleared(source: TransporterActivitySource);
+
+    # Indicates the Transporter Activity has changed
+    # @param state the new Transporter Activity
+    # @param prior_state the prior Transporter Activity
+    transporter_activity_changed(state: TransporterActivityState, prior_state: TransporterActivityState);
+    
+    # Indicates the Transporter Activity has been adjusted: i.e. the activity has not changed, but metadata
+    # such as the source or timestamp has been updated after the original change event
+    # @param state the adjusted Transporter Activity
+    # @param prior_state the prior Transporter Activity
+    transporter_activity_adjusted(state: TransporterActivityState, prior_state: TransporterActivityState);
+}
